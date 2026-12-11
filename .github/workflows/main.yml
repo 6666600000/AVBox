@@ -82,7 +82,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/*.apk OneBox.apk
-          gh release create "onebox-${{ github.run_number }}" OneBox.apk \
+          cp app/build/outputs/apk/debug/*.apk OneBox-1.4.${{ github.run_number }}.apk
+          gh release create "onebox-${{ github.run_number }}" OneBox-1.4.${{ github.run_number }}.apk \
             --title "OneBox 1.4.${{ github.run_number }}" \
             --notes "自动构建 ${{ github.sha }}"
