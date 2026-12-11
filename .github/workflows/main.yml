@@ -3,7 +3,7 @@ name: Android Debug APK
 on:
   push:
     branches:
-      - feat/intro-skip
+      - main
   workflow_dispatch:
 
 jobs:
@@ -28,6 +28,7 @@ jobs:
 
       - name: Unit tests
         run: >-
+          chmod +x gradlew &&
           ./gradlew
           :shared:core:testDebugUnitTest
           :shared:source:testDebugUnitTest
