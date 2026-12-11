@@ -3,6 +3,7 @@ package com.github.avbox.osc.api
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.bean.TmdbDetail
 import com.github.avbox.osc.bean.TmdbEpisode
+import com.github.avbox.osc.bean.TmdbMatch
 import com.github.avbox.osc.bean.TmdbPerson
 import com.github.avbox.osc.bean.TmdbSearchHit
 import com.github.avbox.osc.util.KVKeys
@@ -29,7 +30,7 @@ object TmdbPoster {
     private const val HITS_CACHE_PREFIX = "cache_tmdb_hits_"
     private const val IMAGES_CACHE_PREFIX = "cache_tmdb_images_"
     private const val LOGOS_CACHE_PREFIX = "cache_tmdb_logos_"
-    private const val DETAIL_CACHE_PREFIX = "cache_tmdb_detail2_"
+    private const val DETAIL_CACHE_PREFIX = "cache_tmdb_detail3_"
     private const val EPISODES_CACHE_PREFIX = "cache_tmdb_episodes2_"
     private const val SEASON_CACHE_PREFIX = "cache_tmdb_season_"
     private const val STILLS_CACHE_PREFIX = "cache_tmdb_stills_"
@@ -221,6 +222,15 @@ object TmdbPoster {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year) ?: continue
             return ensureDetail(best.mediaType, best.id)
+        }
+        return null
+    }
+
+    suspend fun resolveMatch(name: String?, year: Int, altName: String? = null): TmdbMatch? {
+        for (candidate in nameCandidates(name, altName)) {
+            val hits = ensureHits(candidate) ?: continue
+            val best = pickBestWithAlias(hits, candidate, year) ?: continue
+            return TmdbMatch(best, ensureDetail(best.mediaType, best.id))
         }
         return null
     }

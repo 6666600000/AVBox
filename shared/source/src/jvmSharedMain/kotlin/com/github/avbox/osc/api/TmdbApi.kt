@@ -45,6 +45,8 @@ object TmdbApi {
     private const val BACKDROPS_KEY = "backdrops"
     private const val LOGOS_KEY = "logos"
     private const val CREDITS_KEY = "credits"
+    private const val EXTERNAL_IDS_KEY = "external_ids"
+    private const val IMDB_ID_FIELD = "imdb_id"
     private const val SEASONS_KEY = "seasons"
     private const val EPISODES_KEY = "episodes"
     private const val SEASON_NUMBER_FIELD = "season_number"
@@ -318,6 +320,12 @@ object TmdbApi {
                 val number = item.intOrNull(SEASON_NUMBER_FIELD) ?: return@mapNotNull null
                 TmdbSeason(number, item.intOrNull(EPISODE_COUNT_FIELD) ?: 0)
             }.orEmpty(),
+            imdbId = root.stringOrNull(IMDB_ID_FIELD)
+                ?: root.get(EXTERNAL_IDS_KEY)
+                    ?.takeIf { it.isJsonObject }
+                    ?.asJsonObject
+                    ?.stringOrNull(IMDB_ID_FIELD)
+                    .orEmpty(),
         )
     }
 
@@ -674,7 +682,7 @@ object TmdbApi {
             val url = apiBaseUrl(apiBaseUrl) + "/" + API_PATH + "/" + mediaType + "/" + id
             val response = Http.getRaw(url, authInit(apiKey) {
                 params("language", searchLanguage())
-                params("append_to_response", CREDITS_KEY)
+                params("append_to_response", CREDITS_KEY + "," + EXTERNAL_IDS_KEY)
             })
             val text = String(response.body, Charsets.UTF_8)
             if (response.code !in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX) {

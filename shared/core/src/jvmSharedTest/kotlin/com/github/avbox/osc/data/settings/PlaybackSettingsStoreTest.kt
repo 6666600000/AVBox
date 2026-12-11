@@ -35,6 +35,8 @@ class PlaybackSettingsStoreTest {
         assertFalse(current.playCache)
         assertEquals(KVKeys.EXO_CACHE_SIZE_MB_DEFAULT, current.exoCacheSizeMb)
         assertFalse(current.preloadNextEpisode)
+        assertTrue(current.autoSkipIntro)
+        assertFalse(current.autoSkipOutro)
         assertEquals(KVKeys.PRELOAD_DURATION_DEFAULT, current.preloadDuration)
         assertFalse(current.anime4kEnabled)
         assertFalse(current.anime4kDeblur)
@@ -58,6 +60,8 @@ class PlaybackSettingsStoreTest {
             KVKeys.EXO_CACHE_SIZE_MB to { PlaybackSettingsStore.setExoCacheSizeMb(1024) },
             KVKeys.PRELOAD_NEXT_EPISODE to { PlaybackSettingsStore.setPreloadNextEpisode(true) },
             KVKeys.PRELOAD_DURATION to { PlaybackSettingsStore.setPreloadDuration(90) },
+            KVKeys.AUTO_SKIP_INTRO to { PlaybackSettingsStore.setAutoSkipIntro(false) },
+            KVKeys.AUTO_SKIP_OUTRO to { PlaybackSettingsStore.setAutoSkipOutro(true) },
             KVKeys.ANIME4K_ENABLED to { PlaybackSettingsStore.setAnime4kEnabled(true) },
             KVKeys.ANIME4K_DEBLUR to { PlaybackSettingsStore.setAnime4kDeblur(true) },
             KVKeys.ANIME4K_SHARPEN to { PlaybackSettingsStore.setAnime4kSharpen(0.5f) },
@@ -85,6 +89,8 @@ class PlaybackSettingsStoreTest {
         PlaybackSettingsStore.setExoCacheSizeMb(2048)
         PlaybackSettingsStore.setPreloadNextEpisode(true)
         PlaybackSettingsStore.setPreloadDuration(30)
+        PlaybackSettingsStore.setAutoSkipIntro(false)
+        PlaybackSettingsStore.setAutoSkipOutro(true)
         PlaybackSettingsStore.setAnime4kEnabled(true)
         PlaybackSettingsStore.setAnime4kDeblur(true)
         PlaybackSettingsStore.setAnime4kSharpen(0.35f)
@@ -103,6 +109,8 @@ class PlaybackSettingsStoreTest {
         assertEquals(2048, KV.get(KVKeys.EXO_CACHE_SIZE_MB, 0))
         assertTrue(KV.get(KVKeys.PRELOAD_NEXT_EPISODE, false))
         assertEquals(30, KV.get(KVKeys.PRELOAD_DURATION, 0))
+        assertFalse(KV.get(KVKeys.AUTO_SKIP_INTRO, true))
+        assertTrue(KV.get(KVKeys.AUTO_SKIP_OUTRO, false))
         assertTrue(KV.get(KVKeys.ANIME4K_ENABLED, false))
         assertTrue(KV.get(KVKeys.ANIME4K_DEBLUR, false))
         assertEquals(0.35f, KV.get(KVKeys.ANIME4K_SHARPEN, 0f), 0f)
@@ -122,6 +130,8 @@ class PlaybackSettingsStoreTest {
         assertEquals(2048, current.exoCacheSizeMb)
         assertTrue(current.preloadNextEpisode)
         assertEquals(30, current.preloadDuration)
+        assertFalse(current.autoSkipIntro)
+        assertTrue(current.autoSkipOutro)
         assertTrue(current.anime4kEnabled)
         assertTrue(current.anime4kDeblur)
         assertEquals(0.35f, current.anime4kSharpen, 0f)

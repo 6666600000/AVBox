@@ -25,6 +25,12 @@ data class TmdbDetail(
     val genres: List<String>,
     val cast: List<TmdbCastMember>,
     val seasons: List<TmdbSeason>,
+    val imdbId: String = "",
+)
+
+data class TmdbMatch(
+    val hit: TmdbSearchHit,
+    val detail: TmdbDetail?,
 )
 
 data class TmdbSeason(
