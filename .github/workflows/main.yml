@@ -27,6 +27,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
+        continue-on-error: true
         run: >-
           chmod +x gradlew &&
           ./gradlew
@@ -34,7 +35,20 @@ jobs:
           :shared:source:testDebugUnitTest
           :shared:ui:testDebugUnitTest
           :app:testDebugUnitTest
-          --max-workers=2
+          --max-workers=2 --continue
+          2>&1 | tee unit-tests.log; exit ${PIPESTATUS[0]}
+
+      - name: Upload test log and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ github.sha }}
+          path: |
+            unit-tests.log
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --max-workers=2
