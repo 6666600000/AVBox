@@ -226,6 +226,9 @@ fun PlayerOverlay(
             )
         }
 
+        if (state.skipSheetOpen) {
+            SkipSettingSheet(state, actions) { state.dismissSkipSheet() }
+        }
         state.danmuSettingSheet?.let { sheet ->
             DanmuSettingSheet(sheet) { state.dismissDanmuSettingSheet() }
         }

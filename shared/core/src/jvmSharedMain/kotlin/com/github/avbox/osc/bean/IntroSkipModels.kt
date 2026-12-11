@@ -27,4 +27,5 @@ data class IntroSkipSnapshot(
     val activeKind: SkipSegmentKind? = null,
     val nextKind: SkipSegmentKind? = null,
     val enabled: Boolean = true,
+    val notify: Boolean = true,
 )

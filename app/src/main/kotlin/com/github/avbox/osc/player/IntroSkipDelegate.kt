@@ -97,6 +97,12 @@ class IntroSkipDelegate(private val host: Host) {
             if (contentKey != key) return@launch
             segments = resolved
             publish()
+            if (resolved != null && !resolved.isEmpty) {
+                val settings = PlaybackSettingsStore.current
+                if (settings.autoSkipNotify && settings.autoSkipIntro && settings.autoSkipOutro) {
+                    host.view()?.toast(dataToast(resolved))
+                }
+            }
             if (resolved != null) {
                 AppLog.i(
                     "echo-intro-skip ready source=${resolved.source}" +
@@ -109,7 +115,6 @@ class IntroSkipDelegate(private val host: Host) {
     fun onProgress(positionMs: Long, durationMs: Long) {
         lastPositionMs = positionMs
         lastDurationMs = durationMs
-        if (segments == null) return
         publish()
     }
 
@@ -191,8 +196,32 @@ class IntroSkipDelegate(private val host: Host) {
             active,
             next,
             enabled = settings.autoSkipIntro && settings.autoSkipOutro,
+            notify = settings.autoSkipNotify,
         )
         if (_snapshot.value != snapshot) _snapshot.value = snapshot
+    }
+
+    private fun dataToast(resolved: IntroSkipSegments): String {
+        val parts = mutableListOf<String>()
+        resolved.intro?.endMs?.let { end ->
+            parts += PlaybackController.str(
+                R.string.player_skip_data_intro,
+                clock(resolved.intro?.startMs ?: 0L),
+                clock(end),
+            )
+        }
+        resolved.outro?.startMs?.let { start ->
+            parts += PlaybackController.str(R.string.player_skip_data_outro, clock(start))
+        }
+        return PlaybackController.str(
+            R.string.player_skip_data_ready,
+            parts.joinToString(" · "),
+        )
+    }
+
+    private fun clock(ms: Long): String {
+        val total = (ms / 1000).coerceAtLeast(0)
+        return "%02d:%02d".format(total / 60, total % 60)
     }
 
     private fun seekTo(positionMs: Long) {

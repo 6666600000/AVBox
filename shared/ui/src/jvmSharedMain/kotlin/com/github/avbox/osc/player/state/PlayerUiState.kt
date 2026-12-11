@@ -189,6 +189,16 @@ class PlayerUiState {
         private set
     var castSheet: CastSheetState? by mutableStateOf(null)
         private set
+    var skipSheetOpen: Boolean by mutableStateOf(false)
+        private set
+
+    fun openSkipSheet() {
+        skipSheetOpen = true
+    }
+
+    fun dismissSkipSheet() {
+        skipSheetOpen = false
+    }
     var episodeSheetOpen: Boolean by mutableStateOf(false)
 
     fun openDanmuSettingSheet(sheet: DanmuSettingSheetState) {
@@ -239,13 +249,14 @@ class PlayerUiState {
         subtitleSheet = null
         subtitleSearchSheet = null
         castSheet = null
+        skipSheetOpen = false
         episodeSheetOpen = false
     }
 
     val overlayPanelOpen: Boolean
         get() = selectDialog != null || paramsSheet != null || danmuSettingSheet != null ||
                 danmuSearchSheet != null || subtitleSheet != null || subtitleSearchSheet != null ||
-                castSheet != null || episodeSheetOpen
+                castSheet != null || skipSheetOpen || episodeSheetOpen
 
     val danmuBtnVisible: Boolean get() = danmuOpen
 
@@ -639,6 +650,10 @@ interface PlayerActions {
 
     fun onNextClicked()
     fun onSkipSegmentClicked() = Unit
+    fun onSkipSettingClicked() = Unit
+    fun onAutoSkipToggled(value: Boolean) = Unit
+    fun onSkipNotifyToggled(value: Boolean) = Unit
+    fun onManualSkipInput(startSeconds: Int?, endSeconds: Int?) = Unit
     fun onPreClicked()
     fun onPlayPauseClicked()
     fun onScaleClicked()

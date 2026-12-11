@@ -24,6 +24,7 @@ object SettingsKeys {
         KVKeys.PRELOAD_DURATION,
         KVKeys.AUTO_SKIP_INTRO,
         KVKeys.AUTO_SKIP_OUTRO,
+        KVKeys.AUTO_SKIP_NOTIFY,
         KVKeys.SUBTITLE_TEXT_STYLE,
         KVKeys.SUBTITLE_TEXT_SIZE,
         KVKeys.SUBTITLE_TIME_DELAY,

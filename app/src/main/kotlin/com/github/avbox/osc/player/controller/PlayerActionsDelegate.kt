@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.ParseBean
+import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import com.github.avbox.osc.player.ExoPlayer
 import com.github.avbox.osc.player.state.LockVisibility
 import com.github.avbox.osc.player.state.PlayerActions
@@ -83,6 +84,30 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
     override fun onSkipSegmentClicked() {
         host.listener?.skipSegment()
         keepControlsAlive()
+    }
+
+    override fun onSkipSettingClicked() {
+        keepControlsAlive()
+        host.state.openSkipSheet()
+    }
+
+    override fun onAutoSkipToggled(value: Boolean) {
+        keepControlsAlive()
+        PlaybackSettingsStore.setAutoSkipIntro(value)
+        PlaybackSettingsStore.setAutoSkipOutro(value)
+    }
+
+    override fun onSkipNotifyToggled(value: Boolean) {
+        keepControlsAlive()
+        PlaybackSettingsStore.setAutoSkipNotify(value)
+    }
+
+    override fun onManualSkipInput(startSeconds: Int?, endSeconds: Int?) {
+        keepControlsAlive()
+        host.listener?.updatePlayerCfg {
+            if (startSeconds != null) it.put("st", startSeconds)
+            if (endSeconds != null) it.put("et", endSeconds)
+        }
     }
 
     override fun onPreClicked() {

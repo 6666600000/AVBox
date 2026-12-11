@@ -89,6 +89,7 @@ object KVKeys {
     const val PRELOAD_DURATION = "preload_duration"
     const val AUTO_SKIP_INTRO = "auto_skip_intro"
     const val AUTO_SKIP_OUTRO = "auto_skip_outro"
+    const val AUTO_SKIP_NOTIFY = "auto_skip_notify"
     const val PRELOAD_DURATION_DEFAULT = 60
     const val PLAY_CACHE = "play_cache"
     const val EXO_CACHE_SIZE_MB = "exo_cache_size_mb"

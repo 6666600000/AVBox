@@ -70,6 +70,14 @@ fun PlayerActionIcons(
         horizontalArrangement = if (spread) Arrangement.Start else Arrangement.spacedBy(playerDim(PlayerDims.VS_8)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        PlayerActionIconButton(
+            iconRes = Res.drawable.ic_auto_skip,
+            contentDescription = stringResource(Res.string.player_skip_setting),
+            box = size,
+            iconSize = iconSize,
+            expand = spread,
+            onClick = actions::onSkipSettingClicked,
+        )
         if (showCast) {
             PlayerActionIconButton(
                 iconRes = Res.drawable.ic_detail_cast,
