@@ -1,0 +1,47 @@
+name: Android Debug APK
+
+on:
+  push:
+    branches:
+      - feat/intro-skip
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.2.12479018"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: >-
+          ./gradlew
+          :shared:core:testDebugUnitTest
+          :shared:source:testDebugUnitTest
+          :shared:ui:testDebugUnitTest
+          :app:testDebugUnitTest
+          --max-workers=2
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --max-workers=2
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: avbox-debug-${{ github.sha }}
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
