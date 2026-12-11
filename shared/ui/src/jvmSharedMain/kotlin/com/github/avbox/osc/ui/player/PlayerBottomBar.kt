@@ -430,6 +430,7 @@ private fun PlayerSeekRow(
         label = "seekThumbRadius",
     ).value
     val thumbRadiusPx = with(density) { thumbRadiusDp.dp.toPx() }
+    val minSegmentWidthPx = with(density) { playerDim(26f).toPx() }
 
     var seekModifier = modifier
         .height(playerDim(44f))
@@ -519,7 +520,7 @@ private fun PlayerSeekRow(
             )
         }
         if (state.duration > 0) {
-            val minSegmentWidth = playerDim(26f).toPx()
+            val minSegmentWidth = minSegmentWidthPx
             state.introSkip.segments.forEach { segment ->
                 val segColor = if (segment.kind == SkipSegmentKind.INTRO) SkipIntroColor else SkipOutroColor
                 val segStart = size.width * (segment.startMs.toFloat() / state.duration)
