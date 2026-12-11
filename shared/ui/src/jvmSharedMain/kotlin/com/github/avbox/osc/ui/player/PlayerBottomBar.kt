@@ -487,7 +487,7 @@ private fun PlayerSeekRow(
                 )
         }
         if (state.duration > 0) {
-            val tickHalfHeight = trackHeight * 0.9f
+            val tickHalfHeight = trackHeight * 0.65f
             listOf(0f, size.width).forEach { tickX ->
                 drawLine(
                     color = Color.White,
