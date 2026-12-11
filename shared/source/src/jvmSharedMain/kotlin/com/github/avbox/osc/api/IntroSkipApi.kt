@@ -150,9 +150,10 @@ object IntroSkipApi {
                 sibling = merge(sibling, fetchIntroDb(imdbId, season, candidate, false))
             }
             if (intro == null) intro = sibling?.intro
-            val outro = sibling?.outro
-            if (outroTailMs == null && outro?.startMs != null && outro.endMs != null) {
-                val length = outro.endMs - outro.startMs
+            val outroStart = sibling?.outro?.startMs
+            val outroEnd = sibling?.outro?.endMs
+            if (outroTailMs == null && outroStart != null && outroEnd != null) {
+                val length = outroEnd - outroStart
                 if (length in 10_000L..600_000L) outroTailMs = length
             }
         }
