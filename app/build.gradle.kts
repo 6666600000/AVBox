@@ -1,4 +1,4 @@
-import java.Base64
+import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
