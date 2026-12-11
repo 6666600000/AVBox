@@ -109,35 +109,8 @@ class IntroSkipDelegate(private val host: Host) {
     fun onProgress(positionMs: Long, durationMs: Long) {
         lastPositionMs = positionMs
         lastDurationMs = durationMs
-        val current = segments ?: return
+        if (segments == null) return
         publish()
-        val settings = PlaybackSettingsStore.current
-        val cfg = host.playerCfg()
-        if (settings.autoSkipIntro && !introApplied && (cfg?.optInt("st", 0) ?: 0) <= 0) {
-            val target = IntroSkipRules.introSeekTarget(positionMs, durationMs, current.intro)
-            if (target != null) {
-                introApplied = true
-                publish()
-                seekTo(target)
-                host.view()?.toast(PlaybackController.str(R.string.player_skip_intro_done))
-                return
-            }
-        }
-        if (!settings.autoSkipOutro || outroApplied || (cfg?.optInt("et", 0) ?: 0) > 0) return
-        val seekTarget = IntroSkipRules.outroSeekTarget(positionMs, durationMs, current.outro)
-        if (seekTarget != null) {
-            outroApplied = true
-            publish()
-            seekTo(seekTarget)
-            host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
-            return
-        }
-        if (IntroSkipRules.outroShouldAdvance(positionMs, durationMs, current.outro)) {
-            outroApplied = true
-            publish()
-            host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
-            host.advanceToNextEpisode()
-        }
     }
 
     fun skipManually() {
@@ -203,11 +176,22 @@ class IntroSkipDelegate(private val host: Host) {
                 )
             }
         }
+        val cfg = host.playerCfg()
+        val manualIntro = (cfg?.optInt("st", 0) ?: 0) > 0
+        val manualOutro = (cfg?.optInt("et", 0) ?: 0) > 0
+        fun blocked(kind: SkipSegmentKind): Boolean =
+            if (kind == SkipSegmentKind.INTRO) manualIntro else manualOutro
         val active = list.firstOrNull {
-            !it.done && lastPositionMs >= it.startMs && lastPositionMs < it.endMs
+            !it.done && !blocked(it.kind) && lastPositionMs >= it.startMs && lastPositionMs < it.endMs
         }?.kind
-        val next = list.firstOrNull { !it.done && it.endMs > lastPositionMs }?.kind
-        val snapshot = IntroSkipSnapshot(list, active, next)
+        val next = list.firstOrNull { !it.done && !blocked(it.kind) && it.endMs > lastPositionMs }?.kind
+        val settings = PlaybackSettingsStore.current
+        val snapshot = IntroSkipSnapshot(
+            list,
+            active,
+            next,
+            enabled = settings.autoSkipIntro && settings.autoSkipOutro,
+        )
         if (_snapshot.value != snapshot) _snapshot.value = snapshot
     }
 

@@ -36,7 +36,7 @@ class PlaybackSettingsStoreTest {
         assertEquals(KVKeys.EXO_CACHE_SIZE_MB_DEFAULT, current.exoCacheSizeMb)
         assertFalse(current.preloadNextEpisode)
         assertTrue(current.autoSkipIntro)
-        assertFalse(current.autoSkipOutro)
+        assertTrue(current.autoSkipOutro)
         assertEquals(KVKeys.PRELOAD_DURATION_DEFAULT, current.preloadDuration)
         assertFalse(current.anime4kEnabled)
         assertFalse(current.anime4kDeblur)

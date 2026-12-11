@@ -428,6 +428,8 @@
     <string name="settings_auto_skip_intro_subtitle">資料來自 TheIntroDB / IntroDB 社群庫，手動片頭優先</string>
     <string name="settings_auto_skip_outro">自動跳過片尾</string>
     <string name="settings_auto_skip_outro_subtitle">進入片尾自動下一集，手動片尾優先</string>
+    <string name="settings_auto_skip">自動跳過片頭片尾</string>
+    <string name="settings_auto_skip_subtitle">進入片頭/片尾顯示按鈕，5 秒後自動跳過，手動標記優先</string>
 
     <string name="toast_config_parse_failed">設定解析失敗</string>
     <string name="toast_config_fetch_failed">拉取設定失敗\n%1$s</string>

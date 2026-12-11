@@ -16,7 +16,7 @@ data class PlaybackSettingsUi(
     val preloadNextEpisode: Boolean = false,
     val preloadDuration: Int = 60,
     val autoSkipIntro: Boolean = true,
-    val autoSkipOutro: Boolean = false,
+    val autoSkipOutro: Boolean = true,
 )
 
 data class PlaybackSettingsActions(

@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -101,7 +102,20 @@ fun PlayerOverlay(
         state.introSkip.activeKind?.let { kind ->
             val segment = state.introSkip.segments.firstOrNull { it.kind == kind }
             val dismissKey = kind.name + ":" + (segment?.startMs ?: 0L) + ":" + (segment?.endMs ?: 0L)
-            if (!state.previewMode && !state.inlineMode && !state.locked && dismissedSkipKey != dismissKey) {
+            if (state.introSkip.enabled && !state.previewMode && !state.inlineMode && !state.locked &&
+                dismissedSkipKey != dismissKey
+            ) {
+                var countdown by remember(dismissKey) { mutableStateOf(0f) }
+                LaunchedEffect(dismissKey) {
+                    val startedAt = System.currentTimeMillis()
+                    while (true) {
+                        val elapsed = System.currentTimeMillis() - startedAt
+                        countdown = (elapsed / 5000f).coerceIn(0f, 1f)
+                        if (elapsed >= 5000L) break
+                        delay(50L)
+                    }
+                    actions.onSkipSegmentClicked()
+                }
                 Row(
                     Modifier
                         .align(Alignment.BottomEnd)
@@ -109,26 +123,42 @@ fun PlayerOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
                 ) {
-                    Text(
-                        text = stringResource(
-                            if (kind == SkipSegmentKind.INTRO) {
-                                Res.string.player_skip_intro
-                            } else {
-                                Res.string.player_skip_outro
-                            },
-                        ),
-                        color = Color.White,
-                        fontSize = playerTextSize(PlayerDims.TS_24),
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        modifier = Modifier
+                    Box(
+                        Modifier
                             .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
-                            .playerPressEffect(onTap = actions::onSkipSegmentClicked)
-                            .padding(
+                            .playerPressEffect(onTap = actions::onSkipSegmentClicked),
+                    ) {
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        0f to Color.White.copy(alpha = 0.35f),
+                                        countdown to Color.White.copy(alpha = 0.35f),
+                                        countdown to Color.Transparent,
+                                        1f to Color.Transparent,
+                                    ),
+                                    RoundedCornerShape(50),
+                                ),
+                        )
+                        Text(
+                            text = stringResource(
+                                if (kind == SkipSegmentKind.INTRO) {
+                                    Res.string.player_skip_intro
+                                } else {
+                                    Res.string.player_skip_outro
+                                },
+                            ),
+                            color = Color.White,
+                            fontSize = playerTextSize(PlayerDims.TS_24),
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(
                                 horizontal = playerDim(PlayerDims.VS_30),
                                 vertical = playerDim(PlayerDims.VS_12),
                             ),
-                    )
+                        )
+                    }
                     Text(
                         text = "×",
                         color = Color.White,

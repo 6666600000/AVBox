@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -99,7 +98,6 @@ fun PlayerBottomBar(
                     .fillMaxWidth()
                     .padding(bottom = 4.dp)
             ) {
-                PlayerTimePill(state = state, modifier = Modifier.align(Alignment.CenterStart))
                 if (state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank()) {
                     PlayerInfoPill(modifier = Modifier.align(Alignment.CenterEnd)) {
                         Text(
@@ -141,7 +139,7 @@ fun PlayerBottomBar(
                 PreviewPlayPauseButton(state, actions)
             }
 
-            if (state.previewMode) {
+            if (state.previewMode || !state.inlineMode) {
                 CurrentTimeText(state)
             }
             PlayerSeekRow(
@@ -149,9 +147,9 @@ fun PlayerBottomBar(
                 actions = actions,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = if (state.previewMode) 8.dp else 0.dp),
+                    .padding(horizontal = 8.dp),
             )
-            if (state.previewMode) {
+            if (state.previewMode || !state.inlineMode) {
                 Text(
                     text = stringForTime(state.duration),
                     color = Color.White,
@@ -352,22 +350,6 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
 }
 
 @Composable
-private fun PlayerTimePill(state: PlayerUiState, modifier: Modifier = Modifier) {
-    PlayerInfoPill(modifier) { TimeRangeText(state) }
-}
-
-@Composable
-private fun TimeRangeText(state: PlayerUiState) {
-    Text(
-        text = stringForTime(state.seekPreviewOrPosition) + " / " + stringForTime(state.duration),
-        color = Color.White,
-        fontSize = playerTextSize(PlayerDims.TS_20),
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-    )
-}
-
-@Composable
 private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier) {
     Text(
         text = stringForTime(state.seekPreviewOrPosition),
@@ -492,23 +474,28 @@ private fun PlayerSeekRow(
             if (state.duration > 0) state.bufferedPercent / 100f * SEEK_MAX else 0f
         val trackHeight = trackHeightDp.toPx()
         val centerY = size.height / 2
-        val corner = CornerRadius(trackHeight / 2)
-        drawRoundRect(
+        drawRect(
             color = Color(0x4DFFFFFF),
             topLeft = Offset(0f, centerY - trackHeight / 2),
             size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
-            cornerRadius = corner,
         )
         if (buffered > 0f) {
-            drawRoundRect(
+            drawRect(
                 color = Color(0x66FFFFFF),
                 topLeft = Offset(0f, centerY - trackHeight / 2),
                 size = androidx.compose.ui.geometry.Size(size.width * (buffered / SEEK_MAX), trackHeight),
-                cornerRadius = corner,
-            )
+                )
         }
         if (state.duration > 0) {
-            val tickHalfHeight = trackHeight * 1.6f
+            val tickHalfHeight = trackHeight * 0.9f
+            listOf(0f, size.width).forEach { tickX ->
+                drawLine(
+                    color = Color.White,
+                    start = Offset(tickX, centerY - tickHalfHeight),
+                    end = Offset(tickX, centerY + tickHalfHeight),
+                    strokeWidth = 2.dp.toPx(),
+                )
+            }
             state.introSkip.segments.forEach { segment ->
                 val tickPositions = if (segment.kind == SkipSegmentKind.INTRO) {
                     listOf(segment.startMs, segment.endMs)
@@ -527,12 +514,11 @@ private fun PlayerSeekRow(
             }
         }
         if (progress > 0f) {
-            drawRoundRect(
+            drawRect(
                 color = Color.White.copy(alpha = 0.95f),
                 topLeft = Offset(0f, centerY - trackHeight / 2),
                 size = androidx.compose.ui.geometry.Size(size.width * (progress / SEEK_MAX), trackHeight),
-                cornerRadius = corner,
-            )
+                )
         }
     }
 }
