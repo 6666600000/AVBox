@@ -551,6 +551,17 @@
     <string name="settings_detail_play">詳情頁播放</string>
     <string name="settings_detail_play_fullscreen">直接全螢</string>
     <string name="settings_detail_play_inline">留在小窗</string>
+    <string name="settings_group_update">應用更新</string>
+    <string name="settings_check_update">檢查更新</string>
+    <string name="settings_check_update_subtitle">從 GitHub 獲取 OneBox 最新版</string>
+    <string name="update_available_title">發現新版本</string>
+    <string name="update_available_message">%1$s 已發布，是否現在更新？</string>
+    <string name="update_now">立即更新</string>
+    <string name="update_later">以後再說</string>
+    <string name="update_downloading">正在下載更新</string>
+    <string name="update_latest">已是最新版本</string>
+    <string name="update_check_failed">檢查更新失敗，請稍後再試</string>
+    <string name="update_download_failed">下載失敗，請稍後再試</string>
     <string name="settings_group_preload_cache">預載與快取</string>
 
     <string name="common_success">成功</string>

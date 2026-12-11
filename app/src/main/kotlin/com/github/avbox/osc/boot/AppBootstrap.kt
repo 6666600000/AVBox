@@ -107,6 +107,12 @@ object AppBootstrap {
         PlaySettingsPort.playerName = { PlayerCatalog.name(it) }
         PlaySettingsPort.renderName = { PlayerTextFormat.renderName(it) }
         PlaySettingsPort.scaleName = { PlayerTextFormat.scaleName(it) }
+        PlaySettingsPort.versionText = {
+            com.github.avbox.osc.update.AppUpdater.versionTextFromSettings()
+        }
+        PlaySettingsPort.checkUpdate = {
+            com.github.avbox.osc.update.AppUpdater.checkFromSettings()
+        }
     }
 
     private fun installSettingsEffects() {

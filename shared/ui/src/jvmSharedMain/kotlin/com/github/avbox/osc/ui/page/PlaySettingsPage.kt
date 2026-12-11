@@ -27,6 +27,7 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
+import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -205,6 +206,20 @@ fun PlaySettingsScreen(
                         subtitle = stringResource(Res.string.settings_music_page_subtitle),
                         checked = musicAutoOpenPage,
                         onCheckedChange = onMusicAutoOpenPageChange,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(28.dp))
+
+            SettingsGroup(title = stringResource(Res.string.settings_group_update)) {
+                SettingsCard(SettingsCardPosition.SINGLE) {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_check_update),
+                        subtitle = stringResource(Res.string.settings_check_update_subtitle),
+                        valueText = PlaySettingsPort.versionText(),
+                        leadingIconRes = Res.drawable.ic_auto_skip,
+                        onClick = { PlaySettingsPort.checkUpdate() },
                     )
                 }
             }

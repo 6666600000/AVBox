@@ -10,6 +10,7 @@ import com.github.avbox.osc.player.PlaybackService
 import com.github.avbox.osc.ui.page.MainScreen
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.ui.theme.SystemDarkState
+import com.github.avbox.osc.update.AppUpdater
 import com.github.avbox.osc.util.PermissionHelper
 
 private const val PREWARM_ON_RESUME_DELAY_MS = 2000L
@@ -29,9 +30,16 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private var updateChecked = false
+
     override fun onResume() {
         super.onResume()
         applyStatusBarAppearance()
+        AppUpdater.activityRef = java.lang.ref.WeakReference(this)
+        if (!updateChecked) {
+            updateChecked = true
+            AppUpdater.check(this, manual = false)
+        }
         PlaybackService.prewarm(this, PREWARM_ON_RESUME_DELAY_MS)
     }
 

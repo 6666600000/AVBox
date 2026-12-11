@@ -16,7 +16,7 @@ android {
         applicationId = "com.github.avbox.osc.introskip"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 44
+        versionCode = 44 + (providers.gradleProperty("oneboxBuild").orNull?.toIntOrNull() ?: 0)
         versionName = providers.gradleProperty("avboxVersion").getOrElse("1.3.2")
         multiDexEnabled = true
         ndk {
