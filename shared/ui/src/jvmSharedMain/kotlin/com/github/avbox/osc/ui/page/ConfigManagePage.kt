@@ -246,13 +246,6 @@ fun ConfigManageScreen(
                             iconPainter = painterResource(Res.drawable.ic_config_vod),
                         ),
                     )
-                    add(
-                        SegmentOption(
-                            label = stringResource(Res.string.common_tmdb),
-                            value = ConfigMode.Tmdb,
-                            iconPainter = painterResource(Res.drawable.ic_config_tmdb),
-                        ),
-                    )
                     if (showLive) {
                         add(
                             SegmentOption(
@@ -290,13 +283,7 @@ fun ConfigManageScreen(
             ) { m ->
                 val vodMode = m == ConfigMode.Vod
                 val configItems = if (vodMode) state.vodItems else state.liveItems
-                if (m == ConfigMode.Tmdb) {
-                    ConfigTmdbScreen(
-                        state = state.tmdb,
-                        actions = actions.tmdb,
-                        testing = state.tmdbTesting,
-                    )
-                } else if (configItems.isEmpty()) {
+                if (configItems.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (!vodMode) {
                             FollowVodCard(

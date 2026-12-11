@@ -529,6 +529,8 @@
     <string name="settings_app_version">應用版本</string>
 
     <string name="settings_preference_title">偏好設定</string>
+    <string name="settings_tmdb_title">TMDB 設定</string>
+    <string name="settings_tmdb_subtitle">海報、片頭片尾與 API</string>
     <string name="settings_history_merge">歷史合併</string>
     <string name="settings_incognito">無痕模式</string>
     <string name="settings_gesture_disable">停用手勢控制</string>

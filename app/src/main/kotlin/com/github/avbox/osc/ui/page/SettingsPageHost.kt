@@ -70,6 +70,7 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
             openTheme = { PageRoute.THEME_SETTINGS.start(context) },
             openPlaySettings = { PageRoute.PLAY_SETTINGS.start(context) },
             openPreference = { PageRoute.PREFERENCE_SETTINGS.start(context) },
+            openTmdb = { PageRoute.TMDB_SETTINGS.start(context) },
             openGithub = {
                 SpiderStorageNotice.suppress()
                 if (!PlatformNavigator.openUrl(SettingsLinks.GITHUB_REPO)) {

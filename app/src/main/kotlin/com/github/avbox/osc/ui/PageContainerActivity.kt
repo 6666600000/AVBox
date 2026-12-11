@@ -13,7 +13,9 @@ import com.github.avbox.osc.ui.page.PlaySettingsViewModel
 import com.github.avbox.osc.ui.page.PreferenceLanguageRow
 import com.github.avbox.osc.ui.page.PreferenceSettingsScreen
 import com.github.avbox.osc.ui.page.PreferenceSettingsViewModel
+import com.github.avbox.osc.ui.page.ConfigManageViewModel
 import com.github.avbox.osc.ui.page.ThemeSettingsScreen
+import com.github.avbox.osc.ui.page.TmdbSettingsScreen
 import com.github.avbox.osc.ui.page.ThemeSettingsViewModel
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.util.AppLog
@@ -79,6 +81,19 @@ private fun PageContent(route: PageRoute, searchTitle: String, onClose: () -> Un
                     actions = vm.playbackActions,
                     musicAutoOpenPage = musicAutoOpenPage,
                     onMusicAutoOpenPageChange = vm::setMusicAutoOpenPage,
+                    onNavigateBack = onClose,
+                )
+            }
+            PageRoute.TMDB_SETTINGS -> {
+                val vm: ConfigManageViewModel = viewModel(
+                    factory = ConfigManageViewModel.defaultFactory(),
+                )
+                val tmdb by vm.tmdbState().collectAsStateWithLifecycle()
+                val testing by vm.tmdbTesting().collectAsStateWithLifecycle()
+                TmdbSettingsScreen(
+                    state = tmdb,
+                    actions = vm.tmdbActions(),
+                    testing = testing,
                     onNavigateBack = onClose,
                 )
             }

@@ -529,6 +529,8 @@
     <string name="settings_app_version">App version</string>
 
     <string name="settings_preference_title">Preferences</string>
+    <string name="settings_tmdb_title">TMDB Settings</string>
+    <string name="settings_tmdb_subtitle">Posters, intro/outro skip and API</string>
     <string name="settings_history_merge">Merge History</string>
     <string name="settings_incognito">Incognito Mode</string>
     <string name="settings_gesture_disable">Disable Gesture Control</string>

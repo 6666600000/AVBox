@@ -28,7 +28,7 @@ class UiSettingsStoreTest {
         assertFalse(current.incognito)
         assertEquals(KVKeys.LONG_PRESS_SPEED_DEFAULT, current.longPressSpeed)
         assertTrue(current.musicAutoOpenPage)
-        assertEquals(0, current.detailPlayEntryMode)
+        assertEquals(1, current.detailPlayEntryMode)
         assertEquals(0, current.dohIndex)
     }
 

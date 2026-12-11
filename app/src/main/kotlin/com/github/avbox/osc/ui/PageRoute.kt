@@ -19,7 +19,8 @@ enum class PageRoute(
     ),
     THEME_SETTINGS(key = "theme", sheetHost = true, immersive = false),
     PLAY_SETTINGS(key = "play", sheetHost = false, immersive = false),
-    PREFERENCE_SETTINGS(key = "preference", sheetHost = true, immersive = false);
+    PREFERENCE_SETTINGS(key = "preference", sheetHost = true, immersive = false),
+    TMDB_SETTINGS(key = "tmdb", sheetHost = true, immersive = false);
 
     fun start(context: Context, title: String? = null) {
         val intent = Intent(context, PageContainerActivity::class.java).putExtra(EXTRA_ROUTE, key)

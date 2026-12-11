@@ -30,6 +30,8 @@ data class ConfigTmdbState(
     val imageBase: String,
     val apiBaseError: Boolean = false,
     val imageBaseError: Boolean = false,
+    val autoSkip: Boolean = true,
+    val skipNotify: Boolean = true,
 )
 
 @Immutable
@@ -43,6 +45,8 @@ data class ConfigTmdbActions(
     val commitImageBase: () -> Unit,
     val testApi: () -> Unit,
     val testImage: () -> Unit,
+    val setAutoSkip: (Boolean) -> Unit = {},
+    val setSkipNotify: (Boolean) -> Unit = {},
 )
 
 enum class TmdbTest { None, Api, Image }

@@ -119,11 +119,50 @@ object IntroSkipApi {
             val fallback = fetchIntroDb(imdbId, season, episode, isMovie)
             segments = merge(segments, fallback)
         }
+        if (!isMovie && season != null && episode != null &&
+            (segments == null || segments.intro == null || segments.outro == null)
+        ) {
+            segments = borrowFromSiblings(hit.id, imdbId, season, episode, segments)
+        }
         if (segments == null || segments.isEmpty) return Lookup.Empty
         AppLog.i(
             "echo-intro-skip found source=${segments.source} intro=${segments.intro} outro=${segments.outro}",
         )
         return Lookup.Found(segments)
+    }
+
+    private suspend fun borrowFromSiblings(
+        tmdbId: Int,
+        imdbId: String,
+        season: Int,
+        episode: Int,
+        current: IntroSkipSegments?,
+    ): IntroSkipSegments? {
+        var intro = current?.intro
+        var outroTailMs: Long? = null
+        val candidates = listOf(episode - 1, episode + 1, 1, episode - 2, episode + 2)
+            .filter { it >= 1 && it != episode }
+            .distinct()
+        for (candidate in candidates) {
+            if (intro != null && outroTailMs != null) break
+            var sibling = fetchTheIntroDb(tmdbId, season, candidate)
+            if ((sibling == null || sibling.intro == null || sibling.outro == null) && imdbId.isNotEmpty()) {
+                sibling = merge(sibling, fetchIntroDb(imdbId, season, candidate, false))
+            }
+            if (intro == null) intro = sibling?.intro
+            val outro = sibling?.outro
+            if (outroTailMs == null && outro?.startMs != null && outro.endMs != null) {
+                val length = outro.endMs - outro.startMs
+                if (length in 10_000L..600_000L) outroTailMs = length
+            }
+        }
+        if (intro == null && current?.outro == null && outroTailMs == null) return current
+        return IntroSkipSegments(
+            intro = intro,
+            outro = current?.outro,
+            source = (current?.source ?: "sibling") + "+sibling",
+            outroTailMs = if (current?.outro == null) outroTailMs else null,
+        )
     }
 
     private fun merge(primary: IntroSkipSegments?, fallback: IntroSkipSegments?): IntroSkipSegments? {

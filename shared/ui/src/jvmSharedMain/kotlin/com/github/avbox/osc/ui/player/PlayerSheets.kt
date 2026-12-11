@@ -77,6 +77,7 @@ val LocalPlayerSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) 
 @Composable
 fun PlayerDialog(
     onDismiss: () -> Unit,
+    alignment: Alignment = Alignment.Center,
     content: @Composable () -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -120,7 +121,7 @@ fun PlayerDialog(
         modifier = Modifier
             .fillMaxSize()
             .imePadding(),
-        contentAlignment = Alignment.Center,
+        contentAlignment = alignment,
     ) {
         Box(
             modifier = Modifier

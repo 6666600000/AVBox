@@ -21,6 +21,7 @@ import com.github.avbox.osc.util.LanguageManager
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.api.TmdbPoster
+import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -68,6 +69,9 @@ class ConfigManageViewModel(
             apiKey = TmdbImages.configuredApiKey(),
             apiBase = KV.get(KVKeys.TMDB_API_BASE, ""),
             imageBase = KV.get(KVKeys.TMDB_IMAGE_BASE, ""),
+            autoSkip = PlaybackSettingsStore.current.autoSkipIntro &&
+                PlaybackSettingsStore.current.autoSkipOutro,
+            skipNotify = PlaybackSettingsStore.current.autoSkipNotify,
         ),
     )
     private val tmdbTesting = MutableStateFlow(TmdbTest.None)
@@ -98,6 +102,15 @@ class ConfigManageViewModel(
         commitImageBase = { commitTmdbImageBase() },
         testApi = { testTmdbApi() },
         testImage = { testTmdbImage() },
+        setAutoSkip = { value ->
+            PlaybackSettingsStore.setAutoSkipIntro(value)
+            PlaybackSettingsStore.setAutoSkipOutro(value)
+            tmdbState.value = tmdbState.value.copy(autoSkip = value)
+        },
+        setSkipNotify = { value ->
+            PlaybackSettingsStore.setAutoSkipNotify(value)
+            tmdbState.value = tmdbState.value.copy(skipNotify = value)
+        },
     )
 
     private fun updateTmdbEnabled(enabled: Boolean) {

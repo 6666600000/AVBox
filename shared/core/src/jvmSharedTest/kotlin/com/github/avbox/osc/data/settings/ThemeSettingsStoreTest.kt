@@ -26,10 +26,10 @@ class ThemeSettingsStoreTest {
     fun defaultsMatchLegacyValues() {
         val snapshot = ThemeSettingsStore.current
 
-        assertEquals(ThemeSource.SYSTEM, snapshot.source)
+        assertEquals(ThemeSource.CUSTOM, snapshot.source)
         assertEquals(ThemeMode.FOLLOW_SYSTEM, snapshot.mode)
         assertEquals(DefaultThemeSeedArgb, snapshot.seedArgb)
-        assertEquals("", snapshot.styleName)
+        assertEquals("Fidelity", snapshot.styleName)
         assertFalse(snapshot.pureBlack)
         assertEquals(0, store.writes.size)
     }

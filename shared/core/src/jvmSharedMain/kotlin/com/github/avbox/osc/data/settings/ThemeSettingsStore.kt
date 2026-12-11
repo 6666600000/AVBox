@@ -8,10 +8,10 @@ import com.github.avbox.osc.util.ThemeSource
 import kotlinx.coroutines.flow.StateFlow
 
 data class ThemeSettingsSnapshot(
-    val source: Int = ThemeSource.SYSTEM,
+    val source: Int = ThemeSource.CUSTOM,
     val mode: Int = ThemeMode.FOLLOW_SYSTEM,
     val seedArgb: Int = DefaultThemeSeedArgb,
-    val styleName: String = "",
+    val styleName: String = "Fidelity",
     val pureBlack: Boolean = false,
 ) {
 
@@ -64,10 +64,10 @@ object ThemeSettingsStore {
     internal fun reloadForTest() = slot.reload { load() }
 
     private fun load(): ThemeSettingsSnapshot = ThemeSettingsSnapshot(
-        source = KV.get(KVKeys.THEME_SOURCE, ThemeSource.SYSTEM),
+        source = KV.get(KVKeys.THEME_SOURCE, ThemeSource.CUSTOM),
         mode = KV.get(KVKeys.THEME_MODE, ThemeMode.FOLLOW_SYSTEM),
         seedArgb = KV.get(KVKeys.THEME_SEED, DefaultThemeSeedArgb),
-        styleName = KV.get(KVKeys.THEME_PALETTE_STYLE, ""),
+        styleName = KV.get(KVKeys.THEME_PALETTE_STYLE, "Fidelity"),
         pureBlack = KV.get(KVKeys.THEME_PURE_BLACK, false),
     )
 }

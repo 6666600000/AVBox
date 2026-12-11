@@ -14,7 +14,7 @@ data class UiSettingsSnapshot(
     val incognito: Boolean = false,
     val longPressSpeed: Int = KVKeys.LONG_PRESS_SPEED_DEFAULT,
     val musicAutoOpenPage: Boolean = true,
-    val detailPlayEntryMode: Int = 0,
+    val detailPlayEntryMode: Int = 1,
     val dohIndex: Int = 0,
 )
 
@@ -105,7 +105,7 @@ object UiSettingsStore {
         incognito = KV.get(KVKeys.INCOGNITO, false),
         longPressSpeed = KV.get(KVKeys.LONG_PRESS_SPEED, KVKeys.LONG_PRESS_SPEED_DEFAULT),
         musicAutoOpenPage = KV.get(KVKeys.MUSIC_AUTO_OPEN_PAGE, true),
-        detailPlayEntryMode = KV.get(KVKeys.DETAIL_PLAY_MODE, 0),
+        detailPlayEntryMode = KV.get(KVKeys.DETAIL_PLAY_MODE, 1),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
     )
 }

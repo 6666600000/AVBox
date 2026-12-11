@@ -130,7 +130,15 @@ class IntroSkipDelegate(private val host: Host) {
                 host.view()?.toast(PlaybackController.str(R.string.player_skip_intro_done))
             }
             SkipSegmentKind.OUTRO -> {
-                val segment = current.outro ?: return
+                val segment = current.outro
+                if (segment == null) {
+                    if (current.outroTailMs == null) return
+                    outroApplied = true
+                    publish()
+                    host.advanceToNextEpisode()
+                    host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
+                    return
+                }
                 outroApplied = true
                 publish()
                 val end = segment.endMs
@@ -180,6 +188,15 @@ class IntroSkipDelegate(private val host: Host) {
                     outroApplied,
                 )
             }
+        }
+        val outroTail = current?.outroTailMs
+        if (current?.outro == null && outroTail != null && lastDurationMs > outroTail) {
+            list += SkipSegmentUi(
+                SkipSegmentKind.OUTRO,
+                lastDurationMs - outroTail,
+                lastDurationMs,
+                outroApplied,
+            )
         }
         val cfg = host.playerCfg()
         val manualIntro = (cfg?.optInt("st", 0) ?: 0) > 0

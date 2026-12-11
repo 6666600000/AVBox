@@ -16,7 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
@@ -60,6 +64,23 @@ fun ConfigTmdbScreen(
                     },
                     checked = state.enabled,
                     onCheckedChange = actions.setEnabled,
+                )
+            }
+            SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_auto_skip),
+                    subtitle = stringResource(Res.string.settings_auto_skip_subtitle),
+                    leadingIconRes = Res.drawable.ic_auto_skip,
+                    checked = state.autoSkip,
+                    onCheckedChange = actions.setAutoSkip,
+                )
+            }
+            SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.player_skip_notify),
+                    leadingIconRes = Res.drawable.ic_auto_skip,
+                    checked = state.skipNotify,
+                    onCheckedChange = actions.setSkipNotify,
                 )
             }
             SettingsCard(SettingsCardPosition.LAST) {
@@ -168,4 +189,36 @@ private fun TmdbTextField(
         clearable = clearable,
         errorText = errorText,
     )
+}
+
+@Composable
+fun TmdbSettingsScreen(
+    state: ConfigTmdbState,
+    actions: ConfigTmdbActions,
+    testing: TmdbTest,
+    onNavigateBack: () -> Unit,
+) {
+    AppTopBarScaffold(
+        titleContent = {
+            Text(
+                text = stringResource(Res.string.settings_tmdb_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        },
+        navigationIcon = {
+            TopBarActionBox(
+                Res.drawable.ic_arrow_left,
+                stringResource(Res.string.common_back),
+                onClick = onNavigateBack,
+            )
+        },
+    ) { topPad, _ ->
+        ConfigTmdbScreen(
+            state = state,
+            actions = actions,
+            testing = testing,
+            modifier = Modifier.padding(top = topPad),
+        )
+    }
 }

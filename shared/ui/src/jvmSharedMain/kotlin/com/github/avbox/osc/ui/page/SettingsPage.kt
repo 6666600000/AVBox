@@ -50,6 +50,7 @@ import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.platform.PlatformToast
+import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -74,6 +75,7 @@ data class SettingsPageActions(
     val openTheme: () -> Unit,
     val openPlaySettings: () -> Unit,
     val openPreference: () -> Unit,
+    val openTmdb: (() -> Unit)? = null,
     val openLogs: (() -> Unit)? = null,
     val openGithub: () -> Unit,
     val setDefaultLoadLive: (Boolean) -> Unit,
@@ -144,13 +146,31 @@ fun SettingsPage(
                         onClick = actions.openPlaySettings,
                     )
                 }
-                SettingsCard(if (openLogs != null) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST) {
+                SettingsCard(
+                    if (actions.openTmdb != null || openLogs != null) {
+                        SettingsCardPosition.MIDDLE
+                    } else {
+                        SettingsCardPosition.LAST
+                    },
+                ) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_preference_title),
                         subtitle = stringResource(Res.string.settings_preference_subtitle),
                         iconRes = Res.drawable.ic_settings_preference,
                         onClick = actions.openPreference,
                     )
+                }
+                actions.openTmdb?.let { openTmdb ->
+                    SettingsCard(
+                        if (openLogs != null) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST,
+                    ) {
+                        SettingsRow(
+                            title = stringResource(Res.string.settings_tmdb_title),
+                            subtitle = stringResource(Res.string.settings_tmdb_subtitle),
+                            iconRes = Res.drawable.ic_config_tmdb,
+                            onClick = openTmdb,
+                        )
+                    }
                 }
                 if (openLogs != null) {
                     SettingsCard(SettingsCardPosition.LAST) {
@@ -249,6 +269,16 @@ fun SettingsPage(
                         subtitle = stringResource(Res.string.settings_about_subtitle),
                         iconRes = Res.drawable.ic_settings_about,
                         onClick = { aboutSheet = true },
+                    )
+                }
+
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_check_update),
+                        subtitle = stringResource(Res.string.settings_check_update_subtitle),
+                        valueText = PlaySettingsPort.versionText(),
+                        iconRes = Res.drawable.ic_auto_skip,
+                        onClick = { PlaySettingsPort.checkUpdate() },
                     )
                 }
 

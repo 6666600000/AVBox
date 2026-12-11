@@ -9,8 +9,9 @@ data class IntroSkipSegments(
     val intro: SkipSegment?,
     val outro: SkipSegment?,
     val source: String,
+    val outroTailMs: Long? = null,
 ) {
-    val isEmpty: Boolean get() = intro == null && outro == null
+    val isEmpty: Boolean get() = intro == null && outro == null && outroTailMs == null
 }
 
 enum class SkipSegmentKind { INTRO, OUTRO }

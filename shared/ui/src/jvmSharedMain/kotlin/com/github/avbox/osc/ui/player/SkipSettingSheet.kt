@@ -25,15 +25,18 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: () -> Unit) {
-    PlayerDialog(onDismiss = onDismiss) {
-        SheetPanel(width = playerDim(PlayerDims.VS_520)) {
+    PlayerDialog(onDismiss = onDismiss, alignment = Alignment.CenterEnd) {
+        SheetPanel(
+            width = playerDim(460f),
+            modifier = Modifier.padding(end = playerDim(PlayerDims.VS_24)),
+        ) {
             var autoSkip by remember { mutableStateOf(state.introSkip.enabled) }
             var notify by remember { mutableStateOf(state.introSkip.notify) }
             var startText by remember { mutableStateOf(state.timeStartText) }
             var endText by remember { mutableStateOf(state.timeEndText) }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_24)))
-            SheetHeaderRow(title = stringResource(Res.string.player_skip_setting))
             Spacer(Modifier.height(playerDim(PlayerDims.VS_12)))
+            SheetHeaderRow(title = stringResource(Res.string.player_skip_setting))
+            Spacer(Modifier.height(playerDim(PlayerDims.VS_5)))
             SkipSwitchRow(stringResource(Res.string.settings_auto_skip), autoSkip) {
                 autoSkip = it
                 actions.onAutoSkipToggled(it)
@@ -101,7 +104,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_24)))
+            Spacer(Modifier.height(playerDim(PlayerDims.VS_12)))
         }
     }
 }
@@ -111,7 +114,7 @@ private fun SkipSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boo
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = playerDim(PlayerDims.VS_30), vertical = playerDim(PlayerDims.VS_5)),
+            .padding(horizontal = playerDim(PlayerDims.VS_30)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
