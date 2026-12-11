@@ -44,6 +44,18 @@ android {
     }
 
     signingConfigs {
+        create("oneboxDebug") {
+            val keystore = layout.buildDirectory.file("onebox-debug.jks").get().asFile
+            if (!keystore.exists()) {
+                keystore.parentFile.mkdirs()
+                val encoded = rootProject.file(".key/onebox-debug.jks.b64").readText()
+                keystore.writeBytes(java.util.Base64.getMimeDecoder().decode(encoded))
+            }
+            storeFile = keystore
+            storePassword = "onebox-debug"
+            keyAlias = "onebox"
+            keyPassword = "onebox-debug"
+        }
         val storeFilePath = project.findProperty("RELEASE_STORE_FILE") as String? ?: ".key/app-release.jks"
         val storeFileResolved = rootProject.file(storeFilePath)
         if (storeFileResolved.exists()) {
@@ -59,6 +71,7 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("oneboxDebug")
         }
         release {
             isMinifyEnabled = true
