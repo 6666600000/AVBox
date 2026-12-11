@@ -1,3 +1,4 @@
+import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -49,7 +50,7 @@ android {
             if (!keystore.exists()) {
                 keystore.parentFile.mkdirs()
                 val encoded = rootProject.file(".key/onebox-debug.jks.b64").readText()
-                keystore.writeBytes(java.util.Base64.getMimeDecoder().decode(encoded))
+                keystore.writeBytes(util.Base64.getMimeDecoder().decode(encoded))
             }
             storeFile = keystore
             storePassword = "onebox-debug"
