@@ -70,6 +70,11 @@
     <string name="player_last_episode">已经是最后一集了!</string>
     <string name="player_skip_intro_done">已跳过片头</string>
     <string name="player_skip_outro_done">已跳过片尾</string>
+    <string name="player_skip_intro">跳过片头</string>
+    <string name="player_skip_outro">跳过片尾</string>
+    <string name="player_segment_intro">片头</string>
+    <string name="player_segment_outro">片尾</string>
+    <string name="player_segment_done">✓已跳</string>
     <string name="player_first_episode">已经是第一集了!</string>
     <string name="toast_no_cast_url">暂无可投屏播放地址</string>
     <string name="toast_subtitle_read_failed">读取字幕文件失败</string>

@@ -92,6 +92,10 @@ class PlayContainerControlListener(private val container: PlayContainer) : VodCo
         container.scheduler.onNearEndProgress(positionMs, durationMs)
     }
 
+    override fun skipSegment() {
+        container.scheduler.skipSegmentManually()
+    }
+
     override fun selectSubtitle() {
         try {
             container.selectMySubtitle()

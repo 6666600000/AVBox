@@ -2,6 +2,10 @@ package com.github.avbox.osc.ui.player
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.bean.SkipSegmentKind
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
@@ -93,6 +98,58 @@ fun PlayerOverlay(
             unloadWhenHidden = chromeUnloadWhenHidden,
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
+        }
+        state.introSkip.activeKind?.let { kind ->
+            if (!state.previewMode && !state.inlineMode && !state.locked) {
+                val segment = state.introSkip.segments.firstOrNull { it.kind == kind }
+                val accent = if (kind == SkipSegmentKind.INTRO) SkipIntroColor else SkipOutroColor
+                Row(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = playerEdgePadding(), bottom = playerDim(150f))
+                        .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(50))
+                        .border(1.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50))
+                        .playerPressEffect(onTap = actions::onSkipSegmentClicked)
+                        .padding(
+                            horizontal = playerDim(PlayerDims.VS_12),
+                            vertical = playerDim(PlayerDims.VS_5),
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_8)),
+                ) {
+                    Image(
+                        painter = painterResource(Res.drawable.ic_auto_skip),
+                        contentDescription = null,
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent),
+                        modifier = Modifier.size(playerDim(26f)),
+                    )
+                    Column {
+                        Text(
+                            text = stringResource(
+                                if (kind == SkipSegmentKind.INTRO) {
+                                    Res.string.player_skip_intro
+                                } else {
+                                    Res.string.player_skip_outro
+                                },
+                            ),
+                            color = Color.White,
+                            fontSize = playerTextSize(20f),
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                        if (segment != null) {
+                            Text(
+                                text = com.github.avbox.osc.util.PlayerTime.stringForTime(segment.startMs.toInt()) +
+                                    "–" +
+                                    com.github.avbox.osc.util.PlayerTime.stringForTime(segment.endMs.toInt()),
+                                color = Color.White.copy(alpha = 0.75f),
+                                fontSize = playerTextSize(14f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
         }
         PlayerSlideHint(state)
         PlayerSeekHint(state)

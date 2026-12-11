@@ -80,6 +80,11 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         keepControlsAlive()
     }
 
+    override fun onSkipSegmentClicked() {
+        host.listener?.skipSegment()
+        keepControlsAlive()
+    }
+
     override fun onPreClicked() {
         host.listener?.playPre()
         keepControlsAlive()

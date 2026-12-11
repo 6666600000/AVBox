@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import com.github.avbox.osc.bean.SourceSubtitle
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.bean.CastVideo
+import com.github.avbox.osc.bean.IntroSkipSnapshot
 import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.danmu.DanmuItem
 import com.github.avbox.osc.player.effect.PictureEffectUnavailableReason
@@ -130,6 +131,8 @@ class PlayerUiState {
     var timeEndText: String by mutableStateOf("")
         private set
     var parseListVersion: Int by mutableStateOf(0)
+        private set
+    var introSkip: IntroSkipSnapshot by mutableStateOf(IntroSkipSnapshot())
         private set
 
     var selectDialog: SelectDialogState? by mutableStateOf(null)
@@ -530,6 +533,10 @@ class PlayerUiState {
     fun updateParseListVersion(value: Int) {
         parseListVersion = value
     }
+
+    fun updateIntroSkip(value: IntroSkipSnapshot) {
+        introSkip = value
+    }
 }
 
 enum class LockVisibility { GONE, HIDDEN, SHOWN }
@@ -631,6 +638,7 @@ interface PlayerActions {
     fun keepControlsAlive()
 
     fun onNextClicked()
+    fun onSkipSegmentClicked() = Unit
     fun onPreClicked()
     fun onPlayPauseClicked()
     fun onScaleClicked()

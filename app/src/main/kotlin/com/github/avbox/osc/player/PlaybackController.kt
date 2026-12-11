@@ -84,6 +84,12 @@ class PlaybackController {
         }
     })
 
+    val introSkipState: StateFlow<com.github.avbox.osc.bean.IntroSkipSnapshot> = introSkip.snapshot
+
+    fun skipSegmentManually() {
+        introSkip.skipManually()
+    }
+
     private var subtitleCacheKey: String? = null
     private var playSubtitle: String? = null
     private var playLyric: String? = null

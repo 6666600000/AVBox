@@ -12,3 +12,18 @@ data class IntroSkipSegments(
 ) {
     val isEmpty: Boolean get() = intro == null && outro == null
 }
+
+enum class SkipSegmentKind { INTRO, OUTRO }
+
+data class SkipSegmentUi(
+    val kind: SkipSegmentKind,
+    val startMs: Long,
+    val endMs: Long,
+    val done: Boolean,
+)
+
+data class IntroSkipSnapshot(
+    val segments: List<SkipSegmentUi> = emptyList(),
+    val activeKind: SkipSegmentKind? = null,
+    val nextKind: SkipSegmentKind? = null,
+)

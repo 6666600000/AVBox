@@ -70,6 +70,11 @@
     <string name="player_last_episode">This is the last episode!</string>
     <string name="player_skip_intro_done">Intro skipped</string>
     <string name="player_skip_outro_done">Credits skipped</string>
+    <string name="player_skip_intro">Skip intro</string>
+    <string name="player_skip_outro">Skip credits</string>
+    <string name="player_segment_intro">Intro</string>
+    <string name="player_segment_outro">Credits</string>
+    <string name="player_segment_done">✓ skipped</string>
     <string name="player_first_episode">This is the first episode!</string>
     <string name="toast_no_cast_url">No castable playback URL</string>
     <string name="toast_subtitle_read_failed">Failed to read the subtitle file</string>

@@ -109,6 +109,13 @@ class PlayContainer(activity: Activity) : FrameLayout(activity), CustomAdapt, Pl
         init()
         scheduler.attachViewBridge(viewBridge)
         engine?.attach(this)
+        scope.launch {
+            scheduler.introSkipState.collect { snapshot ->
+                if (::playerController.isInitialized) {
+                    playerController.getUiState().updateIntroSkip(snapshot)
+                }
+            }
+        }
     }
 
     override fun viewBridge(): PlaybackViewBridge {

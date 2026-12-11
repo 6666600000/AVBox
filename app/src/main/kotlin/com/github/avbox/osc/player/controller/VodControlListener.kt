@@ -25,6 +25,8 @@ interface VodControlListener {
 
     fun onNearEndProgress(positionMs: Long, durationMs: Long)
 
+    fun skipSegment() = Unit
+
     fun selectSubtitle()
 
     fun selectAudioTrack()

@@ -4,6 +4,9 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.api.IntroSkipApi
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.bean.IntroSkipSegments
+import com.github.avbox.osc.bean.IntroSkipSnapshot
+import com.github.avbox.osc.bean.SkipSegmentKind
+import com.github.avbox.osc.bean.SkipSegmentUi
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import com.github.avbox.osc.util.AppLog
@@ -13,6 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -40,6 +46,14 @@ class IntroSkipDelegate(private val host: Host) {
 
     private var outroApplied: Boolean = false
 
+    private var lastPositionMs: Long = 0L
+
+    private var lastDurationMs: Long = 0L
+
+    private val _snapshot = MutableStateFlow(IntroSkipSnapshot())
+
+    val snapshot: StateFlow<IntroSkipSnapshot> = _snapshot.asStateFlow()
+
     fun onContentChanged() {
         val vod = host.vod()
         val series = vod?.seriesMap?.get(vod.playFlag)
@@ -60,8 +74,7 @@ class IntroSkipDelegate(private val host: Host) {
         introApplied = false
         outroApplied = false
         resolveJob?.cancel()
-        val settings = PlaybackSettingsStore.current
-        if (!settings.autoSkipIntro && !settings.autoSkipOutro) return
+        publish()
         val episodeNumbers = series.map { EpisodeMatcher.extractEpisodeNumber(it.name) }
         val seasonHint = TmdbApi.parseSeasonHint(vod.name) ?: TmdbApi.parseSeasonHint(vod.playFlag)
         resolveJob = scope.launch {
@@ -83,6 +96,7 @@ class IntroSkipDelegate(private val host: Host) {
             }
             if (contentKey != key) return@launch
             segments = resolved
+            publish()
             if (resolved != null) {
                 AppLog.i(
                     "echo-intro-skip ready source=${resolved.source}" +
@@ -93,13 +107,17 @@ class IntroSkipDelegate(private val host: Host) {
     }
 
     fun onProgress(positionMs: Long, durationMs: Long) {
+        lastPositionMs = positionMs
+        lastDurationMs = durationMs
         val current = segments ?: return
+        publish()
         val settings = PlaybackSettingsStore.current
         val cfg = host.playerCfg()
         if (settings.autoSkipIntro && !introApplied && (cfg?.optInt("st", 0) ?: 0) <= 0) {
             val target = IntroSkipRules.introSeekTarget(positionMs, durationMs, current.intro)
             if (target != null) {
                 introApplied = true
+                publish()
                 seekTo(target)
                 host.view()?.toast(PlaybackController.str(R.string.player_skip_intro_done))
                 return
@@ -109,14 +127,42 @@ class IntroSkipDelegate(private val host: Host) {
         val seekTarget = IntroSkipRules.outroSeekTarget(positionMs, durationMs, current.outro)
         if (seekTarget != null) {
             outroApplied = true
+            publish()
             seekTo(seekTarget)
             host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
             return
         }
         if (IntroSkipRules.outroShouldAdvance(positionMs, durationMs, current.outro)) {
             outroApplied = true
+            publish()
             host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
             host.advanceToNextEpisode()
+        }
+    }
+
+    fun skipManually() {
+        val current = segments ?: return
+        val kind = _snapshot.value.activeKind ?: _snapshot.value.nextKind ?: return
+        when (kind) {
+            SkipSegmentKind.INTRO -> {
+                val end = current.intro?.endMs ?: return
+                introApplied = true
+                publish()
+                seekTo(end)
+                host.view()?.toast(PlaybackController.str(R.string.player_skip_intro_done))
+            }
+            SkipSegmentKind.OUTRO -> {
+                val segment = current.outro ?: return
+                outroApplied = true
+                publish()
+                val end = segment.endMs
+                if (end != null && lastDurationMs > 0 && end < lastDurationMs - 10_000L) {
+                    seekTo(end)
+                } else {
+                    host.advanceToNextEpisode()
+                }
+                host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
+            }
         }
     }
 
@@ -127,6 +173,42 @@ class IntroSkipDelegate(private val host: Host) {
         segments = null
         introApplied = false
         outroApplied = false
+        lastPositionMs = 0L
+        lastDurationMs = 0L
+        publish()
+    }
+
+    private fun publish() {
+        val current = segments
+        val list = mutableListOf<SkipSegmentUi>()
+        current?.intro?.let { segment ->
+            val end = segment.endMs
+            if (end != null && end > 0) {
+                list += SkipSegmentUi(
+                    SkipSegmentKind.INTRO,
+                    segment.startMs ?: 0L,
+                    end,
+                    introApplied,
+                )
+            }
+        }
+        current?.outro?.let { segment ->
+            val start = segment.startMs
+            if (start != null && start > 0) {
+                list += SkipSegmentUi(
+                    SkipSegmentKind.OUTRO,
+                    start,
+                    segment.endMs ?: lastDurationMs,
+                    outroApplied,
+                )
+            }
+        }
+        val active = list.firstOrNull {
+            !it.done && lastPositionMs >= it.startMs && lastPositionMs < it.endMs
+        }?.kind
+        val next = list.firstOrNull { !it.done && it.endMs > lastPositionMs }?.kind
+        val snapshot = IntroSkipSnapshot(list, active, next)
+        if (_snapshot.value != snapshot) _snapshot.value = snapshot
     }
 
     private fun seekTo(positionMs: Long) {
