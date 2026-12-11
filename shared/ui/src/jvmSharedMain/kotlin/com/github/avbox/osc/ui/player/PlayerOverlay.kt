@@ -2,9 +2,7 @@ package com.github.avbox.osc.ui.player
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -99,55 +97,45 @@ fun PlayerOverlay(
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
         }
+        var dismissedSkipKey by remember { mutableStateOf<String?>(null) }
         state.introSkip.activeKind?.let { kind ->
-            if (!state.previewMode && !state.inlineMode && !state.locked) {
-                val segment = state.introSkip.segments.firstOrNull { it.kind == kind }
-                val accent = if (kind == SkipSegmentKind.INTRO) SkipIntroColor else SkipOutroColor
+            val segment = state.introSkip.segments.firstOrNull { it.kind == kind }
+            val dismissKey = kind.name + ":" + (segment?.startMs ?: 0L) + ":" + (segment?.endMs ?: 0L)
+            if (!state.previewMode && !state.inlineMode && !state.locked && dismissedSkipKey != dismissKey) {
                 Row(
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(end = playerEdgePadding(), bottom = playerDim(150f))
-                        .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(50))
-                        .border(1.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(50))
-                        .playerPressEffect(onTap = actions::onSkipSegmentClicked)
-                        .padding(
-                            horizontal = playerDim(PlayerDims.VS_12),
-                            vertical = playerDim(PlayerDims.VS_5),
-                        ),
+                        .padding(end = playerEdgePadding(), bottom = maxHeight * 0.30f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_8)),
+                    horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
                 ) {
-                    Image(
-                        painter = painterResource(Res.drawable.ic_auto_skip),
-                        contentDescription = null,
-                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(accent),
-                        modifier = Modifier.size(playerDim(26f)),
-                    )
-                    Column {
-                        Text(
-                            text = stringResource(
-                                if (kind == SkipSegmentKind.INTRO) {
-                                    Res.string.player_skip_intro
-                                } else {
-                                    Res.string.player_skip_outro
-                                },
+                    Text(
+                        text = stringResource(
+                            if (kind == SkipSegmentKind.INTRO) {
+                                Res.string.player_skip_intro
+                            } else {
+                                Res.string.player_skip_outro
+                            },
+                        ),
+                        color = Color.White,
+                        fontSize = playerTextSize(PlayerDims.TS_24),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                            .playerPressEffect(onTap = actions::onSkipSegmentClicked)
+                            .padding(
+                                horizontal = playerDim(PlayerDims.VS_30),
+                                vertical = playerDim(PlayerDims.VS_12),
                             ),
-                            color = Color.White,
-                            fontSize = playerTextSize(20f),
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                        )
-                        if (segment != null) {
-                            Text(
-                                text = com.github.avbox.osc.util.PlayerTime.stringForTime(segment.startMs.toInt()) +
-                                    "–" +
-                                    com.github.avbox.osc.util.PlayerTime.stringForTime(segment.endMs.toInt()),
-                                color = Color.White.copy(alpha = 0.75f),
-                                fontSize = playerTextSize(14f),
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                    )
+                    Text(
+                        text = "×",
+                        color = Color.White,
+                        fontSize = playerTextSize(PlayerDims.TS_30),
+                        maxLines = 1,
+                        modifier = Modifier.playerPressEffect(onTap = { dismissedSkipKey = dismissKey }),
+                    )
                 }
             }
         }

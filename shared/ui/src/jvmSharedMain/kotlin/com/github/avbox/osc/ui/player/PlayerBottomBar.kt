@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -13,9 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,10 +56,6 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SEEK_MAX = 1000
-
-val SkipIntroColor = Color(0xFF02E6D2)
-
-val SkipOutroColor = Color(0xFFFFB020)
 
 private const val SEEK_STEP_MS = 10_000L
 
@@ -241,9 +234,6 @@ private fun PlayerActionRow(
             horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_12)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            state.introSkip.nextKind?.let { kind ->
-                SkipSegmentPill(kind = kind, onClick = actions::onSkipSegmentClicked)
-            }
             TransportButton(
                 iconRes = Res.drawable.player_ic_menu_episodes,
                 contentDescription = stringResource(Res.string.detail_episodes),
@@ -430,10 +420,9 @@ private fun PlayerSeekRow(
         label = "seekThumbRadius",
     ).value
     val thumbRadiusPx = with(density) { thumbRadiusDp.dp.toPx() }
-    val minSegmentWidthPx = with(density) { playerDim(26f).toPx() }
 
     var seekModifier = modifier
-        .height(playerDim(44f))
+        .height(playerDim(PlayerDims.VS_30))
         .pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {
@@ -492,8 +481,7 @@ private fun PlayerSeekRow(
             }
         }
 
-    BoxWithConstraints(modifier) {
-    Canvas(seekModifier.fillMaxSize()) {
+    Canvas(seekModifier) {
         val progress: Float = when {
             state.dragging && state.duration > 0 ->
                 state.seekPreviewPositionMs.toFloat() / state.duration * SEEK_MAX
@@ -503,7 +491,7 @@ private fun PlayerSeekRow(
         val buffered: Float =
             if (state.duration > 0) state.bufferedPercent / 100f * SEEK_MAX else 0f
         val trackHeight = trackHeightDp.toPx()
-        val centerY = size.height * 0.72f
+        val centerY = size.height / 2
         val corner = CornerRadius(trackHeight / 2)
         drawRoundRect(
             color = Color(0x4DFFFFFF),
@@ -520,32 +508,21 @@ private fun PlayerSeekRow(
             )
         }
         if (state.duration > 0) {
-            val minSegmentWidth = minSegmentWidthPx
+            val tickHalfHeight = trackHeight * 1.6f
             state.introSkip.segments.forEach { segment ->
-                val segColor = if (segment.kind == SkipSegmentKind.INTRO) SkipIntroColor else SkipOutroColor
-                val segStart = size.width * (segment.startMs.toFloat() / state.duration)
-                val segEnd = maxOf(
-                    size.width * (segment.endMs.toFloat() / state.duration),
-                    segStart + minSegmentWidth,
-                ).coerceAtMost(size.width)
-                val segHeight = trackHeight * 2.2f
-                drawRoundRect(
-                    color = segColor.copy(alpha = if (segment.done) 0.35f else 0.95f),
-                    topLeft = Offset(segStart, centerY - segHeight / 2),
-                    size = androidx.compose.ui.geometry.Size(segEnd - segStart, segHeight),
-                    cornerRadius = CornerRadius(segHeight / 2),
-                )
-                if (segment.done) {
-                    var hatchX = segStart + 2f
-                    while (hatchX < segEnd - 6f) {
-                        drawLine(
-                            color = segColor.copy(alpha = 0.8f),
-                            start = Offset(hatchX, centerY + segHeight / 2 - 1f),
-                            end = Offset(hatchX + segHeight * 0.45f, centerY - segHeight / 2 + 1f),
-                            strokeWidth = 2f,
-                        )
-                        hatchX += segHeight * 0.65f
-                    }
+                val tickPositions = if (segment.kind == SkipSegmentKind.INTRO) {
+                    listOf(segment.startMs, segment.endMs)
+                } else {
+                    listOf(segment.startMs)
+                }
+                tickPositions.forEach { tickMs ->
+                    val tickX = size.width * (tickMs.toFloat() / state.duration)
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(tickX, centerY - tickHalfHeight),
+                        end = Offset(tickX, centerY + tickHalfHeight),
+                        strokeWidth = 2.dp.toPx(),
+                    )
                 }
             }
         }
@@ -557,68 +534,6 @@ private fun PlayerSeekRow(
                 cornerRadius = corner,
             )
         }
-        val thumbRadius = thumbRadiusPx
-        val thumbCenter = Offset(size.width * (progress / SEEK_MAX), centerY)
-        drawCircle(Color.White, radius = thumbRadius, center = thumbCenter)
-        drawCircle(
-            Color.White.copy(alpha = 0.55f),
-            radius = thumbRadius,
-            center = thumbCenter,
-            style = Stroke(width = 2.dp.toPx()),
-        )
-    }
-    if (state.duration > 0) {
-        state.introSkip.segments.forEach { segment ->
-            val segColor = if (segment.kind == SkipSegmentKind.INTRO) SkipIntroColor else SkipOutroColor
-            val fraction = (segment.startMs.toFloat() / state.duration).coerceIn(0f, 1f)
-            val label = stringResource(
-                if (segment.kind == SkipSegmentKind.INTRO) {
-                    Res.string.player_segment_intro
-                } else {
-                    Res.string.player_segment_outro
-                },
-            ) + if (segment.done) " " + stringResource(Res.string.player_segment_done) else ""
-            Text(
-                text = label,
-                color = segColor,
-                fontSize = playerTextSize(16f),
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = (maxWidth * fraction - playerDim(10f)).coerceIn(0.dp, maxWidth - playerDim(90f))),
-            )
-        }
-    }
     }
 }
 
-@Composable
-fun SkipSegmentPill(kind: SkipSegmentKind, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val accent = if (kind == SkipSegmentKind.INTRO) SkipIntroColor else SkipOutroColor
-    Row(
-        modifier
-            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(50))
-            .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
-            .playerPressEffect(onTap = onClick)
-            .padding(horizontal = playerDim(PlayerDims.VS_12), vertical = playerDim(PlayerDims.VS_5)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_5)),
-    ) {
-        Image(
-            painter = painterResource(Res.drawable.ic_auto_skip),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(accent),
-            modifier = Modifier.size(playerDim(22f)),
-        )
-        Text(
-            text = stringResource(
-                if (kind == SkipSegmentKind.INTRO) Res.string.player_skip_intro else Res.string.player_skip_outro,
-            ),
-            color = Color.White,
-            fontSize = playerTextSize(18f),
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-        )
-    }
-}
