@@ -72,6 +72,18 @@ class PlaybackController {
         }
     })
 
+    private val introSkip: IntroSkipDelegate = IntroSkipDelegate(object : IntroSkipDelegate.Host {
+        override fun vod(): VodInfo? = this@PlaybackController.vod
+
+        override fun playerCfg(): JSONObject? = this@PlaybackController.playerCfg
+
+        override fun view(): PlaybackViewBridge? = this@PlaybackController.view
+
+        override fun advanceToNextEpisode() {
+            this@PlaybackController.onPlaybackCompleted()
+        }
+    })
+
     private var subtitleCacheKey: String? = null
     private var playSubtitle: String? = null
     private var playLyric: String? = null
@@ -107,6 +119,7 @@ class PlaybackController {
         ApiQueries.setCurrentPlaySourceKey(sourceKey)
         initPlayerCfg()
         _persistedPlayerCfg.value = vod?.playerCfg
+        introSkip.onContentChanged()
     }
 
     fun initPlayerCfg() {
@@ -124,6 +137,7 @@ class PlaybackController {
         currentSession?.adoptVod(updated)
         view?.onSessionVodUpdated(updated)
         _selection.value = PlaybackSelection(flag, index)
+        introSkip.onContentChanged()
     }
 
     private fun publishPersistedPlayerCfg(cfg: String) {
@@ -678,6 +692,7 @@ class PlaybackController {
     }
 
     fun onNearEndProgress(positionMs: Long, durationMs: Long) {
+        introSkip.onProgress(positionMs, durationMs)
         if (!st.skipEndPending) return
         val et = playerCfg?.optInt("et", 0) ?: 0
         if (!NearEndRules.shouldAdvance(positionMs, durationMs, et)) return
@@ -1199,6 +1214,7 @@ class PlaybackController {
     }
 
     fun stopPlaybackForPageExit() {
+        introSkip.reset()
         st = st.clearSessionFlags()
         music.resetAudioSession()
         timeouts.cancelPendingCompletionDrop()
@@ -1216,6 +1232,7 @@ class PlaybackController {
     }
 
     fun onHostDestroy() {
+        introSkip.reset()
         st = st.clearSessionFlags()
         music.resetAudioSession()
         timeouts.cancelPendingCompletionDrop()

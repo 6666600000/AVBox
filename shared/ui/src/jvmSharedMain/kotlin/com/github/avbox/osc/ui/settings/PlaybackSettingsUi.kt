@@ -15,6 +15,8 @@ data class PlaybackSettingsUi(
     val exoCacheSizeMb: Int = 512,
     val preloadNextEpisode: Boolean = false,
     val preloadDuration: Int = 60,
+    val autoSkipIntro: Boolean = true,
+    val autoSkipOutro: Boolean = false,
 )
 
 data class PlaybackSettingsActions(
@@ -32,4 +34,6 @@ data class PlaybackSettingsActions(
     val setExoCacheSizeMb: (Int) -> Unit = {},
     val setPreloadNextEpisode: (Boolean) -> Unit = {},
     val setPreloadDuration: (Int) -> Unit = {},
+    val setAutoSkipIntro: (Boolean) -> Unit = {},
+    val setAutoSkipOutro: (Boolean) -> Unit = {},
 )

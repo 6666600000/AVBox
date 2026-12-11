@@ -186,6 +186,24 @@ fun PlaySettingsScreen(
                         onCheckedChange = actions.setPreferAac,
                     )
                 }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.settings_auto_skip_intro),
+                        leadingIconRes = Res.drawable.ic_auto_skip,
+                        subtitle = stringResource(Res.string.settings_auto_skip_intro_subtitle),
+                        checked = config.autoSkipIntro,
+                        onCheckedChange = actions.setAutoSkipIntro,
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.settings_auto_skip_outro),
+                        leadingIconRes = Res.drawable.ic_auto_skip,
+                        subtitle = stringResource(Res.string.settings_auto_skip_outro_subtitle),
+                        checked = config.autoSkipOutro,
+                        onCheckedChange = actions.setAutoSkipOutro,
+                    )
+                }
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_music_page),

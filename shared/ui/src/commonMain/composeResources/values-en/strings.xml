@@ -68,6 +68,8 @@
     <string name="player_switch_internal_subtitle">Switch built-in subtitle</string>
     <string name="player_next_episode_ready">Next episode is ready</string>
     <string name="player_last_episode">This is the last episode!</string>
+    <string name="player_skip_intro_done">Intro skipped</string>
+    <string name="player_skip_outro_done">Credits skipped</string>
     <string name="player_first_episode">This is the first episode!</string>
     <string name="toast_no_cast_url">No castable playback URL</string>
     <string name="toast_subtitle_read_failed">Failed to read the subtitle file</string>
@@ -417,6 +419,10 @@
     <string name="settings_play_prefer_aac">Prefer AAC</string>
     <string name="settings_music_page">Music Player Page</string>
     <string name="settings_music_page_subtitle">Open automatically for audio-only content</string>
+    <string name="settings_auto_skip_intro">Auto-skip intro</string>
+    <string name="settings_auto_skip_intro_subtitle">Data from TheIntroDB / IntroDB community databases; manual marks take priority</string>
+    <string name="settings_auto_skip_outro">Auto-skip credits</string>
+    <string name="settings_auto_skip_outro_subtitle">Advance to the next episode at the credits; manual marks take priority</string>
 
     <string name="toast_config_parse_failed">Failed to parse config</string>
     <string name="toast_config_fetch_failed">Failed to fetch config\n%1$s</string>

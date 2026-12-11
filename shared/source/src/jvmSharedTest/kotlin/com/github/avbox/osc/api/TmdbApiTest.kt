@@ -385,6 +385,16 @@ class TmdbApiTest {
     }
 
     @Test
+    fun parseDetail_readsImdbIdFromMovieAndExternalIds() {
+        val movie = TmdbApi.parseDetail("""{"overview":"x","imdb_id":"tt0111161"}""")!!
+        assertEquals("tt0111161", movie.imdbId)
+        val tv = TmdbApi.parseDetail(
+            """{"overview":"x","external_ids":{"imdb_id":"tt0903747","tvdb_id":81189}}""",
+        )!!
+        assertEquals("tt0903747", tv.imdbId)
+    }
+
+    @Test
     fun parseDetail_toleratesMissingParts() {
         val detail = TmdbApi.parseDetail("""{"overview":"x"}""")!!
         assertEquals("x", detail.overview)

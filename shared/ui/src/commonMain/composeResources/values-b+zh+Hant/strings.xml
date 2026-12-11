@@ -68,6 +68,8 @@
     <string name="player_switch_internal_subtitle">切換內建字幕</string>
     <string name="player_next_episode_ready">下一集已就緒</string>
     <string name="player_last_episode">已經是最後一集了！</string>
+    <string name="player_skip_intro_done">已跳過片頭</string>
+    <string name="player_skip_outro_done">已跳過片尾</string>
     <string name="player_first_episode">已經是第一集了！</string>
     <string name="toast_no_cast_url">暫無可投放的播放位址</string>
     <string name="toast_subtitle_read_failed">讀取字幕檔案失敗</string>
@@ -417,6 +419,10 @@
     <string name="settings_play_prefer_aac">AAC 優先</string>
     <string name="settings_music_page">音樂播放頁</string>
     <string name="settings_music_page_subtitle">辨識為純音訊時自動開啟</string>
+    <string name="settings_auto_skip_intro">自動跳過片頭</string>
+    <string name="settings_auto_skip_intro_subtitle">資料來自 TheIntroDB / IntroDB 社群庫，手動片頭優先</string>
+    <string name="settings_auto_skip_outro">自動跳過片尾</string>
+    <string name="settings_auto_skip_outro_subtitle">進入片尾自動下一集，手動片尾優先</string>
 
     <string name="toast_config_parse_failed">設定解析失敗</string>
     <string name="toast_config_fetch_failed">拉取設定失敗\n%1$s</string>

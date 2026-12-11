@@ -19,6 +19,8 @@ data class PlaybackSettingsSnapshot(
     val exoCacheSizeMb: Int = KVKeys.EXO_CACHE_SIZE_MB_DEFAULT,
     val preloadNextEpisode: Boolean = false,
     val preloadDuration: Int = KVKeys.PRELOAD_DURATION_DEFAULT,
+    val autoSkipIntro: Boolean = true,
+    val autoSkipOutro: Boolean = false,
     val anime4kEnabled: Boolean = false,
     val anime4kDeblur: Boolean = false,
     val anime4kSharpen: Float = 1.00f,
@@ -117,6 +119,18 @@ object PlaybackSettingsStore {
             transform = { it.copy(preloadDuration = value) },
         )
 
+    fun setAutoSkipIntro(value: Boolean) =
+        slot.set(
+            persist = { KV.put(KVKeys.AUTO_SKIP_INTRO, it.autoSkipIntro) },
+            transform = { it.copy(autoSkipIntro = value) },
+        )
+
+    fun setAutoSkipOutro(value: Boolean) =
+        slot.set(
+            persist = { KV.put(KVKeys.AUTO_SKIP_OUTRO, it.autoSkipOutro) },
+            transform = { it.copy(autoSkipOutro = value) },
+        )
+
     fun setAnime4kEnabled(value: Boolean) =
         slot.set(
             persist = { KV.put(KVKeys.ANIME4K_ENABLED, it.anime4kEnabled) },
@@ -161,6 +175,8 @@ object PlaybackSettingsStore {
         exoCacheSizeMb = KV.get(KVKeys.EXO_CACHE_SIZE_MB, KVKeys.EXO_CACHE_SIZE_MB_DEFAULT),
         preloadNextEpisode = KV.get(KVKeys.PRELOAD_NEXT_EPISODE, false),
         preloadDuration = KV.get(KVKeys.PRELOAD_DURATION, KVKeys.PRELOAD_DURATION_DEFAULT),
+        autoSkipIntro = KV.get(KVKeys.AUTO_SKIP_INTRO, true),
+        autoSkipOutro = KV.get(KVKeys.AUTO_SKIP_OUTRO, false),
         anime4kEnabled = KV.get(KVKeys.ANIME4K_ENABLED, false),
         anime4kDeblur = KV.get(KVKeys.ANIME4K_DEBLUR, false),
         anime4kSharpen = KV.get(KVKeys.ANIME4K_SHARPEN, 1.00f).coerceIn(0f, 1f),
