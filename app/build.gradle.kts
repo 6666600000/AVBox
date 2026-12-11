@@ -41,7 +41,7 @@ android {
     sourceSets {
         getByName("main") {
             java.directories += "src/python/kotlin"
-            res.srcDir(layout.buildDirectory.dir("generated/oneboxRes"))
+            res.srcDir(layout.buildDirectory.dir("generated/oneboxRes").get().asFile)
         }
     }
 
