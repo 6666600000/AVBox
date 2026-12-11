@@ -109,6 +109,7 @@ import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
 import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
+import com.github.avbox.osc.ui.components.glassSurface
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -121,6 +122,8 @@ import com.github.avbox.osc.ui.components.heroPosterSize
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
 import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
+import com.github.avbox.osc.ui.platform.isBlurSupported
+import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
@@ -499,8 +502,8 @@ private fun DetailHeroInfoBlock(
             )
         }
         val playInteraction = remember { MutableInteractionSource() }
-        val routeShape = heroRouteButtonShape()
-        val collectShape = heroCollectButtonShape()
+        val routeShape = CircleShape
+        val collectShape = CircleShape
         val hasLines = !info?.seriesFlags.isNullOrEmpty()
         val noLineText = stringResource(Res.string.detail_line_empty)
         Row(
@@ -522,19 +525,25 @@ private fun DetailHeroInfoBlock(
                 },
                 containerColor = expressiveScheme.secondary,
             )
-            PlatformMorphButton(
-                onClick = onPlay,
+            Row(
                 modifier = Modifier
                     .widthIn(min = HeroPlayButtonMinWidth)
                     .height(HeroPlayButtonHeight)
-                    .pressScale(playInteraction, PLAYER_PRESS_SCALE),
-                contentPadding = PaddingValues(0.dp),
-                interactionSource = playInteraction,
+                    .pressScale(playInteraction, PLAYER_PRESS_SCALE)
+                    .glassSurface(CircleShape, MaterialTheme.colorScheme.primary)
+                    .clickable(
+                        interactionSource = playInteraction,
+                        indication = LocalIndication.current,
+                        onClick = onPlay,
+                    )
+                    .padding(horizontal = 28.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
                 Image(
                     painter = painterResource(Res.drawable.player_ic_play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                    colorFilter = ColorFilter.tint(heroGlassContentColor(MaterialTheme.colorScheme.onPrimary)),
                     modifier = Modifier.size(26.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -542,7 +551,7 @@ private fun DetailHeroInfoBlock(
                     text = stringResource(Res.string.common_play),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = heroGlassContentColor(MaterialTheme.colorScheme.onPrimary),
                 )
             }
             HeroCircleButton(
@@ -597,8 +606,7 @@ private fun HeroCircleButton(
         modifier = Modifier
             .size(HeroRouteButtonSize)
             .pressScale(interaction, PLAYER_PRESS_SCALE)
-            .clip(shape)
-            .background(containerColor)
+            .glassSurface(shape, containerColor)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -609,7 +617,7 @@ private fun HeroCircleButton(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = tint,
+            tint = heroGlassContentColor(tint),
             modifier = Modifier.size(24.dp),
         )
     }
@@ -754,14 +762,38 @@ internal fun DetailActionRow(
             ),
         )
     }
-    ConnectedActionGroup(
-        items = actions,
+    Row(
         modifier = modifier
             .widthIn(max = DetailActionGroupMaxWidth)
-            .fillMaxWidth(0.6f),
-        containerColor = containerColor,
-        contentColor = contentColor,
-    )
+            .fillMaxWidth(0.6f)
+            .height(56.dp)
+            .glassSurface(CircleShape, containerColor),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        actions.forEachIndexed { index, item ->
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(heroGlassContentColor(contentColor).copy(alpha = 0.25f)),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable { item.onClick() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(item.iconRes),
+                    contentDescription = item.contentDescription,
+                    tint = heroGlassContentColor(contentColor),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -1035,4 +1067,12 @@ private fun heroImageSource(style: TmdbPosterStyle, wide: Boolean, active: Boole
 private fun heroUrls(images: List<String>?, source: HeroImageSource, sizes: HeroImageSizes): List<String> =
     images.orEmpty().map {
         tmdbUrlOf(it, if (source == HeroImageSource.BACKDROP) sizes.backdrop else sizes.poster)
+    }
+
+@Composable
+private fun heroGlassContentColor(fallback: Color): Color =
+    if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        fallback
     }

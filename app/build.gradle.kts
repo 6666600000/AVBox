@@ -41,8 +41,14 @@ android {
     sourceSets {
         getByName("main") {
             java.directories += "src/python/kotlin"
+            res.directories += layout.buildDirectory.dir("generated/oneboxRes").get().asFile
         }
     }
+
+    val oneboxIcon = layout.buildDirectory.file("generated/oneboxRes/drawable-nodpi/onebox_icon.png").get().asFile
+    oneboxIcon.parentFile.mkdirs()
+    val oneboxIconEncoded = rootProject.file(".icon/onebox_icon.png.b64").readText()
+    oneboxIcon.writeBytes(Base64.getMimeDecoder().decode(oneboxIconEncoded))
 
     signingConfigs {
         create("oneboxDebug") {
