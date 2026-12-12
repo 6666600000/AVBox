@@ -38,7 +38,14 @@ object LogVarService {
     @Volatile
     private var nodeStarted = false
 
+    internal fun appendLog(context: Context, message: String) {
+        runCatching {
+            File(context.filesDir, "logvar-node.log").appendText(message + "\n")
+        }
+    }
+
     fun start(context: Context) {
+        appendLog(context, "start requested")
         if (_state.value == LogVarState.STARTING || _state.value == LogVarState.RUNNING) return
         _state.value = LogVarState.STARTING
         val appContext = context.applicationContext
@@ -60,8 +67,10 @@ object LogVarService {
     }
 
     internal fun runNodeProcess(context: Context) {
+        appendLog(context, "node process entered")
         try {
             val root = extract(context)
+            appendLog(context, "extracted to " + root.absolutePath)
             if (!nodeStarted) {
                 nodeStarted = true
                 Os.setenv("DANMU_API_PORT", "9321", true)
@@ -70,6 +79,7 @@ object LogVarService {
                 val server = File(root, "danmu_api/server.js").absolutePath
                 Thread(
                     {
+                        appendLog(context, "starting node: $server")
                         val code = runCatching {
                             LogVarNode.startNode(arrayOf("node", server))
                         }.getOrElse {
