@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,13 +34,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.github.avbox.osc.api.TmdbPoster
 import com.github.avbox.osc.bean.Movie
+import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.bean.TMDB_SOURCE_KEY
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.shared.ui.resources.*
@@ -195,27 +200,72 @@ fun HeroSpotlight(
 
 @Composable
 private fun HeroSpotlightCaption(video: Movie.Video) {
-    Text(
-        text = video.name ?: "",
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight(800),
-        color = MaterialTheme.colorScheme.onSurface,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 24.dp),
-    )
-    val rating = ratingBadgeText(video.note)
-    if (!rating.isNullOrBlank()) {
+    var logoPath by remember(video.name, video.year, video.en) {
+        mutableStateOf(TmdbPoster.cachedLogo(video.name, video.year, video.en))
+    }
+    var tmdbRating by remember(video.name, video.year, video.en) {
+        mutableStateOf(TmdbPoster.cachedDetail(video.name, video.year, video.en)?.rating ?: 0.0)
+    }
+    LaunchedEffect(video.name, video.year, video.en) {
+        if (logoPath == null) {
+            logoPath = TmdbPoster.resolveLogo(video.name, video.year, video.en)
+        }
+        if (tmdbRating <= 0.0) {
+            tmdbRating = TmdbPoster.resolveDetail(video.name, video.year, video.en)?.rating ?: 0.0
+        }
+    }
+    val logo = logoPath
+    if (!logo.isNullOrEmpty()) {
+        AsyncImage(
+            model = TmdbImages.logoUrl(logo),
+            contentDescription = video.name,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .widthIn(max = 260.dp)
+                .height(56.dp)
+                .padding(horizontal = 24.dp),
+        )
+    } else {
         Text(
-            text = if (rating != video.note?.trim()) stringResource(Res.string.detail_rating, rating) else rating,
+            text = video.name ?: "",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight(800),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 24.dp, end = 24.dp),
+        )
+    }
+    val noteRating = ratingBadgeText(video.note)
+    val caption = when {
+        tmdbRating > 0.0 -> stringResource(
+            Res.string.detail_rating,
+            String.format(java.util.Locale.US, "%.1f", tmdbRating),
+        )
+        !noteRating.isNullOrBlank() ->
+            if (noteRating != video.note?.trim()) {
+                stringResource(Res.string.detail_rating, noteRating)
+            } else {
+                noteRating
+            }
+        video.note?.trim()?.let { note ->
+            note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结"))
+        } == true -> video.note!!.trim()
+        video.year > 0 -> video.year.toString()
+        else -> null
+    }
+    if (!caption.isNullOrBlank()) {
+        Text(
+            text = caption,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp, start = 24.dp, end = 24.dp),
