@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -221,9 +221,8 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
             contentDescription = video.name,
             contentScale = ContentScale.Fit,
             modifier = Modifier
-                .widthIn(max = 260.dp)
-                .height(56.dp)
-                .padding(horizontal = 24.dp),
+                .width(240.dp)
+                .height(64.dp),
         )
     } else {
         Text(
@@ -239,36 +238,78 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                 .padding(start = 24.dp, end = 24.dp),
         )
     }
-    val noteRating = ratingBadgeText(video.note)
-    val caption = when {
-        tmdbRating > 0.0 -> stringResource(
-            Res.string.detail_rating,
-            String.format(java.util.Locale.US, "%.1f", tmdbRating),
-        )
-        !noteRating.isNullOrBlank() ->
-            if (noteRating != video.note?.trim()) {
-                stringResource(Res.string.detail_rating, noteRating)
-            } else {
-                noteRating
-            }
+    val noteRating = ratingBadgeText(video.note)?.takeIf { it != video.note?.trim() }
+    val fallback = when {
         video.note?.trim()?.let { note ->
-            note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结") // i18n: keep(源备注更新状态提取))
+            note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结")) // i18n: keep(源备注更新状态提取)
         } == true -> video.note?.trim().orEmpty()
         video.year > 0 -> video.year.toString()
         else -> null
     }
-    if (!caption.isNullOrBlank()) {
+    if (tmdbRating > 0.0 || !noteRating.isNullOrBlank()) {
+        Row(
+            modifier = Modifier.padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (tmdbRating > 0.0) {
+                RatingBadge(
+                    label = "TMDB",
+                    container = Color(0xFF01B4E4),
+                    value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
+                )
+            }
+            if (!noteRating.isNullOrBlank()) {
+                RatingBadge(
+                    label = "豆", // i18n: keep(豆瓣评分徽标)
+                    container = Color(0xFF00B51D),
+                    value = noteRating,
+                )
+            }
+        }
+    } else if (!fallback.isNullOrBlank()) {
         Text(
-            text = caption,
+            text = fallback,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = Color.White,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp, start = 24.dp, end = 24.dp),
+        )
+    }
+}
+
+@Composable
+private fun RatingBadge(label: String, container: Color, value: String) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(container)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            maxLines = 1,
         )
     }
 }
