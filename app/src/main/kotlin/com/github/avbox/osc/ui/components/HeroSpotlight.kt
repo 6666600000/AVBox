@@ -151,7 +151,7 @@ fun HeroSpotlight(
                     year = video.year,
                     sourceKey = video.sourceKey,
                     tmdbCacheOnly = true,
-                    alignment = BiasAlignment(0f, -0.18f),
+                    alignment = BiasAlignment(0f, -0.30f),
                     altName = video.en,
                     onImage = { image ->
                         val pic = video.pic
@@ -305,7 +305,7 @@ private fun RatingBadge(label: String, container: Color, value: String) {
             modifier = Modifier
                 .clip(RoundedCornerShape(3.dp))
                 .background(container)
-                .padding(horizontal = 3.dp, vertical = 0.dp),
+                .padding(horizontal = 5.dp, vertical = 1.5.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

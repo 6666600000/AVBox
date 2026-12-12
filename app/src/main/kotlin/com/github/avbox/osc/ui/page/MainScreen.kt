@@ -240,7 +240,7 @@ private fun MainContent() {
     }
     val tabLabels = visibleTabs.map { stringResource(it.labelRes) }
     val glassTabs = remember(tabLabels) {
-        visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
+        visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index], if (tab == AppTab.RECORDS) 1.18f else 1f) }
     }
     val liveActionLabel = stringResource(Res.string.common_live)
     val liveActionItem = remember(liveActionLabel) { GlassTabItem(Res.drawable.ic_live_fab, liveActionLabel) }
@@ -348,11 +348,11 @@ private fun MainContent() {
                     }
                     Box(
                         modifier = if (navAxis == NavAxis.Horizontal) {
+                            val slotCount = visibleTabs.size + if (navLiveHidden) 0 else 1
                             Modifier
                                 .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
+                                .width((slotCount * 76 + 8).dp)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(horizontal = 16.dp)
                                 .padding(bottom = NavMetrics.MARGIN_DP.dp)
                         } else {
                             Modifier

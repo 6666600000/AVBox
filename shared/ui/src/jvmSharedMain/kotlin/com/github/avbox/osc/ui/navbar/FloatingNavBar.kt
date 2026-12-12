@@ -80,7 +80,8 @@ import org.jetbrains.compose.resources.DrawableResource
 
 data class GlassTabItem(
     val iconRes: DrawableResource,
-    val label: String
+    val label: String,
+    val iconScale: Float = 1f
 )
 
 private val LocalNavTabScale = staticCompositionLocalOf { { 1f } }
@@ -623,7 +624,7 @@ private fun NavTabItem(
             painter = painterResource(tab.iconRes),
             contentDescription = null,
             tint = iconColor,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size((24 * tab.iconScale).dp)
         )
         if (selected) {
             Text(
