@@ -1,6 +1,9 @@
 package com.github.avbox.osc.danmu
 
+import android.app.Service
 import android.content.Context
+import android.content.Intent
+import android.os.IBinder
 import android.system.Os
 import com.github.avbox.osc.bean.LogVarRuntime
 import com.github.avbox.osc.util.AppLog
@@ -39,7 +42,14 @@ object LogVarService {
         if (_state.value == LogVarState.STARTING || _state.value == LogVarState.RUNNING) return
         _state.value = LogVarState.STARTING
         val appContext = context.applicationContext
-        Thread({ run(appContext) }, "logvar-service").apply { isDaemon = true }.start()
+        runCatching {
+            appContext.startService(Intent(appContext, LogVarProcessService::class.java))
+        }.onFailure {
+            AppLog.e("LogVar service start failed: " + it.message)
+            _state.value = LogVarState.FAILED
+            return
+        }
+        Thread({ pollHealth() }, "logvar-health").apply { isDaemon = true }.start()
     }
 
     fun stop() {
@@ -49,7 +59,7 @@ object LogVarService {
         }
     }
 
-    private fun run(context: Context) {
+    internal fun runNodeProcess(context: Context) {
         try {
             val root = extract(context)
             if (!nodeStarted) {
@@ -75,7 +85,6 @@ object LogVarService {
                     "logvar-node",
                 ).apply { isDaemon = true }.start()
             }
-            pollHealth()
         } catch (th: Throwable) {
             AppLog.e("LogVar start failed: " + th.message)
             LogVarRuntime.healthy = false
@@ -139,5 +148,18 @@ object LogVarService {
         check(staging.renameTo(root)) { "rename failed" }
         File(root, ".extracted").writeText(LogVarRuntime.VERSION)
         return root
+    }
+}
+
+
+class LogVarProcessService : Service() {
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Thread({ LogVarService.runNodeProcess(applicationContext) }, "logvar-process")
+            .apply { isDaemon = true }
+            .start()
+        return START_STICKY
     }
 }

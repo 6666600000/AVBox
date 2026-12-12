@@ -71,6 +71,10 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        if (android.app.Application.getProcessName().endsWith(":logvar")) {
+            AppContextHolder.install(this)
+            return
+        }
         bootLastMs = SystemClock.elapsedRealtime()
         installStrictMode()
         bootMark("installStrictMode")
