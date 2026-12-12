@@ -235,8 +235,9 @@ internal fun DetailStyle2Header(
             Text(
                 text = descriptionText,
                 style = MaterialTheme.typography.bodyLarge,
-                fontSize = 15.sp,
-                lineHeight = 23.sp,
+                fontSize = 13.5.sp,
+                lineHeight = 22.sp,
+                letterSpacing = 0.8.sp,
                 color = Color.White.copy(alpha = 0.95f),
                 maxLines = if (descriptionExpanded) Int.MAX_VALUE else 4,
                 overflow = TextOverflow.Ellipsis,
@@ -326,7 +327,7 @@ private fun DetailStyle2PlayRow(
         Row(
             modifier = Modifier
                 .weight(0.95f)
-                .height(54.dp)
+                .height(46.dp)
                 .clip(CircleShape)
                 .background(Brush.horizontalGradient(listOf(Color(0xFFE7E1F6), Color(0xFFD5EAF9))))
                 .clickable(onClick = onPlay),
@@ -351,7 +352,7 @@ private fun DetailStyle2PlayRow(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .height(54.dp)
+                .height(46.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.06f))
                 .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
@@ -436,7 +437,7 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
         }
     Row(
         modifier = Modifier
-            .height(36.dp)
+            .height(30.dp)
             .widthIn(max = 220.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.16f))
