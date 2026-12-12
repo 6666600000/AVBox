@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -210,11 +211,11 @@ internal fun DetailStyle2Header(
                         .padding(top = 12.dp),
                 ) {
                     DetailStyle2SourceCapsule(state = state, info = info, host = host)
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         text = meta,
                         style = MaterialTheme.typography.titleMedium,
-                        fontSize = 15.sp,
+                        fontSize = 13.sp,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -437,18 +438,18 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
         }
     Row(
         modifier = Modifier
-            .height(30.dp)
+            .height(26.dp)
             .widthIn(max = 220.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.16f))
             .clickable(enabled = entries.isNotEmpty()) { sheetOpen = true }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
-            fontSize = 15.sp,
+            fontSize = 13.sp,
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -458,7 +459,7 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
             painter = painterResource(Res.drawable.ic_arrow_down),
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(15.dp),
         )
     }
     if (sheetOpen) {
@@ -733,13 +734,15 @@ internal fun DetailStyle2Episodes(
                 itemsIndexed(flags, key = { _, flag -> flag }) { _, flag ->
                     val selected = flag == currentFlag
                     Column(
-                        modifier = Modifier.clickable { host.onFlagClick(flag) },
+                        modifier = Modifier
+                            .width(IntrinsicSize.Max)
+                            .clickable { host.onFlagClick(flag) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
                             text = flag,
                             style = MaterialTheme.typography.titleMedium,
-                            fontSize = 16.sp,
+                            fontSize = 14.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             color = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
                             maxLines = 1,
@@ -748,7 +751,6 @@ internal fun DetailStyle2Episodes(
                             modifier = Modifier
                                 .padding(top = 7.dp)
                                 .height(3.dp)
-                                .widthIn(min = 28.dp)
                                 .fillMaxWidth()
                                 .clip(CircleShape)
                                 .background(if (selected) Color(0xFFE8C98A) else Color.Transparent),
@@ -861,7 +863,7 @@ internal fun DetailStyle2Episodes(
                 val selected = index == playIndex
                 Column(
                     modifier = Modifier
-                        .width(168.dp)
+                        .width(186.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(Color.White.copy(alpha = 0.06f))
                         .then(
@@ -876,7 +878,7 @@ internal fun DetailStyle2Episodes(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .aspectRatio(16f / 9f),
+                            .aspectRatio(2f / 1f),
                     ) {
                         val stillPath = meta?.stillPath.orEmpty()
                         if (stillPath.isNotEmpty()) {
@@ -934,9 +936,9 @@ internal fun DetailStyle2Episodes(
                     Text(
                         text = String.format(Locale.US, "%02d", number),
                         style = MaterialTheme.typography.titleMedium,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.75f),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
             }
