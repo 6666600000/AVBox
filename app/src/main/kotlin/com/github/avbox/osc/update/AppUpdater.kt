@@ -155,7 +155,7 @@ object AppUpdater {
         }
     }
 
-    private fun showComposeDialog(activity: Activity, content: @Composable (Dialog) -> Unit) {
+    private fun showComposeDialog(activity: Activity, content: @Composable (Dialog) -> Unit): Dialog {
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val view = ComposeView(activity).apply {
@@ -173,6 +173,7 @@ object AppUpdater {
         dialog.setContentView(view)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.show()
+        return dialog
     }
 
     private fun download(activity: Activity, release: Release) {
@@ -223,9 +224,7 @@ object AppUpdater {
     }
 
     private fun showProgressDialog(activity: Activity, percentState: MutableIntState): Dialog {
-        lateinit var dialog: Dialog
-        showComposeDialog(activity) { d ->
-            dialog = d
+        val dialog = showComposeDialog(activity) {
             val percent by percentState
             AlertDialog(
                 onDismissRequest = {},
