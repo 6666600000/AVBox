@@ -174,7 +174,7 @@ internal fun DetailStyle2Header(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 DetailHeroTitle(

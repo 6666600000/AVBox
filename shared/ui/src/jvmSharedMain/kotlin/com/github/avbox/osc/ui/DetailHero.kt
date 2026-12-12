@@ -878,7 +878,7 @@ private fun DetailHeroRatingLine(
                     RatingBadge(label = "TMDB", badgeColor = Color(0xFF01B4E4), value = rating, color = color)
                 }
                 if (doubanRating != null) {
-                    RatingBadge(label = "豆", // i18n: keep(豆瓣评分徽标) badgeColor = Color(0xFF00B51D), value = doubanRating, color = color)
+                    RatingBadge(label = "豆", badgeColor = Color(0xFF00B51D), value = doubanRating, color = color) // i18n: keep(豆瓣评分徽标)
                 }
             }
         }
