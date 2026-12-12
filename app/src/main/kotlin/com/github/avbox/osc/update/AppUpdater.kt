@@ -1,10 +1,34 @@
 package com.github.avbox.osc.update
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.Window
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.R
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.util.AppLog
@@ -71,7 +95,7 @@ object AppUpdater {
         }
     }
 
-    private data class Release(val build: Int, val name: String, val apkUrl: String)
+    private data class Release(val build: Int, val name: String, val notes: String, val apkUrl: String)
 
     private fun fetchLatest(): Release? {
         val client = HttpClients.defaultClient ?: return null
@@ -92,6 +116,7 @@ object AppUpdater {
                     return Release(
                         build = build,
                         name = json.optString("name", tag),
+                        notes = json.optString("body").trim(),
                         apkUrl = asset.optString("browser_download_url"),
                     )
                 }
@@ -101,20 +126,58 @@ object AppUpdater {
     }
 
     private fun showUpdateDialog(activity: Activity, release: Release) {
-        AlertDialog.Builder(activity)
-            .setTitle(R.string.update_available_title)
-            .setMessage(activity.getString(R.string.update_available_message, release.name))
-            .setPositiveButton(R.string.update_now) { _, _ -> download(activity, release) }
-            .setNegativeButton(R.string.update_later, null)
-            .show()
+        showComposeDialog(activity) { dialog ->
+            AlertDialog(
+                onDismissRequest = { dialog.dismiss() },
+                title = { Text(stringResource(R.string.update_available_title)) },
+                text = {
+                    Text(
+                        if (release.notes.isEmpty()) {
+                            activity.getString(R.string.update_available_message, release.name)
+                        } else {
+                            activity.getString(R.string.update_available_message, release.name) +
+                                "\n\n" + release.notes
+                        },
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        dialog.dismiss()
+                        download(activity, release)
+                    }) { Text(stringResource(R.string.update_now)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { dialog.dismiss() }) {
+                        Text(stringResource(R.string.update_later))
+                    }
+                },
+            )
+        }
+    }
+
+    private fun showComposeDialog(activity: Activity, content: @Composable (Dialog) -> Unit) {
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val view = ComposeView(activity).apply {
+            if (activity is ComponentActivity) {
+                setViewTreeLifecycleOwner(activity)
+                setViewTreeViewModelStoreOwner(activity)
+                setViewTreeSavedStateRegistryOwner(activity)
+            }
+            setContent {
+                AppThemeHost(manageStatusBarIcons = false) {
+                    content(dialog)
+                }
+            }
+        }
+        dialog.setContentView(view)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.show()
     }
 
     private fun download(activity: Activity, release: Release) {
-        val progress = AlertDialog.Builder(activity)
-            .setTitle(R.string.update_downloading)
-            .setMessage("0%")
-            .setCancelable(false)
-            .show()
+        val percentState = mutableIntStateOf(0)
+        val progress = showProgressDialog(activity, percentState)
         scope.launch {
             val file = try {
                 withContext(Dispatchers.IO) {
@@ -137,7 +200,7 @@ object AppUpdater {
                                     if (total > 0) {
                                         val percent = (copied * 100 / total).toInt()
                                         withContext(Dispatchers.Main) {
-                                            progress.setMessage("$percent%")
+                                            percentState.intValue = percent
                                         }
                                     }
                                 }
@@ -157,6 +220,31 @@ object AppUpdater {
             }
             install(activity, file)
         }
+    }
+
+    private fun showProgressDialog(activity: Activity, percentState: MutableIntState): Dialog {
+        lateinit var dialog: Dialog
+        showComposeDialog(activity) { d ->
+            dialog = d
+            val percent by percentState
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text(stringResource(R.string.update_downloading)) },
+                text = {
+                    Column {
+                        LinearProgressIndicator(
+                            progress = { percent / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text("$percent%")
+                    }
+                },
+                confirmButton = {},
+            )
+        }
+        dialog.setCancelable(false)
+        return dialog
     }
 
     private fun install(activity: Activity, file: File) {
