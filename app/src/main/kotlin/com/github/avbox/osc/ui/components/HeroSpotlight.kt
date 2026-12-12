@@ -216,13 +216,22 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     }
     val logo = logoPath
     if (!logo.isNullOrEmpty()) {
+        var logoAspect by remember(logo) { mutableStateOf(3f) }
+        val logoWidth = kotlin.math.sqrt(240f * 64f * logoAspect).coerceIn(170f, 330f)
+        val logoHeight = (logoWidth / logoAspect).coerceIn(44f, 84f)
         AsyncImage(
             model = TmdbImages.logoUrl(logo),
             contentDescription = video.name,
             contentScale = ContentScale.Fit,
+            onSuccess = { state ->
+                val size = state.painter.intrinsicSize
+                if (size.width > 0f && size.height > 0f) {
+                    logoAspect = size.width / size.height
+                }
+            },
             modifier = Modifier
-                .width(240.dp)
-                .height(64.dp),
+                .width(logoWidth.dp)
+                .height(logoHeight.dp),
         )
     } else {
         Text(
@@ -293,12 +302,12 @@ private fun RatingBadge(label: String, container: Color, value: String) {
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
                 .background(container)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
+                .padding(horizontal = 4.dp, vertical = 1.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
