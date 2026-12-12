@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.page
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -360,20 +361,17 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
                 contentAlignment = Alignment.Center,
             ) {
                 if (appIcon != null) {
-                    Icon(
+                    Image(
                         painter = appIcon,
                         contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier
-                            .size(AppBadgeSize)
-                            .scale(AppIconGlyphScale),
+                        modifier = Modifier.size(AppBadgeSize),
                     )
                 }
             }
             Spacer(Modifier.width(20.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "AudioVideoBox",
+                    text = "OneBox",
                     style = MaterialTheme.typography.headlineMedium,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -393,7 +391,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
 @Composable
 private fun VersionPill(versionText: String) {
     val scheme = MaterialTheme.colorScheme
-    val contentColor = scheme.onPrimaryContainer
+    val contentColor = scheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()

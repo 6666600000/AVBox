@@ -121,7 +121,7 @@ private fun SkipSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boo
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurface,
-            fontSize = playerTextSize(PlayerDims.TS_20),
+            fontSize = playerTextSize(PlayerDims.TS_18),
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -145,19 +145,19 @@ private fun SkipManualRow(
             text = label,
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = playerTextSize(PlayerDims.TS_20),
-            modifier = Modifier.width(playerDim(150f)),
+            modifier = Modifier.width(playerDim(130f)),
         )
         SheetInput(
             value = value,
             onValueChange = onValueChange,
             hint = "00:00",
-            modifier = Modifier.width(playerDim(170f)),
+            modifier = Modifier.width(playerDim(140f)),
             onSubmit = onSubmit,
         )
         Spacer(Modifier.width(playerDim(PlayerDims.VS_10)))
         SheetTextAction(
             text = stringResource(Res.string.player_skip_set_current),
-            fontSizeMm = PlayerDims.TS_20,
+            fontSizeMm = PlayerDims.TS_18,
             onClick = onSetCurrent,
         )
     }
