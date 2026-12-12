@@ -1,4 +1,5 @@
 import java.io.File
+import java.net.URI
 import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -236,7 +237,7 @@ val prepareLogVar = tasks.register("prepareLogVar") {
         }
         fun download(url: String, target: File) {
             target.parentFile.mkdirs()
-            java.net.URI(url).toURL().openStream().use { input ->
+            URI(url).toURL().openStream().use { input ->
                 target.outputStream().use { input.copyTo(it) }
             }
         }
