@@ -577,7 +577,7 @@ private fun DetailHeroInfoBlock(
             onMusic = onMusic,
             onCast = onCast,
             onFollow = onFollow,
-            modifier = Modifier.padding(top = HeroButtonRowSpacing),
+            modifier = Modifier.padding(top = HeroButtonRowSpacing, bottom = 10.dp),
             containerColor = expressiveScheme.tertiary,
             contentColor = expressiveScheme.onTertiary,
         )
