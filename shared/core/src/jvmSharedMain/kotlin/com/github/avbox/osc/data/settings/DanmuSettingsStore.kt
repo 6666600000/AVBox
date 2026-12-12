@@ -40,7 +40,7 @@ object DanmuSettingsStore {
     fun setSpeed(value: Float) =
         slot.set(
             persist = { KV.put(KVKeys.DANMU_SPEED, it.speed) },
-            transform = { it.copy(speed = value) },
+            transform = { it.copy(speed = value.coerceIn(0.5f, 3f)) },
         )
 
     fun setAlpha(value: Float) =
@@ -101,7 +101,7 @@ object DanmuSettingsStore {
     private fun load(): DanmuSettingsSnapshot = DanmuSettingsSnapshot(
         open = KV.get(KVKeys.DANMU_OPEN, true),
         maxLine = KV.get(KVKeys.DANMU_MAX_LINE, DEFAULT_MAX_LINE).coerceIn(MAX_LINE_MIN, MAX_LINE_MAX),
-        speed = KV.get(KVKeys.DANMU_SPEED, DEFAULT_SPEED),
+        speed = KV.get(KVKeys.DANMU_SPEED, DEFAULT_SPEED).coerceIn(0.5f, 3f),
         alpha = KV.get(KVKeys.DANMU_ALPHA, DEFAULT_ALPHA).coerceIn(ALPHA_MIN, ALPHA_MAX),
         sizeScale = KV.get(KVKeys.DANMU_SIZE_SCALE, DEFAULT_SIZE_SCALE).coerceIn(SIZE_SCALE_MIN, SIZE_SCALE_MAX),
         randomColor = KV.get(KVKeys.DANMU_RANDOM_COLOR, false),

@@ -72,7 +72,11 @@ fun DanmuSettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_danmu_api),
-                        subtitle = stringResource(Res.string.settings_danmu_api_subtitle),
+                        subtitle = if (danmu.localEnabled) {
+                            danmu.localEndpoint
+                        } else {
+                            stringResource(Res.string.settings_danmu_api_subtitle)
+                        },
                         leadingIconRes = Res.drawable.ic_pref_danmu_api,
                         valueText = stringResource(
                             if (danmu.api.isEmpty()) Res.string.common_not_set else Res.string.common_set,
