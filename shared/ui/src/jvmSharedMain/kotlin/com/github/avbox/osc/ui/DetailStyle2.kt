@@ -161,6 +161,7 @@ internal fun DetailStyle2Header(
     description: String?,
     collected: Boolean,
     onFollow: () -> Unit,
+    onTmdbMatch: () -> Unit,
     topInset: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -188,7 +189,6 @@ internal fun DetailStyle2Header(
     val descriptionText = detail?.overview?.takeIf { it.isNotBlank() }
         ?: description?.takeIf { it.isNotBlank() }
     var descriptionExpanded by rememberSaveable(title) { mutableStateOf(false) }
-    var tmdbSheetOpen by rememberSaveable(title) { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -293,10 +293,7 @@ internal fun DetailStyle2Header(
                 DetailStyle2PlayRow(
                     collected = collected,
                     onPlay = host::onPlay,
-                    onTmdbMatch = {
-                        host.onTmdbManualOpen()
-                        tmdbSheetOpen = true
-                    },
+                    onTmdbMatch = onTmdbMatch,
                     onCast = host::onCast,
                     onFollow = onFollow,
                     onCollect = host::onCollectToggle,
@@ -320,14 +317,6 @@ internal fun DetailStyle2Header(
                     .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
             )
         }
-    }
-    if (tmdbSheetOpen) {
-        DetailStyle2TmdbMatchSheet(
-            state = state,
-            host = host,
-            info = info,
-            onDismiss = { tmdbSheetOpen = false },
-        )
     }
 }
 
@@ -399,7 +388,6 @@ private fun DetailStyle2PlayRow(
     onCollect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val showMusicCast = LocalDetailMusicCast.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -430,9 +418,29 @@ private fun DetailStyle2PlayRow(
                 color = Color(0xFF14181F),
             )
         }
-        Row(
-            modifier = Modifier
-                .weight(1f)
+        DetailStyle2IconGroup(
+            collected = collected,
+            onTmdbMatch = onTmdbMatch,
+            onCast = onCast,
+            onFollow = onFollow,
+            onCollect = onCollect,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+internal fun DetailStyle2IconGroup(
+    collected: Boolean,
+    onTmdbMatch: () -> Unit,
+    onCast: () -> Unit,
+    onFollow: () -> Unit,
+    onCollect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val showMusicCast = LocalDetailMusicCast.current
+    Row(
+            modifier = modifier
                 .height(46.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.06f))
@@ -472,7 +480,6 @@ private fun DetailStyle2PlayRow(
                 modifier = Modifier.weight(1f),
             )
         }
-    }
 }
 
 @Composable
@@ -499,7 +506,7 @@ private fun Style2IconAction(
 
 
 @Composable
-private fun DetailStyle2TmdbMatchSheet(
+internal fun DetailStyle2TmdbMatchSheet(
     state: DetailUiState,
     host: DetailHost,
     info: VodInfo,

@@ -120,6 +120,11 @@ internal fun DetailContent(
     val playIndex = info.playIndex
     val description = remember(info.des) { removeHtmlTag(info.des) }
     var followScheduleOpen by rememberSaveable { mutableStateOf(false) }
+    var tmdbSheetOpen by rememberSaveable(info.name) { mutableStateOf(false) }
+    val openTmdbMatch = {
+        host.onTmdbManualOpen()
+        tmdbSheetOpen = true
+    }
 
     val style2 = state.detailStyleCode == 1 && !flatHeroLayout(
         platformSmallestWidthDp(),
@@ -166,6 +171,7 @@ internal fun DetailContent(
                         description = description,
                         collected = state.collected,
                         onFollow = { followScheduleOpen = true },
+                        onTmdbMatch = openTmdbMatch,
                         topInset = topInset,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -252,6 +258,7 @@ internal fun DetailContent(
                     description = description,
                     host = host,
                     onFollow = { followScheduleOpen = true },
+                    onTmdbMatch = if (style2) openTmdbMatch else null,
                     posterUrl = LocalDetailHeroImage.current,
                     posterAlpha = if (inlinePosterVisible) 1f else 0f,
                     modifier = Modifier
@@ -300,6 +307,15 @@ internal fun DetailContent(
         }
     }
 
+    if (style2 && tmdbSheetOpen) {
+        DetailStyle2TmdbMatchSheet(
+            state = state,
+            host = host,
+            info = info,
+            onDismiss = { tmdbSheetOpen = false },
+        )
+    }
+
     if (followScheduleOpen) {
         FollowReminderSheet(
             initialDays = state.followUpdateDays?.let { FollowDays.decode(it) }?.takeIf { it.isNotEmpty() }
@@ -346,6 +362,7 @@ private fun DetailInlineHeader(
     description: String?,
     host: DetailHost,
     onFollow: () -> Unit,
+    onTmdbMatch: (() -> Unit)?,
     posterUrl: String,
     posterAlpha: Float,
     modifier: Modifier = Modifier,
@@ -417,11 +434,24 @@ private fun DetailInlineHeader(
                 }
             }
         }
-        DetailActionRow(
-            onMusic = host::onMusic,
-            onCast = host::onCast,
-            onFollow = onFollow,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+        if (onTmdbMatch != null) {
+            DetailStyle2IconGroup(
+                collected = state.collected,
+                onTmdbMatch = onTmdbMatch,
+                onCast = host::onCast,
+                onFollow = onFollow,
+                onCollect = host::onCollectToggle,
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .fillMaxWidth(0.72f),
+            )
+        } else {
+            DetailActionRow(
+                onMusic = host::onMusic,
+                onCast = host::onCast,
+                onFollow = onFollow,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
     }
 }
