@@ -623,7 +623,7 @@ private fun HomeFilterChip(
                 if (selected) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    Color.Black.copy(alpha = 0.18f)
+                    MaterialTheme.colorScheme.surfaceBright
                 }
             )
             .clickable(onClick = onClick)
