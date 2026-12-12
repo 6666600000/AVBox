@@ -131,6 +131,7 @@ fun VodPoster(
     altName: String? = null,
     tmdbPath: String? = null,
     onImage: ((Image) -> Unit)? = null,
+    alignment: Alignment = Alignment.Center,
 ) {
     val preferLarge = size != PosterSize.THUMB
     val tmdbUrl = if (resolveTmdb && !name.isNullOrBlank() && sourceKey != TMDB_SOURCE_KEY) {
@@ -168,6 +169,7 @@ fun VodPoster(
                 model = baseRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -175,6 +177,7 @@ fun VodPoster(
             model = request,
             contentDescription = name,
             contentScale = ContentScale.Crop,
+            alignment = alignment,
             onState = { state ->
                 if (state is AsyncImagePainter.State.Error) {
                     AppLog.i("echo-poster-error url=" + posterUrl + " ex=" + state.result.throwable.message)

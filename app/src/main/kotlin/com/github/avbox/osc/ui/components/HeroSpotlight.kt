@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -150,6 +151,7 @@ fun HeroSpotlight(
                     year = video.year,
                     sourceKey = video.sourceKey,
                     tmdbCacheOnly = true,
+                    alignment = BiasAlignment(0f, -0.18f),
                     altName = video.en,
                     onImage = { image ->
                         val pic = video.pic
@@ -301,14 +303,14 @@ private fun RatingBadge(label: String, container: Color, value: String) {
     ) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .background(container)
                 .padding(horizontal = 3.dp, vertical = 0.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp, lineHeight = 9.sp),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
