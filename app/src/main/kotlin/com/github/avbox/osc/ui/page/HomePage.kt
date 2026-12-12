@@ -125,7 +125,7 @@ private val HomeSourceCapsuleMaxWidth = 240.dp
 
 private const val HomeBackdropTintBlend = 0.35f
 
-private const val CapsuleLogoZoom = 1.5f
+private const val CapsuleLogoZoom = 1.0f
 
 private val HomeTopBarControlSpacing = 8.dp
 
@@ -225,10 +225,11 @@ fun HomePage(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground) }
+                        val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.onebox_icon) }
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
+                                .clip(RoundedCornerShape(8.dp))
                                 .drawBehind {
                                     capsuleLogo?.let { drawable ->
                                         val w = size.width

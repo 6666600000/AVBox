@@ -765,8 +765,8 @@ internal fun DetailActionRow(
     Row(
         modifier = modifier
             .widthIn(max = DetailActionGroupMaxWidth)
-            .fillMaxWidth(0.6f)
-            .height(56.dp)
+            .fillMaxWidth(0.5f)
+            .height(50.dp)
             .glassSurface(CircleShape, containerColor),
         verticalAlignment = Alignment.CenterVertically,
     ) {
