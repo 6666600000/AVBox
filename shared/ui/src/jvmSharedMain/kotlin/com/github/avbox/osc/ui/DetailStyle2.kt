@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
@@ -74,9 +75,9 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-internal val DetailStyle2Bg = Color(0xFF171208)
+internal val DetailStyle2Bg = Color(0xFF2E2010)
 
-private val DetailStyle2SheetBg = Color(0xFF1C1C28)
+private val DetailStyle2SheetBg = Color(0xFF252233)
 
 private const val DetailStyle2PosterRatio = 0.70f
 
@@ -146,9 +147,10 @@ internal fun DetailStyle2Header(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.25f),
-                            0.35f to Color.Transparent,
-                            0.72f to DetailStyle2Bg.copy(alpha = 0.55f),
+                            0f to Color.Black.copy(alpha = 0.18f),
+                            0.28f to Color.Transparent,
+                            0.58f to DetailStyle2Bg.copy(alpha = 0.16f),
+                            0.82f to DetailStyle2Bg.copy(alpha = 0.72f),
                             1f to DetailStyle2Bg,
                         ),
                     ),
@@ -156,10 +158,10 @@ internal fun DetailStyle2Header(
             Box(
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(start = 16.dp, top = 6.dp + topInset)
-                    .size(44.dp)
+                    .padding(start = 18.dp, top = 8.dp + topInset)
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.30f))
+                    .background(Color.Black.copy(alpha = 0.28f))
                     .clickable { host.onBack() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -167,14 +169,14 @@ internal fun DetailStyle2Header(
                     painter = painterResource(Res.drawable.ic_arrow_left),
                     contentDescription = stringResource(Res.string.common_back),
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 DetailHeroTitle(
@@ -183,44 +185,36 @@ internal fun DetailStyle2Header(
                     title = title,
                     altTitle = info.en,
                     year = info.year,
-                    widthFraction = 0.85f,
+                    widthFraction = 0.60f,
                     color = Color.White,
                 )
                 if (ratingText != null || doubanRating != null) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = 6.dp),
                     ) {
                         if (ratingText != null) {
-                            RatingBadge(
-                                label = "TMDB",
-                                badgeColor = Color(0xFF01B4E4),
-                                value = ratingText,
-                                color = Color.White,
-                            )
+                            Style2TmdbRating(ratingText)
                         }
                         if (doubanRating != null) {
-                            RatingBadge(
-                                label = "豆", // i18n: keep(豆瓣评分徽标)
-                                badgeColor = Color(0xFF00B51D),
-                                value = doubanRating,
-                                color = Color.White,
-                            )
+                            Style2DoubanRating(doubanRating)
                         }
                     }
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp),
                 ) {
                     DetailStyle2SourceCapsule(state = state, info = info, host = host)
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(14.dp))
                     Text(
                         text = meta,
                         style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.sp,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -233,7 +227,7 @@ internal fun DetailStyle2Header(
                     onCast = host::onCast,
                     onFollow = onFollow,
                     onCollect = host::onCollectToggle,
-                    modifier = Modifier.padding(top = 14.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                 )
             }
         }
@@ -241,15 +235,75 @@ internal fun DetailStyle2Header(
             Text(
                 text = descriptionText,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 15.sp,
+                lineHeight = 23.sp,
+                color = Color.White.copy(alpha = 0.95f),
                 maxLines = if (descriptionExpanded) Int.MAX_VALUE else 4,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { descriptionExpanded = !descriptionExpanded }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun Style2TmdbRating(value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF01B4E4), Color(0xFF90CEA1)),
+                    ),
+                )
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+        ) {
+            Text(
+                text = "TMDB",
+                color = Color(0xFF0D253F),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 11.sp,
+            )
+        }
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun Style2DoubanRating(value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color(0xFF00B51D))
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+        ) {
+            Text(
+                text = "豆", // i18n: keep(豆瓣评分徽标)
+                color = Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 11.sp,
+            )
+        }
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 
@@ -266,15 +320,15 @@ private fun DetailStyle2PlayRow(
     val showMusicCast = LocalDetailMusicCast.current
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
-                .weight(1.05f)
-                .height(56.dp)
+                .weight(0.95f)
+                .height(54.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFE9EEF6))
+                .background(Brush.horizontalGradient(listOf(Color(0xFFE7E1F6), Color(0xFFD5EAF9))))
                 .clickable(onClick = onPlay),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -283,22 +337,23 @@ private fun DetailStyle2PlayRow(
                 painter = painterResource(Res.drawable.player_ic_play),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.Black),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(7.dp))
             Text(
                 text = stringResource(Res.string.detail_play_now),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.Black,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14181F),
             )
         }
         Row(
             modifier = Modifier
                 .weight(1f)
-                .height(56.dp)
+                .height(54.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.10f))
+                .background(Color.White.copy(alpha = 0.06f))
                 .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -381,17 +436,18 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
         }
     Row(
         modifier = Modifier
-            .height(40.dp)
+            .height(36.dp)
             .widthIn(max = 220.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color.White.copy(alpha = 0.18f))
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.16f))
             .clickable(enabled = entries.isNotEmpty()) { sheetOpen = true }
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
+            fontSize = 15.sp,
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -401,7 +457,7 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
             painter = painterResource(Res.drawable.ic_arrow_down),
             contentDescription = null,
             tint = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(18.dp),
         )
     }
     if (sheetOpen) {
@@ -440,11 +496,12 @@ private fun DetailStyle2SourceSheet(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 16.dp, top = 8.dp),
+                .padding(start = 20.dp, end = 16.dp, top = 10.dp),
         ) {
             Text(
                 text = stringResource(Res.string.detail_available_sources),
                 style = MaterialTheme.typography.headlineSmall,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 modifier = Modifier.weight(1f),
@@ -454,11 +511,12 @@ private fun DetailStyle2SourceSheet(
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.14f))
                     .clickable { dismissAnimated() }
-                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                    .padding(horizontal = 24.dp, vertical = 11.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.common_done),
                     style = MaterialTheme.typography.titleMedium,
+                    fontSize = 16.sp,
                     color = Color.White,
                 )
             }
@@ -468,8 +526,8 @@ private fun DetailStyle2SourceSheet(
             state = filterState,
             modifier = Modifier
                 .mouseDragScroll(filterState)
-                .padding(top = 16.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+                .padding(top = 18.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "all") {
@@ -492,10 +550,10 @@ private fun DetailStyle2SourceSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(top = 16.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(top = 18.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             gridItemsIndexed(shown, key = { _, entry -> entry.key + entry.name }) { _, entry ->
                 val current = entry.name == currentSourceName
@@ -522,34 +580,41 @@ private fun DetailStyle2SourceSheet(
                         Text(
                             text = entry.name,
                             style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .clip(RoundedCornerShape(bottomEnd = 10.dp))
+                                .clip(RoundedCornerShape(bottomEnd = 12.dp))
                                 .background(Color.Black.copy(alpha = 0.55f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
                         )
                         val note = info.note?.trim().orEmpty()
                         if (current && note.isNotEmpty() && !isRatingNote(note)) {
                             Text(
                                 text = note,
                                 style = MaterialTheme.typography.labelMedium,
+                                fontSize = 13.sp,
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .fillMaxWidth()
-                                    .background(Color.Black.copy(alpha = 0.45f))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.60f)),
+                                        ),
+                                    )
+                                    .padding(start = 9.dp, end = 9.dp, top = 16.dp, bottom = 6.dp),
                             )
                         }
                     }
                     Text(
                         text = info.name.orEmpty(),
                         style = MaterialTheme.typography.titleSmall,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
                         maxLines = 1,
@@ -557,14 +622,15 @@ private fun DetailStyle2SourceSheet(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
+                            .padding(top = 12.dp),
                     )
                     if (current) {
                         Text(
                             text = stringResource(Res.string.detail_current_resource),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.65f),
-                            modifier = Modifier.padding(top = 2.dp),
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.60f),
+                            modifier = Modifier.padding(top = 3.dp),
                         )
                     }
                 }
@@ -576,15 +642,18 @@ private fun DetailStyle2SourceSheet(
 @Composable
 private fun Style2FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (selected) Color.White else Color.White.copy(alpha = 0.14f))
+            .height(40.dp)
+            .background(if (selected) Color.White else Color.White.copy(alpha = 0.13f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) Color.Black else Color.White,
             maxLines = 1,
@@ -650,15 +719,15 @@ internal fun DetailStyle2Episodes(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 18.dp),
+            .padding(top = 20.dp),
     ) {
         if (flags.isNotEmpty()) {
             val flagState = rememberLazyListState()
             LazyRow(
                 state = flagState,
                 modifier = Modifier.mouseDragScroll(flagState),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(26.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 itemsIndexed(flags, key = { _, flag -> flag }) { _, flag ->
                     val selected = flag == currentFlag
@@ -669,18 +738,19 @@ internal fun DetailStyle2Episodes(
                         Text(
                             text = flag,
                             style = MaterialTheme.typography.titleMedium,
+                            fontSize = 16.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) Color.White else Color.White.copy(alpha = 0.55f),
+                            color = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
                             maxLines = 1,
                         )
                         Box(
                             modifier = Modifier
-                                .padding(top = 6.dp)
+                                .padding(top = 7.dp)
                                 .height(3.dp)
                                 .widthIn(min = 28.dp)
                                 .fillMaxWidth()
                                 .clip(CircleShape)
-                                .background(if (selected) Color.White else Color.Transparent),
+                                .background(if (selected) Color(0xFFE8C98A) else Color.Transparent),
                         )
                     }
                 }
@@ -690,11 +760,12 @@ internal fun DetailStyle2Episodes(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 10.dp, top = 18.dp),
+                .padding(start = 20.dp, end = 12.dp, top = 22.dp),
         ) {
             Text(
                 text = stringResource(Res.string.detail_episodes_count, episodes.size),
                 style = MaterialTheme.typography.titleLarge,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 modifier = Modifier.weight(1f),
@@ -733,14 +804,15 @@ internal fun DetailStyle2Episodes(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.10f))
                         .clickable(enabled = ranges.isNotEmpty()) { rangeMenuOpen = true }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
                     Text(
                         text = shownRange?.let { "${it.first + 1}-${it.second}" }
                             ?: "1-${episodes.size}",
                         style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.sp,
                         color = Color.White,
                     )
                     if (ranges.isNotEmpty()) {
@@ -748,7 +820,7 @@ internal fun DetailStyle2Episodes(
                             painter = painterResource(Res.drawable.ic_arrow_down),
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -773,9 +845,9 @@ internal fun DetailStyle2Episodes(
             state = listState,
             modifier = Modifier
                 .mouseDragScroll(listState)
-                .padding(top = 14.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(top = 16.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             itemsIndexed(shownIndices, key = { _, index -> index }) { _, index ->
                 val ep = episodes[index]
@@ -788,12 +860,12 @@ internal fun DetailStyle2Episodes(
                 val selected = index == playIndex
                 Column(
                     modifier = Modifier
-                        .width(196.dp)
+                        .width(168.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.07f))
+                        .background(Color.White.copy(alpha = 0.06f))
                         .then(
                             if (selected) {
-                                Modifier.border(1.5.dp, Color.White, RoundedCornerShape(14.dp))
+                                Modifier.border(1.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(14.dp))
                             } else {
                                 Modifier
                             },
@@ -826,26 +898,28 @@ internal fun DetailStyle2Episodes(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        0.55f to Color.Transparent,
-                                        1f to Color.Black.copy(alpha = 0.65f),
+                                        0.45f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.72f),
                                     ),
                                 ),
                         )
                         Text(
                             text = number.toString(),
                             style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(8.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.55f))
+                                .padding(10.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color.Black.copy(alpha = 0.50f))
                                 .padding(horizontal = 7.dp, vertical = 2.dp),
                         )
                         Text(
                             text = epTitle,
                             style = MaterialTheme.typography.titleSmall,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
                             maxLines = 1,
@@ -853,13 +927,14 @@ internal fun DetailStyle2Episodes(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                         )
                     }
                     Text(
                         text = String.format(Locale.US, "%02d", number),
                         style = MaterialTheme.typography.titleMedium,
-                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 15.sp,
+                        color = Color.White.copy(alpha = 0.75f),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
@@ -903,23 +978,24 @@ internal fun DetailStyle2Cast(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 26.dp),
+            .padding(top = 30.dp),
     ) {
         Text(
             text = stringResource(Res.string.detail_cast_count, detail.cast.size),
             style = MaterialTheme.typography.titleLarge,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
         )
         val castState = rememberLazyListState()
         LazyRow(
             state = castState,
             modifier = Modifier
                 .mouseDragScroll(castState)
-                .padding(top = 16.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                .padding(top = 18.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             itemsIndexed(
                 detail.cast,
@@ -927,20 +1003,21 @@ internal fun DetailStyle2Cast(
             ) { _, member ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(104.dp),
+                    modifier = Modifier.width(108.dp),
                 ) {
                     AsyncImage(
                         model = TmdbImages.profileUrl(member.profilePath),
                         contentDescription = member.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(92.dp)
+                            .size(96.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.10f)),
                     )
                     Text(
                         text = member.name,
                         style = MaterialTheme.typography.titleMedium,
+                        fontSize = 16.sp,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -953,13 +1030,14 @@ internal fun DetailStyle2Cast(
                         Text(
                             text = stringResource(Res.string.detail_character, member.character),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.65f),
+                            fontSize = 14.sp,
+                            color = Color.White.copy(alpha = 0.60f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp),
+                                .padding(top = 5.dp),
                         )
                     }
                 }

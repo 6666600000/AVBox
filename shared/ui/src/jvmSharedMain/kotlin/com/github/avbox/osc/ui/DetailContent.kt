@@ -142,7 +142,7 @@ internal fun DetailContent(
                 if (style2) {
                     Modifier.background(
                         Brush.verticalGradient(
-                            listOf(DetailStyle2Bg, Color(0xFF100C07)),
+                            listOf(Color(0xFF3A2812), DetailStyle2Bg, Color(0xFF1E1408)),
                         ),
                     )
                 } else {
