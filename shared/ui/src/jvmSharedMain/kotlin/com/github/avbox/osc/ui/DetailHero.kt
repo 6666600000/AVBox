@@ -116,6 +116,7 @@ import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.isTopBarGlassActive
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.isRatingNote
+import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.components.pressScale
 import com.github.avbox.osc.ui.components.rememberHeroImageSizes
 import com.github.avbox.osc.ui.components.heroPosterSize
@@ -247,6 +248,7 @@ internal fun DetailHero(
     val glassBackdrop = rememberLayerBackdrop(onDraw = { drawContent() })
     val circleColor = DetailTopBarFallbackColor
     val detail = rememberTmdbDetail(state, host, title, altTitle, year)
+    val doubanRating = ratingBadgeText(note)
     val ratingText = detail?.rating
         ?.takeIf { it > 0.0 }
         ?.let { String.format(Locale.US, "%.1f", it) }
@@ -308,6 +310,7 @@ internal fun DetailHero(
                 )
                 DetailHeroInfoBlock(
                     ratingText = ratingText,
+                    doubanRating = doubanRating,
                     metaTail = metaTail,
                     descriptionText = descriptionText,
                     descriptionExpanded = descriptionExpanded,
@@ -405,6 +408,7 @@ internal fun DetailHero(
         }
         DetailHeroInfoBlock(
             ratingText = ratingText,
+                    doubanRating = doubanRating,
             metaTail = metaTail,
             descriptionText = descriptionText,
             descriptionExpanded = descriptionExpanded,
@@ -460,6 +464,7 @@ private fun DetailHeroTopActions(
 @Composable
 private fun DetailHeroInfoBlock(
     ratingText: String?,
+    doubanRating: String? = null,
     metaTail: String,
     descriptionText: String?,
     descriptionExpanded: Boolean,
@@ -489,8 +494,13 @@ private fun DetailHeroInfoBlock(
             .clipToBounds(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (ratingText != null || metaTail.isNotEmpty()) {
-            DetailHeroRatingLine(rating = ratingText, tail = metaTail, color = captionColor)
+        if (ratingText != null || doubanRating != null || metaTail.isNotEmpty()) {
+            DetailHeroRatingLine(
+                rating = ratingText,
+                doubanRating = doubanRating,
+                tail = metaTail,
+                color = captionColor,
+            )
         }
         if (!descriptionText.isNullOrEmpty()) {
             DetailHeroDescription(
@@ -849,39 +859,64 @@ private fun DetailHeroTitleText(title: String, color: Color) {
 }
 
 @Composable
-private fun DetailHeroRatingLine(rating: String?, tail: String, color: Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (rating != null) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_tab_collect_filled),
-                contentDescription = null,
-                tint = HeroRatingStarColor,
-                modifier = Modifier.size(HeroRatingIconSize),
-            )
-            Text(
-                text = rating,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                color = color,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 4.dp),
-            )
+private fun DetailHeroRatingLine(
+    rating: String?,
+    doubanRating: String?,
+    tail: String,
+    color: Color,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (rating != null || doubanRating != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (rating != null) {
+                    RatingBadge(label = "TMDB", badgeColor = Color(0xFF01B4E4), value = rating, color = color)
+                }
+                if (doubanRating != null) {
+                    RatingBadge(label = "豆", badgeColor = Color(0xFF00B51D), value = doubanRating, color = color)
+                }
+            }
         }
         if (tail.isNotEmpty()) {
             Text(
-                text = if (rating != null) MetaSeparator + tail else tail,
+                text = tail,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier.padding(top = 6.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(badgeColor)
+                .padding(horizontal = 5.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = label,
+                color = Color.White,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 12.sp,
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = color,
+            modifier = Modifier.padding(start = 6.dp),
+        )
     }
 }
 
