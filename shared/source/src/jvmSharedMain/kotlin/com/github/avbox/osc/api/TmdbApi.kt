@@ -301,6 +301,7 @@ object TmdbApi {
                     .toIntOrNull() ?: 0,
                 posterPath = item.stringOrNull("poster_path").orEmpty(),
                 originalLanguage = item.stringOrNull("original_language"),
+                rating = item.doubleOrNull("vote_average") ?: 0.0,
             )
         }
     }

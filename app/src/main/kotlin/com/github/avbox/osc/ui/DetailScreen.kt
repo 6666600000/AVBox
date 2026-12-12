@@ -656,6 +656,7 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
     val heroBackdrops by vm.tmdbHeroBackdrops.collectAsState()
     val posterPath by vm.tmdbPosterPath.collectAsState()
     val person by vm.tmdbPerson.collectAsState()
+    val tmdbManual by vm.tmdbManual.collectAsState()
     return DetailUiState(
         pageState = pageState,
         info = vodUi?.info,
@@ -663,7 +664,7 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
         followed = follow != null,
         followUpdateDays = follow?.updateDays,
         followUpdateHour = follow?.updateHour ?: 21,
-        currentSourceName = vm.currentSource?.name ?: vm.firstsourceKey,
+        currentSourceName = (vm.currentSource?.name ?: vm.firstsourceKey).takeIf { it.isNotEmpty() },
         sourceChips = sourceChips.map {
             DetailSourceChip(it.key, it.name, it.id, it.title, it.pic, it.note, it.year, it.current)
         },
@@ -682,6 +683,7 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
         tmdbHeroBackdrops = heroBackdrops,
         tmdbPosterPath = posterPath,
         tmdbPerson = person,
+        tmdbManual = tmdbManual,
     )
 }
 
@@ -695,6 +697,10 @@ private fun rememberDetailHost(
     object : DetailHost {
         override fun onBack() {
             activity.onBackPressedDispatcher.onBackPressed()
+        }
+
+        override fun onRetry() {
+            vm.retry()
         }
 
         override fun onPlay() {
@@ -792,6 +798,22 @@ private fun rememberDetailHost(
 
         override fun ensureTmdbPosterPath(title: String?, altTitle: String?, year: Int) {
             vm.ensureTmdbPosterPath(title, altTitle, year)
+        }
+
+        override fun onTmdbManualOpen() {
+            vm.onTmdbManualOpen()
+        }
+
+        override fun onTmdbManualSearch(query: String) {
+            vm.onTmdbManualSearch(query)
+        }
+
+        override fun onTmdbManualApply(hit: com.github.avbox.osc.bean.TmdbSearchHit) {
+            vm.onTmdbManualApply(hit)
+        }
+
+        override fun onTmdbManualClear() {
+            vm.onTmdbManualClear()
         }
     }
 }

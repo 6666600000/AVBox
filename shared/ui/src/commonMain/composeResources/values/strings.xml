@@ -726,4 +726,12 @@
     <string name="window_maximize">最大化</string>
     <string name="window_restore">还原</string>
     <string name="window_close">关闭</string>
+    <string name="detail_tmdb_manual_match">手动匹配 TMDB</string>
+    <string name="detail_tmdb_manual_hint">输入片名搜索</string>
+    <string name="detail_tmdb_manual_searching">正在搜索 TMDB…</string>
+    <string name="detail_tmdb_manual_empty">未找到匹配结果</string>
+    <string name="detail_tmdb_manual_failed">搜索失败，请稍后重试</string>
+    <string name="detail_tmdb_manual_disabled">TMDB 未启用，请先在 TMDB 设置中开启</string>
+    <string name="detail_tmdb_manual_current">当前匹配</string>
+    <string name="detail_tmdb_manual_clear">清除手动匹配</string>
 </resources>

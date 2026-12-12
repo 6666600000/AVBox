@@ -726,4 +726,12 @@
     <string name="window_maximize">Maximize</string>
     <string name="window_restore">Restore</string>
     <string name="window_close">Close</string>
+    <string name="detail_tmdb_manual_match">Match TMDB manually</string>
+    <string name="detail_tmdb_manual_hint">Search by title</string>
+    <string name="detail_tmdb_manual_searching">Searching TMDB…</string>
+    <string name="detail_tmdb_manual_empty">No matches found</string>
+    <string name="detail_tmdb_manual_failed">Search failed, try again later</string>
+    <string name="detail_tmdb_manual_disabled">TMDB is disabled, enable it in TMDB settings first</string>
+    <string name="detail_tmdb_manual_current">Current match</string>
+    <string name="detail_tmdb_manual_clear">Clear manual match</string>
 </resources>

@@ -37,6 +37,7 @@ object TmdbPoster {
     private const val PERSON_CACHE_PREFIX = "cache_tmdb_person_"
     private const val ALIAS_HIT_CACHE_PREFIX = "cache_tmdb_alias_"
     private const val ALTS_CACHE_PREFIX = "cache_tmdb_alts_"
+    private const val MANUAL_PREFIX = "tmdb_manual_"
     private const val MAX_ALIAS_CANDIDATES = 2
     private const val NEGATIVE_MARK = "-"
     private const val NEGATIVE_TTL_MS = 7L * 24 * 60 * 60 * 1000
@@ -101,8 +102,70 @@ object TmdbPoster {
         }
     }
 
+
+    fun manualMatch(name: String?, altName: String? = null): TmdbSearchHit? {
+        for (candidate in nameCandidates(name, altName)) {
+            manualHit(candidate)?.let { return it }
+        }
+        return null
+    }
+
+    fun setManualMatch(name: String?, hit: TmdbSearchHit) {
+        val key = manualKey(name) ?: return
+        writeCached(key, gson.toJson(hit, aliasHitType))
+    }
+
+    fun clearManualMatch(name: String?) {
+        val key = manualKey(name) ?: return
+        synchronized(memory) { memory.remove(key) }
+        try {
+            KV.delete(key)
+        } catch (e: Exception) {
+            AppLog.e("TmdbPoster", e)
+        }
+    }
+
+    fun cachedMatchHit(name: String?, year: Int, altName: String? = null): TmdbSearchHit? {
+        manualMatch(name, altName)?.let { return it }
+        for (candidate in nameCandidates(name, altName)) {
+            val hits = cachedHits(candidate) ?: continue
+            bestHit(hits, candidate, year)?.let { return it }
+            cachedAliasHit(candidate)?.let { return it }
+        }
+        return null
+    }
+
+    suspend fun searchCandidates(query: String): List<TmdbSearchHit>? {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty() || !isActive() || onBackoff()) return null
+        return semaphore.withPermit {
+            try {
+                clientFactory().search(readApiKey(), readApiBase(), trimmed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.i("echo-tmdb manual search fail q=$trimmed code=${httpCodeOf(e)} msg=${e.message}")
+                markBackoff(e)
+                null
+            }
+        }
+    }
+
+    private fun manualKey(name: String?): String? {
+        val normalized = TmdbApi.normalizeForMatch(name)
+        if (normalized.isEmpty()) return null
+        return MANUAL_PREFIX + MD5.encode(normalized)
+    }
+
+    private fun manualHit(name: String?): TmdbSearchHit? {
+        val key = manualKey(name) ?: return null
+        val raw = readCached(key) ?: return null
+        return decodeAliasHitValue(raw)?.takeIf { it.id > 0 }
+    }
+
     fun cachedPoster(name: String?, year: Int, altName: String? = null): String? {
         if (!isActive()) return null
+        manualMatch(name, altName)?.let { return it.posterPath }
         var known = false
         for (candidate in nameCandidates(name, altName)) {
             val hits = cachedHits(candidate) ?: continue
@@ -115,6 +178,7 @@ object TmdbPoster {
 
     fun cachedImages(name: String?, year: Int, altName: String? = null): List<String>? {
         if (!isActive()) return null
+        manualMatch(name, altName)?.let { return cachedImagesById(it.mediaType, it.id) }
         var known = false
         for (candidate in nameCandidates(name, altName)) {
             val hits = cachedHits(candidate) ?: continue
@@ -127,6 +191,7 @@ object TmdbPoster {
 
     fun cachedBackdrops(name: String?, year: Int, altName: String? = null): List<String>? {
         if (!isActive()) return null
+        manualMatch(name, altName)?.let { return cachedStillsById(it.mediaType, it.id) }
         var known = false
         for (candidate in nameCandidates(name, altName)) {
             val hits = cachedHits(candidate) ?: continue
@@ -139,6 +204,10 @@ object TmdbPoster {
 
     fun cachedLogo(name: String?, year: Int, altName: String? = null): String? {
         if (!isActive()) return ""
+        manualMatch(name, altName)?.let { manual ->
+            val logos = cachedLogosById(manual.mediaType, manual.id) ?: return null
+            return logos.firstOrNull().orEmpty()
+        }
         var known = false
         for (candidate in nameCandidates(name, altName)) {
             val hits = cachedHits(candidate) ?: continue
@@ -151,6 +220,7 @@ object TmdbPoster {
     }
 
     suspend fun resolvePoster(name: String?, year: Int, altName: String? = null): String? {
+        manualMatch(name, altName)?.let { return it.posterPath }
         for (candidate in nameCandidates(name, altName)) {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year)
@@ -162,6 +232,7 @@ object TmdbPoster {
     }
 
     suspend fun resolveImages(name: String?, year: Int, altName: String? = null): List<String> {
+        manualMatch(name, altName)?.let { return ensureImages(it.mediaType, it.id) }
         for (candidate in nameCandidates(name, altName)) {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year) ?: continue
@@ -171,6 +242,7 @@ object TmdbPoster {
     }
 
     suspend fun resolveBackdrops(name: String?, year: Int, altName: String? = null): List<String> {
+        manualMatch(name, altName)?.let { return ensureStills(it.mediaType, it.id) }
         for (candidate in nameCandidates(name, altName)) {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year) ?: continue
@@ -181,6 +253,9 @@ object TmdbPoster {
 
     suspend fun resolveLogo(name: String?, year: Int, altName: String? = null): String {
         if (!isActive()) return ""
+        manualMatch(name, altName)?.let {
+            return ensureLogos(it.mediaType, it.id).firstOrNull().orEmpty()
+        }
         for (candidate in nameCandidates(name, altName)) {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year) ?: continue
@@ -191,6 +266,10 @@ object TmdbPoster {
 
     fun cachedDetail(name: String?, year: Int, altName: String? = null): TmdbDetail? {
         if (!isActive()) return null
+        manualMatch(name, altName)?.let { manual ->
+            val raw = readCached(detailKey(manual.mediaType, manual.id)) ?: return null
+            return decodeDetailValue(raw)
+        }
         for (candidate in nameCandidates(name, altName)) {
             val hits = cachedHits(candidate) ?: continue
             val best = bestHit(hits, candidate, year) ?: cachedAliasHit(candidate) ?: continue
@@ -218,6 +297,7 @@ object TmdbPoster {
     }
 
     suspend fun resolveDetail(name: String?, year: Int, altName: String? = null): TmdbDetail? {
+        manualMatch(name, altName)?.let { return ensureDetail(it.mediaType, it.id) }
         for (candidate in nameCandidates(name, altName)) {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year) ?: continue
@@ -227,6 +307,9 @@ object TmdbPoster {
     }
 
     suspend fun resolveMatch(name: String?, year: Int, altName: String? = null): TmdbMatch? {
+        manualMatch(name, altName)?.let {
+            return TmdbMatch(it, ensureDetail(it.mediaType, it.id))
+        }
         for (candidate in nameCandidates(name, altName)) {
             val hits = ensureHits(candidate) ?: continue
             val best = pickBestWithAlias(hits, candidate, year) ?: continue
@@ -281,8 +364,11 @@ object TmdbPoster {
     ): List<TmdbEpisode>? {
         val key = episodesKey(name, episodeCount, seasonHint, episodeNumbers) ?: return null
         val query = TmdbApi.searchQuery(name)
-        val hits = ensureHits(name) ?: return null
-        val best = pickBestWithAlias(hits, name, year)
+        val manual = manualHit(name)
+        val best = manual ?: run {
+            val hits = ensureHits(name) ?: return null
+            pickBestWithAlias(hits, name, year)
+        }
         if (best == null) {
             AppLog.i("echo-tmdb episodes skip q=$query reason=nomatch count=$episodeCount")
             return null
@@ -426,8 +512,9 @@ object TmdbPoster {
         val normalized = TmdbApi.normalizeForMatch(name)
         if (normalized.isEmpty()) return null
         val numbers = episodeNumbers?.joinToString(",").orEmpty()
+        val manual = manualHit(name)?.let { "|m" + it.mediaType + it.id }.orEmpty()
         return EPISODES_CACHE_PREFIX + MD5.encode(
-            normalized + "|" + episodeCount + "|" + (seasonHint ?: 0) + "|" + numbers,
+            normalized + "|" + episodeCount + "|" + (seasonHint ?: 0) + "|" + numbers + manual,
         )
     }
 

@@ -25,6 +25,7 @@ import com.github.avbox.osc.api.DetailTmdbLoader
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.api.TmdbPoster
 import com.github.avbox.osc.bean.TmdbPosterCache
+import com.github.avbox.osc.bean.TmdbSearchHit
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
@@ -171,6 +172,70 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     fun ensureTmdbPosterPath(title: String?, altTitle: String?, year: Int) {
         tmdb.ensurePosterPath(title, altTitle, year)
     }
+    private val _tmdbManual = MutableStateFlow(TmdbManualUiState())
+    val tmdbManual = _tmdbManual.asStateFlow()
+    private var tmdbManualJob: Job? = null
+    private var tmdbManualSeq = 0
+
+    private fun tmdbManualTitle(): String =
+        vodInfo?.name?.takeIf { it.isNotBlank() } ?: vodName
+
+    private fun refreshTmdbManualCurrent() {
+        val title = tmdbManualTitle()
+        val manual = TmdbPoster.manualMatch(title, vodInfo?.en)
+        val current = manual ?: TmdbPoster.cachedMatchHit(title, vodInfo?.year ?: 0, vodInfo?.en)
+        _tmdbManual.update {
+            it.copy(
+                enabled = TmdbImages.isActive(),
+                currentId = current?.id ?: 0,
+                currentMediaType = current?.mediaType.orEmpty(),
+                manual = manual != null,
+            )
+        }
+    }
+
+    fun onTmdbManualOpen() {
+        refreshTmdbManualCurrent()
+        if (TmdbImages.isActive()) onTmdbManualSearch(tmdbManualTitle())
+    }
+
+    fun onTmdbManualSearch(query: String) {
+        val trimmed = query.trim()
+        refreshTmdbManualCurrent()
+        if (!TmdbImages.isActive()) {
+            _tmdbManual.update { it.copy(enabled = false, searching = false) }
+            return
+        }
+        if (trimmed.isEmpty()) return
+        val seq = ++tmdbManualSeq
+        _tmdbManual.update { it.copy(searching = true, failed = false) }
+        tmdbManualJob?.cancel()
+        tmdbManualJob = viewModelScope.launch {
+            val results = TmdbPoster.searchCandidates(trimmed)
+            if (seq != tmdbManualSeq) return@launch
+            _tmdbManual.update {
+                it.copy(
+                    searching = false,
+                    failed = results == null,
+                    searched = true,
+                    results = results.orEmpty(),
+                )
+            }
+        }
+    }
+
+    fun onTmdbManualApply(hit: TmdbSearchHit) {
+        TmdbPoster.setManualMatch(tmdbManualTitle(), hit)
+        refreshTmdbManualCurrent()
+        TmdbImages.notifyConfigChanged()
+    }
+
+    fun onTmdbManualClear() {
+        TmdbPoster.clearManualMatch(tmdbManualTitle())
+        refreshTmdbManualCurrent()
+        TmdbImages.notifyConfigChanged()
+    }
+
 
     private val _qualityOptions = MutableStateFlow<List<String>>(emptyList())
     val qualityOptions = _qualityOptions.asStateFlow()
@@ -230,8 +295,9 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private val usedSourceKeys = HashSet<String>()
     private val semaphore = Semaphore(SOURCE_SEARCH_CONCURRENCY)
     private val pendingSearchDone = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
-    private val searchCaller = SourceQueries.create()
     private var fallbackKeepCurrentDetail = false
+    private var aggregateEntry = false
+    private var targetApplied = false
     private var fallbackLoadingCandidate = false
     private var fallbackActive = false
     private var fallbackAutoSwitch = false
@@ -314,7 +380,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun initFromIntent(intent: Intent?) {
-        if (vodId.isNotEmpty()) return
+        if (targetApplied) return
         val target = parseTarget(intent) ?: return
         navStack.push(target)
         applyTarget(target)
@@ -340,6 +406,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             title = bundle.getString("title", "").orEmpty(),
             picture = bundle.getString("picture", "").orEmpty(),
             fromCollect = bundle.getBoolean("collect", false),
+            aggregate = bundle.getBoolean("aggregate", false),
         )
     }
 
@@ -349,8 +416,25 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         sendCommand(PlaybackCommand.StopForContentSwitch)
         sendCommand(PlaybackCommand.SetEpisodeSheetOpen(false))
         fromCollect = target.fromCollect
+        aggregateEntry = target.aggregate
+        targetApplied = true
         vodName = target.title
         vodPicture = target.picture
+        if (target.aggregate) {
+            vodId = ""
+            sourceKey = ""
+            firstsourceKey = ""
+            publishSourceChips()
+            _pageState.value = DetailPageState.Loading
+            AppLog.i("echo-detail-open aggregate collect=$fromCollect title=$vodName")
+            if (vodName.isBlank()) {
+                enterEmpty()
+            } else {
+                startSourceSearch()
+                if (!startFallbackIfNeeded(auto = true)) enterEmpty()
+            }
+            return
+        }
         loadDetail(target.vodId, target.sourceKey)
         AppLog.i("echo-detail-open collect=$fromCollect key=$sourceKey id=$vodId")
         if (vodName.isNotEmpty()) startSourceSearch()
@@ -605,6 +689,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun retry() {
+        if (aggregateEntry && vodInfo == null && vodName.isNotBlank()) {
+            retryAggregate()
+            return
+        }
         if (vodId.isEmpty()) return
         detailRetryTarget = null
         loadDetail(vodId, sourceKey, force = true)
@@ -757,7 +845,25 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     fun ensureSourceSearch() {
         if (_sourcesSearching.value) return
         if (_sourceChips.value.size > 1) return
+        if (aggregateEntry && vodId.isEmpty() && vodName.isNotBlank()) {
+            retryAggregate()
+            return
+        }
         startSourceSearch()
+    }
+
+    private fun retryAggregate() {
+        cancelInFlightContent()
+        resetEngineState(keepChips = false)
+        usedSourceKeys.clear()
+        searchTitle = ""
+        vodId = ""
+        sourceKey = ""
+        firstsourceKey = ""
+        publishSourceChips()
+        _pageState.value = DetailPageState.Loading
+        startSourceSearch()
+        if (!startFallbackIfNeeded(auto = true)) enterEmpty()
     }
 
     private fun startSourceSearch() {
@@ -784,7 +890,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
                                 pendingSearchDone.put(bean.key.orEmpty(), done)?.complete(Unit)
                                 try {
                                     withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
-                                        searchCaller.getSearch(bean.key, title, tokenStr)
+                                        sourceViewModel.getSearch(bean.key, title, tokenStr)
                                         done.await()
                                     }
                                 } finally {
@@ -962,9 +1068,9 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             usedSourceKeys.add(video.sourceKey.orEmpty())
             vodName = video.name ?: vodName
             vodPicture = video.pic ?: vodPicture
-            publishSourceChips()
             scheduleDetailTimeout()
             loadDetailInternal(video.id.orEmpty(), video.sourceKey.orEmpty(), detailRequestToken)
+            publishSourceChips()
             return
         }
         publishSourceChips()
@@ -1069,7 +1175,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     fun destroyEngine() {
         cancelDetailTimeout()
         sourceViewModel.cancelDetail()
-        searchCaller.cancelSearch()
+        sourceViewModel.cancelSearch()
         Thunder.cancelPendingParse()
     }
 

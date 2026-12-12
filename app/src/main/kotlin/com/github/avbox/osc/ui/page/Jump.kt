@@ -6,7 +6,7 @@ import android.os.Bundle
 import com.github.avbox.osc.ui.DetailActivity
 import com.github.avbox.osc.ui.PageRoute
 
-fun Context.jumpToDetail(id: String?, sourceKey: String?, title: String?, picture: String?, collect: Boolean = false, restoreCid: String? = null) {
+fun Context.jumpToDetail(id: String?, sourceKey: String?, title: String?, picture: String?, collect: Boolean = false, restoreCid: String? = null, aggregate: Boolean = false) {
     val bundle = Bundle()
     bundle.putString("id", id.orEmpty())
     bundle.putString("sourceKey", sourceKey.orEmpty())
@@ -14,6 +14,7 @@ fun Context.jumpToDetail(id: String?, sourceKey: String?, title: String?, pictur
     bundle.putString("picture", picture)
     bundle.putBoolean("collect", collect)
     bundle.putString("restoreCid", restoreCid)
+    bundle.putBoolean("aggregate", aggregate)
     startActivity(Intent(this, DetailActivity::class.java).putExtras(bundle))
 }
 

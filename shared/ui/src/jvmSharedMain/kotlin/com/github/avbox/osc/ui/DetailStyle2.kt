@@ -188,6 +188,7 @@ internal fun DetailStyle2Header(
     val descriptionText = detail?.overview?.takeIf { it.isNotBlank() }
         ?: description?.takeIf { it.isNotBlank() }
     var descriptionExpanded by rememberSaveable(title) { mutableStateOf(false) }
+    var tmdbSheetOpen by rememberSaveable(title) { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -292,7 +293,10 @@ internal fun DetailStyle2Header(
                 DetailStyle2PlayRow(
                     collected = collected,
                     onPlay = host::onPlay,
-                    onMusic = host::onMusic,
+                    onTmdbMatch = {
+                        host.onTmdbManualOpen()
+                        tmdbSheetOpen = true
+                    },
                     onCast = host::onCast,
                     onFollow = onFollow,
                     onCollect = host::onCollectToggle,
@@ -316,6 +320,14 @@ internal fun DetailStyle2Header(
                     .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
             )
         }
+    }
+    if (tmdbSheetOpen) {
+        DetailStyle2TmdbMatchSheet(
+            state = state,
+            host = host,
+            info = info,
+            onDismiss = { tmdbSheetOpen = false },
+        )
     }
 }
 
@@ -381,7 +393,7 @@ private fun Style2DoubanRating(value: String) {
 private fun DetailStyle2PlayRow(
     collected: Boolean,
     onPlay: () -> Unit,
-    onMusic: () -> Unit,
+    onTmdbMatch: () -> Unit,
     onCast: () -> Unit,
     onFollow: () -> Unit,
     onCollect: () -> Unit,
@@ -427,13 +439,13 @@ private fun DetailStyle2PlayRow(
                 .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Style2IconAction(
+                iconRes = Res.drawable.ic_detail_tmdb_match,
+                contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
+                onClick = onTmdbMatch,
+                modifier = Modifier.weight(1f),
+            )
             if (showMusicCast) {
-                Style2IconAction(
-                    iconRes = Res.drawable.ic_detail_music_player,
-                    contentDescription = stringResource(Res.string.detail_music_player),
-                    onClick = onMusic,
-                    modifier = Modifier.weight(1f),
-                )
                 Style2IconAction(
                     iconRes = Res.drawable.ic_detail_cast,
                     contentDescription = stringResource(Res.string.common_cast),
@@ -482,6 +494,236 @@ private fun Style2IconAction(
             tint = Color.White,
             modifier = Modifier.size(24.dp),
         )
+    }
+}
+
+
+@Composable
+private fun DetailStyle2TmdbMatchSheet(
+    state: DetailUiState,
+    host: DetailHost,
+    info: VodInfo,
+    onDismiss: () -> Unit,
+) {
+    val colors = rememberStyle2SheetColors()
+    val manual = state.tmdbManual
+    var query by rememberSaveable(info.name) { mutableStateOf(info.name.orEmpty()) }
+    AVBoxBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = colors.bg,
+        isScrollable = false,
+        slideFromEnd = false,
+        modifier = Modifier.fillMaxHeight(0.82f),
+    ) {
+        val dismissAnimated = LocalSheetDismiss.current
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 16.dp, top = 10.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.detail_tmdb_manual_match),
+                style = MaterialTheme.typography.headlineSmall,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.title,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.doneBg)
+                    .clickable { dismissAnimated() }
+                    .padding(horizontal = 24.dp, vertical = 11.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.common_done),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 16.sp,
+                    color = colors.doneText,
+                )
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.field)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+            ) {
+                if (query.isEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.detail_tmdb_manual_hint),
+                        fontSize = 15.sp,
+                        color = colors.fieldHint,
+                    )
+                }
+                androidx.compose.foundation.text.BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontSize = 15.sp,
+                        color = colors.fieldText,
+                    ),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                    ),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                        onSearch = { host.onTmdbManualSearch(query) },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.chipSelectedBg)
+                    .clickable { host.onTmdbManualSearch(query) }
+                    .padding(horizontal = 20.dp, vertical = 11.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.common_search),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.chipSelectedText,
+                )
+            }
+        }
+        if (manual.manual) {
+            Text(
+                text = stringResource(Res.string.detail_tmdb_manual_clear),
+                style = MaterialTheme.typography.titleMedium,
+                fontSize = 15.sp,
+                color = colors.doneText,
+                modifier = Modifier
+                    .padding(start = 20.dp, top = 14.dp)
+                    .clickable {
+                        host.onTmdbManualClear()
+                        dismissAnimated()
+                    },
+            )
+        }
+        val statusText = when {
+            !manual.enabled -> stringResource(Res.string.detail_tmdb_manual_disabled)
+            manual.searching -> stringResource(Res.string.detail_tmdb_manual_searching)
+            manual.failed -> stringResource(Res.string.detail_tmdb_manual_failed)
+            manual.searched && manual.results.isEmpty() ->
+                stringResource(Res.string.detail_tmdb_manual_empty)
+            else -> null
+        }
+        if (statusText != null) {
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 14.sp,
+                color = colors.subtitle,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
+            )
+        }
+        androidx.compose.foundation.lazy.LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(top = 16.dp),
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            itemsIndexed(
+                manual.results,
+                key = { index, hit -> hit.mediaType + "|" + hit.id + "|" + index },
+            ) { _, hit ->
+                val current = hit.id == manual.currentId &&
+                    hit.mediaType == manual.currentMediaType
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(colors.card)
+                        .border(
+                            if (current) 1.5.dp else 1.dp,
+                            if (current) Color(0xFFE3C078) else colors.cardBorder,
+                            RoundedCornerShape(18.dp),
+                        )
+                        .clickable {
+                            host.onTmdbManualApply(hit)
+                            dismissAnimated()
+                        }
+                        .padding(12.dp),
+                ) {
+                    if (hit.posterPath.isNotEmpty()) {
+                        AsyncImage(
+                            model = TmdbImages.imageUrl(hit.posterPath, false),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .width(54.dp)
+                                .aspectRatio(2f / 3f)
+                                .clip(RoundedCornerShape(10.dp)),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .width(54.dp)
+                                .aspectRatio(2f / 3f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.numberBox),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp),
+                    ) {
+                        Text(
+                            text = hit.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.title,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val kind = stringResource(
+                            if (hit.mediaType == "tv") {
+                                Res.string.detail_kind_series
+                            } else {
+                                Res.string.detail_kind_movie
+                            },
+                        )
+                        val meta = listOfNotNull(
+                            kind,
+                            hit.year.takeIf { it > 0 }?.toString(),
+                            hit.rating.takeIf { it > 0.0 }
+                                ?.let { String.format(Locale.US, "%.1f", it) },
+                            if (current) {
+                                stringResource(Res.string.detail_tmdb_manual_current)
+                            } else {
+                                null
+                            },
+                        ).joinToString(" · ")
+                        Text(
+                            text = meta,
+                            fontSize = 13.sp,
+                            color = colors.subtitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 5.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

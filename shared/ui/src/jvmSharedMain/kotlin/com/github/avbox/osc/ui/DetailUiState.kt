@@ -6,6 +6,7 @@ import com.github.avbox.osc.bean.DetailTmdbPersonState
 import com.github.avbox.osc.bean.DetailTmdbPosterPathState
 import com.github.avbox.osc.bean.TmdbDetail
 import com.github.avbox.osc.bean.TmdbEpisode
+import com.github.avbox.osc.bean.TmdbSearchHit
 import com.github.avbox.osc.bean.VodInfo
 
 sealed interface DetailPageState {
@@ -27,6 +28,18 @@ data class DetailSourceChip(
     val note: String? = null,
     val year: Int = 0,
     val current: Boolean = false,
+)
+
+@Immutable
+data class TmdbManualUiState(
+    val enabled: Boolean = true,
+    val searching: Boolean = false,
+    val failed: Boolean = false,
+    val searched: Boolean = false,
+    val results: List<TmdbSearchHit> = emptyList(),
+    val currentId: Int = 0,
+    val currentMediaType: String = "",
+    val manual: Boolean = false,
 )
 
 @Immutable
@@ -54,11 +67,14 @@ data class DetailUiState(
     val tmdbHeroBackdrops: DetailTmdbImages? = null,
     val tmdbPosterPath: DetailTmdbPosterPathState? = null,
     val tmdbPerson: DetailTmdbPersonState? = null,
+    val tmdbManual: TmdbManualUiState = TmdbManualUiState(),
 )
 
 interface DetailHost {
 
     fun onBack() = Unit
+
+    fun onRetry() = Unit
 
     fun onPlay() = Unit
 
@@ -112,4 +128,12 @@ interface DetailHost {
     fun ensureTmdbPerson(id: Int) = Unit
 
     fun ensureTmdbPosterPath(title: String?, altTitle: String?, year: Int) = Unit
+
+    fun onTmdbManualOpen() = Unit
+
+    fun onTmdbManualSearch(query: String) = Unit
+
+    fun onTmdbManualApply(hit: TmdbSearchHit) = Unit
+
+    fun onTmdbManualClear() = Unit
 }

@@ -12,7 +12,7 @@ sealed interface VodCardTarget {
 
     data class Folder(val video: Movie.Video) : VodCardTarget
 
-    data class Search(val title: String) : VodCardTarget
+    data class Aggregate(val video: Movie.Video) : VodCardTarget
 
     data class Detail(val video: Movie.Video) : VodCardTarget
 }
@@ -34,14 +34,20 @@ fun resolveVodCardTarget(video: Movie.Video): VodCardTarget = when {
     video.isFolderCard() -> VodCardTarget.Folder(video)
     !isSearchOnlySource(video.sourceKey) && video.hasOpenableDetailId() ->
         VodCardTarget.Detail(video)
-    else -> VodCardTarget.Search(video.name.orEmpty())
+    else -> VodCardTarget.Aggregate(video)
 }
 
 fun Context.dispatchVodCardClick(video: Movie.Video, onAction: (Movie.Video) -> Unit = {}) {
     when (val target = resolveVodCardTarget(video)) {
         is VodCardTarget.Action -> onAction(video)
         is VodCardTarget.Folder -> openVodFolder(target.video)
-        is VodCardTarget.Search -> jumpToSearch(target.title)
+        is VodCardTarget.Aggregate -> jumpToDetail(
+            target.video.id,
+            target.video.sourceKey,
+            target.video.name,
+            target.video.pic,
+            aggregate = true,
+        )
         is VodCardTarget.Detail -> jumpToDetail(
             target.video.id,
             target.video.sourceKey,
