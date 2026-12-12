@@ -482,6 +482,17 @@
     <string name="tmdb_poster_style_fixed">Fixed</string>
     <string name="tmdb_poster_style_random">Random</string>
     <string name="tmdb_poster_style_roll">Rotate</string>
+    <string name="detail_style">Detail page style</string>
+    <string name="detail_style_one">Style one</string>
+    <string name="detail_style_two">Style two</string>
+    <string name="detail_available_sources">Available sources</string>
+    <string name="detail_current_resource">Current resource</string>
+    <string name="detail_play_now">Play now</string>
+    <string name="detail_episodes_count">Episodes · %1$d</string>
+    <string name="detail_cast_count">Cast · %1$d</string>
+    <string name="detail_character">as %1$s</string>
+    <string name="detail_kind_series">Series</string>
+    <string name="detail_kind_movie">Movie</string>
     <string name="tmdb_api_key">API Key</string>
     <string name="tmdb_api_key_public_hint">Built-in public key, may stop working</string>
     <string name="tmdb_api_base">API proxy URL</string>

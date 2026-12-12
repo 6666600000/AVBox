@@ -482,6 +482,17 @@
     <string name="tmdb_poster_style_fixed">固定</string>
     <string name="tmdb_poster_style_random">隨機</string>
     <string name="tmdb_poster_style_roll">輪播</string>
+    <string name="detail_style">詳情頁樣式</string>
+    <string name="detail_style_one">樣式一</string>
+    <string name="detail_style_two">樣式二</string>
+    <string name="detail_available_sources">可用站源</string>
+    <string name="detail_current_resource">目前資源</string>
+    <string name="detail_play_now">立即播放</string>
+    <string name="detail_episodes_count">劇集 · %1$d</string>
+    <string name="detail_cast_count">演員 · %1$d 位</string>
+    <string name="detail_character">飾演 %1$s</string>
+    <string name="detail_kind_series">劇集</string>
+    <string name="detail_kind_movie">電影</string>
     <string name="tmdb_api_key">API Key</string>
     <string name="tmdb_api_key_public_hint">內建公共 Key，可能失效</string>
     <string name="tmdb_api_base">API 代理位址</string>

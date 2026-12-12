@@ -260,7 +260,7 @@ internal fun DetailHero(
         .joinToString(MetaSeparator)
     val metaTail = listOfNotNull(
         note?.trim().orEmpty().takeIf {
-            it.isNotEmpty() && !isRatingNote(it) && !it.contains("更新")
+            it.isNotEmpty() && !isRatingNote(it) && !it.contains("更新") // i18n: keep(源备注更新状态提取)
         },
         year.takeIf { it > 0 }?.toString(),
         area?.takeIf { it.isNotBlank() },
@@ -810,7 +810,7 @@ internal fun DetailActionRow(
 }
 
 @Composable
-private fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: String, altTitle: String?, year: Int,
+internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: String, altTitle: String?, year: Int,
                             widthFraction: Float, color: Color) {
     val epoch by TmdbImages.configEpoch.collectAsState()
     LaunchedEffect(host, title, altTitle, year, epoch) {
@@ -878,7 +878,7 @@ private fun DetailHeroRatingLine(
                     RatingBadge(label = "TMDB", badgeColor = Color(0xFF01B4E4), value = rating, color = color)
                 }
                 if (doubanRating != null) {
-                    RatingBadge(label = "豆", badgeColor = Color(0xFF00B51D), value = doubanRating, color = color)
+                    RatingBadge(label = "豆", // i18n: keep(豆瓣评分徽标) badgeColor = Color(0xFF00B51D), value = doubanRating, color = color)
                 }
             }
         }
@@ -897,7 +897,7 @@ private fun DetailHeroRatingLine(
 }
 
 @Composable
-private fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
+internal fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier

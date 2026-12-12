@@ -146,6 +146,7 @@ object KVKeys {
     const val DESKTOP_LOG_LEVEL = "desktop_log_level"
     const val TMDB_ENABLE = "tmdb_enable"
     const val TMDB_POSTER_STYLE = "tmdb_poster_style"
+    const val DETAIL_STYLE = "detail_style"
     const val TMDB_API_KEY = "tmdb_api_key"
     const val TMDB_API_KEY_DEFAULT = "7507cde1025c02b8cf583894e7b30cc4"
     const val TMDB_API_BASE = "tmdb_api_base"

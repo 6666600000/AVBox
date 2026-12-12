@@ -75,6 +75,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         .map { KV.get(KVKeys.TMDB_POSTER_STYLE, 0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, KV.get(KVKeys.TMDB_POSTER_STYLE, 0))
 
+    val detailStyleCode: StateFlow<Int> = UiSettingsStore.state
+        .map { it.detailStyleCode }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, UiSettingsStore.current.detailStyleCode)
+
     override fun tmdbCachedPoster(name: String?, year: Int, altName: String?): String? =
         TmdbPoster.cachedPoster(name, year, altName)
 

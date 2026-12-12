@@ -201,7 +201,7 @@ internal fun EpisodeRow(
 }
 
 @Composable
-private fun rememberEpisodeMeta(
+internal fun rememberEpisodeMeta(
     state: DetailUiState,
     host: DetailHost,
     name: String?,

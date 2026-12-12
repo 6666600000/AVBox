@@ -200,12 +200,7 @@ fun HomePage(
         label = "homeBackdrop",
     )
 
-    MaterialTheme(
-        colorScheme = homeScheme.copy(
-            onSurface = Color.White,
-            onSurfaceVariant = Color.White,
-        ),
-    ) {
+    MaterialTheme(colorScheme = homeScheme) {
         AppTopBarScaffold(
             collapseEnabled = false,
             topBarStartInset = navStart,

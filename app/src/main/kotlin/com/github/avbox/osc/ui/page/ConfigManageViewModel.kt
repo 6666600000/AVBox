@@ -22,6 +22,7 @@ import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.api.TmdbPoster
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
+import com.github.avbox.osc.data.settings.UiSettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,7 @@ class ConfigManageViewModel(
             autoSkip = PlaybackSettingsStore.current.autoSkipIntro &&
                 PlaybackSettingsStore.current.autoSkipOutro,
             skipNotify = PlaybackSettingsStore.current.autoSkipNotify,
+            detailStyle = DetailStyleOption.of(UiSettingsStore.current.detailStyleCode),
         ),
     )
     private val tmdbTesting = MutableStateFlow(TmdbTest.None)
@@ -110,6 +112,11 @@ class ConfigManageViewModel(
         setSkipNotify = { value ->
             PlaybackSettingsStore.setAutoSkipNotify(value)
             tmdbState.value = tmdbState.value.copy(skipNotify = value)
+        },
+        setDetailStyle = { style ->
+            UiSettingsStore.setDetailStyleCode(style.ordinal)
+            tmdbState.value = tmdbState.value.copy(detailStyle = style)
+            TmdbPoster.notifyConfigChanged()
         },
     )
 

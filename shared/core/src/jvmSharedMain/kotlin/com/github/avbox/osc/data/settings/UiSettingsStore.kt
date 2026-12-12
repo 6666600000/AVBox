@@ -18,6 +18,7 @@ data class UiSettingsSnapshot(
     val musicAutoOpenPage: Boolean = true,
     val detailPlayEntryMode: Int = 1,
     val dohIndex: Int = 0,
+    val detailStyleCode: Int = 0,
 )
 
 object UiSettingsStore {
@@ -101,6 +102,12 @@ object UiSettingsStore {
             transform = { it.copy(detailPlayEntryMode = value) },
         )
 
+    fun setDetailStyleCode(value: Int) =
+        slot.set(
+            persist = { KV.put(KVKeys.DETAIL_STYLE, it.detailStyleCode) },
+            transform = { it.copy(detailStyleCode = value) },
+        )
+
     fun setDohIndex(value: Int) =
         slot.set(
             persist = { KV.put(KVKeys.DOH_URL, it.dohIndex) },
@@ -123,5 +130,6 @@ object UiSettingsStore {
         musicAutoOpenPage = KV.get(KVKeys.MUSIC_AUTO_OPEN_PAGE, true),
         detailPlayEntryMode = KV.get(KVKeys.DETAIL_PLAY_MODE, 1),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
+        detailStyleCode = KV.get(KVKeys.DETAIL_STYLE, 0),
     )
 }

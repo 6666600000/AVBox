@@ -94,6 +94,12 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val pageState by vm.pageState.collectAsState()
     val full by vm.fullScreen.collectAsState()
     val playMode by vm.playMode.collectAsState()
+    val detailStyle2 by vm.detailStyleCode.collectAsState()
+    val style2 = detailStyle2 == 1 && !flatHeroLayout(
+        LocalConfiguration.current.smallestScreenWidthDp,
+        LocalConfiguration.current.screenWidthDp,
+        LocalConfiguration.current.screenHeightDp,
+    )
     val fullscreenOrigin by vm.fullscreenOrigin.collectAsState()
     val rotating by vm.rotating.collectAsState()
     val playSignal by vm.playSignal.collectAsState()
@@ -114,8 +120,8 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         configuration.screenWidthDp,
         configuration.screenHeightDp,
     )
-    LaunchedEffect(heroGone, flatHero, playMode) {
-        activity.setStatusBarIconsLight(heroGone && !flatHero && playMode != DetailPlayMode.Inline)
+    LaunchedEffect(heroGone, flatHero, playMode, style2) {
+        activity.setStatusBarIconsLight(style2 || (heroGone && !flatHero && playMode != DetailPlayMode.Inline))
     }
 
     val isLandscapeNow = screenOrientationLandscape()
@@ -155,7 +161,11 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         left = 0f,
         top = 0f,
         width = configuration.screenWidthDp.toFloat(),
-        height = detailHeroImageHeight(configuration.screenHeightDp).value,
+        height = if (style2) {
+            detailStyle2PosterHeight(configuration.screenHeightDp).value
+        } else {
+            detailHeroImageHeight(configuration.screenHeightDp).value
+        },
     )
     // 与 DetailInlineHeader 的 offset + padding 用同一套 px 取整：round(a+b) 与
     // round(a)+round(b) 在非整数 density 下会差 1px，交棒时看起来是边缘抖一下。
@@ -178,8 +188,8 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val backdropSource = backdropPic.ifEmpty { pendingPic }
     val backdropSeedArgb = backdropSeed ?: HomeBackdrop.seedOf(pendingPic)
     val themeConfig = LocalThemeConfig.current
-    val darkTheme = themeConfig.isDark(isSystemDarkTheme()) || flatHero
-    val schemeSeed = backdropSeedArgb ?: if (flatHero) themeConfig.seedArgb else null
+    val darkTheme = themeConfig.isDark(isSystemDarkTheme()) || flatHero || style2
+    val schemeSeed = backdropSeedArgb ?: if (flatHero || style2) themeConfig.seedArgb else null
     val colorScheme = schemeSeed?.let { argb ->
         remember(argb, darkTheme) {
             customScheme(argb, darkTheme, themeConfig.style)
@@ -638,6 +648,7 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
     val fullScreen by vm.fullScreen.collectAsState()
     val playMode by vm.playMode.collectAsState()
     val posterStyleCode by vm.tmdbPosterStyleCode.collectAsState()
+    val detailStyleCode by vm.detailStyleCode.collectAsState()
     val tmdbDetail by vm.tmdbDetail.collectAsState()
     val tmdbLogoPath by vm.tmdbLogoPath.collectAsState()
     val tmdbEpisodeMeta by vm.tmdbEpisodeMeta.collectAsState()
@@ -661,6 +672,7 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
         fullScreen = fullScreen,
         playMode = playMode,
         posterStyleCode = posterStyleCode,
+        detailStyleCode = detailStyleCode,
         tmdbDetail = tmdbDetail,
         tmdbLogoPath = tmdbLogoPath,
         tmdbEpisodeMeta = tmdbEpisodeMeta,

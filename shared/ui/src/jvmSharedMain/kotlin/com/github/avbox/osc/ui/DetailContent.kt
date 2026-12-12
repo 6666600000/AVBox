@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -46,6 +49,9 @@ import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.osc.ui.components.FollowReminderSheet
+import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
+import com.github.avbox.osc.ui.platform.screenHeightDp
+import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
@@ -115,6 +121,11 @@ internal fun DetailContent(
     val description = remember(info.des) { removeHtmlTag(info.des) }
     var followScheduleOpen by rememberSaveable { mutableStateOf(false) }
 
+    val style2 = state.detailStyleCode == 1 && !flatHeroLayout(
+        platformSmallestWidthDp(),
+        screenWidthDp(),
+        screenHeightDp(),
+    )
     val progress = LocalDetailPlayProgress.current
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var inlineHeightPx by remember { mutableIntStateOf(0) }
@@ -125,7 +136,19 @@ internal fun DetailContent(
 
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (style2) {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            listOf(DetailStyle2Bg, Color(0xFF100C07)),
+                        ),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         contentPadding = PaddingValues(bottom = 32.dp),
     ) {
         item(key = "detail_header") {
@@ -135,7 +158,36 @@ internal fun DetailContent(
                     .clipToBounds()
                     .headerMorphHeight(progress, inlineInset, { heroHeightPx }, { inlineHeightPx }),
             ) {
-                DetailHero(
+                if (style2) {
+                    DetailStyle2Header(
+                        state = state,
+                        host = host,
+                        info = info,
+                        description = description,
+                        collected = state.collected,
+                        onFollow = { followScheduleOpen = true },
+                        topInset = topInset,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .offset {
+                                if (heroActive) IntOffset.Zero else IntOffset(0, DetailHiddenOffsetPx)
+                            }
+                            .onSizeChanged {
+                                if (it.height > 0 &&
+                                    (progress() == 0f || progress() >= 1f || heroHeightPx == 0)
+                                ) {
+                                    heroHeightPx = it.height
+                                }
+                            }
+                            .graphicsLayer {
+                                alpha = (1f - progress() / DetailHeroFadeOutProgress)
+                                    .coerceIn(0f, 1f)
+                            }
+                            .drawWithContent {
+                                if (progress() < DetailHeroFadeOutProgress) drawContent()
+                            },
+                    )
+                } else DetailHero(
                     title = info.name ?: "TVBox",
                     altTitle = info.en,
                     picture = info.pic,
@@ -224,16 +276,26 @@ internal fun DetailContent(
 
         if (episodes.isNotEmpty()) {
             item(key = "episodes") {
-                EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
+                if (style2) {
+                    DetailStyle2Episodes(state, host, info, episodes, playIndex, currentFlag)
+                } else {
+                    EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
+                }
             }
         }
 
         item(key = "tmdb_info") {
-            TmdbCastSection(state, host, info.name, info.en, info.year)
+            if (style2) {
+                DetailStyle2Cast(state, host, info.name, info.en, info.year)
+            } else {
+                TmdbCastSection(state, host, info.name, info.en, info.year)
+            }
         }
 
-        item(key = "tmdb_genres") {
-            TmdbGenreSection(state, host, info.name, info.en, info.year)
+        if (!style2) {
+            item(key = "tmdb_genres") {
+                TmdbGenreSection(state, host, info.name, info.en, info.year)
+            }
         }
     }
 

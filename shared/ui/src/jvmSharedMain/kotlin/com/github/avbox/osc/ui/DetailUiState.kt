@@ -37,6 +37,7 @@ data class DetailUiState(
     val fullScreen: Boolean = false,
     val playMode: DetailPlayMode = DetailPlayMode.Detail,
     val posterStyleCode: Int = 0,
+    val detailStyleCode: Int = 0,
     val tmdbDetail: TmdbDetail? = null,
     val tmdbLogoPath: String? = null,
     val tmdbEpisodeMeta: List<TmdbEpisode>? = null,

@@ -90,6 +90,7 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.SEARCH_THREADS, 0)
             register(KVKeys.LONG_PRESS_SPEED, 0)
             register(KVKeys.TMDB_POSTER_STYLE, 0)
+            register(KVKeys.DETAIL_STYLE, 0)
             register(KVKeys.BUFFER_TIMES, 0)
             register(KVKeys.PRELOAD_DURATION, 0)
             register(KVKeys.EXO_CACHE_SIZE_MB, 0)

@@ -83,7 +83,7 @@ fun ConfigTmdbScreen(
                     onCheckedChange = actions.setSkipNotify,
                 )
             }
-            SettingsCard(SettingsCardPosition.LAST) {
+            SettingsCard(SettingsCardPosition.MIDDLE) {
                 SettingsOptionMenuRow(
                     title = stringResource(Res.string.tmdb_poster_style),
                     leadingIconRes = Res.drawable.ic_config_poster_style,
@@ -91,6 +91,16 @@ fun ConfigTmdbScreen(
                     options = TmdbPosterStyle.entries.map { stringResource(it.labelRes()) },
                     selectedIndex = state.posterStyle.ordinal,
                     onSelect = { index -> actions.setPosterStyle(TmdbPosterStyle.of(index)) },
+                )
+            }
+            SettingsCard(SettingsCardPosition.LAST) {
+                SettingsOptionMenuRow(
+                    title = stringResource(Res.string.detail_style),
+                    leadingIconRes = Res.drawable.ic_config_poster_style,
+                    valueText = stringResource(state.detailStyle.labelRes()),
+                    options = DetailStyleOption.entries.map { stringResource(it.labelRes()) },
+                    selectedIndex = state.detailStyle.ordinal,
+                    onSelect = { index -> actions.setDetailStyle(DetailStyleOption.of(index)) },
                 )
             }
         }
