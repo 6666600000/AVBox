@@ -32,6 +32,8 @@ object SettingsKeys {
         KVKeys.SUBTITLE_EXO_POSITION,
         KVKeys.NAV_ANIMATION_DISABLED,
         KVKeys.NAV_LIVE_HIDDEN,
+        KVKeys.NAV_RECORDS_HIDDEN,
+        KVKeys.NAV_FOLLOWING_HIDDEN,
         KVKeys.DEFAULT_LOAD_LIVE,
         KVKeys.COLLECT_COLUMNS,
         KVKeys.HIDE_STATUS_BAR,

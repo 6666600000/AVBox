@@ -5,6 +5,8 @@ import com.github.avbox.osc.ui.DetailPlayEntryMode
 data class UiSettingsUi(
     val navAnimationDisabled: Boolean,
     val navLiveHidden: Boolean,
+    val navRecordsHidden: Boolean = false,
+    val navFollowingHidden: Boolean = false,
     val defaultLoadLive: Boolean,
     val collectColumns: Int,
     val hideStatusBar: Boolean,
@@ -19,6 +21,8 @@ data class UiSettingsUi(
 data class UiSettingsActions(
     val setNavAnimationDisabled: (Boolean) -> Unit,
     val setNavLiveHidden: (Boolean) -> Unit,
+    val setNavRecordsHidden: (Boolean) -> Unit = {},
+    val setNavFollowingHidden: (Boolean) -> Unit = {},
     val setDefaultLoadLive: (Boolean) -> Unit,
     val setCollectColumns: (Int) -> Unit,
     val setHideStatusBar: (Boolean) -> Unit,

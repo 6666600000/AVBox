@@ -539,6 +539,7 @@
     <string name="settings_hide_status_bar_subtitle">開啟後封面延伸至螢幕頂部</string>
     <string name="settings_nav_animation_disable">停用導覽動畫</string>
     <string name="settings_nav_live_hidden">導覽列隱藏直播</string>
+    <string name="settings_group_navbar">導覽列自訂</string>
     <string name="settings_auto_switch_line">自動換線</string>
     <string name="settings_danmu_switch">彈幕開關</string>
     <string name="settings_danmu_api">彈幕 API</string>

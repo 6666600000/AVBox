@@ -160,7 +160,7 @@ fun PreferenceSettingsScreen(
                         onCheckedChange = uiActions.setGestureControlDisabled,
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_nav_animation_disable),
                         leadingIconRes = Res.drawable.ic_pref_nav_animation,
@@ -168,12 +168,33 @@ fun PreferenceSettingsScreen(
                         onCheckedChange = uiActions.setNavAnimationDisabled,
                     )
                 }
+            }
+
+            Spacer(Modifier.height(28.dp))
+
+            SettingsGroup(title = stringResource(Res.string.settings_group_navbar)) {
+                SettingsCard(SettingsCardPosition.FIRST) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.tab_records),
+                        leadingIconRes = Res.drawable.ic_tab_records,
+                        checked = !ui.navRecordsHidden,
+                        onCheckedChange = { uiActions.setNavRecordsHidden(!it) },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.common_live),
+                        leadingIconRes = Res.drawable.ic_pref_nav_live_hidden,
+                        checked = !ui.navLiveHidden,
+                        onCheckedChange = { uiActions.setNavLiveHidden(!it) },
+                    )
+                }
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
-                        title = stringResource(Res.string.settings_nav_live_hidden),
-                        leadingIconRes = Res.drawable.ic_pref_nav_live_hidden,
-                        checked = ui.navLiveHidden,
-                        onCheckedChange = uiActions.setNavLiveHidden,
+                        title = stringResource(Res.string.tab_following),
+                        leadingIconRes = Res.drawable.ic_tab_following,
+                        checked = !ui.navFollowingHidden,
+                        onCheckedChange = { uiActions.setNavFollowingHidden(!it) },
                     )
                 }
             }

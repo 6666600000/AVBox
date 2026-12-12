@@ -133,8 +133,16 @@ private fun BootErrorDialog(msg: String) {
 private fun MainContent() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(pageCount = { AppTab.entries.size })
     val homeViewModel: HomeViewModel = viewModel()
+    val uiSettings by homeViewModel.uiSettings.collectAsStateWithLifecycle()
+    val visibleTabs = AppTab.entries.filter { tab ->
+        when (tab) {
+            AppTab.RECORDS -> !uiSettings.navRecordsHidden
+            AppTab.FOLLOWING -> !uiSettings.navFollowingHidden
+            else -> true
+        }
+    }
+    val pagerState = rememberPagerState(pageCount = { visibleTabs.size })
 
     LaunchedEffect(Unit) {
         if (homeViewModel.defaultLiveLaunched) return@LaunchedEffect
@@ -171,7 +179,6 @@ private fun MainContent() {
 
     val sheetHost = remember { SheetHostState() }
     val overlayBlurSuppression = remember { OverlayBlurSuppressionState() }
-    val uiSettings by homeViewModel.uiSettings.collectAsStateWithLifecycle()
     val navAnimationEnabled = !uiSettings.navAnimationDisabled
     val navLiveHidden = uiSettings.navLiveHidden
     val homeLayout by homeViewModel.homeLayout.collectAsStateWithLifecycle()
@@ -231,9 +238,9 @@ private fun MainContent() {
 
         else -> PaddingValues(0.dp)
     }
-    val tabLabels = AppTab.entries.map { stringResource(it.labelRes) }
+    val tabLabels = visibleTabs.map { stringResource(it.labelRes) }
     val glassTabs = remember(tabLabels) {
-        AppTab.entries.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
+        visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
     }
     val liveActionLabel = stringResource(Res.string.common_live)
     val liveActionItem = remember(liveActionLabel) { GlassTabItem(Res.drawable.ic_live_fab, liveActionLabel) }
@@ -255,8 +262,8 @@ private fun MainContent() {
                             ShortNavigationBar(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
-                                AppTab.entries.forEachIndexed { index, tab ->
-                                    if (!navLiveHidden && index == NavMetrics.actionSlotFor(AppTab.entries.size)) {
+                                visibleTabs.forEachIndexed { index, tab ->
+                                    if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
                                         ShortNavigationBarItem(
                                             selected = false,
                                             onClick = openLive,
@@ -317,7 +324,7 @@ private fun MainContent() {
                                 }
                             )
                             CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
-                                when (AppTab.entries[page]) {
+                                when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
                                     AppTab.RECORDS -> RecordsPageHost(contentPadding = pageContentPadding)
                                     AppTab.FOLLOWING -> FollowingPageHost(contentPadding = pageContentPadding)
@@ -376,8 +383,8 @@ private fun MainContent() {
                             .windowInsetsPadding(WindowInsets.systemBars),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
-                        AppTab.entries.forEachIndexed { index, tab ->
-                            if (!navLiveHidden && index == NavMetrics.actionSlotFor(AppTab.entries.size)) {
+                        visibleTabs.forEachIndexed { index, tab ->
+                            if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
                                 NavigationRailItem(
                                     selected = false,
                                     onClick = openLive,
