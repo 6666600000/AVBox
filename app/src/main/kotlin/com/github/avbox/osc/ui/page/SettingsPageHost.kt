@@ -71,6 +71,7 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
             openPlaySettings = { PageRoute.PLAY_SETTINGS.start(context) },
             openPreference = { PageRoute.PREFERENCE_SETTINGS.start(context) },
             openTmdb = { PageRoute.TMDB_SETTINGS.start(context) },
+            openDanmu = { PageRoute.DANMU_SETTINGS.start(context) },
             openGithub = {
                 SpiderStorageNotice.suppress()
                 if (!PlatformNavigator.openUrl(SettingsLinks.GITHUB_REPO)) {

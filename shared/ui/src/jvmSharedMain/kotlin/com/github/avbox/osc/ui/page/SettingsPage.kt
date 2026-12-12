@@ -77,6 +77,7 @@ data class SettingsPageActions(
     val openPlaySettings: () -> Unit,
     val openPreference: () -> Unit,
     val openTmdb: (() -> Unit)? = null,
+    val openDanmu: (() -> Unit)? = null,
     val openLogs: (() -> Unit)? = null,
     val openGithub: () -> Unit,
     val setDefaultLoadLive: (Boolean) -> Unit,
@@ -204,7 +205,23 @@ fun SettingsPage(
                         )
                     }
                 }
-                SettingsCard(if (showLive) SettingsCardPosition.MIDDLE else SettingsCardPosition.FIRST) {
+                actions.openDanmu?.let { openDanmu ->
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        SettingsRow(
+                            title = stringResource(Res.string.settings_danmu_title),
+                            subtitle = stringResource(Res.string.settings_danmu_subtitle),
+                            iconRes = Res.drawable.ic_pref_danmu,
+                            onClick = openDanmu,
+                        )
+                    }
+                }
+                SettingsCard(
+                    if (showLive || actions.openDanmu != null) {
+                        SettingsCardPosition.MIDDLE
+                    } else {
+                        SettingsCardPosition.FIRST
+                    },
+                ) {
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_history_limit),
                         subtitle = stringResource(Res.string.settings_history_limit_subtitle),

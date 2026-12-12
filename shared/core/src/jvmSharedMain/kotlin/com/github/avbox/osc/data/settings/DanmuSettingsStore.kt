@@ -13,6 +13,7 @@ data class DanmuSettingsSnapshot(
     val randomColor: Boolean = false,
     val api: String = "",
     val useDefaultApi: Boolean = false,
+    val localEnabled: Boolean = false,
 )
 
 object DanmuSettingsStore {
@@ -69,6 +70,12 @@ object DanmuSettingsStore {
             transform = { it.copy(api = value, useDefaultApi = false) },
         )
 
+    fun setLocalEnabled(value: Boolean) =
+        slot.set(
+            persist = { KV.put(KVKeys.DANMU_LOCAL_ENABLED, it.localEnabled) },
+            transform = { it.copy(localEnabled = value) },
+        )
+
     fun reset() =
         slot.set(
             persist = {
@@ -100,6 +107,7 @@ object DanmuSettingsStore {
         randomColor = KV.get(KVKeys.DANMU_RANDOM_COLOR, false),
         api = KV.get(KVKeys.DANMU_API, ""),
         useDefaultApi = KV.get(KVKeys.DANMU_API_USE_DEFAULT, false),
+        localEnabled = KV.get(KVKeys.DANMU_LOCAL_ENABLED, false),
     )
 }
 

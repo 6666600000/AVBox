@@ -98,6 +98,9 @@ object AppBootstrap {
                 return AppContextHolder.context()?.getString(resId).orEmpty()
             }
         }
+        if (DanmuSettingsStore.current.localEnabled) {
+            AppContextHolder.context()?.let { com.github.avbox.osc.danmu.LogVarService.start(it) }
+        }
         DanmuSource.search = { word, episode ->
             runCatching { DanmakuApi.searchList(word, episode) }
         }

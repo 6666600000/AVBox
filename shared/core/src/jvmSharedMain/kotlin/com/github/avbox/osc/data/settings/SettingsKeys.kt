@@ -53,6 +53,7 @@ object SettingsKeys {
         KVKeys.DANMU_RANDOM_COLOR,
         KVKeys.DANMU_API,
         KVKeys.DANMU_API_USE_DEFAULT,
+        KVKeys.DANMU_LOCAL_ENABLED,
         KVKeys.SEARCH_THREADS,
         KVKeys.SEARCH_EXACT_MATCH,
         KVKeys.SEARCH_RESULT_LAYOUT,

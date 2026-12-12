@@ -11,6 +11,7 @@ internal fun DanmuSettingsSnapshot.toUi(): DanmuSettingsUi = DanmuSettingsUi(
     sizeScale = sizeScale,
     randomColor = randomColor,
     api = api,
+    localEnabled = localEnabled,
 )
 
 internal fun danmuSettingsActions(): DanmuSettingsActions = DanmuSettingsActions(

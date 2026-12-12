@@ -15,6 +15,7 @@ import com.github.avbox.osc.ui.page.PreferenceSettingsScreen
 import com.github.avbox.osc.ui.page.PreferenceSettingsViewModel
 import com.github.avbox.osc.ui.page.ConfigManageViewModel
 import com.github.avbox.osc.ui.page.ThemeSettingsScreen
+import com.github.avbox.osc.ui.page.DanmuSettingsScreen
 import com.github.avbox.osc.ui.page.TmdbSettingsScreen
 import com.github.avbox.osc.ui.page.ThemeSettingsViewModel
 import com.github.avbox.osc.ui.settings.AppThemeHost
@@ -94,6 +95,15 @@ private fun PageContent(route: PageRoute, searchTitle: String, onClose: () -> Un
                     state = tmdb,
                     actions = vm.tmdbActions(),
                     testing = testing,
+                    onNavigateBack = onClose,
+                )
+            }
+            PageRoute.DANMU_SETTINGS -> {
+                val vm: PreferenceSettingsViewModel = viewModel()
+                val danmu by vm.danmuSettings.collectAsStateWithLifecycle()
+                DanmuSettingsScreen(
+                    danmu = danmu,
+                    actions = vm.danmuActions,
                     onNavigateBack = onClose,
                 )
             }

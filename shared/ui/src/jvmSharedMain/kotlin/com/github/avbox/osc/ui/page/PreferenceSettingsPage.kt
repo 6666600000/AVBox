@@ -58,7 +58,6 @@ fun PreferenceSettingsScreen(
     var sliderSpeed by remember(ui.longPressSpeed) { mutableStateOf(ui.longPressSpeed) }
     var sliderBuffer by remember(playbackConfig.bufferTimes) { mutableStateOf(playbackConfig.bufferTimes) }
     var sliderThreads by remember(search.searchThreads) { mutableStateOf(search.searchThreads) }
-    var danmuApiDialog by remember { mutableStateOf(false) }
     val detailPlayAvailable = platformSmallestWidthDp() < 600 && !screenOrientationLandscape()
 
     val listState = rememberScrollState()
@@ -211,22 +210,6 @@ fun PreferenceSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.settings_danmu_switch),
-                        leadingIconRes = Res.drawable.ic_pref_danmu,
-                        checked = danmuConfig.open,
-                        onCheckedChange = danmuActions.setOpen,
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_danmu_api),
-                        leadingIconRes = Res.drawable.ic_pref_danmu_api,
-                        valueText = stringResource(if (danmuConfig.api.isEmpty()) Res.string.common_not_set else Res.string.common_set),
-                        onClick = { danmuApiDialog = true },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.settings_long_press_speed),
                         leadingIconRes = Res.drawable.ic_pref_long_press_speed,
@@ -280,17 +263,6 @@ fun PreferenceSettingsScreen(
         }
     }
 
-    if (danmuApiDialog) {
-        TextEditDialog(
-            title = stringResource(Res.string.settings_danmu_api),
-            initialText = danmuConfig.api,
-            onDismiss = { danmuApiDialog = false },
-            onConfirm = { text ->
-                danmuActions.setApi(text)
-                danmuApiDialog = false
-            },
-        )
-    }
 }
 
 @Composable

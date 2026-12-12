@@ -133,6 +133,7 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.DANMU_OPEN, false)
             register(KVKeys.DANMU_RANDOM_COLOR, false)
             register(KVKeys.DANMU_API_USE_DEFAULT, false)
+            register(KVKeys.DANMU_LOCAL_ENABLED, false)
             register(KVKeys.LIQUID_GLASS_NAVBAR, false)
             register(KVKeys.LIQUID_GLASS_CONTROLS, false)
             register(KVKeys.LIQUID_GLASS_DISPERSION, false)

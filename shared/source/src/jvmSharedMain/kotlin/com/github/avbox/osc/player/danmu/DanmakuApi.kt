@@ -2,6 +2,7 @@ package com.github.avbox.osc.player.danmu
 
 import com.github.catvod.crawler.js.Trans
 import com.github.avbox.osc.bean.DanmuSearchResult
+import com.github.avbox.osc.bean.LogVarRuntime
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.data.settings.DanmuSettingsStore
@@ -372,6 +373,9 @@ class DanmakuApi {
         }
 
         private fun getApiUrl(): String {
+            if (DanmuSettingsStore.current.localEnabled && LogVarRuntime.healthy) {
+                return LogVarRuntime.ENDPOINT
+            }
             if (isUseDefault()) return BUILTIN_API
             val custom = DanmuSettingsStore.current.api
             if (!isEmpty(custom)) return custom.trim { it <= ' ' }

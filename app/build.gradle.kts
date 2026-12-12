@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Base64
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -49,6 +50,9 @@ android {
     oneboxIcon.parentFile.mkdirs()
     val oneboxIconEncoded = rootProject.file(".icon/onebox_icon.png.b64").readText()
     oneboxIcon.writeBytes(Base64.getMimeDecoder().decode(oneboxIconEncoded))
+    val oneboxSplash = layout.buildDirectory.file("generated/oneboxRes/drawable-nodpi/onebox_splash.png").get().asFile
+    val oneboxSplashEncoded = rootProject.file(".icon/onebox_splash.png.b64").readText()
+    oneboxSplash.writeBytes(Base64.getMimeDecoder().decode(oneboxSplashEncoded))
 
     signingConfigs {
         create("oneboxDebug") {
@@ -207,3 +211,108 @@ dependencies {
 configurations.configureEach {
     exclude(group = "io.antmedia", module = "rtmp-client")
 }
+
+val logVarDir = layout.buildDirectory.dir("generated/logvar").get().asFile
+val logVarAssetsDir = File(logVarDir, "assets")
+val logVarJniDir = File(logVarDir, "jniLibs/arm64-v8a")
+
+android.sourceSets.getByName("main").apply {
+    assets.srcDir(logVarAssetsDir)
+    jniLibs.srcDir(File(logVarDir, "jniLibs"))
+}
+
+val prepareLogVar = tasks.register("prepareLogVar") {
+    val marker = File(logVarDir, ".done")
+    outputs.file(marker)
+    onlyIf { !marker.exists() }
+    doLast {
+        fun run(vararg command: String, dir: File? = null) {
+            val process = ProcessBuilder(*command)
+                .directory(dir)
+                .redirectErrorStream(true)
+                .start()
+            val output = process.inputStream.readBytes().decodeToString()
+            check(process.waitFor() == 0) { command.joinToString(" ") + "\n" + output.takeLast(4000) }
+        }
+        fun download(url: String, target: File) {
+            target.parentFile.mkdirs()
+            java.net.URI(url).toURL().openStream().use { input ->
+                target.outputStream().use { input.copyTo(it) }
+            }
+        }
+        logVarDir.mkdirs()
+        val nodeZip = File(logVarDir, "nodejs-mobile.zip")
+        if (!nodeZip.exists()) {
+            download(
+                "https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip",
+                nodeZip,
+            )
+        }
+        val nodeExtract = File(logVarDir, "nodejs-mobile")
+        if (!File(nodeExtract, "bin/arm64-v8a/libnode.so").exists()) {
+            run("unzip", "-q", "-o", nodeZip.absolutePath, "bin/arm64-v8a/libnode.so", "include/*", "-d", nodeExtract.absolutePath)
+        }
+        logVarJniDir.mkdirs()
+        File(nodeExtract, "bin/arm64-v8a/libnode.so").copyTo(File(logVarJniDir, "libnode.so"), overwrite = true)
+        val ndkDir = android.ndkDirectory
+        val hostTag = if (System.getProperty("os.name").lowercase().contains("mac")) "darwin-x86_64" else "linux-x86_64"
+        val toolchain = File(ndkDir, "toolchains/llvm/prebuilt/$hostTag")
+        val clang = File(toolchain, "bin/aarch64-linux-android24-clang++")
+        val libcxx = File(toolchain, "sysroot/usr/lib/aarch64-linux-android/libc++_shared.so")
+        libcxx.copyTo(File(logVarJniDir, "libc++_shared.so"), overwrite = true)
+        run(
+            clang.absolutePath,
+            "-shared",
+            "-fPIC",
+            "-O2",
+            "-std=c++17",
+            "-I" + File(nodeExtract, "include/node").absolutePath,
+            File(projectDir, "src/main/cpp/onebox_node.cpp").absolutePath,
+            "-L" + logVarJniDir.absolutePath,
+            "-lnode",
+            "-llog",
+            "-o",
+            File(logVarJniDir, "liboneboxnode.so").absolutePath,
+        )
+        val danmuTar = File(logVarDir, "danmu_api.tar.gz")
+        if (!danmuTar.exists()) {
+            download(
+                "https://codeload.github.com/huangxd-/danmu_api/tar.gz/74bb105bdefd9a36693ee5e6776dbefdae59d5ed",
+                danmuTar,
+            )
+        }
+        val danmuRoot = File(logVarDir, "danmu")
+        if (!File(danmuRoot, "danmu_api/server.js").exists()) {
+            danmuRoot.mkdirs()
+            run("tar", "-xzf", danmuTar.absolutePath, "--strip-components=1", "-C", danmuRoot.absolutePath)
+        }
+        if (!File(danmuRoot, "node_modules").exists()) {
+            run("npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", dir = danmuRoot)
+            run("node", "scripts/patch-ass.js", dir = danmuRoot)
+            listOf(
+                "node_modules/esbuild",
+                "node_modules/@esbuild",
+                "node_modules/redis",
+                "node_modules/@redis",
+                "node_modules/cluster-key-slot",
+                "node_modules/@electric-sql",
+                "node_modules/drizzle-orm",
+                "node_modules/chokidar",
+                "node_modules/readdirp",
+                "danmu_api/tests",
+            ).forEach { File(danmuRoot, it).deleteRecursively() }
+        }
+        logVarAssetsDir.mkdirs()
+        val logVarZip = File(logVarAssetsDir, "logvar.zip")
+        logVarZip.delete()
+        run(
+            "zip", "-qr", logVarZip.absolutePath,
+            "danmu_api", "config", "package.json", "node_modules",
+            "-x", "*/.cache/*",
+            dir = danmuRoot,
+        )
+        marker.writeText("ok")
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn(prepareLogVar) }

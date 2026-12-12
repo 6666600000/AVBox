@@ -8,6 +8,10 @@ data class DanmuSettingsUi(
     val sizeScale: Float = 0.8f,
     val randomColor: Boolean = false,
     val api: String = "",
+    val localEnabled: Boolean = false,
+    val localState: LogVarUiState = LogVarUiState.STOPPED,
+    val localVersion: String = "",
+    val localEndpoint: String = "",
 )
 
 data class DanmuSettingsActions(
@@ -18,4 +22,12 @@ data class DanmuSettingsActions(
     val setSizeScale: (Float) -> Unit = {},
     val setRandomColor: (Boolean) -> Unit = {},
     val setApi: (String) -> Unit = {},
+    val setLocalEnabled: (Boolean) -> Unit = {},
 )
+
+enum class LogVarUiState {
+    STOPPED,
+    STARTING,
+    RUNNING,
+    FAILED,
+}
