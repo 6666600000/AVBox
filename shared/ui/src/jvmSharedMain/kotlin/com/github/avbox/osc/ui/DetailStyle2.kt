@@ -488,12 +488,20 @@ private fun Style2IconAction(
 @Composable
 private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host: DetailHost) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    val entries = remember(state.sourceChips, state.currentSourceName) {
+    val entries = remember(state.sourceChips, state.currentSourceName, info) {
         buildList {
-            if (state.currentSourceName != null &&
-                state.sourceChips.none { it.name == state.currentSourceName }
-            ) {
-                add(DetailSourceChip("", state.currentSourceName))
+            if (state.currentSourceName != null && state.sourceChips.none { it.current }) {
+                add(
+                    DetailSourceChip(
+                        key = "",
+                        name = state.currentSourceName,
+                        title = info.name,
+                        pic = info.pic,
+                        note = info.note,
+                        year = info.year,
+                        current = true,
+                    ),
+                )
             }
             addAll(state.sourceChips)
         }
@@ -510,7 +518,10 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
             .widthIn(max = 220.dp)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.16f))
-            .clickable(enabled = entries.isNotEmpty()) { sheetOpen = true }
+            .clickable(enabled = entries.isNotEmpty()) {
+                host.onSourceSheetOpen()
+                sheetOpen = true
+            }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -533,11 +544,13 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
     if (sheetOpen) {
         DetailStyle2SourceSheet(
             entries = entries,
-            currentSourceName = state.currentSourceName,
+            searching = state.sourcesSearching,
             info = info,
-            onSelect = { key ->
+            onSelect = { entry ->
                 sheetOpen = false
-                if (key.isNotEmpty()) host.onSourceSwitch(key)
+                if (!entry.current && entry.key.isNotEmpty()) {
+                    host.onSourceSwitch(entry.key, entry.id)
+                }
             },
             onDismiss = { sheetOpen = false },
         )
@@ -547,9 +560,9 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
 @Composable
 private fun DetailStyle2SourceSheet(
     entries: List<DetailSourceChip>,
-    currentSourceName: String?,
+    searching: Boolean,
     info: VodInfo,
-    onSelect: (String) -> Unit,
+    onSelect: (DetailSourceChip) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = rememberStyle2SheetColors()
@@ -608,13 +621,31 @@ private fun DetailStyle2SourceSheet(
                     onClick = { filterName = null },
                 )
             }
-            itemsIndexed(entries, key = { _, entry -> entry.key + entry.name }) { _, entry ->
+            itemsIndexed(
+                entries.groupBy { it.name }.entries.toList(),
+                key = { _, group -> group.key },
+            ) { _, group ->
                 Style2FilterChip(
-                    text = entry.name + " · 1",
-                    selected = filterName == entry.name,
-                    onClick = { filterName = entry.name },
+                    text = group.key + " · " + group.value.size,
+                    selected = filterName == group.key,
+                    onClick = { filterName = group.key },
                 )
             }
+        }
+        if (searching || entries.size <= 1) {
+            Text(
+                text = stringResource(
+                    if (searching) {
+                        Res.string.detail_searching_sources
+                    } else {
+                        Res.string.detail_no_other_sources
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 13.sp,
+                color = colors.subtitle,
+                modifier = Modifier.padding(start = 20.dp, top = 14.dp),
+            )
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -626,8 +657,11 @@ private fun DetailStyle2SourceSheet(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            gridItemsIndexed(shown, key = { _, entry -> entry.key + entry.name }) { _, entry ->
-                val current = entry.name == currentSourceName
+            gridItemsIndexed(
+                shown,
+                key = { index, entry -> entry.key + "|" + entry.id + "|" + index },
+            ) { _, entry ->
+                val current = entry.current
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         modifier = Modifier
@@ -636,14 +670,14 @@ private fun DetailStyle2SourceSheet(
                             .clip(RoundedCornerShape(14.dp))
                             .background(Color.White.copy(alpha = 0.08f))
                             .clickable {
-                                onSelect(if (current) "" else entry.key)
+                                onSelect(entry)
                                 dismissAnimated()
                             },
                     ) {
                         VodPoster(
-                            name = info.name,
-                            pic = info.pic,
-                            year = info.year,
+                            name = entry.title ?: info.name,
+                            pic = entry.pic ?: info.pic,
+                            year = if (entry.year > 0) entry.year else info.year,
                             altName = info.en,
                             size = PosterSize.LARGE,
                             modifier = Modifier.fillMaxSize(),
@@ -661,8 +695,8 @@ private fun DetailStyle2SourceSheet(
                                 .background(Color.Black.copy(alpha = 0.55f))
                                 .padding(horizontal = 9.dp, vertical = 5.dp),
                         )
-                        val note = info.note?.trim().orEmpty()
-                        if (current && note.isNotEmpty() && !isRatingNote(note)) {
+                        val note = (entry.note ?: if (current) info.note else null)?.trim().orEmpty()
+                        if (note.isNotEmpty() && !isRatingNote(note)) {
                             Text(
                                 text = note,
                                 style = MaterialTheme.typography.labelMedium,
@@ -683,7 +717,7 @@ private fun DetailStyle2SourceSheet(
                         }
                     }
                     Text(
-                        text = info.name.orEmpty(),
+                        text = entry.title ?: info.name.orEmpty(),
                         style = MaterialTheme.typography.titleSmall,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,

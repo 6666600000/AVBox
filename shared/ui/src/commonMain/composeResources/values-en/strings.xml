@@ -487,6 +487,8 @@
     <string name="detail_style_two">Style two</string>
     <string name="detail_available_sources">Available sources</string>
     <string name="detail_current_resource">Current resource</string>
+    <string name="detail_searching_sources">Searching all sources…</string>
+    <string name="detail_no_other_sources">No other sources found</string>
     <string name="detail_play_now">Play now</string>
     <string name="detail_episodes_count">Episodes · %1$d</string>
     <string name="detail_all_episodes_count">All episodes · %1$d</string>

@@ -16,7 +16,6 @@ import com.github.avbox.osc.data.AppGraph
 import com.github.avbox.osc.data.EpisodeTotals
 import com.github.avbox.osc.data.HistoryWriter
 import com.github.avbox.osc.data.VodFollow
-import com.github.avbox.osc.net.SearchHelper
 import com.github.avbox.osc.player.PlaybackService
 import com.github.avbox.osc.player.PlaybackSession
 import com.github.avbox.osc.sourcedata.PlayUrlOptions
@@ -34,6 +33,7 @@ import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.EpisodeMatcher
 import com.github.avbox.osc.util.LanguageManager
+import com.github.avbox.osc.util.TitleMatcher
 import com.github.avbox.osc.sourcedata.Thunder
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -87,7 +87,16 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         return LanguageManager.localized(context).getString(resId, *args)
     }
 
-    data class SourceChip(val key: String, val name: String)
+    data class SourceChip(
+        val key: String,
+        val name: String,
+        val id: String = "",
+        val title: String? = null,
+        val pic: String? = null,
+        val note: String? = null,
+        val year: Int = 0,
+        val current: Boolean = false,
+    )
 
     private val _pageState = MutableStateFlow<DetailPageState>(DetailPageState.Loading)
     val pageState = _pageState.asStateFlow()
@@ -745,6 +754,12 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         return true
     }
 
+    fun ensureSourceSearch() {
+        if (_sourcesSearching.value) return
+        if (_sourceChips.value.size > 1) return
+        startSourceSearch()
+    }
+
     private fun startSourceSearch() {
         val title = searchTitle.ifEmpty { vodName.trim() }
         if (title.isEmpty()) return
@@ -753,10 +768,9 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         searchToken = SEARCH_SEQ.incrementAndGet()
         val myToken = searchToken
         val tokenStr = "detail_$myToken"
-        val checked = SearchHelper.getSourcesForSearch()
         val home = ApiConfig.get().homeSourceBean()
         val sources = ApiConfig.get().getSourceBeanList()
-            .filter { it.isSearchable() && it.isQuickSearch() && (checked == null || checked.containsKey(it.key)) }
+            .filter { it.isSearchable() }
             .sortedBy { it.key != home.key }
         _sourcesSearching.value = sources.isNotEmpty()
         if (sources.isEmpty()) return
@@ -794,9 +808,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         pendingSearchDone.remove(info.sourceKey)?.complete(Unit)
         val videos = info.movie?.videoList.orEmpty()
         val fresh = videos.filter {
-            !it.id.isNullOrEmpty() && it.name?.trim() == searchTitle
-                    && !usedSourceKeys.contains(it.sourceKey)
-                    && it.sourceKey != sourceKey
+            !it.id.isNullOrEmpty() && TitleMatcher.matches(searchTitle, it.name)
         }.filter { candidateKeys.add(candidateKey(it)) }
         if (fresh.isNotEmpty()) {
             synchronized(fallbackCandidates) { fallbackCandidates.addAll(fresh) }
@@ -809,17 +821,51 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
 
     private fun publishSourceChips() {
         val candidates = synchronized(fallbackCandidates) { fallbackCandidates.toList() }
-        _sourceChips.value = candidates
-            .filter { !usedSourceKeys.contains(it.sourceKey) && it.sourceKey != sourceKey }
-            .map { video ->
-                val key = video.sourceKey.orEmpty()
-                SourceChip(key, ApiConfig.get().getSource(key)?.name ?: key)
-            }
-            .distinctBy { it.key }
+        val chips = candidates.map { video ->
+            val key = video.sourceKey.orEmpty()
+            SourceChip(
+                key = key,
+                name = ApiConfig.get().getSource(key)?.name ?: key,
+                id = video.id.orEmpty(),
+                title = video.name,
+                pic = video.pic,
+                note = video.note,
+                year = video.year,
+                current = key == sourceKey && video.id.orEmpty() == vodId,
+            )
+        }
+        val withCurrent = if (sourceKey.isNotEmpty() && chips.none { it.current }) {
+            val info = vodInfo
+            listOf(
+                SourceChip(
+                    key = sourceKey,
+                    name = ApiConfig.get().getSource(sourceKey)?.name ?: sourceKey,
+                    id = vodId,
+                    title = info?.name ?: vodName,
+                    pic = info?.pic ?: vodPicture,
+                    note = info?.note,
+                    year = info?.year ?: 0,
+                    current = true,
+                ),
+            ) + chips
+        } else {
+            chips
+        }
+        _sourceChips.value = withCurrent.sortedByDescending { it.current }
     }
 
-    fun candidateForKey(key: String): Movie.Video? =
-        synchronized(fallbackCandidates) { fallbackCandidates.firstOrNull { it.sourceKey == key } }
+    fun candidateForKey(key: String): Movie.Video? = candidateFor(key, "")
+
+    fun candidateFor(key: String, id: String): Movie.Video? =
+        synchronized(fallbackCandidates) {
+            if (id.isNotEmpty()) {
+                fallbackCandidates.firstOrNull { it.sourceKey == key && it.id.orEmpty() == id }
+            } else {
+                fallbackCandidates.firstOrNull {
+                    it.sourceKey == key && !(it.sourceKey == sourceKey && it.id.orEmpty() == vodId)
+                } ?: fallbackCandidates.firstOrNull { it.sourceKey == key }
+            }
+        }
 
     fun switchSource(video: Movie.Video) {
         stopPlaybackForSwitch()
@@ -901,8 +947,12 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private fun loadNextFallbackCandidate() {
         while (true) {
             val video = synchronized(fallbackCandidates) {
-                val index = fallbackCandidates.indexOfFirst { isAutoSwitchable(it.sourceKey.orEmpty()) }
-                if (index < 0) null else fallbackCandidates.removeAt(index)
+                fallbackCandidates.firstOrNull {
+                    isAutoSwitchable(it.sourceKey.orEmpty()) &&
+                        !usedSourceKeys.contains(it.sourceKey) &&
+                        !triedKeys.contains(candidateKey(it)) &&
+                        !(it.sourceKey == sourceKey && it.id.orEmpty() == vodId)
+                }
             } ?: break
             val cKey = candidateKey(video)
             if (usedSourceKeys.contains(video.sourceKey) || !triedKeys.add(cKey)) continue

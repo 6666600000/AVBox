@@ -664,7 +664,9 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
         followUpdateDays = follow?.updateDays,
         followUpdateHour = follow?.updateHour ?: 21,
         currentSourceName = vm.currentSource?.name ?: vm.firstsourceKey,
-        sourceChips = sourceChips.map { DetailSourceChip(it.key, it.name) },
+        sourceChips = sourceChips.map {
+            DetailSourceChip(it.key, it.name, it.id, it.title, it.pic, it.note, it.year, it.current)
+        },
         sourcesSearching = sourcesSearching,
         qualityOptions = qualityOptions,
         qualitySelected = qualitySelected,
@@ -735,8 +737,12 @@ private fun rememberDetailHost(
             vm.switchQuality(index)
         }
 
-        override fun onSourceSwitch(sourceKey: String) {
-            vm.candidateForKey(sourceKey)?.let { vm.switchSource(it) }
+        override fun onSourceSheetOpen() {
+            vm.ensureSourceSearch()
+        }
+
+        override fun onSourceSwitch(sourceKey: String, vodId: String) {
+            vm.candidateFor(sourceKey, vodId)?.let { vm.switchSource(it) }
         }
 
         override fun onToggleReverse() {

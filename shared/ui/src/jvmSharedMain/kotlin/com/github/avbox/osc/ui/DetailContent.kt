@@ -219,6 +219,7 @@ internal fun DetailContent(
                                 currentSourceName = state.currentSourceName,
                                 sourcesSearching = state.sourcesSearching,
                                 onSourceSwitch = host::onSourceSwitch,
+                                onSourceSheetOpen = host::onSourceSheetOpen,
                             )
                         }
                     },

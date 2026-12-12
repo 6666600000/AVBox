@@ -97,16 +97,17 @@ internal fun DetailSourceCapsule(
     sourceChips: List<DetailSourceChip>,
     currentSourceName: String?,
     sourcesSearching: Boolean,
-    onSourceSwitch: (String) -> Unit,
+    onSourceSwitch: (String, String) -> Unit,
+    onSourceSheetOpen: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val entries = remember(sourceChips, currentSourceName) {
         buildList {
-            if (currentSourceName != null && sourceChips.none { it.name == currentSourceName }) {
-                add(currentSourceName to null)
+            if (currentSourceName != null && sourceChips.none { it.current }) {
+                add(DetailSourceChip("", currentSourceName, current = true))
             }
-            sourceChips.forEach { add(it.name to it.key) }
+            addAll(sourceChips)
         }
     }
     val glassActive = isTopBarGlassActive()
@@ -124,7 +125,10 @@ internal fun DetailSourceCapsule(
                 .height(40.dp)
                 .widthIn(max = 200.dp)
                 .glassTopBarSurface(continuousCapsule(), DetailTopBarFallbackColor)
-                .clickable(enabled = entries.isNotEmpty()) { expanded = true }
+                .clickable(enabled = entries.isNotEmpty()) {
+                    onSourceSheetOpen()
+                    expanded = true
+                }
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -147,11 +151,13 @@ internal fun DetailSourceCapsule(
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
             AVBoxOptionMenu(
                 expanded = expanded,
-                options = entries.map { it.first },
-                selectedIndex = entries.indexOfFirst { it.second == null || it.first == currentSourceName },
+                options = entries.map { it.name },
+                selectedIndex = entries.indexOfFirst { it.current },
                 onSelect = { index ->
                     expanded = false
-                    entries.getOrNull(index)?.second?.let(onSourceSwitch)
+                    entries.getOrNull(index)?.takeIf { !it.current && it.key.isNotEmpty() }?.let {
+                        onSourceSwitch(it.key, it.id)
+                    }
                 },
                 onDismissRequest = { expanded = false },
             )

@@ -74,6 +74,7 @@ fun DetailPage(
                         currentSourceName = state.currentSourceName,
                         sourcesSearching = state.sourcesSearching,
                         onSourceSwitch = host::onSourceSwitch,
+                        onSourceSheetOpen = host::onSourceSheetOpen,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .windowInsetsPadding(statusBarInsetsIgnoringVisibility())

@@ -18,7 +18,16 @@ sealed interface DetailPageState {
 }
 
 @Immutable
-data class DetailSourceChip(val key: String, val name: String)
+data class DetailSourceChip(
+    val key: String,
+    val name: String,
+    val id: String = "",
+    val title: String? = null,
+    val pic: String? = null,
+    val note: String? = null,
+    val year: Int = 0,
+    val current: Boolean = false,
+)
 
 @Immutable
 data class DetailUiState(
@@ -71,7 +80,9 @@ interface DetailHost {
 
     fun onQualitySwitch(index: Int) = Unit
 
-    fun onSourceSwitch(sourceKey: String) = Unit
+    fun onSourceSwitch(sourceKey: String, vodId: String = "") = Unit
+
+    fun onSourceSheetOpen() = Unit
 
     fun onToggleReverse() = Unit
 

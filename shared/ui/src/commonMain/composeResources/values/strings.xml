@@ -487,6 +487,8 @@
     <string name="detail_style_two">样式二</string>
     <string name="detail_available_sources">可用站源</string>
     <string name="detail_current_resource">当前资源</string>
+    <string name="detail_searching_sources">正在搜索全部站源…</string>
+    <string name="detail_no_other_sources">未找到其他站源</string>
     <string name="detail_play_now">立即播放</string>
     <string name="detail_episodes_count">剧集 · %1$d</string>
     <string name="detail_all_episodes_count">全部选集 · %1$d</string>
