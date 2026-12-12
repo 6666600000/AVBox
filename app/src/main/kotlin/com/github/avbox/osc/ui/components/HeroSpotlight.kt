@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.util.TmdbImages
@@ -217,8 +218,8 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     val logo = logoPath
     if (!logo.isNullOrEmpty()) {
         var logoAspect by remember(logo) { mutableStateOf(3f) }
-        val logoWidth = kotlin.math.sqrt(240f * 64f * logoAspect).coerceIn(170f, 330f)
-        val logoHeight = (logoWidth / logoAspect).coerceIn(44f, 84f)
+        val logoWidth = kotlin.math.sqrt(285f * 76f * logoAspect).coerceIn(190f, 365f)
+        val logoHeight = (logoWidth / logoAspect).coerceIn(50f, 98f)
         AsyncImage(
             model = TmdbImages.logoUrl(logo),
             contentDescription = video.name,
@@ -302,12 +303,12 @@ private fun RatingBadge(label: String, container: Color, value: String) {
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
                 .background(container)
-                .padding(horizontal = 4.dp, vertical = 1.dp),
+                .padding(horizontal = 3.dp, vertical = 0.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
