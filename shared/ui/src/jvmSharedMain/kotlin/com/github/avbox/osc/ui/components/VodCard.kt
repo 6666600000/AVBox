@@ -41,7 +41,6 @@ fun VodCard(
             ) {
                 Box(modifier = Modifier.aspectRatio(2f / 3f)) {
                     VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
-                    RatingBadge(video, Modifier.align(Alignment.TopEnd))
                 }
             }
             Text(
@@ -77,7 +76,6 @@ fun VodCard(
                         )
                     ),
             )
-            RatingBadge(video, Modifier.align(Alignment.TopEnd))
             Column(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)) {
                 Text(
                     text = video.name ?: "",
@@ -108,22 +106,6 @@ fun VodCard(
             }
         }
     }
-}
-
-@Composable
-private fun RatingBadge(video: Movie.Video, modifier: Modifier = Modifier) {
-    val badge = ratingBadgeText(video.note) ?: return
-    Text(
-        text = badge,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        modifier = modifier
-            .padding(8.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
 }
 
 private val RATING_SCORE_REGEX = Regex("评分[:：]?\\s*(\\d+(?:\\.\\d+)?)") // i18n: keep(源备注评分提取)

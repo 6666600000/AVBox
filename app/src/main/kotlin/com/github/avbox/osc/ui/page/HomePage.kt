@@ -200,7 +200,14 @@ fun HomePage(
         label = "homeBackdrop",
     )
 
-    MaterialTheme(colorScheme = homeScheme) {
+    MaterialTheme(
+        colorScheme = homeScheme.copy(
+            onSurface = Color.White,
+            onSurfaceVariant = Color.White,
+            primary = Color.White,
+            onPrimary = Color.Black,
+        ),
+    ) {
         AppTopBarScaffold(
             collapseEnabled = false,
             topBarStartInset = navStart,
@@ -216,7 +223,7 @@ fun HomePage(
                                     maxWidth - HomeTopBarControlSpacing,
                                 ),
                             )
-                            .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.cardContainer)
+                            .glassTopBarSurface(ContinuousCapsule, Color.Black.copy(alpha = 0.18f))
                             .heightIn(min = 40.dp)
                             .clickable {
                                 vm.refreshSubscribes()
@@ -268,7 +275,7 @@ fun HomePage(
                 Row(
                     modifier = Modifier
                         .height(40.dp)
-                        .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright),
+                        .glassTopBarSurface(ContinuousCapsule, Color.Black.copy(alpha = 0.18f)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -841,7 +848,7 @@ private fun HomeCapsule(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+            .background(Color.Black.copy(alpha = 0.18f))
             .clickable(onClick = onClick)
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
