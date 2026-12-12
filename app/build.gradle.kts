@@ -290,6 +290,7 @@ val prepareLogVar = tasks.register("prepareLogVar") {
         }
         if (!File(danmuRoot, "node_modules").exists()) {
             run("npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", dir = danmuRoot)
+            run("npm", "install", "esbuild-wasm@0.25.10", "--ignore-scripts", "--no-audit", "--no-fund", dir = danmuRoot)
             run("node", "scripts/patch-ass.js", dir = danmuRoot)
             listOf(
                 "node_modules/esbuild",
@@ -303,6 +304,14 @@ val prepareLogVar = tasks.register("prepareLogVar") {
                 "node_modules/readdirp",
                 "danmu_api/tests",
             ).forEach { File(danmuRoot, it).deleteRecursively() }
+            val esbuildShim = File(danmuRoot, "node_modules/esbuild")
+            esbuildShim.mkdirs()
+            File(esbuildShim, "package.json").writeText(
+                "{\"name\":\"esbuild\",\"version\":\"0.25.10\",\"main\":\"index.js\"}",
+            )
+            File(esbuildShim, "index.js").writeText(
+                "module.exports = require('esbuild-wasm');\n",
+            )
         }
         logVarAssetsDir.mkdirs()
         val logVarZip = File(logVarAssetsDir, "logvar.zip")
