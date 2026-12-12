@@ -83,7 +83,7 @@ fun DanmuSettingsScreen(
             }
             Spacer(Modifier.height(28.dp))
             SettingsGroup(title = null) {
-                SettingsCard(SettingsCardPosition.SINGLE) {
+                SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_danmu_local),
                         subtitle = stringResource(
@@ -102,6 +102,14 @@ fun DanmuSettingsScreen(
                                 LogVarUiState.FAILED -> Res.string.settings_danmu_local_failed
                             },
                         ),
+                    )
+                }
+                SettingsCard(SettingsCardPosition.LAST) {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_danmu_local_admin),
+                        subtitle = stringResource(Res.string.settings_danmu_local_admin_subtitle),
+                        leadingIconRes = Res.drawable.ic_pref_danmu_api,
+                        onClick = actions.openLocalAdmin,
                     )
                 }
             }

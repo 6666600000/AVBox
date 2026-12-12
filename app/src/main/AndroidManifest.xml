@@ -51,6 +51,9 @@
         android:theme="@style/AppTheme.NoActionBar"
         android:usesCleartextTraffic="true">
 
+        <activity
+            android:name=".danmu.LogVarAdminActivity"
+            android:exported="false" />
         <service
             android:name=".danmu.LogVarProcessService"
             android:exported="false"

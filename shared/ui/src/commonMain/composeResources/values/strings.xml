@@ -552,6 +552,8 @@
     <string name="settings_danmu_size">字号缩放</string>
     <string name="settings_danmu_random_color">随机颜色</string>
     <string name="settings_danmu_local">本地 LogVar 服务</string>
+    <string name="settings_danmu_local_admin">LogVar 管理页</string>
+    <string name="settings_danmu_local_admin_subtitle">配置、日志与接口调试</string>
     <string name="settings_danmu_local_stopped">未启动</string>
     <string name="settings_danmu_local_starting">启动中</string>
     <string name="settings_danmu_local_running">运行中</string>

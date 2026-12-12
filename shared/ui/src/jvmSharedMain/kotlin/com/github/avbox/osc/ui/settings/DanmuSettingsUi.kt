@@ -23,6 +23,7 @@ data class DanmuSettingsActions(
     val setRandomColor: (Boolean) -> Unit = {},
     val setApi: (String) -> Unit = {},
     val setLocalEnabled: (Boolean) -> Unit = {},
+    val openLocalAdmin: () -> Unit = {},
 )
 
 enum class LogVarUiState {

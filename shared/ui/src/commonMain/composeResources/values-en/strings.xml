@@ -552,6 +552,8 @@
     <string name="settings_danmu_size">Font scale</string>
     <string name="settings_danmu_random_color">Random colors</string>
     <string name="settings_danmu_local">Local LogVar service</string>
+    <string name="settings_danmu_local_admin">LogVar admin</string>
+    <string name="settings_danmu_local_admin_subtitle">Config, logs and API debug</string>
     <string name="settings_danmu_local_stopped">Stopped</string>
     <string name="settings_danmu_local_starting">Starting</string>
     <string name="settings_danmu_local_running">Running</string>
