@@ -768,7 +768,7 @@ internal fun DetailStyle2Episodes(
             Text(
                 text = stringResource(Res.string.detail_episodes_count, episodes.size),
                 style = MaterialTheme.typography.titleLarge,
-                fontSize = 20.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 modifier = Modifier.weight(1f),
@@ -809,13 +809,13 @@ internal fun DetailStyle2Episodes(
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.10f))
                         .clickable(enabled = ranges.isNotEmpty()) { rangeMenuOpen = true }
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
                     Text(
                         text = shownRange?.let { "${it.first + 1}-${it.second}" }
                             ?: "1-${episodes.size}",
                         style = MaterialTheme.typography.titleMedium,
-                        fontSize = 15.sp,
+                        fontSize = 11.sp,
                         color = Color.White,
                     )
                     if (ranges.isNotEmpty()) {
@@ -823,7 +823,7 @@ internal fun DetailStyle2Episodes(
                             painter = painterResource(Res.drawable.ic_arrow_down),
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(12.dp),
                         )
                     }
                 }
@@ -954,7 +954,7 @@ private fun Style2HeaderIcon(
 ) {
     Box(
         modifier = Modifier
-            .size(42.dp)
+            .size(30.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -963,7 +963,7 @@ private fun Style2HeaderIcon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
             tint = Color.White,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
@@ -986,7 +986,7 @@ internal fun DetailStyle2Cast(
         Text(
             text = stringResource(Res.string.detail_cast_count, detail.cast.size),
             style = MaterialTheme.typography.titleLarge,
-            fontSize = 20.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -996,9 +996,9 @@ internal fun DetailStyle2Cast(
             state = castState,
             modifier = Modifier
                 .mouseDragScroll(castState)
-                .padding(top = 18.dp),
+                .padding(top = 12.dp),
             contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             itemsIndexed(
                 detail.cast,
@@ -1006,28 +1006,28 @@ internal fun DetailStyle2Cast(
             ) { _, member ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.width(108.dp),
+                    modifier = Modifier.width(76.dp),
                 ) {
                     AsyncImage(
                         model = TmdbImages.profileUrl(member.profilePath),
                         contentDescription = member.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(64.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.10f)),
                     )
                     Text(
                         text = member.name,
                         style = MaterialTheme.typography.titleMedium,
-                        fontSize = 16.sp,
+                        fontSize = 12.sp,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
+                            .padding(top = 7.dp),
                     )
                     if (member.character.isNotBlank()) {
                         Text(
@@ -1040,7 +1040,7 @@ internal fun DetailStyle2Cast(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 5.dp),
+                                .padding(top = 3.dp),
                         )
                     }
                 }
