@@ -65,6 +65,9 @@ import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.platform.screenHeightDp
+import com.github.avbox.osc.ui.theme.LocalThemeConfig
+import com.github.avbox.osc.ui.theme.isDark
+import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.util.EpisodeMatcher
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
@@ -78,7 +81,72 @@ import org.jetbrains.compose.resources.stringResource
 
 internal val DetailStyle2Bg = Color(0xFF2E2010)
 
-private val DetailStyle2SheetBg = Color(0xFF252233)
+
+private data class Style2SheetColors(
+    val bg: Color,
+    val title: Color,
+    val subtitle: Color,
+    val doneBg: Color,
+    val doneText: Color,
+    val chipSelectedBg: Color,
+    val chipSelectedText: Color,
+    val chipBg: Color,
+    val chipText: Color,
+    val card: Color,
+    val cardBorder: Color,
+    val numberBox: Color,
+    val numberText: Color,
+    val field: Color,
+    val fieldText: Color,
+    val fieldHint: Color,
+    val icon: Color,
+)
+
+@Composable
+private fun rememberStyle2SheetColors(): Style2SheetColors {
+    val dark = LocalThemeConfig.current.isDark(isSystemDarkTheme())
+    return if (dark) {
+        Style2SheetColors(
+            bg = Color(0xFF272A38),
+            title = Color.White,
+            subtitle = Color.White.copy(alpha = 0.60f),
+            doneBg = Color.White.copy(alpha = 0.14f),
+            doneText = Color.White,
+            chipSelectedBg = Color.White,
+            chipSelectedText = Color(0xFF1A1E28),
+            chipBg = Color.White.copy(alpha = 0.13f),
+            chipText = Color.White,
+            card = Color.White.copy(alpha = 0.08f),
+            cardBorder = Color.White.copy(alpha = 0.12f),
+            numberBox = Color.White.copy(alpha = 0.12f),
+            numberText = Color.White,
+            field = Color.White.copy(alpha = 0.10f),
+            fieldText = Color.White,
+            fieldHint = Color.White.copy(alpha = 0.55f),
+            icon = Color.White,
+        )
+    } else {
+        Style2SheetColors(
+            bg = Color(0xFFF4F6FA),
+            title = Color(0xFF1A1E28),
+            subtitle = Color(0xFF7A8494),
+            doneBg = Color(0xFFE3E8F0),
+            doneText = Color(0xFF3D4E6B),
+            chipSelectedBg = Color(0xFF3D4E6B),
+            chipSelectedText = Color.White,
+            chipBg = Color(0xFFE3E8F0),
+            chipText = Color(0xFF3D4E6B),
+            card = Color(0xFFECEFF4),
+            cardBorder = Color.Transparent,
+            numberBox = Color(0xFFDDE3EC),
+            numberText = Color(0xFF3D4E6B),
+            field = Color(0xFFE3E8F0),
+            fieldText = Color(0xFF1A1E28),
+            fieldHint = Color(0xFF7A8494),
+            icon = Color(0xFF1A1E28),
+        )
+    }
+}
 
 private const val DetailStyle2PosterRatio = 0.70f
 
@@ -484,11 +552,12 @@ private fun DetailStyle2SourceSheet(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = rememberStyle2SheetColors()
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
     val shown = if (filterName == null) entries else entries.filter { it.name == filterName }
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = DetailStyle2SheetBg,
+        containerColor = colors.bg,
         isScrollable = false,
         slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),
@@ -505,13 +574,13 @@ private fun DetailStyle2SourceSheet(
                 style = MaterialTheme.typography.headlineSmall,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = colors.title,
                 modifier = Modifier.weight(1f),
             )
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f))
+                    .background(colors.doneBg)
                     .clickable { dismissAnimated() }
                     .padding(horizontal = 24.dp, vertical = 11.dp),
             ) {
@@ -519,7 +588,7 @@ private fun DetailStyle2SourceSheet(
                     text = stringResource(Res.string.common_done),
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 16.sp,
-                    color = Color.White,
+                    color = colors.doneText,
                 )
             }
         }
@@ -618,7 +687,7 @@ private fun DetailStyle2SourceSheet(
                         style = MaterialTheme.typography.titleSmall,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = colors.title,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -631,7 +700,7 @@ private fun DetailStyle2SourceSheet(
                             text = stringResource(Res.string.detail_current_resource),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 13.sp,
-                            color = Color.White.copy(alpha = 0.60f),
+                            color = colors.subtitle,
                             modifier = Modifier.padding(top = 3.dp),
                         )
                     }
@@ -643,12 +712,13 @@ private fun DetailStyle2SourceSheet(
 
 @Composable
 private fun Style2FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = rememberStyle2SheetColors()
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(CircleShape)
             .height(40.dp)
-            .background(if (selected) Color.White else Color.White.copy(alpha = 0.13f))
+            .background(if (selected) colors.chipSelectedBg else colors.chipBg)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp),
     ) {
@@ -657,8 +727,339 @@ private fun Style2FilterChip(text: String, selected: Boolean, onClick: () -> Uni
             style = MaterialTheme.typography.titleMedium,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.Black else Color.White,
+            color = if (selected) colors.chipSelectedText else colors.chipText,
             maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun DetailStyle2EpisodeSheet(
+    host: DetailHost,
+    info: VodInfo,
+    episodes: List<VodInfo.VodSeries>,
+    playIndex: Int,
+    currentFlag: String?,
+    flags: List<String>,
+    episodeNumbers: List<Int>,
+    episodeMeta: List<com.github.avbox.osc.bean.TmdbEpisode>?,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = playIndex.takeIf { it in episodes.indices } ?: 0,
+    )
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
+        initialFirstVisibleItemIndex = playIndex.takeIf { it in episodes.indices } ?: 0,
+    )
+    var gridMode by rememberSaveable { mutableStateOf(false) }
+    var jumpText by rememberSaveable { mutableStateOf("") }
+    fun numberAt(index: Int): Int = episodeNumbers.getOrNull(index)?.takeIf { it > 0 }
+        ?: if (info.reverseSort) episodes.size - index else index + 1
+    val colors = rememberStyle2SheetColors()
+    fun scrollToIndex(index: Int) {
+        if (index !in episodes.indices) return
+        scope.launch {
+            if (gridMode) gridState.animateScrollToItem(index) else listState.animateScrollToItem(index)
+        }
+    }
+    AVBoxBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = colors.bg,
+        isScrollable = false,
+        slideFromEnd = false,
+        modifier = Modifier.fillMaxHeight(0.82f),
+    ) {
+        val dismissAnimated = LocalSheetDismiss.current
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 16.dp, top = 10.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.detail_all_episodes_count, episodes.size),
+                style = MaterialTheme.typography.headlineSmall,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                color = colors.title,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.doneBg)
+                    .clickable { dismissAnimated() }
+                    .padding(horizontal = 24.dp, vertical = 11.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.common_done),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 16.sp,
+                    color = colors.doneText,
+                )
+            }
+        }
+        if (flags.isNotEmpty()) {
+            val flagState = rememberLazyListState()
+            LazyRow(
+                state = flagState,
+                modifier = Modifier
+                    .mouseDragScroll(flagState)
+                    .padding(top = 18.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                itemsIndexed(flags, key = { _, flag -> flag }) { _, flag ->
+                    val selected = flag == currentFlag
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .height(40.dp)
+                            .background(if (selected) Color(0xFFE3C078) else colors.chipBg)
+                            .clickable { host.onFlagClick(flag) }
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        Text(
+                            text = flag,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color(0xFF1A1E28) else colors.chipText,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 12.dp, top = 16.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.field)
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+            ) {
+                if (jumpText.isEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.detail_jump_episode),
+                        fontSize = 15.sp,
+                        color = colors.fieldHint,
+                    )
+                }
+                androidx.compose.foundation.text.BasicTextField(
+                    value = jumpText,
+                    onValueChange = { value -> jumpText = value.filter { it.isDigit() }.take(6) },
+                    singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontSize = 15.sp,
+                        color = colors.fieldText,
+                    ),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                        imeAction = androidx.compose.ui.text.input.ImeAction.Go,
+                    ),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                        onGo = {
+                            val target = jumpText.toIntOrNull()
+                            if (target != null) {
+                                val index = episodes.indices.firstOrNull { numberAt(it) == target }
+                                    ?: (target - 1).takeIf { it in episodes.indices }
+                                if (index != null) scrollToIndex(index)
+                            }
+                        },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Style2SheetIcon(
+                iconRes = Res.drawable.ic_detail_episodes,
+                contentDescription = stringResource(Res.string.detail_episodes),
+                onClick = { scrollToIndex(playIndex) },
+            )
+            Style2SheetIcon(
+                iconRes = if (info.reverseSort) {
+                    Res.drawable.ic_episode_order_asc
+                } else {
+                    Res.drawable.ic_episode_reverse
+                },
+                contentDescription = stringResource(
+                    if (info.reverseSort) Res.string.detail_order_asc else Res.string.detail_order_desc,
+                ),
+                onClick = { host.onToggleReverse() },
+            )
+            Style2SheetIcon(
+                iconRes = Res.drawable.ic_episode_grid_all,
+                contentDescription = stringResource(Res.string.common_all),
+                onClick = { gridMode = !gridMode },
+            )
+        }
+        if (gridMode) {
+            LazyVerticalGrid(
+                state = gridState,
+                columns = GridCells.Fixed(4),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = 16.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                gridItemsIndexed(episodes, key = { index, _ -> index }) { index, _ ->
+                    val selected = index == playIndex
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) Color(0xFFE3C078) else colors.card)
+                            .clickable {
+                                host.onEpisodeClick(index)
+                                dismissAnimated()
+                            }
+                            .padding(vertical = 14.dp),
+                    ) {
+                        Text(
+                            text = numberAt(index).toString(),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color(0xFF1A1E28) else colors.title,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        } else {
+            androidx.compose.foundation.lazy.LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(top = 16.dp),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                itemsIndexed(episodes, key = { index, _ -> index }) { index, ep ->
+                    val meta = episodeMeta?.getOrNull(index)
+                    val number = numberAt(index)
+                    val selected = index == playIndex
+                    val subParts = listOfNotNull(
+                        meta?.airDate?.takeIf { it.isNotBlank() },
+                        meta?.runtime?.takeIf { it > 0 }?.let {
+                            stringResource(Res.string.detail_minutes, it)
+                        },
+                    )
+                    val subtitle = if (subParts.isNotEmpty()) {
+                        subParts.joinToString(" · ")
+                    } else {
+                        meta?.name?.takeIf { it.isNotBlank() }
+                            ?: ep.name?.takeIf { it.isNotBlank() }
+                            ?: ""
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(colors.card)
+                            .border(
+                                if (selected) 1.5.dp else 1.dp,
+                                if (selected) Color(0xFFE3C078) else colors.cardBorder,
+                                RoundedCornerShape(18.dp),
+                            )
+                            .clickable {
+                                host.onEpisodeClick(index)
+                                dismissAnimated()
+                            }
+                            .padding(14.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(colors.numberBox),
+                        ) {
+                            Text(
+                                text = number.toString(),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.numberText,
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 16.dp, end = 12.dp),
+                        ) {
+                            Text(
+                                text = String.format(Locale.US, "%02d", number),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.title,
+                                maxLines = 1,
+                            )
+                            if (subtitle.isNotEmpty()) {
+                                Text(
+                                    text = subtitle,
+                                    fontSize = 14.sp,
+                                    color = colors.subtitle,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 5.dp),
+                                )
+                            }
+                        }
+                        val stillPath = meta?.stillPath.orEmpty()
+                        if (stillPath.isNotEmpty()) {
+                            AsyncImage(
+                                model = TmdbImages.stillUrl(stillPath),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .width(118.dp)
+                                    .aspectRatio(16f / 10f)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            )
+                        } else if (!info.pic.isNullOrBlank()) {
+                            VodPoster(
+                                name = info.name,
+                                pic = info.pic,
+                                resolveTmdb = false,
+                                modifier = Modifier
+                                    .width(118.dp)
+                                    .aspectRatio(16f / 10f)
+                                    .clip(RoundedCornerShape(12.dp)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Style2SheetIcon(iconRes: DrawableResource, contentDescription: String, onClick: () -> Unit) {
+    val colors = rememberStyle2SheetColors()
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            tint = colors.icon,
+            modifier = Modifier.size(22.dp),
         )
     }
 }
@@ -708,6 +1109,7 @@ internal fun DetailStyle2Episodes(
         )
     }
     var rangeMenuOpen by remember { mutableStateOf(false) }
+    var episodeSheetOpen by rememberSaveable { mutableStateOf(false) }
     val shownRange = ranges.getOrNull(rangeIndex)
     val shownIndices = if (shownRange == null) {
         episodes.indices.toList()
@@ -841,7 +1243,7 @@ internal fun DetailStyle2Episodes(
             Style2HeaderIcon(
                 iconRes = Res.drawable.ic_episode_grid_all,
                 contentDescription = stringResource(Res.string.common_all),
-                onClick = { host.onEpisodeSheetOpen() },
+                onClick = { episodeSheetOpen = true },
             )
         }
         LazyRow(
@@ -922,7 +1324,7 @@ internal fun DetailStyle2Episodes(
                         Text(
                             text = epTitle,
                             style = MaterialTheme.typography.titleSmall,
-                            fontSize = 15.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
                             maxLines = 1,
@@ -943,6 +1345,19 @@ internal fun DetailStyle2Episodes(
                 }
             }
         }
+    }
+    if (episodeSheetOpen) {
+        DetailStyle2EpisodeSheet(
+            host = host,
+            info = info,
+            episodes = episodes,
+            playIndex = playIndex,
+            currentFlag = currentFlag,
+            flags = flags,
+            episodeNumbers = episodeNumbers,
+            episodeMeta = episodeMeta,
+            onDismiss = { episodeSheetOpen = false },
+        )
     }
 }
 
@@ -986,7 +1401,7 @@ internal fun DetailStyle2Cast(
         Text(
             text = stringResource(Res.string.detail_cast_count, detail.cast.size),
             style = MaterialTheme.typography.titleLarge,
-            fontSize = 11.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -1033,7 +1448,7 @@ internal fun DetailStyle2Cast(
                         Text(
                             text = stringResource(Res.string.detail_character, member.character),
                             style = MaterialTheme.typography.bodyMedium,
-                            fontSize = 14.sp,
+                            fontSize = 11.sp,
                             color = Color.White.copy(alpha = 0.60f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

@@ -489,6 +489,9 @@
     <string name="detail_current_resource">当前资源</string>
     <string name="detail_play_now">立即播放</string>
     <string name="detail_episodes_count">剧集 · %1$d</string>
+    <string name="detail_all_episodes_count">全部选集 · %1$d</string>
+    <string name="detail_jump_episode">跳转到集数</string>
+    <string name="detail_minutes">%1$d 分钟</string>
     <string name="detail_cast_count">演员 · %1$d 位</string>
     <string name="detail_character">饰演 %1$s</string>
     <string name="detail_kind_series">剧集</string>

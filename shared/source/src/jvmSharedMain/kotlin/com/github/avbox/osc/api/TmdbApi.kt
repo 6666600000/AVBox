@@ -340,6 +340,8 @@ object TmdbApi {
                 TmdbEpisode(
                     name = item.stringOrNull("name").orEmpty(),
                     stillPath = item.stringOrNull("still_path").orEmpty(),
+                    airDate = item.stringOrNull("air_date").orEmpty(),
+                    runtime = item.intOrNull("runtime") ?: 0,
                 ),
                 number,
             )

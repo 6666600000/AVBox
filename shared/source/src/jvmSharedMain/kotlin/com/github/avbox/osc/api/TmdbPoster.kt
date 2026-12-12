@@ -31,7 +31,7 @@ object TmdbPoster {
     private const val IMAGES_CACHE_PREFIX = "cache_tmdb_images_"
     private const val LOGOS_CACHE_PREFIX = "cache_tmdb_logos_"
     private const val DETAIL_CACHE_PREFIX = "cache_tmdb_detail3_"
-    private const val EPISODES_CACHE_PREFIX = "cache_tmdb_episodes2_"
+    private const val EPISODES_CACHE_PREFIX = "cache_tmdb_episodes3_"
     private const val SEASON_CACHE_PREFIX = "cache_tmdb_season_"
     private const val STILLS_CACHE_PREFIX = "cache_tmdb_stills_"
     private const val PERSON_CACHE_PREFIX = "cache_tmdb_person_"

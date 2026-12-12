@@ -489,6 +489,9 @@
     <string name="detail_current_resource">Current resource</string>
     <string name="detail_play_now">Play now</string>
     <string name="detail_episodes_count">Episodes · %1$d</string>
+    <string name="detail_all_episodes_count">All episodes · %1$d</string>
+    <string name="detail_jump_episode">Jump to episode</string>
+    <string name="detail_minutes">%1$d min</string>
     <string name="detail_cast_count">Cast · %1$d</string>
     <string name="detail_character">as %1$s</string>
     <string name="detail_kind_series">Series</string>
