@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <vector>
 
@@ -24,7 +25,10 @@ void* pump(void* arg) {
             if (buffer[i] == '\n') {
                 __android_log_print(ANDROID_LOG_INFO, "LogVar", "%s", line.c_str());
                 if (FILE* f = fopen("/data/data/com.github.avbox.osc.introskip/files/logvar-node.log", "a")) {
-                    fprintf(f, "%s\n", line.c_str());
+                    char ts[32];
+                    time_t now = time(nullptr);
+                    strftime(ts, sizeof(ts), "%m-%d %H:%M:%S", localtime(&now));
+                    fprintf(f, "[%s] %s\n", ts, line.c_str());
                     fclose(f);
                 }
                 line.clear();

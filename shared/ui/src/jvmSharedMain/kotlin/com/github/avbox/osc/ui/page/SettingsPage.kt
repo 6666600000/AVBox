@@ -149,7 +149,7 @@ fun SettingsPage(
                     )
                 }
                 SettingsCard(
-                    if (actions.openTmdb != null || openLogs != null) {
+                    if (actions.openTmdb != null) {
                         SettingsCardPosition.MIDDLE
                     } else {
                         SettingsCardPosition.LAST
@@ -163,24 +163,12 @@ fun SettingsPage(
                     )
                 }
                 actions.openTmdb?.let { openTmdb ->
-                    SettingsCard(
-                        if (openLogs != null) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST,
-                    ) {
+                    SettingsCard(SettingsCardPosition.LAST) {
                         SettingsRow(
                             title = stringResource(Res.string.settings_tmdb_title),
                             subtitle = stringResource(Res.string.settings_tmdb_subtitle),
                             iconRes = Res.drawable.ic_config_tmdb,
                             onClick = openTmdb,
-                        )
-                    }
-                }
-                if (openLogs != null) {
-                    SettingsCard(SettingsCardPosition.LAST) {
-                        SettingsRow(
-                            title = stringResource(Res.string.settings_logs_title),
-                            subtitle = stringResource(Res.string.settings_logs_subtitle),
-                            iconRes = Res.drawable.ic_tab_log,
-                            onClick = openLogs,
                         )
                     }
                 }
@@ -300,13 +288,26 @@ fun SettingsPage(
                     )
                 }
 
-                SettingsCard(SettingsCardPosition.LAST) {
+                SettingsCard(
+                    if (openLogs != null) SettingsCardPosition.MIDDLE else SettingsCardPosition.LAST,
+                ) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_github),
                         subtitle = stringResource(Res.string.settings_github_subtitle),
                         iconRes = Res.drawable.ic_settings_github,
                         onClick = actions.openGithub,
                     )
+                }
+
+                if (openLogs != null) {
+                    SettingsCard(SettingsCardPosition.LAST) {
+                        SettingsRow(
+                            title = stringResource(Res.string.settings_logs_title),
+                            subtitle = stringResource(Res.string.settings_logs_subtitle),
+                            iconRes = Res.drawable.ic_tab_log,
+                            onClick = openLogs,
+                        )
+                    }
                 }
             }
         }

@@ -40,7 +40,7 @@ object LogVarService {
 
     internal fun appendLog(context: Context, message: String) {
         runCatching {
-            File(context.filesDir, "logvar-node.log").appendText(message + "\n")
+            File(context.filesDir, "logvar-node.log").appendText("[" + java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + "] " + message + "\n")
         }
     }
 
