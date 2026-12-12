@@ -87,6 +87,11 @@ object LogVarService {
             }
         } catch (th: Throwable) {
             AppLog.e("LogVar start failed: " + th.message)
+            runCatching {
+                File(context.filesDir, "logvar-node.log").appendText(
+                    "start failed: " + th.stackTraceToString() + "\n",
+                )
+            }
             LogVarRuntime.healthy = false
             _state.value = LogVarState.FAILED
         }

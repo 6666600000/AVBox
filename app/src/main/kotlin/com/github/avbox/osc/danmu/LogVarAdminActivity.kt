@@ -18,5 +18,22 @@ class LogVarAdminActivity : ComponentActivity() {
         webView.webViewClient = WebViewClient()
         setContentView(webView)
         webView.loadUrl(LogVarRuntime.ENDPOINT)
+        webView.postDelayed({
+            if (webView.title.isNullOrEmpty() || webView.url?.contains("error") == true) {
+                val log = runCatching {
+                    java.io.File(filesDir, "logvar-node.log").readText().takeLast(8000)
+                }.getOrDefault("")
+                if (log.isNotEmpty()) {
+                    webView.loadDataWithBaseURL(
+                        null,
+                        "<pre style='white-space:pre-wrap;word-break:break-all'>" +
+                            android.text.TextUtils.htmlEncode(log) + "</pre>",
+                        "text/html",
+                        "utf-8",
+                        null,
+                    )
+                }
+            }
+        }, 4000)
     }
 }

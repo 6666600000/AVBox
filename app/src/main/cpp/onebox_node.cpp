@@ -23,6 +23,10 @@ void* pump(void* arg) {
         for (ssize_t i = 0; i < n; i++) {
             if (buffer[i] == '\n') {
                 __android_log_print(ANDROID_LOG_INFO, "LogVar", "%s", line.c_str());
+                if (FILE* f = fopen("/data/data/com.github.avbox.osc.introskip/files/logvar-node.log", "a")) {
+                    fprintf(f, "%s\n", line.c_str());
+                    fclose(f);
+                }
                 line.clear();
             } else {
                 line += buffer[i];
