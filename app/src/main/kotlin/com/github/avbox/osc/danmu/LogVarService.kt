@@ -78,6 +78,7 @@ object LogVarService {
                 nodeStarted = true
                 Os.setenv("DANMU_API_PORT", "9321", true)
                 Os.setenv("TOKEN", "87654321", true)
+                Os.setenv("ADMIN_TOKEN", "87654321", true)
                 Os.setenv("RATE_LIMIT_MAX_REQUESTS", "0", true)
                 Os.setenv("HOME", root.absolutePath, true)
                 val server = File(root, "danmu_api/server.js").absolutePath
