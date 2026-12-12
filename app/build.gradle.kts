@@ -223,6 +223,7 @@ android.sourceSets.getByName("main").apply {
 }
 
 val prepareLogVar = tasks.register("prepareLogVar") {
+    notCompatibleWithConfigurationCache("downloads and packages LogVar at build time")
     val marker = File(logVarDir, ".done")
     outputs.file(marker)
     onlyIf { !marker.exists() }
