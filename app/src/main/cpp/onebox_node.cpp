@@ -24,12 +24,15 @@ void* pump(void* arg) {
         for (ssize_t i = 0; i < n; i++) {
             if (buffer[i] == '\n') {
                 __android_log_print(ANDROID_LOG_INFO, "LogVar", "%s", line.c_str());
-                if (FILE* f = fopen("/data/data/com.github.avbox.osc.introskip/files/logvar-node.log", "a")) {
+                if (FILE* flag = fopen("/data/data/com.github.avbox.osc.introskip/files/log-enabled", "r")) {
+                    fclose(flag);
+                    if (FILE* f = fopen("/data/data/com.github.avbox.osc.introskip/files/logvar-node.log", "a")) {
                     char ts[32];
                     time_t now = time(nullptr);
                     strftime(ts, sizeof(ts), "%m-%d %H:%M:%S", localtime(&now));
                     fprintf(f, "[%s] %s\n", ts, line.c_str());
                     fclose(f);
+                    }
                 }
                 line.clear();
             } else {

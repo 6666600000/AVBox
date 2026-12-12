@@ -39,6 +39,9 @@ object LogVarService {
     private var nodeStarted = false
 
     internal fun appendLog(context: Context, message: String) {
+        if (!context.getSharedPreferences("onebox_log", Context.MODE_PRIVATE)
+                .getBoolean("enabled", false)
+        ) return
         runCatching {
             File(context.filesDir, "logvar-node.log").appendText("[" + java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date()) + "] " + message + "\n")
         }
@@ -75,6 +78,7 @@ object LogVarService {
                 nodeStarted = true
                 Os.setenv("DANMU_API_PORT", "9321", true)
                 Os.setenv("TOKEN", "87654321", true)
+                Os.setenv("RATE_LIMIT_MAX_REQUESTS", "0", true)
                 Os.setenv("HOME", root.absolutePath, true)
                 val server = File(root, "danmu_api/server.js").absolutePath
                 Thread(

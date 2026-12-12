@@ -83,11 +83,12 @@ class DanmakuApi {
 
         private val TAG = DanmakuApi::class.java.simpleName
         private const val BUILTIN_API = "https://logvardanmu.konfan.cn/87654321"
-        private val BUILTIN_TIMEOUT = TimeUnit.SECONDS.toMillis(20)
-        private const val BUILTIN_MAX_RETRY = 2
+        private val BUILTIN_TIMEOUT = TimeUnit.SECONDS.toMillis(12)
+        private const val BUILTIN_MAX_RETRY = 1
         private const val EPISODE_QUERY_NUMBER = 0
         private const val EPISODE_QUERY_EMPTY = 1
         private val searchSeq = AtomicInteger()
+        private val searchBodyCache = java.util.concurrent.ConcurrentHashMap<String, String>()
 
         @JvmStatic
         fun canSearch(sourceBean: SourceBean?): Boolean {
@@ -200,7 +201,7 @@ class DanmakuApi {
         }
 
         private suspend fun searchBuiltin(apiUrl: String, name: String?, episode: String?, seq: Int): String? {
-            return searchBuiltin(apiUrl, name, episode, seq, EPISODE_QUERY_NUMBER)
+            return searchBuiltin(apiUrl, name, episode, seq, EPISODE_QUERY_EMPTY)
         }
 
         private suspend fun searchBuiltin(apiUrl: String, name: String?, episode: String?, seq: Int, queryMode: Int): String? {
@@ -210,8 +211,12 @@ class DanmakuApi {
             val episodeQuery = getEpisodeQuery(simpleEpisode, queryMode)
             val searchUrl = baseUrl + "/api/v2/search/episodes?anime=" + encode(simpleName) +
                     (if (isEmpty(episodeQuery)) "" else "&episode=" + encode(episodeQuery))
+            val cacheKey = baseUrl + "|" + simpleName
+            val cachedBody = if (queryMode == EPISODE_QUERY_EMPTY) searchBodyCache[cacheKey] else null
             val body = try {
-                builtinSearchText(searchUrl, seq)
+                cachedBody ?: builtinSearchText(searchUrl, seq).also {
+                    if (queryMode == EPISODE_QUERY_EMPTY) searchBodyCache[cacheKey] = it
+                }
             } catch (e: IOException) {
                 AppLog.e("echo-danmaku builtin search error: " + e.message)
                 return searchBuiltinAnime(baseUrl, simpleName, simpleEpisode, seq)
@@ -246,7 +251,7 @@ class DanmakuApi {
                     ensureCurrent(seq)
                     if (attempt >= BUILTIN_MAX_RETRY) throw e
                     AppLog.e("echo-danmaku builtin search error: " + e.message + ", retry later")
-                    delay(1500L * (attempt + 1))
+                    delay(500L * (attempt + 1))
                     attempt += 1
                 }
             }

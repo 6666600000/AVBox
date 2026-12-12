@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Switch
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import java.io.File
@@ -58,8 +59,20 @@ class LogPageActivity : ComponentActivity() {
             addView(export, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
+        val prefs = getSharedPreferences("onebox_log", Context.MODE_PRIVATE)
+        val toggle = Switch(this).apply {
+            text = "记录日志"
+            isChecked = prefs.getBoolean("enabled", false)
+            setPadding(32, 24, 32, 24)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("enabled", checked).apply()
+                val flag = File(filesDir, "log-enabled")
+                if (checked) flag.writeText("1") else flag.delete()
+            }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            addView(toggle)
             addView(scroll)
             addView(row)
         }
