@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import com.github.avbox.osc.R
+import com.github.avbox.osc.boot.AppBootstrap
 import com.github.avbox.osc.ui.base.BaseActivity
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.SheetHostScaffold
@@ -527,6 +528,11 @@ class DetailActivity : BaseActivity(), PageHost {
     }
 
     override fun onDestroy() {
+        if (isFinishing) {
+            intent.getStringExtra("restoreCid")?.takeIf { it.isNotEmpty() }?.let { restore ->
+                AppBootstrap.switchVodSubscription(restore)
+            }
+        }
         playContainer?.playbackReadyListener = null
         playContainer?.videoSizeReadyListener = null
         playContainer?.cancelCastWait()

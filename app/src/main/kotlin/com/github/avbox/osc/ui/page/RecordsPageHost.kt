@@ -70,7 +70,26 @@ fun RecordsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
         clearHistory = { historyVm.deleteAll() },
         clearCollect = { collectVm.deleteAll() },
         openHistoryItem = { item ->
-            context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic)
+            val cid = item.cid.orEmpty()
+            when {
+                cid.isEmpty() || cid == collectVm.currentCid ->
+                    context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic)
+
+                SubscribeList.vodUrls().contains(cid) ->
+                    scope.launch {
+                        reopenViaSubscription(
+                            context = context,
+                            cid = cid,
+                            sourceKey = item.sourceKey,
+                            vodId = item.id,
+                            name = item.name,
+                            pic = item.pic,
+                            restoreCid = collectVm.currentCid,
+                        )
+                    }
+
+                else -> context.jumpToSearch(item.name.orEmpty())
+            }
         },
         openCollectItem = { item ->
             val cid = item.cid.orEmpty()

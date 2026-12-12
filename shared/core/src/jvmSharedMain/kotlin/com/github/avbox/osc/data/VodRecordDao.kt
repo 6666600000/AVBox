@@ -18,6 +18,12 @@ interface VodRecordDao {
     @Query("select * from vodRecord where `cid`=:cid order by updateTime desc, id desc")
     fun observeAll(cid: String?): Flow<List<VodRecord>>
 
+    @Query("select * from vodRecord order by updateTime desc, id desc")
+    fun observeAllAny(): Flow<List<VodRecord>>
+
+    @Query("select * from vodRecord order by updateTime desc, id desc limit :size")
+    suspend fun getAllAny(size: Int): List<VodRecord>
+
     @Query("select * from vodRecord where `cid`=:cid and `sourceKey`=:sourceKey and `vodId`=:vodId")
     suspend fun getVodRecord(cid: String?, sourceKey: String?, vodId: String?): VodRecord?
 
@@ -32,6 +38,9 @@ interface VodRecordDao {
 
     @Query("DELETE FROM vodRecord where `cid`=:cid")
     suspend fun deleteAll(cid: String?)
+
+    @Query("DELETE FROM vodRecord")
+    suspend fun deleteAllAny()
 
     @Query("DELETE FROM vodRecord where `cid`=:cid and id NOT IN (SELECT id FROM vodRecord WHERE `cid`=:cid ORDER BY updateTime desc, id desc LIMIT :size)")
     suspend fun reserver(cid: String?, size: Int): Int

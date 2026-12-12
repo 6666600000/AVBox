@@ -62,6 +62,18 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
     override fun tmdbCachedPoster(name: String?, year: Int, altName: String?): String? =
         TmdbPoster.cachedPoster(name, year, altName)
 
+    override fun tmdbCachedLogo(name: String?, year: Int, altName: String?): String? =
+        TmdbPoster.cachedLogo(name, year, altName)
+
+    override suspend fun tmdbResolveLogo(name: String?, year: Int, altName: String?): String =
+        TmdbPoster.resolveLogo(name, year, altName)
+
+    override fun tmdbCachedRating(name: String?, year: Int, altName: String?): Double =
+        TmdbPoster.cachedDetail(name, year, altName)?.rating ?: 0.0
+
+    override suspend fun tmdbResolveRating(name: String?, year: Int, altName: String?): Double =
+        TmdbPoster.resolveDetail(name, year, altName)?.rating ?: 0.0
+
     private fun str(resId: Int, vararg args: Any): String {
         val context = AppContextHolder.context() ?: return ""
         return LanguageManager.localized(context).getString(resId, *args)

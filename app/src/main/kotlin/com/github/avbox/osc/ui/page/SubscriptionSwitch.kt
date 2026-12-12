@@ -18,6 +18,7 @@ internal suspend fun reopenViaSubscription(
     name: String?,
     pic: String?,
     collect: Boolean = false,
+    restoreCid: String? = null,
 ) {
     PlatformToast.show(context.getString(R.string.detail_switching_source))
     AppBootstrap.switchVodSubscription(cid)
@@ -25,7 +26,7 @@ internal suspend fun reopenViaSubscription(
         AppBootstrap.state.first { it is AppBootstrap.Boot.Ready || it is AppBootstrap.Boot.Error }
     } is AppBootstrap.Boot.Ready
     if (ready && ApiConfig.get().getSource(sourceKey) != null) {
-        context.jumpToDetail(vodId, sourceKey, name, pic, collect)
+        context.jumpToDetail(vodId, sourceKey, name, pic, collect, restoreCid)
     } else {
         context.jumpToSearch(name.orEmpty())
     }

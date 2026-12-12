@@ -43,12 +43,18 @@ val LocalTmdbPosterLookup = staticCompositionLocalOf<(String?, Int, String?) -> 
     { _, _, _ -> null }
 }
 
+val LocalTmdbPosterCache = staticCompositionLocalOf<TmdbPosterCache?> { null }
+
 @Composable
 fun ProvideTmdbPosterLookup(cache: TmdbPosterCache, content: @Composable () -> Unit) {
     val lookup = remember(cache) {
         { name: String?, year: Int, altName: String? -> cache.tmdbCachedPoster(name, year, altName) }
     }
-    CompositionLocalProvider(LocalTmdbPosterLookup provides lookup, content = content)
+    CompositionLocalProvider(
+        LocalTmdbPosterLookup provides lookup,
+        LocalTmdbPosterCache provides cache,
+        content = content,
+    )
 }
 
 enum class PosterSize { THUMB, LARGE, WIDE, FULL }

@@ -21,6 +21,10 @@ interface HistoryRepository {
 
     fun observeVodRecords(cid: String?, limit: Int): Flow<List<VodInfo>>
 
+    fun observeAllVodRecords(limit: Int): Flow<List<VodInfo>>
+
+    suspend fun getVodInfoByTitle(name: String?): VodInfo?
+
     suspend fun sweepDuplicates()
 
     suspend fun insertVodRecord(sourceKey: String, vodInfo: VodInfo)
@@ -79,12 +83,25 @@ internal class RoomHistoryRepository(
             recordList.take(limit).mapNotNull { parseRecord(it) }
         }
 
+    override fun observeAllVodRecords(limit: Int): Flow<List<VodInfo>> =
+        records().observeAllAny().map { recordList ->
+            val parsed = recordList.mapNotNull { parseRecord(it) }
+            HistoryMerge.dedupe(parsed) { it.name }.first.take(limit)
+        }
+
+    override suspend fun getVodInfoByTitle(name: String?): VodInfo? {
+        if (name.isNullOrBlank()) return null
+        return records().getAllAny(Int.MAX_VALUE)
+            .mapNotNull { parseRecord(it) }
+            .firstOrNull { HistoryMerge.isSameTitle(it.name, name) }
+    }
+
     private fun parseRecord(record: VodRecord): VodInfo? {
         try {
             if (!record.dataJson.isNullOrEmpty()) {
                 val parsed = vodInfoGson().fromJson<VodInfo>(record.dataJson, vodInfoType())
                 if (parsed.name != null) {
-                    return parsed.copy(sourceKey = record.sourceKey, updateTime = record.updateTime)
+                    return parsed.copy(sourceKey = record.sourceKey, updateTime = record.updateTime, cid = record.cid)
                 }
             }
         } catch (e: Exception) {
@@ -96,13 +113,12 @@ internal class RoomHistoryRepository(
     override suspend fun sweepDuplicates() {
         if (!SearchSettingsStore.current.historyMerge) return
         val dao = records()
-        val cid = CurrentSubscription.cid()
-        val all = dao.getAll(cid, Int.MAX_VALUE).mapNotNull { parseRecord(it) }
+        val all = dao.getAllAny(Int.MAX_VALUE).mapNotNull { parseRecord(it) }
         if (all.isEmpty()) return
         val (_, dropped) = HistoryMerge.dedupe(all) { it.name }
         if (dropped.isEmpty()) return
         dropped.forEach { info ->
-            dao.getVodRecord(cid, info.sourceKey, info.id)?.let { dao.delete(it) }
+            dao.getVodRecord(info.cid, info.sourceKey, info.id)?.let { dao.delete(it) }
         }
     }
 
@@ -130,14 +146,14 @@ internal class RoomHistoryRepository(
 
     override suspend fun deleteVodRecord(sourceKey: String?, vodInfo: VodInfo) {
         val dao = records()
-        val record = dao.getVodRecord(CurrentSubscription.cid(), sourceKey, vodInfo.id)
+        val record = dao.getVodRecord(vodInfo.cid ?: CurrentSubscription.cid(), sourceKey, vodInfo.id)
         if (record != null) {
             dao.delete(record)
         }
     }
 
     override suspend fun deleteVodRecordAll() {
-        records().deleteAll(CurrentSubscription.cid())
+        records().deleteAllAny()
     }
 
     override suspend fun bindEmptyCid(cid: String?) {

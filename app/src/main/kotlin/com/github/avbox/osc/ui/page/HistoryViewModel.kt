@@ -19,6 +19,7 @@ import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.osc.util.KV
+import com.github.avbox.osc.util.SubscribeList
 import com.github.avbox.osc.util.TrackMemory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,11 +55,9 @@ class HistoryViewModel(
         observeUiEvents()
         viewModelScope.launch(Dispatchers.IO) {
             combine(
-                AppBootstrap.subscriptionCid.flatMapLatest { cid ->
-                    SearchSettingsStore.state.map { HistoryHelper.getHisNum(it.historyNumIndex) }
-                        .distinctUntilChanged()
-                        .flatMapLatest { limit -> history.observeVodRecords(cid, limit) }
-                },
+                SearchSettingsStore.state.map { HistoryHelper.getHisNum(it.historyNumIndex) }
+                    .distinctUntilChanged()
+                    .flatMapLatest { limit -> history.observeAllVodRecords(limit) },
                 UiSettingsStore.state.map { it.incognito }.distinctUntilChanged(),
             ) { list, hidden -> list to hidden }
                 .collect { (list, hidden) ->
@@ -131,12 +130,21 @@ class HistoryViewModel(
                         cache[key] ?: key
                     }
                 }
-                val unavailable = !key.isNullOrEmpty() && bean == null
-                if (info.sourceName == resolved && info.sourceUnavailable == unavailable) {
+                val crossSource = !info.cid.isNullOrEmpty() &&
+                    info.cid != AppGraph.collectRepository.currentCid()
+                val subscriptionName = if (crossSource) SubscribeList.nameOf(info.cid) else ""
+                val displayName = if (subscriptionName.isNotEmpty() && resolved.isNotEmpty()) {
+                    subscriptionName + " · " + resolved
+                } else {
+                    subscriptionName.ifEmpty { resolved }
+                }
+                val unavailable = !key.isNullOrEmpty() && bean == null &&
+                    !(crossSource && SubscribeList.vodUrls().contains(info.cid))
+                if (info.sourceName == displayName && info.sourceUnavailable == unavailable) {
                     info
                 } else {
                     listChanged = true
-                    info.copy(sourceName = resolved, sourceUnavailable = unavailable)
+                    info.copy(sourceName = displayName, sourceUnavailable = unavailable)
                 }
             }
             if (cacheChanged) KV.put(KVKeys.SOURCE_NAME_CACHE, cache)

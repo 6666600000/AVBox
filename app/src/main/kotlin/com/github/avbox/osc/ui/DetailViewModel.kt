@@ -651,7 +651,12 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             val recordId = vodId
             viewModelScope.launch {
                 val record = withContext(Dispatchers.IO) {
-                    if (UiSettingsStore.current.incognito) null else AppGraph.historyRepository.getVodInfo(recordKey, recordId)
+                    if (UiSettingsStore.current.incognito) {
+                        null
+                    } else {
+                        AppGraph.historyRepository.getVodInfo(recordKey, recordId)
+                            ?: AppGraph.historyRepository.getVodInfoByTitle(info.name)
+                    }
                 }
                 if (detailToken != detailBuildToken || sourceKey != recordKey || vodId != recordId) return@launch
                 info = if (record != null) {

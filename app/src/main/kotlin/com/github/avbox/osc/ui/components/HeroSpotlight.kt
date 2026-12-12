@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.github.avbox.osc.api.TmdbPoster
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.bean.TMDB_SOURCE_KEY
@@ -200,18 +199,19 @@ fun HeroSpotlight(
 
 @Composable
 private fun HeroSpotlightCaption(video: Movie.Video) {
+    val tmdbCache = LocalTmdbPosterCache.current
     var logoPath by remember(video.name, video.year, video.en) {
-        mutableStateOf(TmdbPoster.cachedLogo(video.name, video.year, video.en))
+        mutableStateOf(tmdbCache?.tmdbCachedLogo(video.name, video.year, video.en))
     }
     var tmdbRating by remember(video.name, video.year, video.en) {
-        mutableStateOf(TmdbPoster.cachedDetail(video.name, video.year, video.en)?.rating ?: 0.0)
+        mutableStateOf(tmdbCache?.tmdbCachedRating(video.name, video.year, video.en) ?: 0.0)
     }
     LaunchedEffect(video.name, video.year, video.en) {
         if (logoPath == null) {
-            logoPath = TmdbPoster.resolveLogo(video.name, video.year, video.en)
+            logoPath = tmdbCache?.tmdbResolveLogo(video.name, video.year, video.en) ?: ""
         }
         if (tmdbRating <= 0.0) {
-            tmdbRating = TmdbPoster.resolveDetail(video.name, video.year, video.en)?.rating ?: 0.0
+            tmdbRating = tmdbCache?.tmdbResolveRating(video.name, video.year, video.en) ?: 0.0
         }
     }
     val logo = logoPath
@@ -252,8 +252,8 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                 noteRating
             }
         video.note?.trim()?.let { note ->
-            note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结"))
-        } == true -> video.note!!.trim()
+            note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结") // i18n: keep(源备注更新状态提取))
+        } == true -> video.note?.trim().orEmpty()
         video.year > 0 -> video.year.toString()
         else -> null
     }

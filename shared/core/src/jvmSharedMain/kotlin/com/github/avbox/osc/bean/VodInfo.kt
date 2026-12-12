@@ -33,6 +33,7 @@ data class VodInfo(
     val updateTime: Long = 0,
     val playerCfg: String = "",
     val reverseSort: Boolean = false,
+    val cid: String? = null,
 ) : Serializable {
 
     fun reverse() {
