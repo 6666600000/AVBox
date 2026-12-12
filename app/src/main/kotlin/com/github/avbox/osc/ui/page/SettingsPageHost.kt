@@ -72,6 +72,11 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
             openPreference = { PageRoute.PREFERENCE_SETTINGS.start(context) },
             openTmdb = { PageRoute.TMDB_SETTINGS.start(context) },
             openDanmu = { PageRoute.DANMU_SETTINGS.start(context) },
+            openLogs = {
+                context.startActivity(
+                    android.content.Intent(context, com.github.avbox.osc.danmu.LogPageActivity::class.java),
+                )
+            },
             openGithub = {
                 SpiderStorageNotice.suppress()
                 if (!PlatformNavigator.openUrl(SettingsLinks.GITHUB_REPO)) {

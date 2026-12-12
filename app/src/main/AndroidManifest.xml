@@ -52,6 +52,9 @@
         android:usesCleartextTraffic="true">
 
         <activity
+            android:name=".danmu.LogPageActivity"
+            android:exported="false" />
+        <activity
             android:name=".danmu.LogVarAdminActivity"
             android:exported="false" />
         <service
