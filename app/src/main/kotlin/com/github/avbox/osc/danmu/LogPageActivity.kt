@@ -54,10 +54,19 @@ class LogPageActivity : ComponentActivity() {
                 Toast.makeText(this@LogPageActivity, "已复制", Toast.LENGTH_SHORT).show()
             }
         }
+        val clear = Button(this).apply {
+            text = "清除日志"
+            setOnClickListener {
+                runCatching { File(filesDir, "logvar-node.log").delete() }
+                textView.text = "(暂无日志)"
+                Toast.makeText(this@LogPageActivity, "已清除", Toast.LENGTH_SHORT).show()
+            }
+        }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(export, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(clear, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         val prefs = getSharedPreferences("onebox_log", Context.MODE_PRIVATE)
         val toggle = Switch(this).apply {

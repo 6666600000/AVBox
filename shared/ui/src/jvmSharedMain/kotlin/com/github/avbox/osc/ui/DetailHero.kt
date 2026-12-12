@@ -249,7 +249,7 @@ internal fun DetailHero(
     val glassBackdrop = rememberLayerBackdrop(onDraw = { drawContent() })
     val circleColor = DetailTopBarFallbackColor
     val detail = rememberTmdbDetail(state, host, title, altTitle, year)
-    val doubanRating = ratingBadgeText(note)
+    val doubanRating = ratingBadgeText(note)?.takeIf { it.toFloatOrNull() != null }
     val ratingText = detail?.rating
         ?.takeIf { it > 0.0 }
         ?.let { String.format(Locale.US, "%.1f", it) }
@@ -259,7 +259,9 @@ internal fun DetailHero(
         .filter { it.isNotEmpty() }
         .joinToString(MetaSeparator)
     val metaTail = listOfNotNull(
-        note?.trim().orEmpty().takeIf { it.isNotEmpty() && !isRatingNote(it) },
+        note?.trim().orEmpty().takeIf {
+            it.isNotEmpty() && !isRatingNote(it) && !it.contains("更新")
+        },
         year.takeIf { it > 0 }?.toString(),
         area?.takeIf { it.isNotBlank() },
         types.takeIf { it.isNotEmpty() },
