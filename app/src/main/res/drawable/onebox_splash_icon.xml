@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/transparent" />
-    <foreground>
-        <inset
-            android:drawable="@drawable/onebox_icon"
-            android:inset="0%" />
-    </foreground>
-</adaptive-icon>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/onebox_icon" />
+</layer-list>
