@@ -52,7 +52,7 @@ fun SplashOverlay() {
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         splashShownInProcess = true
-        progress.animateTo(1f, tween(durationMillis = 1800, easing = LinearEasing))
+        progress.animateTo(1f, tween(durationMillis = 2600, easing = LinearEasing))
         visible = false
     }
     val t = progress.value
