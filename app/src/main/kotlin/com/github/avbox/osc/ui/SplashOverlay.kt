@@ -9,15 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,14 +28,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.sp
-import com.github.avbox.osc.R
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.isDark
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.sin
 
 private var splashShownInProcess = false
 
@@ -56,18 +47,16 @@ fun SplashOverlay() {
     var visible by remember { mutableStateOf(!splashShownInProcess) }
     if (!visible) return
     val dark = LocalThemeConfig.current.isDark(isSystemInDarkTheme())
-    val background = if (dark) Color(0xFF0D1119) else Color(0xFFE6EEFA)
-    val textColor = if (dark) Color(0xFFF0F6FF) else Color(0xFF16202E)
-    val subtitleColor = if (dark) Color(0xFFAAB9CD) else Color(0xFF5A6B80)
+    val background = if (dark) Color(0xFF0B0F16) else Color(0xFFE6EEFA)
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         splashShownInProcess = true
-        progress.animateTo(1f, tween(durationMillis = 2200, easing = LinearEasing))
+        progress.animateTo(1f, tween(durationMillis = 1800, easing = LinearEasing))
         visible = false
     }
     val t = progress.value
-    val fadeOut = 1f - phase(t, 0.92f, 1f)
+    val fadeOut = 1f - phase(t, 0.90f, 1f)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -84,67 +73,57 @@ fun SplashOverlay() {
             },
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Canvas(modifier = Modifier.size(76.dp)) {
-                    val ring = phase(t, 0f, 0.42f)
-                    val stroke = 8.dp.toPx()
-                    val inset = stroke / 2f
-                    drawArc(
-                        brush = Brush.sweepGradient(
-                            colors = listOf(Color(0xFF5AAAF3), Color(0xFF8CD2FF), Color(0xFF5AAAF3)),
-                            center = center
-                        ),
-                        startAngle = -90f,
-                        sweepAngle = 360f * ring,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = Size(size.width - stroke, size.height - stroke),
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
+        Canvas(modifier = Modifier.size(252.dp)) {
+            val ring = phase(t, 0f, 0.40f)
+            val stroke = 5.dp.toPx()
+            val ringSize = 168.dp.toPx()
+            val ringTopLeft = Offset(center.x - ringSize / 2f, center.y - ringSize / 2f)
+            if (t > 0.50f) {
+                for (i in 0..1) {
+                    val ripple = ((t - 0.50f) * 1.6f + i * 0.5f) % 1f
+                    val radius = ringSize / 2f + 10.dp.toPx() + ripple * 32.dp.toPx()
+                    drawCircle(
+                        color = Color(0xFF78C8FA).copy(alpha = 0.55f * (1f - ripple)),
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = 2.dp.toPx())
                     )
-                    val tri = phase(t, 0.35f, 0.55f)
-                    if (tri > 0f) {
-                        val cx = size.width / 2f
-                        val cy = size.height / 2f
-                        val path = Path().apply {
-                            moveTo(cx - 13.dp.toPx() * tri, cy - 17.dp.toPx() * tri)
-                            lineTo(cx - 13.dp.toPx() * tri, cy + 17.dp.toPx() * tri)
-                            lineTo(cx + 18.dp.toPx() * tri, cy)
-                            close()
-                        }
-                        drawPath(path, Color(0xFF8CD2FF))
-                    }
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Row {
-                    "neBox".forEachIndexed { index, char ->
-                        val p = phase(t, 0.30f + index * 0.07f, 0.55f + index * 0.07f)
-                        Text(
-                            text = char.toString(),
-                            color = textColor,
-                            fontSize = 50.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .alpha(p)
-                                .offset(y = (18f * (1f - p)).dp)
-                        )
-                    }
                 }
             }
-            Spacer(modifier = Modifier.height(22.dp))
-            Box(
-                modifier = Modifier
-                    .width((300f * phase(t, 0.62f, 0.87f)).dp)
-                    .height(2.dp)
-                    .background(Color(0xFF66B8F3))
+            drawArc(
+                brush = Brush.sweepGradient(
+                    colors = listOf(Color(0xFF56A8F5), Color(0xFFA5DCFF), Color(0xFF56A8F5)),
+                    center = center
+                ),
+                startAngle = -90f,
+                sweepAngle = 360f * ring,
+                useCenter = false,
+                topLeft = ringTopLeft,
+                size = Size(ringSize, ringSize),
+                style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.splash_subtitle),
-                color = subtitleColor,
-                fontSize = 16.sp,
-                modifier = Modifier.alpha(phase(t, 0.70f, 0.95f))
-            )
+            val triRaw = ((t - 0.32f) / 0.22f).coerceIn(0f, 1f)
+            if (triRaw > 0f) {
+                val tri = phase(t, 0.32f, 0.54f) + 0.10f * sin(triRaw * PI.toFloat()) * (1f - triRaw)
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val x0 = cx - 24.dp.toPx() * tri
+                val y0 = cy - 34.dp.toPx() * tri
+                val y1 = cy + 34.dp.toPx() * tri
+                val x1 = cx + 36.dp.toPx() * tri
+                val r = 11.dp.toPx() * tri
+                val path = Path().apply {
+                    moveTo(x0, y0 + r)
+                    lineTo(x0, y1 - r)
+                    quadraticBezierTo(x0, y1, x0 + r * 0.87f, y1 - r * 0.5f)
+                    lineTo(x1 - r * 0.87f, cy + r * 0.5f)
+                    quadraticBezierTo(x1, cy, x1 - r * 0.87f, cy - r * 0.5f)
+                    lineTo(x0 + r * 0.87f, y0 + r * 0.5f)
+                    quadraticBezierTo(x0, y0, x0, y0 + r)
+                    close()
+                }
+                drawPath(path, Color(0xFFA5DCFF))
+            }
         }
     }
 }
