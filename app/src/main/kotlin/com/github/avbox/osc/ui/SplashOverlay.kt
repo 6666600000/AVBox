@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.R
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
+import com.github.avbox.osc.ui.theme.isDark
 import kotlinx.coroutines.launch
 
 private var splashShownInProcess = false
