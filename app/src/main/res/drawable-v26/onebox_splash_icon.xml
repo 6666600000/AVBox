@@ -3,7 +3,7 @@
     <background android:drawable="@android:color/transparent" />
     <foreground>
         <inset
-            android:drawable="@drawable/onebox_icon"
+            android:drawable="@drawable/onebox_splash"
             android:inset="18%" />
     </foreground>
 </adaptive-icon>
