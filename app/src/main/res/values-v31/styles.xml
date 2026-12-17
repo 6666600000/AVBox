@@ -2,7 +2,8 @@
 <resources>
     <style name="AppTheme.Splash" parent="AppTheme.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/window_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/onebox_splash_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/onebox_splash_anim</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">900</item>
     </style>
 </resources>

@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui
 
 import android.os.Build
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import com.github.avbox.osc.R
@@ -52,7 +53,10 @@ class MainActivity : BaseActivity() {
         PermissionHelper.requestNotificationIfNeeded(this)
         findViewById<ComposeView>(R.id.compose_view).setContent {
             AppThemeHost {
-                MainScreen()
+                Box {
+                    MainScreen()
+                    SplashOverlay()
+                }
             }
         }
     }
