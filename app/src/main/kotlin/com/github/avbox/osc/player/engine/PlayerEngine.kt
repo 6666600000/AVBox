@@ -464,6 +464,9 @@ class PlayerEngine(
             internalPlayer?.isCurrentMediaItemLive != true &&
             !currentPlayPath.isNullOrBlank()
 
+    val seekPreviewSourceKey: String?
+        get() = if (seekPreviewSupported) currentPlayPath else null
+
     fun createSeekPreviewSource(): MediaSource? {
         if (!seekPreviewSupported) return null
         val path = currentPlayPath ?: return null

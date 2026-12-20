@@ -176,6 +176,9 @@ class ExoPlayer(context: Context) : KernelPlayer(), PictureEffectHost {
     override fun createSeekPreviewSource(): MediaSource? =
         engine?.createSeekPreviewSource()
 
+    override val seekPreviewSourceKey: String?
+        get() = engine?.seekPreviewSourceKey
+
     override fun seekTo(time: Long) {
         if (stateMachine.currentState == PlayState.PAUSED) {
             stateMachine.onSeekWhilePaused()

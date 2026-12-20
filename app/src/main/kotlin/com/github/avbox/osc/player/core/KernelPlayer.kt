@@ -75,6 +75,8 @@ abstract class KernelPlayer {
 
     open fun createSeekPreviewSource(): MediaSource? = null
 
+    open val seekPreviewSourceKey: String? get() = null
+
     abstract fun release()
 
     abstract val currentPosition: Long

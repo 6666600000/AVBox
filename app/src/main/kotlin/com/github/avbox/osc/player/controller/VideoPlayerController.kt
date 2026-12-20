@@ -198,25 +198,42 @@ class VideoPlayerController(
         return true
     }
 
+    internal fun prewarmSeekPreview() {
+        if (seekPreviewActive) return
+        val view = videoView ?: return
+        if (!view.seekPreviewSupported) return
+        val key = view.seekPreviewSourceKey ?: return
+        val player = ensureSeekPreviewPlayer()
+        if (player.loadedKey == key) return
+        val source = view.createSeekPreviewSource() ?: return
+        player.load(key, source, view.currentPosition.coerceAtLeast(0L))
+    }
+
     private fun loadSeekPreview() {
         if (!seekPreviewActive || seekPreviewLoaded) return
-        val source = videoView?.createSeekPreviewSource()
-        if (source == null) {
-            failSeekPreview()
-            return
-        }
+        val view = videoView
+        val key = view?.seekPreviewSourceKey
+        val player = ensureSeekPreviewPlayer()
         val startMs = if (seekPreviewPendingTargetMs >= 0L) {
             seekPreviewPendingTargetMs
         } else {
             state.seekPreviewPositionMs
         }
         state.updateSeekPreviewMounted(true)
-        if (!ensureSeekPreviewPlayer().load(source, startMs)) {
-            failSeekPreview()
-            return
+        if (key != null && player.loadedKey == key) {
+            player.load(key, null, startMs)
+        } else {
+            val source = view?.createSeekPreviewSource()
+            if (source == null || !player.load(key, source, startMs)) {
+                failSeekPreview()
+                return
+            }
         }
         seekPreviewLoaded = true
         lastPreviewTargetMs = startMs
+        if (player.hasFirstFrame) {
+            state.updateSeekPreviewVisible(true)
+        }
     }
 
     internal fun seekPreviewTo(targetMs: Long) {
@@ -242,7 +259,7 @@ class VideoPlayerController(
         seekPreviewPendingTargetMs = -1L
         state.updateSeekPreviewVisible(false)
         state.updateSeekPreviewMounted(false)
-        seekPreviewPlayer?.stop()
+        seekPreviewPlayer?.suspend()
     }
 
     internal fun cancelSeekPreview() {
@@ -252,6 +269,7 @@ class VideoPlayerController(
     private fun failSeekPreview() {
         AppLog.i("echo-seek-preview-degrade: hint only")
         endSeekPreview()
+        seekPreviewPlayer?.stop()
     }
 
     internal fun releaseSeekPreview() {

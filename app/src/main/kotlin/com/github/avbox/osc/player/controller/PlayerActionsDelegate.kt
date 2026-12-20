@@ -43,6 +43,7 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
     }
 
     fun applyShowBottom() {
+        host.prewarmSeekPreview()
         host.updateDanmuSearchBtnState()
         host.state.updateControlsVisible(true)
         host.state.updateTopLeftVisible(true)

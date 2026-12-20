@@ -454,6 +454,9 @@ open class BasePlayerView @JvmOverloads constructor(
     open fun createSeekPreviewSource(): androidx.media3.exoplayer.source.MediaSource? =
         kernelPlayer?.createSeekPreviewSource()
 
+    open val seekPreviewSourceKey: String?
+        get() = kernelPlayer?.seekPreviewSourceKey
+
     open fun selectTrack(track: TrackInfoBean) {
         kernelPlayer?.setTrack(track)
         reportPlayState()

@@ -6,6 +6,7 @@ import android.view.TextureView
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.SeekParameters
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -31,6 +32,12 @@ internal class SeekPreviewPlayer(context: Context) {
 
     var onFirstFrame: (() -> Unit)? = null
 
+    var loadedKey: String? = null
+        private set
+
+    var hasFirstFrame: Boolean = false
+        private set
+
     init {
         textureView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             applyCenterCrop()
@@ -38,11 +45,20 @@ internal class SeekPreviewPlayer(context: Context) {
     }
 
     @OptIn(UnstableApi::class)
-    fun load(source: MediaSource, startMs: Long): Boolean {
+    fun load(key: String?, source: MediaSource?, startMs: Long): Boolean {
         return try {
             val exo = ensurePlayer()
+            if (key != null && key == loadedKey) {
+                exo.playWhenReady = false
+                exo.setScrubbingModeEnabled(true)
+                exo.seekTo(startMs.coerceAtLeast(0L))
+                return true
+            }
+            if (source == null) return false
             exo.stop()
             exo.clearMediaItems()
+            hasFirstFrame = false
+            loadedKey = key
             exo.setMediaSource(source, startMs.coerceAtLeast(0L))
             exo.playWhenReady = false
             exo.setScrubbingModeEnabled(true)
@@ -50,7 +66,16 @@ internal class SeekPreviewPlayer(context: Context) {
             true
         } catch (e: Exception) {
             AppLog.e("echo-seek-preview-load-fail: ${e.message}")
+            loadedKey = null
             false
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    fun suspend() {
+        player?.let {
+            it.playWhenReady = false
+            it.setScrubbingModeEnabled(false)
         }
     }
 
@@ -65,6 +90,8 @@ internal class SeekPreviewPlayer(context: Context) {
             it.stop()
             it.clearMediaItems()
         }
+        loadedKey = null
+        hasFirstFrame = false
         videoWidth = 0
         videoHeight = 0
     }
@@ -85,11 +112,12 @@ internal class SeekPreviewPlayer(context: Context) {
         trackSelector.parameters = trackSelector.buildUponParameters()
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .setMaxVideoSize(854, 480)
             .build()
         val renderersFactory = DefaultRenderersFactory(appContext)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(2_000, 8_000, 500, 500)
+            .setBufferDurationsMs(1_000, 6_000, 250, 250)
             .build()
         val exo = ExoPlayer.Builder(appContext, renderersFactory)
             .setTrackSelector(trackSelector)
@@ -97,6 +125,7 @@ internal class SeekPreviewPlayer(context: Context) {
             .build()
         exo.volume = 0f
         exo.playWhenReady = false
+        exo.setSeekParameters(SeekParameters.CLOSEST_SYNC)
         exo.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 AppLog.e("echo-seek-preview-error: ${error.errorCodeName}")
@@ -104,6 +133,7 @@ internal class SeekPreviewPlayer(context: Context) {
             }
 
             override fun onRenderedFirstFrame() {
+                hasFirstFrame = true
                 onFirstFrame?.invoke()
             }
 
