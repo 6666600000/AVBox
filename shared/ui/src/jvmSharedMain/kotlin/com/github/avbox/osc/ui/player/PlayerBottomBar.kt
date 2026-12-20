@@ -425,7 +425,7 @@ private fun PlayerSeekRow(
         .pointerInput(Unit) {
             detectTapGestures { offset ->
                 if (state.duration <= 0) return@detectTapGestures
-                val target = (offset.x / size.width * SEEK_MAX).toInt().coerceIn(0, SEEK_MAX)
+                val target = (offset.x / size.width * SEEK_MAX).coerceIn(0f, SEEK_MAX.toFloat())
                 actions.onSeekStarted()
                 actions.onSeekPreview(target)
                 actions.onSeekFinished(target)
@@ -438,12 +438,12 @@ private fun PlayerSeekRow(
                         actions.onSeekStarted()
                         draggingLocal = true
                         dragProgress = (offset.x / size.width * SEEK_MAX).coerceIn(0f, SEEK_MAX.toFloat())
-                        actions.onSeekPreview(dragProgress.toInt())
+                        actions.onSeekPreview(dragProgress)
                     }
                 },
                 onDragEnd = {
                     if (draggingLocal) {
-                        actions.onSeekFinished(dragProgress.toInt())
+                        actions.onSeekFinished(dragProgress)
                     }
                     draggingLocal = false
                 },
@@ -457,7 +457,7 @@ private fun PlayerSeekRow(
                 if (draggingLocal) {
                     dragProgress = (dragProgress + dragAmount / size.width * SEEK_MAX)
                         .coerceIn(0f, SEEK_MAX.toFloat())
-                    actions.onSeekPreview(dragProgress.toInt())
+                    actions.onSeekPreview(dragProgress)
                     change.consume()
                 }
             }
@@ -465,6 +465,7 @@ private fun PlayerSeekRow(
 
     Canvas(seekModifier) {
         val progress: Float = when {
+            draggingLocal -> dragProgress
             state.dragging && state.duration > 0 ->
                 state.seekPreviewPositionMs.toFloat() / state.duration * SEEK_MAX
             state.duration > 0 -> state.position.toFloat() / state.duration * SEEK_MAX

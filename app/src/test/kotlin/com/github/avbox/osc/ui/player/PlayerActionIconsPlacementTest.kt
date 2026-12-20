@@ -53,8 +53,8 @@ private class NoopPlacementActions : PlayerActions {
     override fun onLockClicked() = Unit
     override fun onParseSelected(position: Int) = Unit
     override fun onSeekStarted() = Unit
-    override fun onSeekPreview(progress: Int) = Unit
-    override fun onSeekFinished(progress: Int) = Unit
+    override fun onSeekPreview(progress: Float) = Unit
+    override fun onSeekFinished(progress: Float) = Unit
     override fun onSeekCancelled() = Unit
     override fun onSeekStep(dir: Int) = Unit
     override fun onSeekRelative(deltaMs: Long) = Unit

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.view.Surface
 import android.view.SurfaceHolder
 import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
@@ -115,6 +116,9 @@ class PlayerEngine(
 
     @Volatile
     private var isoSession = false
+
+    @Volatile
+    private var liveSession = false
 
     private var isoEscalatedByBdav = false
 
@@ -325,6 +329,8 @@ class PlayerEngine(
 
     fun setDataSource(path: String, headers: Map<String, String>?, isLive: Boolean) {
         AppLog.i("echo-setDataSource:$path")
+        liveSession = isLive
+        setScrubbingModeEnabled(false)
         var playPath = path
         if (SourcePolicy.isRtmp(playPath) && isLive) {
             val flagged = SourcePolicy.applyRtmpLiveFlag(playPath, true)
@@ -455,6 +461,16 @@ class PlayerEngine(
         internalPlayer?.stop()
     }
 
+    val scrubbingSupported: Boolean
+        get() = internalPlayer != null && !isoSession && !liveSession &&
+            internalPlayer?.isCurrentMediaItemLive != true
+
+    @OptIn(UnstableApi::class)
+    fun setScrubbingModeEnabled(enabled: Boolean) {
+        if (enabled && !scrubbingSupported) return
+        internalPlayer?.setScrubbingModeEnabled(enabled)
+    }
+
     fun seekTo(positionMs: Long) {
         val exo = internalPlayer ?: return
         val action = isoSeekAction(
@@ -506,6 +522,7 @@ class PlayerEngine(
     }
 
     fun reset() {
+        setScrubbingModeEnabled(false)
         internalPlayer?.let {
             it.stop()
             it.clearMediaItems()

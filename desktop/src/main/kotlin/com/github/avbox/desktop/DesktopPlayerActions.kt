@@ -392,16 +392,16 @@ internal class DesktopPlayerActions(
         keepAlive()
     }
 
-    override fun onSeekPreview(progress: Int) {
+    override fun onSeekPreview(progress: Float) {
         val duration = state.duration
         if (duration <= 0) return
-        state.updateSeekPreviewPositionMs(progress.toLong() * duration / SEEK_MAX)
+        state.updateSeekPreviewPositionMs((progress * duration / SEEK_MAX).toLong())
     }
 
-    override fun onSeekFinished(progress: Int) {
+    override fun onSeekFinished(progress: Float) {
         val duration = state.duration
         if (duration > 0) {
-            seekToPosition(progress.toLong() * duration / SEEK_MAX)
+            seekToPosition((progress * duration / SEEK_MAX).toLong())
         }
         state.updateDragging(false)
         keepAlive()

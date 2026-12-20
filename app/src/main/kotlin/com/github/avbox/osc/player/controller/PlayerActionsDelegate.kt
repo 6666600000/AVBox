@@ -26,7 +26,7 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
 
     private val idleHideMillis = 10000L
 
-    private var keySeekProgress = 0
+    private var keySeekProgress = 0f
 
     private val keySeekCommitRunnable by lazy { Runnable { commitKeySeek() } }
 
@@ -325,14 +325,18 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         host.stopProgress()
         host.uiHandler.removeCallbacks(host.idleHideRunnable)
         keepControlsAlive()
+        host.progressSnapshot()?.let { host.beginScrubPreview(it.positionMs.toLong()) }
     }
 
-    override fun onSeekPreview(progress: Int) {
+    override fun onSeekPreview(progress: Float) {
         val snapshot = host.progressSnapshot() ?: return
-        host.state.updateSeekPreviewPositionMs(seekBarToPosition(progress, snapshot.durationMs))
+        val target = seekBarToPosition(progress, snapshot.durationMs)
+        host.state.updateSeekPreviewPositionMs(target)
+        host.scrubPreviewTo(target)
     }
 
-    override fun onSeekFinished(progress: Int) {
+    override fun onSeekFinished(progress: Float) {
+        host.endScrubPreview()
         keepControlsAlive()
         val view = host.videoView
         val snapshot = host.progressSnapshot()
@@ -344,14 +348,15 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         }
         if (seekTarget >= 0) host.state.updatePosition(seekTarget)
         host.state.updateDragging(false)
-        keySeekProgress = 0
+        keySeekProgress = 0f
         host.startProgress()
         keepControlsAlive()
     }
 
     override fun onSeekCancelled() {
+        host.cancelScrubPreview()
         host.state.updateDragging(false)
-        keySeekProgress = 0
+        keySeekProgress = 0f
         host.startProgress()
         keepControlsAlive()
     }
@@ -366,7 +371,7 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
             host.stopProgress()
             host.uiHandler.removeCallbacks(host.idleHideRunnable)
         }
-        keySeekProgress = (keySeekProgress + keySeekIncrement(duration) * dir).coerceIn(0, SEEK_MAX)
+        keySeekProgress = (keySeekProgress + keySeekIncrement(duration) * dir).coerceIn(0f, SEEK_MAX.toFloat())
         host.state.updateSeekPreviewPositionMs(seekBarToPosition(keySeekProgress, duration))
         host.updateSeekUiHint(
             snapshot.positionMs,
@@ -385,7 +390,7 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         val current = snapshot.positionMs
         val target = (current + deltaMs).coerceIn(0L, duration.toLong())
         host.state.updateDragging(false)
-        keySeekProgress = 0
+        keySeekProgress = 0f
         view.seekTo(target)
         host.state.updatePosition(target.toInt())
         host.state.updateSeekPreviewPositionMs(target)
@@ -399,9 +404,9 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         onSeekFinished(keySeekProgress)
     }
 
-    private fun seekBarToPosition(progress: Int, duration: Int): Long {
+    private fun seekBarToPosition(progress: Float, duration: Int): Long {
         if (duration <= 0) return 0L
-        return duration.toLong() * progress / SEEK_MAX
+        return (duration.toDouble() * progress / SEEK_MAX).toLong()
     }
 
     private fun keySeekIncrement(duration: Int): Int {

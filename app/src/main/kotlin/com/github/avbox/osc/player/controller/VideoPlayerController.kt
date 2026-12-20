@@ -145,6 +145,52 @@ class VideoPlayerController(
         videoView?.seekTo(positionMs)
     }
 
+    private var scrubActive = false
+
+    private var scrubOriginMs = 0L
+
+    private var lastScrubSeekAtMs = 0L
+
+    private var lastScrubTargetMs = -1L
+
+    internal fun beginScrubPreview(originMs: Long): Boolean {
+        if (scrubActive) return true
+        val view = videoView ?: return false
+        if (!view.scrubbingSupported) return false
+        view.setScrubbingModeEnabled(true)
+        scrubActive = true
+        scrubOriginMs = originMs
+        lastScrubSeekAtMs = 0L
+        lastScrubTargetMs = -1L
+        return true
+    }
+
+    internal fun scrubPreviewTo(targetMs: Long) {
+        if (!scrubActive) return
+        val now = System.currentTimeMillis()
+        if (now - lastScrubSeekAtMs < SCRUB_SEEK_INTERVAL_MS &&
+            kotlin.math.abs(targetMs - lastScrubTargetMs) < SCRUB_SEEK_MIN_DELTA_MS
+        ) {
+            return
+        }
+        lastScrubSeekAtMs = now
+        lastScrubTargetMs = targetMs
+        videoView?.seekTo(targetMs)
+    }
+
+    internal fun endScrubPreview() {
+        if (!scrubActive) return
+        scrubActive = false
+        videoView?.setScrubbingModeEnabled(false)
+    }
+
+    internal fun cancelScrubPreview() {
+        if (!scrubActive) return
+        val origin = scrubOriginMs
+        endScrubPreview()
+        videoView?.seekTo(origin)
+    }
+
     fun setSpeedFromGesture(speed: Float) {
         videoView?.setSpeed(speed)
     }
@@ -624,3 +670,7 @@ class VideoPlayerController(
         return webParseUseCase.getWebPlayUrlIfNeeded(webPlayUrl) ?: ""
     }
 }
+
+private const val SCRUB_SEEK_INTERVAL_MS = 120L
+
+private const val SCRUB_SEEK_MIN_DELTA_MS = 1000L

@@ -448,6 +448,13 @@ open class BasePlayerView @JvmOverloads constructor(
         }
     }
 
+    open fun setScrubbingModeEnabled(enabled: Boolean) {
+        kernelPlayer?.setScrubbingModeEnabled(enabled)
+    }
+
+    open val scrubbingSupported: Boolean
+        get() = kernelPlayer?.scrubbingSupported ?: false
+
     open fun selectTrack(track: TrackInfoBean) {
         kernelPlayer?.setTrack(track)
         reportPlayState()

@@ -39,6 +39,10 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
 
     private var seekTargetMs = -1
 
+    private var seekOriginMs = -1
+
+    private var seekDurationMs = -1
+
     private var brightnessBase: Float? = null
 
     private var volumeBase: Int? = null
@@ -69,6 +73,8 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
 
     fun beginSession(width: Int, height: Int, screenWidth: Int, downY: Float): VideoGestureSession {
         seekTargetMs = -1
+        seekOriginMs = -1
+        seekDurationMs = -1
         val activity = host.playerActivity()
         brightnessBase = activity?.window?.attributes?.screenBrightness?.let {
             if (it < 0f) 0.5f else it
@@ -94,6 +100,7 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
             screenWidth = screenWidth,
             edge = downY <= height && isInBottomGestureBand(downY, height, bottomGestureBandPx(activity)),
             fromTopBand = downY < height * topBandFraction,
+            commitPx = COMMIT_DP * (activity?.resources?.displayMetrics?.density ?: 3f),
         )
     }
 
@@ -129,24 +136,35 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
         if (host.isLocked) return
         val width = host.width
         if (width <= 0) return
-        val snapshot = host.progressSnapshot()
-        if (snapshot == null) {
-            seekTargetMs = -1
-            return
+        if (seekOriginMs < 0) {
+            val snapshot = host.progressSnapshot()
+            if (snapshot == null) {
+                seekTargetMs = -1
+                return
+            }
+            seekOriginMs = snapshot.positionMs
+            seekDurationMs = snapshot.durationMs
+            host.enterGestureSeek()
+            host.beginScrubPreview(seekOriginMs.toLong())
         }
-        val duration = snapshot.durationMs
-        val current = snapshot.positionMs
+        val duration = seekDurationMs
+        val current = seekOriginMs
         var target = (totalDeltaX / width * slideFullWidthMs + current).toInt()
         if (target > duration) target = duration
         if (target < 0) target = 0
         showSeekHintOnly()
         host.updateSeekUiHint(current, target)
         seekTargetMs = target
+        host.scrubPreviewTo(target.toLong())
     }
 
     override fun onSeekCommit() {
         val target = seekTargetMs
         seekTargetMs = -1
+        seekOriginMs = -1
+        seekDurationMs = -1
+        host.endScrubPreview()
+        host.exitGestureSeek()
         if (target < 0) return
         if (host.progressSnapshot() == null) return
         host.seekToFromGesture(target.toLong())
@@ -155,6 +173,10 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
 
     override fun onSeekCancel() {
         seekTargetMs = -1
+        seekOriginMs = -1
+        seekDurationMs = -1
+        host.cancelScrubPreview()
+        host.exitGestureSeek()
     }
 
     override fun onBrightnessSlide(totalDeltaY: Float) {
@@ -208,3 +230,5 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
         host.showSlideHint(host.context.getString(R.string.player_gesture_percent, (index / streamMax * 100).toInt()), brightness = false)
     }
 }
+
+private const val COMMIT_DP = 24f

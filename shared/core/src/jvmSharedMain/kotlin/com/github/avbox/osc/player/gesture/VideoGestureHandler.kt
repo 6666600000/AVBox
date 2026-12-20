@@ -38,6 +38,7 @@ data class VideoGestureSession(
     val screenWidth: Int,
     val edge: Boolean,
     val fromTopBand: Boolean = false,
+    val commitPx: Float = 60f,
 )
 
 enum class GestureVerdict {
@@ -51,7 +52,6 @@ class VideoGestureHandler(
     val longPressTimeoutMs: Long = 500L,
     val doubleTapTimeoutMs: Long = 300L,
     val doubleTapMinTimeMs: Long = 40L,
-    private val commitFraction: Float = 0.10f,
 ) {
 
     enum class Mode { UNDECIDED, SEEK, BRIGHTNESS, VOLUME, NONE }
@@ -109,27 +109,28 @@ class VideoGestureHandler(
         }
 
         if (mode == Mode.UNDECIDED) {
-            val commitPx = s.height * commitFraction
             val adx = kotlin.math.abs(dx)
             val ady = kotlin.math.abs(dy)
             if (adx > ady) {
-                if (adx <= commitPx) return false
+                if (adx <= s.commitPx) return false
             } else {
-                if (ady <= commitPx) return false
+                if (ady <= s.commitPx) return false
             }
             mode = decideMode(dx, dy, s)
         }
+        val effectiveDx = kotlin.math.sign(dx) * maxOf(0f, kotlin.math.abs(dx) - s.commitPx)
+        val effectiveDy = kotlin.math.sign(dy) * maxOf(0f, kotlin.math.abs(dy) - s.commitPx)
         return when (mode) {
             Mode.SEEK -> {
-                actions.onSeekPreview(dx)
+                actions.onSeekPreview(effectiveDx)
                 true
             }
             Mode.BRIGHTNESS -> {
-                actions.onBrightnessSlide(dy)
+                actions.onBrightnessSlide(effectiveDy)
                 true
             }
             Mode.VOLUME -> {
-                actions.onVolumeSlide(dy)
+                actions.onVolumeSlide(effectiveDy)
                 true
             }
             Mode.NONE, Mode.UNDECIDED -> false

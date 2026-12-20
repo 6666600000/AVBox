@@ -169,6 +169,13 @@ class ExoPlayer(context: Context) : KernelPlayer(), PictureEffectHost {
         engine?.resetTrackSelection()
     }
 
+    override fun setScrubbingModeEnabled(enabled: Boolean) {
+        engine?.setScrubbingModeEnabled(enabled)
+    }
+
+    override val scrubbingSupported: Boolean
+        get() = engine?.scrubbingSupported ?: false
+
     override fun seekTo(time: Long) {
         if (stateMachine.currentState == PlayState.PAUSED) {
             stateMachine.onSeekWhilePaused()

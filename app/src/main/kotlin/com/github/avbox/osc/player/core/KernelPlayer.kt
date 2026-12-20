@@ -70,6 +70,10 @@ abstract class KernelPlayer {
 
     abstract fun seekTo(time: Long)
 
+    open fun setScrubbingModeEnabled(enabled: Boolean) {}
+
+    open val scrubbingSupported: Boolean get() = false
+
     abstract fun release()
 
     abstract val currentPosition: Long

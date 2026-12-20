@@ -686,8 +686,8 @@ interface PlayerActions {
     fun onParseSelected(position: Int)
 
     fun onSeekStarted()
-    fun onSeekPreview(progress: Int)
-    fun onSeekFinished(progress: Int)
+    fun onSeekPreview(progress: Float)
+    fun onSeekFinished(progress: Float)
     fun onSeekCancelled()
     fun onSeekStep(dir: Int)
 

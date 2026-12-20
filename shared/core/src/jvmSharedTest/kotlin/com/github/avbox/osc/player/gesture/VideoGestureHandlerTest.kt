@@ -131,7 +131,7 @@ class VideoGestureHandlerTest {
         h.beginSession(session(), 500f, 300f)
         assertTrue(h.onMove(600f, 300f, slop = 8f))
         h.endSession(cancelled = false, nowMs = 1200L)
-        assertEquals(listOf("seekPreview:100.0", "seekCommit"), r.calls)
+        assertEquals(listOf("seekPreview:40.0", "seekCommit"), r.calls)
     }
 
     @Test
@@ -141,7 +141,7 @@ class VideoGestureHandlerTest {
         h.beginSession(session(), 500f, 300f)
         h.onMove(600f, 300f, slop = 8f)
         h.endSession(cancelled = true, nowMs = 1200L)
-        assertEquals(listOf("seekPreview:100.0", "seekCancel"), r.calls)
+        assertEquals(listOf("seekPreview:40.0", "seekCancel"), r.calls)
         assertTrue("绝不能提交", r.calls.none { it == "seekCommit" })
     }
 
@@ -161,7 +161,7 @@ class VideoGestureHandlerTest {
         val h = VideoGestureHandler(r)
         h.beginSession(session(), 200f, 300f)
         assertTrue(h.onMove(200f, 400f, slop = 8f))
-        assertEquals(listOf("brightness:100.0"), r.calls)
+        assertEquals(listOf("brightness:40.0"), r.calls)
     }
 
     @Test
@@ -170,7 +170,7 @@ class VideoGestureHandlerTest {
         val h = VideoGestureHandler(r)
         h.beginSession(session(), 800f, 300f)
         assertTrue(h.onMove(800f, 400f, slop = 8f))
-        assertEquals(listOf("volume:100.0"), r.calls)
+        assertEquals(listOf("volume:40.0"), r.calls)
     }
 
     @Test
@@ -279,7 +279,7 @@ class VideoGestureHandlerTest {
         h.beginSession(session(), 300f, 300f)
         h.onMove(500f, 300f, slop = 8f)
         h.endSession(cancelled = true, nowMs = 1200L)
-        assertEquals(listOf("seekPreview:200.0", "seekCancel"), r.calls)
+        assertEquals(listOf("seekPreview:140.0", "seekCancel"), r.calls)
         assertTrue("中断绝不能提交 seek", r.calls.none { it == "seekCommit" })
         assertTrue("中断绝不能转成竖滑", r.calls.none { it.startsWith("volume") || it.startsWith("brightness") })
     }
