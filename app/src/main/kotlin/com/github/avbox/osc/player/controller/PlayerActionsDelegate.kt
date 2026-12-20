@@ -73,7 +73,9 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
     override fun keepControlsAlive() {
         if (host.state.controlsVisible) {
             host.uiHandler.removeCallbacks(host.idleHideRunnable)
-            host.uiHandler.postDelayed(host.idleHideRunnable, idleHideMillis)
+            if (!host.state.dragging) {
+                host.uiHandler.postDelayed(host.idleHideRunnable, idleHideMillis)
+            }
         }
     }
 
@@ -325,7 +327,6 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         host.state.updateDragging(true)
         host.stopProgress()
         host.uiHandler.removeCallbacks(host.idleHideRunnable)
-        keepControlsAlive()
         host.progressSnapshot()?.let { host.beginSeekPreview(it.positionMs.toLong(), centered = false) }
     }
 

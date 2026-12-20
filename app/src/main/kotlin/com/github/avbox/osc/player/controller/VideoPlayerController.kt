@@ -106,6 +106,7 @@ class VideoPlayerController(
     internal fun enterGestureSeek() {
         if (!state.dragging) {
             state.updateDragging(true)
+            uiHandler.removeCallbacks(idleHideRunnable)
             if (!state.controlsVisible) actions.applyShowBottom()
             stopProgress()
         }
@@ -362,6 +363,7 @@ class VideoPlayerController(
     }
     internal val idleHideRunnable by lazy {
         Runnable {
+            if (state.dragging) return@Runnable
             if (state.overlayPanelOpen) actions.keepControlsAlive() else actions.hideBottom()
         }
     }
