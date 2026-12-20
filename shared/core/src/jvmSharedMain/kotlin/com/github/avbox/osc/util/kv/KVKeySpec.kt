@@ -167,6 +167,8 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             })
             register(KVKeys.LIVE_API_LINE_LIST, object : TypeToken<ArrayList<String>>() {
             })
+            register(KVKeys.PENDING_SUBSCRIPTION_RESTORE, object : TypeToken<ArrayList<String>>() {
+            })
             register(KVKeys.BOOT_LOADING_JAR, "")
             register(KVKeys.BOOT_LOADING_SCOPE, "")
             register(KVKeys.BOOT_SAFE_DISABLED, "")

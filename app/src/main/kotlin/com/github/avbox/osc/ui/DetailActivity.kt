@@ -529,8 +529,15 @@ class DetailActivity : BaseActivity(), PageHost {
 
     override fun onDestroy() {
         if (isFinishing) {
-            intent.getStringExtra("restoreCid")?.takeIf { it.isNotEmpty() }?.let { restore ->
-                AppBootstrap.switchVodSubscription(restore)
+            // 跨源临时切换打开的详情：退出按 pending 快照恢复原订阅（含线路选择）。
+            // token 不匹配（期间手动切过/已被取代）不恢复；无 token 的旧 intent 回落 restoreCid。
+            val restoreToken = intent.getStringExtra("restoreToken")?.takeIf { it.isNotEmpty() }
+            if (restoreToken != null) {
+                AppBootstrap.restorePendingSubscription(restoreToken)
+            } else {
+                intent.getStringExtra("restoreCid")?.takeIf { it.isNotEmpty() }?.let { restore ->
+                    AppBootstrap.switchVodSubscription(restore)
+                }
             }
         }
         playContainer?.playbackReadyListener = null

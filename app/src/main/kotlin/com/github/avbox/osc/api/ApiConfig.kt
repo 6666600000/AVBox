@@ -177,6 +177,8 @@ class ApiConfig private constructor() {
     }
 
     fun clearVodConfig() {
+        // 手动清空订阅：作废跨源临时切换的待恢复记录，防冷启把已删订阅恢复回来。
+        ConfigRepository.clearPendingRestore()
         val followLive = isLiveFollowVod()
         cancelPendingLoads()
         resetConfigData()

@@ -51,7 +51,7 @@ object AppBootstrap {
     sealed interface Boot {
         data object Loading : Boot
         data class Ready(val epoch: Long) : Boot
-        data class Error(val msg: String) : Boot
+        data class Error(val msg: String, val epoch: Long = 0L) : Boot
     }
 
     private val _state = MutableStateFlow<Boot>(Boot.Loading)
@@ -133,6 +133,12 @@ object AppBootstrap {
     fun start() {
         if (started) return
         started = true
+        // 冷启残留：上次跨源临时切换未恢复（打开失败后进程被杀 / 详情页中被杀），
+        // 先按快照恢复原订阅再初始化，避免永久停留在目标订阅。
+        if (ConfigRepository.restorePendingSnapshot() != null) {
+            subscriptionCidFlow.value = CurrentSubscription.cid()
+            AppLog.debugI("echo-switch: pending restore on cold start")
+        }
         installServerPorts()
         installUiPorts()
         installSettingsEffects()
@@ -156,7 +162,7 @@ object AppBootstrap {
         startInit(forceFresh = false, offline = true)
     }
 
-    fun onApiUrlChanged() {
+    fun onApiUrlChanged(): Long {
         val generation = bootGeneration.next()
         ApiConfig.get().cancelPendingLoads()
         _state.value = Boot.Loading
@@ -169,16 +175,58 @@ object AppBootstrap {
             subscriptionCidFlow.value = CurrentSubscription.cid()
             startInit(forceFresh = true, offline = false, generation = generation)
         }
+        return generation
     }
 
+    /** 手动（永久）切换订阅：作废跨源临时切换的待恢复记录，不被退出/冷启恢复覆盖。 */
     fun switchVodSubscription(url: String): Boolean {
+        ConfigRepository.clearPendingRestore()
         val followLive = ApiConfig.isLiveFollowVod()
+        switchVodSource(url)
+        return followLive
+    }
+
+    data class TemporarySubscriptionSwitch(val token: String, val generation: Long)
+
+    /**
+     * 跨源临时切换：先落盘待恢复快照再切换。返回 token（恢复时校验，防叠加详情/
+     * 手动切换后误恢复）与 generation（等 Ready/Error 时只认本次切换的结果，
+     * 不吃切换前的旧 Ready）。快照写盘失败返回 null 且不切换。
+     */
+    fun beginTemporaryVodSwitch(targetCid: String, restoreCid: String): TemporarySubscriptionSwitch? {
+        val pending = ConfigRepository.beginPendingRestore(targetCid, restoreCid) ?: return null
+        val generation = switchVodSource(targetCid)
+        return TemporarySubscriptionSwitch(pending.token, generation)
+    }
+
+    fun hasPendingRestore(token: String): Boolean =
+        ConfigRepository.pendingRestore()?.token == token
+
+    fun isLatestGeneration(generation: Long): Boolean = bootGeneration.isLatest(generation)
+
+    /**
+     * 恢复原订阅（打开失败 / 退出详情）。token 不匹配或无待恢复记录时返回 null 不动作；
+     * 成功返回恢复后初始化的 generation，供调用方等 Ready 再继续。
+     */
+    fun restorePendingSubscription(token: String): Long? {
+        val beforeUrl = ConfigRepository.vodUrl()
+        val pending = ConfigRepository.restorePendingSnapshot(token) ?: return null
+        ApiConfig.get().invalidateLiveConfig()
+        if (pending.apiUrl == beforeUrl) {
+            // 目标与原订阅同 api_url（线路地址情形），配置未换，只需刷新 cid 投影。
+            subscriptionCidFlow.value = CurrentSubscription.cid()
+            SearchSourcesState.refresh()
+            return bootGeneration.current()
+        }
+        return onApiUrlChanged()
+    }
+
+    private fun switchVodSource(url: String): Long {
         if (ConfigRepository.switchVodSource(url)) {
             ApiConfig.get().invalidateLiveConfig()
-            return followLive
+            return bootGeneration.current()
         }
-        onApiUrlChanged()
-        return followLive
+        return onApiUrlChanged()
     }
 
     private fun startInit(forceFresh: Boolean, offline: Boolean, generation: Long = bootGeneration.next()) {
@@ -197,7 +245,7 @@ object AppBootstrap {
                             jarInitOk = true
                         } else {
                             if (bootGeneration.isLatest(generation)) {
-                                _state.value = Boot.Error(err)
+                                _state.value = Boot.Error(err, generation)
                             }
                             return@withLock
                         }

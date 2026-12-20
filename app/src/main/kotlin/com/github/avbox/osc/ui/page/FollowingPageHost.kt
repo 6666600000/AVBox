@@ -65,6 +65,7 @@ fun FollowingPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
                             vodId = follow.vodId,
                             name = follow.name,
                             pic = follow.pic,
+                            restoreCid = vm.currentCid,
                         )
                     }
 

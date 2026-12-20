@@ -107,6 +107,7 @@ fun RecordsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
                             name = item.name,
                             pic = item.pic,
                             collect = true,
+                            restoreCid = collectVm.currentCid,
                         )
                     }
 

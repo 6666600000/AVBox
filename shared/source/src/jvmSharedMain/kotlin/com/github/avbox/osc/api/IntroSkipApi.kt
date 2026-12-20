@@ -2,6 +2,7 @@ package com.github.avbox.osc.api
 
 import com.github.avbox.osc.bean.IntroSkipSegments
 import com.github.avbox.osc.bean.SkipSegment
+import com.github.avbox.osc.bean.IntroSkipRules
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.MD5
@@ -153,9 +154,12 @@ object IntroSkipApi {
             if ((sibling == null || sibling.intro == null || sibling.outro == null) && imdbId.isNotEmpty()) {
                 sibling = merge(sibling, fetchIntroDb(imdbId, season, candidate, false))
             }
-            if (intro == null) intro = sibling?.intro
-            val outroStart = sibling?.outro?.startMs
-            val outroEnd = sibling?.outro?.endMs
+            // 借用只收合理段：异常片头不占位，继续看下一个邻居；
+            // 尾长的相对上限（≤本集时长 25% 且起点 ≥60%）在 publish 时按本集时长判。
+            if (intro == null) intro = IntroSkipRules.plausibleIntro(sibling?.intro)
+            val siblingOutro = IntroSkipRules.plausibleOutro(sibling?.outro)
+            val outroStart = siblingOutro?.startMs
+            val outroEnd = siblingOutro?.endMs
             if (outroTailMs == null && outroStart != null && outroEnd != null) {
                 val length = outroEnd - outroStart
                 if (length in 10_000L..600_000L) outroTailMs = length
@@ -216,8 +220,8 @@ object IntroSkipApi {
     internal fun parseTheIntroDb(json: String): IntroSkipSegments? {
         val root = parseJsonObject(json) ?: return null
         val segments = IntroSkipSegments(
-            intro = firstSegment(root, "intro"),
-            outro = firstSegment(root, "credits"),
+            intro = firstSegment(root, "intro", isIntro = true),
+            outro = firstSegment(root, "credits", isIntro = false),
             source = SOURCE_THEINTRODB,
         )
         return if (segments.isEmpty) null else segments
@@ -226,36 +230,44 @@ object IntroSkipApi {
     internal fun parseIntroDb(json: String): IntroSkipSegments? {
         val root = parseJsonObject(json) ?: return null
         val segments = IntroSkipSegments(
-            intro = segmentObject(root, "intro"),
-            outro = segmentObject(root, "outro"),
+            intro = segmentObject(root, "intro", isIntro = true),
+            outro = segmentObject(root, "outro", isIntro = false),
             source = SOURCE_INTRODB,
         )
         return if (segments.isEmpty) null else segments
     }
 
-    private fun firstSegment(root: JsonObject, key: String): SkipSegment? {
+    private fun firstSegment(root: JsonObject, key: String, isIntro: Boolean): SkipSegment? {
         val array = root.get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
         for (element in array) {
             if (!element.isJsonObject) continue
-            val segment = segmentFields(element.asJsonObject)
+            val segment = segmentFields(element.asJsonObject, isIntro)
             if (segment != null) return segment
         }
         return null
     }
 
-    private fun segmentObject(root: JsonObject, key: String): SkipSegment? {
+    private fun segmentObject(root: JsonObject, key: String, isIntro: Boolean): SkipSegment? {
         val obj = root.get(key)?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
-        return segmentFields(obj)
+        return segmentFields(obj, isIntro)
     }
 
-    private fun segmentFields(obj: JsonObject): SkipSegment? {
+    private fun segmentFields(obj: JsonObject, isIntro: Boolean): SkipSegment? {
         val start = longOrNull(obj, "start_ms") ?: secondsToMs(obj, "start_sec")
         val end = longOrNull(obj, "end_ms") ?: secondsToMs(obj, "end_sec")
         if (start == null && end == null) return null
         if (start != null && start < 0) return null
         if (end != null && end <= 0) return null
         if (start != null && end != null && end <= start) return null
-        return SkipSegment(start, end)
+        // 护栏（自查 Top10 #7）：解析期先丢绝对异常段（超长/倒置），
+        // 免得占位挡住 fallback/邻集借用、还被缓存 7 天；相对本集时长的
+        // 超界与尾长上限在 publish/skipManually 再判。
+        val segment = SkipSegment(start, end)
+        return if (isIntro) {
+            IntroSkipRules.plausibleIntro(segment)
+        } else {
+            IntroSkipRules.plausibleOutro(segment)
+        }
     }
 
     private fun longOrNull(obj: JsonObject, key: String): Long? {

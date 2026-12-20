@@ -4,8 +4,11 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.StrictMode
 import android.os.SystemClock
+import android.widget.Toast
 
 import com.github.catvod.crawler.JsLoader
 import com.github.catvod.crawler.js.AppJsHost
@@ -96,6 +99,17 @@ class App : Application() {
             LocalFileOpener.provider = { path -> LocalSourceTree.open(this, path) }
         }
         bootMark("controlManager")
+        // 坏库隔离重建时提示用户（回调在触发打开的线程上，Toast 需切回主线程）
+        AppDataManager.setRecoveryListener { quarantinedName ->
+            Handler(Looper.getMainLooper()).post {
+                val notice = if (quarantinedName != null) {
+                    getString(com.github.avbox.osc.R.string.toast_database_recovered_named, quarantinedName)
+                } else {
+                    getString(com.github.avbox.osc.R.string.toast_database_recovered)
+                }
+                Toast.makeText(this, notice, Toast.LENGTH_LONG).show()
+            }
+        }
         Probe.trace("boot:appDataManager") { AppDataManager.init(getDatabasePath("tvbox").parentFile ?: filesDir) }
         bootMark("appDataManager")
         Probe.trace("boot:autoSize") {

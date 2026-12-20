@@ -84,7 +84,10 @@ class DanmakuApi {
         private val TAG = DanmakuApi::class.java.simpleName
         private const val BUILTIN_API = "https://logvardanmu.konfan.cn/87654321"
         private val BUILTIN_TIMEOUT = TimeUnit.SECONDS.toMillis(12)
-        private const val BUILTIN_MAX_RETRY = 1
+        // 每一跳（search/anime/bangumi/comment/remote）IOException 退避重试次数，
+        // 不再只有第一跳 search/episodes 有重试。
+        private const val HOP_MAX_RETRY = 2
+        private const val HOP_RETRY_BASE_MS = 500L
         private const val EPISODE_QUERY_NUMBER = 0
         private const val EPISODE_QUERY_EMPTY = 1
         private val searchSeq = AtomicInteger()
@@ -103,23 +106,41 @@ class DanmakuApi {
 
         @JvmStatic
         suspend fun search(name: String?, episode: String?): String? {
-            val apiUrl = getApiUrl()
-            if (isEmpty(apiUrl)) return null
+            val apiUrls = getApiUrls()
+            if (apiUrls.isEmpty()) return null
             val seq = nextSearch()
             return withContext(Dispatchers.IO) {
-                try {
-                    if (!hasPlaceholder(apiUrl) && !isDanmakuSearchApi(apiUrl)) {
-                        searchBuiltin(apiUrl, name, episode, seq)
-                    } else {
-                        searchRemote(apiUrl, name, episode, seq)
+                // 端点候选链：本地链路失败（或无结果）回退远程/自定义 API，
+                // 全部候选都失败才整集无弹幕。
+                var lastError: Throwable? = null
+                for ((index, apiUrl) in apiUrls.withIndex()) {
+                    val hasFallback = index < apiUrls.lastIndex
+                    try {
+                        val result = if (!hasPlaceholder(apiUrl) && !isDanmakuSearchApi(apiUrl)) {
+                            searchBuiltin(apiUrl, name, episode, seq)
+                        } else {
+                            searchRemote(apiUrl, name, episode, seq)
+                        }
+                        if (!result.isNullOrEmpty()) return@withContext result
+                        if (hasFallback) {
+                            AppLog.i("echo-danmaku endpoint no result, fallback to next: " + endpointLabel(apiUrl))
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (th: Throwable) {
+                        ensureCurrent(seq)
+                        lastError = th
+                        evictSearchCache(apiUrl)
+                        AppLog.e(
+                            "echo-danmaku endpoint failed: " + endpointLabel(apiUrl) + ", " + th.message +
+                                    if (hasFallback) ", fallback to next" else ""
+                        )
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (th: Throwable) {
-                    ensureCurrent(seq)
-                    AppLog.e("echo-danmaku search start error: " + th.message)
-                    null
                 }
+                if (lastError != null) {
+                    AppLog.e("echo-danmaku all endpoints failed: " + lastError.message)
+                }
+                null
             }
         }
 
@@ -127,20 +148,32 @@ class DanmakuApi {
         suspend fun searchList(name: String?, episode: String?): List<DanmuSearchResult> {
             val seq = nextSearch()
             return withContext(Dispatchers.IO) {
-                val apiUrl = getApiUrl()
-                if (isEmpty(apiUrl)) throw DanmakuException(str(DanmakuMessage.SEARCH_API_EMPTY))
-                try {
-                    if (!hasPlaceholder(apiUrl) && !isDanmakuSearchApi(apiUrl)) {
-                        searchBuiltinList(apiUrl, name, seq)
-                    } else {
-                        parseSearchList(requestText(newCall(apiUrl, name, episode), seq, true))
+                val apiUrls = getApiUrls()
+                if (apiUrls.isEmpty()) throw DanmakuException(str(DanmakuMessage.SEARCH_API_EMPTY))
+                var lastError: Throwable? = null
+                for ((index, apiUrl) in apiUrls.withIndex()) {
+                    val hasFallback = index < apiUrls.lastIndex
+                    try {
+                        val list = if (!hasPlaceholder(apiUrl) && !isDanmakuSearchApi(apiUrl)) {
+                            searchBuiltinList(apiUrl, name, seq)
+                        } else {
+                            parseSearchList(requestTextRetry("search list", seq, true) { newCall(apiUrl, name, episode) })
+                        }
+                        if (list.isNotEmpty() || !hasFallback) return@withContext list
+                        AppLog.i("echo-danmaku endpoint empty list, fallback to next: " + endpointLabel(apiUrl))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (th: Throwable) {
+                        ensureCurrent(seq)
+                        lastError = th
+                        evictSearchCache(apiUrl)
+                        AppLog.e(
+                            "echo-danmaku endpoint list failed: " + endpointLabel(apiUrl) + ", " + th.message +
+                                    if (hasFallback) ", fallback to next" else ""
+                        )
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (th: Throwable) {
-                    ensureCurrent(seq)
-                    throw DanmakuException(errorMessage(th))
                 }
+                throw DanmakuException(errorMessage(lastError))
             }
         }
 
@@ -151,7 +184,7 @@ class DanmakuApi {
             if (!result.isBuiltIn) return result.url
             return withContext(Dispatchers.IO) {
                 val body = try {
-                    requestText(DanmakuHttp.call(result.url, TAG, BUILTIN_TIMEOUT), seq, true)
+                    requestTextRetry("comment", seq, true) { DanmakuHttp.call(result.url, TAG, BUILTIN_TIMEOUT) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (th: Throwable) {
@@ -170,14 +203,8 @@ class DanmakuApi {
         }
 
         private suspend fun searchRemote(apiUrl: String, name: String?, episode: String?, seq: Int): String? {
-            val call = newCall(apiUrl, name, episode)
-            val body = try {
-                requestText(call, seq)
-            } catch (e: IOException) {
-                ensureCurrent(seq)
-                AppLog.e("echo-danmaku search error: " + e.message)
-                return null
-            }
+            // IOException（含重试耗尽）向上抛，由端点候选链决定是否回退下一端点。
+            val body = requestTextRetry("remote search", seq) { newCall(apiUrl, name, episode) }
             return try {
                 parseUrl(body).ifEmpty { null }
             } catch (th: Throwable) {
@@ -196,7 +223,7 @@ class DanmakuApi {
         private suspend fun searchBuiltinList(apiUrl: String, name: String?, seq: Int): List<DanmuSearchResult> {
             val baseUrl = normalizeBaseUrl(apiUrl)
             val searchUrl = baseUrl + "/api/v2/search/episodes?anime=" + encode(Trans.t2s(name ?: ""))
-            val body = requestText(DanmakuHttp.call(searchUrl, TAG, BUILTIN_TIMEOUT), seq, true)
+            val body = requestTextRetry("search list", seq, true) { DanmakuHttp.call(searchUrl, TAG, BUILTIN_TIMEOUT) }
             return parseBuiltinSearchList(body, baseUrl)
         }
 
@@ -214,10 +241,14 @@ class DanmakuApi {
             val cacheKey = baseUrl + "|" + simpleName
             val cachedBody = if (queryMode == EPISODE_QUERY_EMPTY) searchBodyCache[cacheKey] else null
             val body = try {
-                cachedBody ?: builtinSearchText(searchUrl, seq).also {
+                cachedBody ?: requestTextRetry("search episodes", seq, true) {
+                    DanmakuHttp.call(searchUrl, TAG, BUILTIN_TIMEOUT)
+                }.also {
                     if (queryMode == EPISODE_QUERY_EMPTY) searchBodyCache[cacheKey] = it
                 }
             } catch (e: IOException) {
+                // 第一跳重试耗尽先走同端点 anime 备用路径；备用路径再失败则
+                // IOException 向上抛，触发端点候选链回退远程/自定义 API。
                 AppLog.e("echo-danmaku builtin search error: " + e.message)
                 return searchBuiltinAnime(baseUrl, simpleName, simpleEpisode, seq)
             }
@@ -242,30 +273,44 @@ class DanmakuApi {
             return searchBuiltinAnime(baseUrl, simpleName, simpleEpisode, seq)
         }
 
-        private suspend fun builtinSearchText(url: String, seq: Int): String {
+        /**
+         * 每一跳统一的退避重试：IOException 最多重试 [HOP_MAX_RETRY] 次
+         * （500ms、1000ms 退避），重试耗尽向上抛给端点候选链做降级。
+         * HTTP 4xx（429 除外）重试无意义，立即抛以便尽快回退下一端点。
+         * Call 单次使用，每次尝试经 [callFactory] 新建。
+         */
+        private suspend fun requestTextRetry(
+            label: String,
+            seq: Int,
+            checkStatus: Boolean = false,
+            callFactory: () -> Call,
+        ): String {
             var attempt = 0
             while (true) {
                 try {
-                    return requestText(DanmakuHttp.call(url, TAG, BUILTIN_TIMEOUT), seq)
+                    return requestText(callFactory(), seq, checkStatus)
                 } catch (e: IOException) {
                     ensureCurrent(seq)
-                    if (attempt >= BUILTIN_MAX_RETRY) throw e
-                    AppLog.e("echo-danmaku builtin search error: " + e.message + ", retry later")
-                    delay(500L * (attempt + 1))
+                    if (e is HttpStatusException && e.code in 400..499 && e.code != 429) throw e
+                    if (attempt >= HOP_MAX_RETRY) throw e
+                    AppLog.e(
+                        "echo-danmaku " + label + " error: " + e.message +
+                                ", retry " + (attempt + 1) + "/" + HOP_MAX_RETRY
+                    )
+                    delay(HOP_RETRY_BASE_MS * (attempt + 1))
+                    ensureCurrent(seq)
                     attempt += 1
                 }
             }
         }
 
+        private class HttpStatusException(val code: Int) : IOException("HTTP " + code)
+
         private suspend fun searchBuiltinAnime(baseUrl: String, name: String, episode: String, seq: Int): String? {
             val searchUrl = baseUrl + "/api/v2/search/anime?keyword=" + encode(name)
             AppLog.i("echo-danmaku builtin search anime: " + searchUrl)
-            val body = try {
-                requestText(DanmakuHttp.call(searchUrl, TAG, BUILTIN_TIMEOUT), seq)
-            } catch (e: IOException) {
-                AppLog.e("echo-danmaku builtin anime error: " + e.message)
-                return null
-            }
+            // IOException 重试耗尽向上抛，触发端点回退，不再直接整集无弹幕。
+            val body = requestTextRetry("search anime", seq, true) { DanmakuHttp.call(searchUrl, TAG, BUILTIN_TIMEOUT) }
             val animeId = try {
                 findAnimeId(body)
             } catch (th: Throwable) {
@@ -278,12 +323,7 @@ class DanmakuApi {
 
         private suspend fun loadBuiltinBangumi(baseUrl: String, animeId: String, episode: String, seq: Int): String? {
             val bangumiUrl = baseUrl + "/api/v2/bangumi/" + animeId
-            val body = try {
-                requestText(DanmakuHttp.call(bangumiUrl, TAG, BUILTIN_TIMEOUT), seq)
-            } catch (e: IOException) {
-                AppLog.e("echo-danmaku builtin bangumi error: " + e.message)
-                return null
-            }
+            val body = requestTextRetry("bangumi", seq, true) { DanmakuHttp.call(bangumiUrl, TAG, BUILTIN_TIMEOUT) }
             val episodeMatch = try {
                 findEpisode(body, episode)
             } catch (th: Throwable) {
@@ -302,12 +342,7 @@ class DanmakuApi {
                     ", matched number: " + episodeMatch.number +
                     ", episodeId: " + episodeMatch.id)
             AppLog.i("echo-danmaku builtin comment: " + commentUrl)
-            val body = try {
-                requestText(DanmakuHttp.call(commentUrl, TAG, BUILTIN_TIMEOUT), seq)
-            } catch (e: IOException) {
-                AppLog.e("echo-danmaku builtin comment error: " + e.message)
-                return null
-            }
+            val body = requestTextRetry("comment", seq, true) { DanmakuHttp.call(commentUrl, TAG, BUILTIN_TIMEOUT) }
             val xml = try {
                 commentJsonToXml(body)
             } catch (th: Throwable) {
@@ -331,7 +366,7 @@ class DanmakuApi {
             val response = awaitResponse(call, seq)
             response.use {
                 ensureCurrent(seq)
-                if (checkStatus && !it.isSuccessful) throw IOException("HTTP " + it.code)
+                if (checkStatus && !it.isSuccessful) throw HttpStatusException(it.code)
                 return it.body.string()
             }
         }
@@ -377,16 +412,43 @@ class DanmakuApi {
             return encode(text).replace("+", "%20")
         }
 
-        private fun getApiUrl(): String {
+        private fun getApiUrl(): String = getApiUrls().firstOrNull() ?: ""
+
+        /**
+         * 端点候选链（有序）：本地服务启用且健康时本地优先，远程/自定义
+         * API 作为降级候选；本地未启用或不健康时只有远程候选，与原单端点
+         * 行为一致。健康状态只读 [LogVarRuntime.healthy]，由 LogVarService 维护。
+         */
+        private fun getApiUrls(): List<String> {
+            val urls = ArrayList<String>()
             if (DanmuSettingsStore.current.localEnabled && LogVarRuntime.healthy) {
-                return LogVarRuntime.ENDPOINT
+                urls.add(LogVarRuntime.ENDPOINT)
             }
+            val remote = getRemoteApiUrl()
+            if (!isEmpty(remote) && !urls.contains(remote)) urls.add(remote)
+            return urls
+        }
+
+        private fun getRemoteApiUrl(): String {
             if (isUseDefault()) return BUILTIN_API
             val custom = DanmuSettingsStore.current.api
             if (!isEmpty(custom)) return custom.trim { it <= ' ' }
             val config = env.configApi().trim { it <= ' ' }
             if (!isEmpty(config)) return config
             return BUILTIN_API
+        }
+
+        /** 日志只标本地/远程，不打印可能带 token 的完整端点地址。 */
+        private fun endpointLabel(apiUrl: String): String {
+            return if (apiUrl == LogVarRuntime.ENDPOINT) "local" else "remote"
+        }
+
+        /** 端点失败后清掉它的搜索缓存，避免下一集继续用可能已失效的缓存体。 */
+        private fun evictSearchCache(apiUrl: String) {
+            val prefix = normalizeBaseUrl(apiUrl) + "|"
+            for (key in searchBodyCache.keys) {
+                if (key.startsWith(prefix)) searchBodyCache.remove(key)
+            }
         }
 
         private fun hasPlaceholder(apiUrl: String?): Boolean {

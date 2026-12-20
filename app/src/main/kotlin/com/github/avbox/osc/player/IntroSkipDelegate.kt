@@ -3,6 +3,7 @@ package com.github.avbox.osc.player
 import com.github.avbox.osc.R
 import com.github.avbox.osc.api.IntroSkipApi
 import com.github.avbox.osc.api.TmdbApi
+import com.github.avbox.osc.bean.IntroSkipRules
 import com.github.avbox.osc.bean.IntroSkipSegments
 import com.github.avbox.osc.bean.IntroSkipSnapshot
 import com.github.avbox.osc.bean.SkipSegmentKind
@@ -100,7 +101,7 @@ class IntroSkipDelegate(private val host: Host) {
             if (resolved != null && !resolved.isEmpty) {
                 val settings = PlaybackSettingsStore.current
                 if (settings.autoSkipNotify && settings.autoSkipIntro && settings.autoSkipOutro) {
-                    host.view()?.toast(dataToast(resolved))
+                    dataToast(resolved)?.let { host.view()?.toast(it) }
                 }
             }
             if (resolved != null) {
@@ -120,30 +121,60 @@ class IntroSkipDelegate(private val host: Host) {
 
     fun skipManually() {
         val current = segments ?: return
-        val kind = _snapshot.value.activeKind ?: _snapshot.value.nextKind ?: return
+        // 只对当前所在段执行：nextKind 回退会在片头段外误切集（自查 Top10 #7 附带项）。
+        val kind = _snapshot.value.activeKind ?: return
+        // 手动 st/et 优先：publish 已挡 active，这里再挡一次防 cfg 变更后快照过期。
+        val cfg = host.playerCfg()
+        val manualBlocked = when (kind) {
+            SkipSegmentKind.INTRO -> (cfg?.optInt("st", 0) ?: 0) > 0
+            SkipSegmentKind.OUTRO -> (cfg?.optInt("et", 0) ?: 0) > 0
+        }
+        if (manualBlocked) return
         when (kind) {
             SkipSegmentKind.INTRO -> {
-                val end = current.intro?.endMs ?: return
+                // 护栏：异常段（超长/倒置/超界）或已不在段内，丢弃不跳。
+                val target = IntroSkipRules.introSeekTarget(
+                    lastPositionMs,
+                    lastDurationMs,
+                    current.intro,
+                ) ?: return
                 introApplied = true
                 publish()
-                seekTo(end)
+                seekTo(target)
                 host.view()?.toast(PlaybackController.str(R.string.player_skip_intro_done))
             }
             SkipSegmentKind.OUTRO -> {
                 val segment = current.outro
                 if (segment == null) {
-                    if (current.outroTailMs == null) return
+                    // 邻集借用尾长：相对上限（≤时长 25% 且起点 ≥60%）不过则不切集。
+                    val start = IntroSkipRules.outroTailStartMs(
+                        lastDurationMs,
+                        current.outroTailMs,
+                    ) ?: return
+                    if (lastPositionMs < start) return
                     outroApplied = true
                     publish()
                     host.advanceToNextEpisode()
                     host.view()?.toast(PlaybackController.str(R.string.player_skip_outro_done))
                     return
                 }
+                // 有彩蛋（段尾距片尾 ≥10s）只 seek 过片尾段；否则切下一集；
+                // 两者都不成立（异常段/已过段尾）则不跳、不标已应用。
+                val seekTarget = IntroSkipRules.outroSeekTarget(
+                    lastPositionMs,
+                    lastDurationMs,
+                    segment,
+                )
+                val advance = seekTarget == null && IntroSkipRules.outroShouldAdvance(
+                    lastPositionMs,
+                    lastDurationMs,
+                    segment,
+                )
+                if (seekTarget == null && !advance) return
                 outroApplied = true
                 publish()
-                val end = segment.endMs
-                if (end != null && lastDurationMs > 0 && end < lastDurationMs - 10_000L) {
-                    seekTo(end)
+                if (seekTarget != null) {
+                    seekTo(seekTarget)
                 } else {
                     host.advanceToNextEpisode()
                 }
@@ -167,9 +198,11 @@ class IntroSkipDelegate(private val host: Host) {
     private fun publish() {
         val current = segments
         val list = mutableListOf<SkipSegmentUi>()
-        current?.intro?.let { segment ->
+        // 护栏（自查 Top10 #7）：只发布通过 IntroSkipRules 合理性校验的段，
+        // 超长/倒置/超界段丢弃——不画刻度、不弹胶囊、更不自动跳。
+        IntroSkipRules.plausibleIntro(current?.intro, lastDurationMs)?.let { segment ->
             val end = segment.endMs
-            if (end != null && end > 0) {
+            if (end != null) {
                 list += SkipSegmentUi(
                     SkipSegmentKind.INTRO,
                     segment.startMs ?: 0L,
@@ -178,25 +211,32 @@ class IntroSkipDelegate(private val host: Host) {
                 )
             }
         }
-        current?.outro?.let { segment ->
-            val start = segment.startMs
-            if (start != null && start > 0) {
-                list += SkipSegmentUi(
-                    SkipSegmentKind.OUTRO,
-                    start,
-                    segment.endMs ?: lastDurationMs,
-                    outroApplied,
-                )
+        // 片尾段需要时长才能判超界/相对位置，时长未到先不发布，progress 到达后重发。
+        if (lastDurationMs > 0) {
+            IntroSkipRules.plausibleOutro(current?.outro, lastDurationMs)?.let { segment ->
+                val start = segment.startMs
+                if (start != null) {
+                    list += SkipSegmentUi(
+                        SkipSegmentKind.OUTRO,
+                        start,
+                        // 段尾容忍越界 30s，UI 刻度/active 判定钳到片尾。
+                        minOf(segment.endMs ?: lastDurationMs, lastDurationMs),
+                        outroApplied,
+                    )
+                }
             }
-        }
-        val outroTail = current?.outroTailMs
-        if (current?.outro == null && outroTail != null && lastDurationMs > outroTail) {
-            list += SkipSegmentUi(
-                SkipSegmentKind.OUTRO,
-                lastDurationMs - outroTail,
-                lastDurationMs,
-                outroApplied,
-            )
+            if (current?.outro == null) {
+                // 邻集借用尾长相对上限：≤时长 25% 且起点 ≥60%，不过则整段丢弃。
+                IntroSkipRules.outroTailStartMs(lastDurationMs, current?.outroTailMs)
+                    ?.let { start ->
+                        list += SkipSegmentUi(
+                            SkipSegmentKind.OUTRO,
+                            start,
+                            lastDurationMs,
+                            outroApplied,
+                        )
+                    }
+            }
         }
         val cfg = host.playerCfg()
         val manualIntro = (cfg?.optInt("st", 0) ?: 0) > 0
@@ -219,18 +259,22 @@ class IntroSkipDelegate(private val host: Host) {
         if (_snapshot.value != snapshot) _snapshot.value = snapshot
     }
 
-    private fun dataToast(resolved: IntroSkipSegments): String {
+    private fun dataToast(resolved: IntroSkipSegments): String? {
+        // 只报通过护栏的段：异常段已被 publish 丢弃，提示「数据就绪」只会误导。
         val parts = mutableListOf<String>()
-        resolved.intro?.endMs?.let { end ->
+        IntroSkipRules.plausibleIntro(resolved.intro, lastDurationMs)?.let { segment ->
+            val end = segment.endMs ?: return@let
             parts += PlaybackController.str(
                 R.string.player_skip_data_intro,
-                clock(resolved.intro?.startMs ?: 0L),
+                clock(segment.startMs ?: 0L),
                 clock(end),
             )
         }
-        resolved.outro?.startMs?.let { start ->
+        IntroSkipRules.plausibleOutro(resolved.outro, lastDurationMs)?.let { segment ->
+            val start = segment.startMs ?: return@let
             parts += PlaybackController.str(R.string.player_skip_data_outro, clock(start))
         }
+        if (parts.isEmpty()) return null
         return PlaybackController.str(
             R.string.player_skip_data_ready,
             parts.joinToString(" · "),

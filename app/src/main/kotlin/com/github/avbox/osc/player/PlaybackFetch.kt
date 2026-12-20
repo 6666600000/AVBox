@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -211,12 +212,29 @@ class PlaybackFetch(private val controller: PlaybackController) {
         val key = controller.progressKey()
         danmuJob?.cancel()
         danmuJob = scope.launch {
-            val url = DanmakuApi.search(vod.name, if (series == null) "" else series.name)
-            if (!TextUtils.equals(key, controller.progressKey())) return@launch
-            val target = url.orEmpty()
-            if (target.isNotEmpty() && !danmuSearchSeen.add(target)) return@launch
-            danmuSearchTried++
-            checkDanmu(target, null)
+            // 整链失败（DanmakuApi 内部端点降级+逐跳重试后仍无结果）时，
+            // 间隔再试一轮：期间本地服务可能恢复健康，端点会在下一轮重新解析。
+            // 全部轮次失败才以空弹幕收尾，不再一次失败整集无弹幕。
+            while (danmuSearchTried < DANMU_SEARCH_MAX_TRIES) {
+                if (!TextUtils.equals(key, controller.progressKey())) return@launch
+                val url = DanmakuApi.search(vod.name, if (series == null) "" else series.name)
+                if (!TextUtils.equals(key, controller.progressKey())) return@launch
+                danmuSearchTried++
+                val target = url.orEmpty()
+                if (target.isNotEmpty()) {
+                    if (danmuSearchSeen.add(target)) checkDanmu(target, null)
+                    return@launch
+                }
+                if (danmuSearchTried < DANMU_SEARCH_MAX_TRIES) {
+                    AppLog.i(
+                        "echo-danmaku search empty, retry later: " +
+                                danmuSearchTried + "/" + DANMU_SEARCH_MAX_TRIES
+                    )
+                    delay(DANMU_SEARCH_RETRY_DELAY_MS)
+                    if (!DanmakuApi.canSearch(controller.sourceBean())) break
+                }
+            }
+            if (TextUtils.equals(key, controller.progressKey())) checkDanmu("", null)
         }
     }
 
@@ -226,5 +244,6 @@ class PlaybackFetch(private val controller: PlaybackController) {
 
     companion object {
         private const val DANMU_SEARCH_MAX_TRIES = 2
+        private const val DANMU_SEARCH_RETRY_DELAY_MS = 3000L
     }
 }

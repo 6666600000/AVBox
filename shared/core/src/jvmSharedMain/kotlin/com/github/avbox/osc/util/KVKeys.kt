@@ -8,6 +8,7 @@ object KVKeys {
     const val API_LINE_SOURCE = "api_line_source"
     const val LIVE_API_LINE_LIST = "live_api_line_list"
     const val LIVE_API_LINE_SOURCE = "live_api_line_source"
+    const val PENDING_SUBSCRIPTION_RESTORE = "pending_subscription_restore"
     const val BOOT_LOADING_JAR = "boot_loading_jar"
     const val BOOT_LOADING_SCOPE = "boot_loading_scope"
     const val BOOT_LOADING_COUNT = "boot_loading_count"
