@@ -2,6 +2,7 @@ package com.github.avbox.osc.player.core
 
 import android.view.Surface
 import android.view.SurfaceHolder
+import androidx.media3.exoplayer.source.MediaSource
 import kotlinx.coroutines.flow.StateFlow
 
 abstract class KernelPlayer {
@@ -70,9 +71,9 @@ abstract class KernelPlayer {
 
     abstract fun seekTo(time: Long)
 
-    open fun setScrubbingModeEnabled(enabled: Boolean) {}
+    open val seekPreviewSupported: Boolean get() = false
 
-    open val scrubbingSupported: Boolean get() = false
+    open fun createSeekPreviewSource(): MediaSource? = null
 
     abstract fun release()
 

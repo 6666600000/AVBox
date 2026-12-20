@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -95,7 +96,9 @@ fun PlayerOverlay(
         PlayerSlideVisibility(
             visible = state.controlsVisible,
             fromTop = false,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { state.updateBottomBarHeightPx(it.height.toFloat()) },
             unloadWhenHidden = chromeUnloadWhenHidden,
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
@@ -184,7 +187,9 @@ fun PlayerOverlay(
             }
         }
         PlayerSlideHint(state)
-        PlayerSeekHint(state)
+        if (!state.seekPreviewVisible) {
+            PlayerSeekHint(state)
+        }
         val loadingVisible = loadingVisibleOverride ?: state.loadingVisible
         PlayerFadeVisibility(
             visible = loadingVisible && !state.tipVisible,

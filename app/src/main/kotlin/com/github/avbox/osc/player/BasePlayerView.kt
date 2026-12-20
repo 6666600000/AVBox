@@ -448,12 +448,11 @@ open class BasePlayerView @JvmOverloads constructor(
         }
     }
 
-    open fun setScrubbingModeEnabled(enabled: Boolean) {
-        kernelPlayer?.setScrubbingModeEnabled(enabled)
-    }
+    open val seekPreviewSupported: Boolean
+        get() = kernelPlayer?.seekPreviewSupported ?: false
 
-    open val scrubbingSupported: Boolean
-        get() = kernelPlayer?.scrubbingSupported ?: false
+    open fun createSeekPreviewSource(): androidx.media3.exoplayer.source.MediaSource? =
+        kernelPlayer?.createSeekPreviewSource()
 
     open fun selectTrack(track: TrackInfoBean) {
         kernelPlayer?.setTrack(track)

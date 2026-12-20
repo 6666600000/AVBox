@@ -325,18 +325,18 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         host.stopProgress()
         host.uiHandler.removeCallbacks(host.idleHideRunnable)
         keepControlsAlive()
-        host.progressSnapshot()?.let { host.beginScrubPreview(it.positionMs.toLong()) }
+        host.progressSnapshot()?.let { host.beginSeekPreview(it.positionMs.toLong(), centered = false) }
     }
 
     override fun onSeekPreview(progress: Float) {
         val snapshot = host.progressSnapshot() ?: return
         val target = seekBarToPosition(progress, snapshot.durationMs)
         host.state.updateSeekPreviewPositionMs(target)
-        host.scrubPreviewTo(target)
+        host.seekPreviewTo(target)
     }
 
     override fun onSeekFinished(progress: Float) {
-        host.endScrubPreview()
+        host.endSeekPreview()
         keepControlsAlive()
         val view = host.videoView
         val snapshot = host.progressSnapshot()
@@ -354,7 +354,7 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
     }
 
     override fun onSeekCancelled() {
-        host.cancelScrubPreview()
+        host.cancelSeekPreview()
         host.state.updateDragging(false)
         keySeekProgress = 0f
         host.startProgress()

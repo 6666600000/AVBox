@@ -9,6 +9,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.common.text.Cue
+import androidx.media3.exoplayer.source.MediaSource
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import com.github.avbox.osc.player.core.CodecPreferences
 import com.github.avbox.osc.player.core.KernelPlayer
@@ -169,12 +170,11 @@ class ExoPlayer(context: Context) : KernelPlayer(), PictureEffectHost {
         engine?.resetTrackSelection()
     }
 
-    override fun setScrubbingModeEnabled(enabled: Boolean) {
-        engine?.setScrubbingModeEnabled(enabled)
-    }
+    override val seekPreviewSupported: Boolean
+        get() = engine?.seekPreviewSupported ?: false
 
-    override val scrubbingSupported: Boolean
-        get() = engine?.scrubbingSupported ?: false
+    override fun createSeekPreviewSource(): MediaSource? =
+        engine?.createSeekPreviewSource()
 
     override fun seekTo(time: Long) {
         if (stateMachine.currentState == PlayState.PAUSED) {

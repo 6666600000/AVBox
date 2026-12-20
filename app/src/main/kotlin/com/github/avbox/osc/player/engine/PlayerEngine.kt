@@ -6,7 +6,6 @@ import android.os.Looper
 import android.view.Surface
 import android.view.SurfaceHolder
 import androidx.media3.common.C
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.Effect
 import androidx.media3.common.Format
@@ -330,7 +329,6 @@ class PlayerEngine(
     fun setDataSource(path: String, headers: Map<String, String>?, isLive: Boolean) {
         AppLog.i("echo-setDataSource:$path")
         liveSession = isLive
-        setScrubbingModeEnabled(false)
         var playPath = path
         if (SourcePolicy.isRtmp(playPath) && isLive) {
             val flagged = SourcePolicy.applyRtmpLiveFlag(playPath, true)
@@ -461,14 +459,20 @@ class PlayerEngine(
         internalPlayer?.stop()
     }
 
-    val scrubbingSupported: Boolean
+    val seekPreviewSupported: Boolean
         get() = internalPlayer != null && !isoSession && !liveSession &&
-            internalPlayer?.isCurrentMediaItemLive != true
+            internalPlayer?.isCurrentMediaItemLive != true &&
+            !currentPlayPath.isNullOrBlank()
 
-    @OptIn(UnstableApi::class)
-    fun setScrubbingModeEnabled(enabled: Boolean) {
-        if (enabled && !scrubbingSupported) return
-        internalPlayer?.setScrubbingModeEnabled(enabled)
+    fun createSeekPreviewSource(): MediaSource? {
+        if (!seekPreviewSupported) return null
+        val path = currentPlayPath ?: return null
+        return try {
+            mediaSources.getMediaSource(path, copyHeaders(currentHeaders))
+        } catch (e: Exception) {
+            AppLog.e("echo-seek-preview-source-fail: ${e.message}")
+            null
+        }
     }
 
     fun seekTo(positionMs: Long) {
@@ -522,7 +526,6 @@ class PlayerEngine(
     }
 
     fun reset() {
-        setScrubbingModeEnabled(false)
         internalPlayer?.let {
             it.stop()
             it.clearMediaItems()

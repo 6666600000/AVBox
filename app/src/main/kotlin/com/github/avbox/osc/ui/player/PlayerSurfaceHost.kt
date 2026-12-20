@@ -2,15 +2,31 @@ package com.github.avbox.osc.ui.player
 
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
@@ -19,6 +35,7 @@ import com.github.avbox.osc.player.controller.VideoPlayerController
 import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.state.VideoRect
 import com.github.avbox.osc.ui.settings.AppThemeHost
+import com.github.avbox.osc.util.PlayerTime
 
 @Composable
 internal fun PlayerSurfaceHost(controller: VideoPlayerController) {
@@ -31,7 +48,7 @@ internal fun PlayerSurfaceHost(controller: VideoPlayerController) {
     val videoRect = controller.state.videoRect
     val danmuAspect = if (videoRect.empty) 0f else videoRect.width.toFloat() / videoRect.height
     AppThemeHost(manageStatusBarIcons = false) {
-        Box(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 .onSizeChanged { controller.onHostSizeChanged(it.width, it.height) },
@@ -78,6 +95,7 @@ internal fun PlayerSurfaceHost(controller: VideoPlayerController) {
                 subtitleSheet = { sheet, onDismiss -> SubtitleSheet(sheet, onDismiss) },
                 subtitleSearchSheet = { sheet, onDismiss -> SubtitleSearchSheet(sheet, onDismiss) },
             )
+            SeekPreviewWindow(controller, maxWidth.value, maxHeight.value)
         }
     }
 }
@@ -100,4 +118,62 @@ private fun Modifier.videoRectLayout(rect: VideoRect): Modifier = layout { measu
     }
     val placeable = measurable.measure(Constraints.fixed(rect.width, rect.height))
     layout(hostWidth, hostHeight) { placeable.place(rect.left, rect.top) }
+}
+
+@Composable
+private fun SeekPreviewWindow(
+    controller: VideoPlayerController,
+    hostWidthDp: Float,
+    hostHeightDp: Float,
+) {
+    val state = controller.state
+    if (!state.seekPreviewVisible || !state.dragging || state.duration <= 0) return
+    val density = LocalDensity.current
+    val windowWidthDp = hostWidthDp / 3f
+    val windowHeightDp = windowWidthDp * 9f / 16f
+    val fraction = (state.seekPreviewPositionMs.toFloat() / state.duration).coerceIn(0f, 1f)
+    val thumbCenterDp = with(density) {
+        (state.seekBarLeftPx + fraction * state.seekBarWidthPx).toDp().value
+    }
+    val centerDp = if (state.seekPreviewCentered || state.seekBarWidthPx <= 0f) {
+        hostWidthDp / 2f
+    } else {
+        thumbCenterDp
+    }
+    val leftDp = (centerDp - windowWidthDp / 2f)
+        .coerceIn(8f, (hostWidthDp - windowWidthDp - 8f).coerceAtLeast(8f))
+    val bottomBarDp = with(density) { state.bottomBarHeightPx.toDp().value }
+    val labelHeightDp = 30f
+    val topDp = (hostHeightDp - bottomBarDp - labelHeightDp - windowHeightDp - 12f)
+        .coerceAtLeast(8f)
+    Column(
+        modifier = Modifier.offset(x = leftDp.dp, y = topDp.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .width(windowWidthDp.dp)
+                .height(windowHeightDp.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.Black)
+                .border(2.dp, Color.White, RoundedCornerShape(10.dp)),
+        ) {
+            AndroidView(
+                factory = { adopt(controller.seekPreviewTextureView()) },
+                update = { controller.attachSeekPreviewSurface() },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Text(
+            text = PlayerTime.stringForTime(state.seekPreviewPositionMs.toInt()) +
+                " / " + PlayerTime.stringForTime(state.duration),
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .padding(top = 6.dp)
+                .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 10.dp, vertical = 3.dp),
+        )
+    }
 }

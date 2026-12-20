@@ -19,6 +19,7 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.player.BasePlayerView
 import com.github.avbox.osc.player.PlayerKernelView
+import com.github.avbox.osc.player.SeekPreviewPlayer
 import com.github.avbox.osc.player.core.VideoCodecInfo
 import com.github.avbox.osc.player.gesture.VideoGestureHandler
 import com.github.avbox.osc.player.state.LockVisibility
@@ -145,50 +146,112 @@ class VideoPlayerController(
         videoView?.seekTo(positionMs)
     }
 
-    private var scrubActive = false
+    private var seekPreviewActive = false
 
-    private var scrubOriginMs = 0L
+    private var seekPreviewLoaded = false
 
-    private var lastScrubSeekAtMs = 0L
+    private var seekPreviewPendingTargetMs = -1L
 
-    private var lastScrubTargetMs = -1L
+    private var lastPreviewSeekAtMs = 0L
 
-    internal fun beginScrubPreview(originMs: Long): Boolean {
-        if (scrubActive) return true
+    private var lastPreviewTargetMs = -1L
+
+    private var seekPreviewPlayer: SeekPreviewPlayer? = null
+
+    private val seekPreviewLoadRunnable = Runnable { loadSeekPreview() }
+
+    internal fun seekPreviewTextureView(): android.view.TextureView =
+        ensureSeekPreviewPlayer().textureView
+
+    internal fun attachSeekPreviewSurface() {
+        seekPreviewPlayer?.attachSurface()
+    }
+
+    private fun ensureSeekPreviewPlayer(): SeekPreviewPlayer {
+        seekPreviewPlayer?.let { return it }
+        val created = SeekPreviewPlayer(context)
+        created.onError = { failSeekPreview() }
+        seekPreviewPlayer = created
+        return created
+    }
+
+    internal fun beginSeekPreview(originMs: Long, centered: Boolean): Boolean {
+        if (seekPreviewActive) {
+            state.updateSeekPreviewCentered(centered)
+            return true
+        }
         val view = videoView ?: return false
-        if (!view.scrubbingSupported) return false
-        view.setScrubbingModeEnabled(true)
-        scrubActive = true
-        scrubOriginMs = originMs
-        lastScrubSeekAtMs = 0L
-        lastScrubTargetMs = -1L
+        if (!view.seekPreviewSupported) return false
+        seekPreviewActive = true
+        seekPreviewLoaded = false
+        seekPreviewPendingTargetMs = originMs
+        lastPreviewSeekAtMs = 0L
+        lastPreviewTargetMs = -1L
+        state.updateSeekPreviewCentered(centered)
+        state.updateSeekPreviewPositionMs(originMs)
+        uiHandler.postDelayed(seekPreviewLoadRunnable, SEEK_PREVIEW_LOAD_DELAY_MS)
         return true
     }
 
-    internal fun scrubPreviewTo(targetMs: Long) {
-        if (!scrubActive) return
+    private fun loadSeekPreview() {
+        if (!seekPreviewActive || seekPreviewLoaded) return
+        val source = videoView?.createSeekPreviewSource()
+        if (source == null) {
+            failSeekPreview()
+            return
+        }
+        val startMs = if (seekPreviewPendingTargetMs >= 0L) {
+            seekPreviewPendingTargetMs
+        } else {
+            state.seekPreviewPositionMs
+        }
+        if (!ensureSeekPreviewPlayer().load(source, startMs)) {
+            failSeekPreview()
+            return
+        }
+        seekPreviewLoaded = true
+        lastPreviewTargetMs = startMs
+        state.updateSeekPreviewVisible(true)
+    }
+
+    internal fun seekPreviewTo(targetMs: Long) {
+        if (!seekPreviewActive) return
+        seekPreviewPendingTargetMs = targetMs
+        if (!seekPreviewLoaded) return
         val now = System.currentTimeMillis()
-        if (now - lastScrubSeekAtMs < SCRUB_SEEK_INTERVAL_MS &&
-            kotlin.math.abs(targetMs - lastScrubTargetMs) < SCRUB_SEEK_MIN_DELTA_MS
+        if (now - lastPreviewSeekAtMs < SEEK_PREVIEW_SEEK_INTERVAL_MS &&
+            kotlin.math.abs(targetMs - lastPreviewTargetMs) < SEEK_PREVIEW_SEEK_MIN_DELTA_MS
         ) {
             return
         }
-        lastScrubSeekAtMs = now
-        lastScrubTargetMs = targetMs
-        videoView?.seekTo(targetMs)
+        lastPreviewSeekAtMs = now
+        lastPreviewTargetMs = targetMs
+        seekPreviewPlayer?.seekTo(targetMs)
     }
 
-    internal fun endScrubPreview() {
-        if (!scrubActive) return
-        scrubActive = false
-        videoView?.setScrubbingModeEnabled(false)
+    internal fun endSeekPreview() {
+        uiHandler.removeCallbacks(seekPreviewLoadRunnable)
+        if (!seekPreviewActive && !state.seekPreviewVisible) return
+        seekPreviewActive = false
+        seekPreviewLoaded = false
+        seekPreviewPendingTargetMs = -1L
+        state.updateSeekPreviewVisible(false)
+        seekPreviewPlayer?.stop()
     }
 
-    internal fun cancelScrubPreview() {
-        if (!scrubActive) return
-        val origin = scrubOriginMs
-        endScrubPreview()
-        videoView?.seekTo(origin)
+    internal fun cancelSeekPreview() {
+        endSeekPreview()
+    }
+
+    private fun failSeekPreview() {
+        AppLog.i("echo-seek-preview-degrade: hint only")
+        endSeekPreview()
+    }
+
+    internal fun releaseSeekPreview() {
+        endSeekPreview()
+        seekPreviewPlayer?.release()
+        seekPreviewPlayer = null
     }
 
     fun setSpeedFromGesture(speed: Float) {
@@ -202,6 +265,7 @@ class VideoPlayerController(
     internal var videoView: PlayerKernelView? = null
 
     override fun setKernelProvider(view: PlayerKernelView?) {
+        if (view !== videoView) endSeekPreview()
         videoView = view
         view?.setVideoController(this)
     }
@@ -392,6 +456,7 @@ class VideoPlayerController(
         uiHandler.removeCallbacks(lockHideRunnable)
         actions.cancelKeySeekCommit()
         config.cancelSpeedRetry()
+        releaseSeekPreview()
         uiHandler.removeCallbacks(tapConfirmRunnable)
     }
 
@@ -607,6 +672,7 @@ class VideoPlayerController(
     override fun hidePauseRoot() = Unit
 
     override fun onNewPlayStarted(sameContent: Boolean) {
+        endSeekPreview()
         state.updateExitPaused(false)
         if (sameContent) {
             AppLog.i(
@@ -626,6 +692,7 @@ class VideoPlayerController(
         state.updateDuration(0)
     }
     override fun setLifecyclePaused(paused: Boolean) {
+        if (paused) endSeekPreview()
         state.updateLifecyclePaused(paused)
         if (paused) uiHandler.removeCallbacks(idleHideRunnable) else actions.keepControlsAlive()
     }
@@ -671,6 +738,8 @@ class VideoPlayerController(
     }
 }
 
-private const val SCRUB_SEEK_INTERVAL_MS = 120L
+private const val SEEK_PREVIEW_SEEK_INTERVAL_MS = 120L
 
-private const val SCRUB_SEEK_MIN_DELTA_MS = 1000L
+private const val SEEK_PREVIEW_SEEK_MIN_DELTA_MS = 1000L
+
+private const val SEEK_PREVIEW_LOAD_DELAY_MS = 120L

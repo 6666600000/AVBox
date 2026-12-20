@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -405,6 +407,12 @@ private fun PlayerSeekRow(
 
     var seekModifier = modifier
         .height(playerDim(PlayerDims.VS_30))
+        .onGloballyPositioned { coordinates ->
+            state.updateSeekBarBounds(
+                coordinates.positionInRoot().x,
+                coordinates.size.width.toFloat(),
+            )
+        }
         .pointerInput(Unit) {
             awaitPointerEventScope {
                 while (true) {

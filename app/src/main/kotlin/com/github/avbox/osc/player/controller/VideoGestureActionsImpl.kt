@@ -145,7 +145,7 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
             seekOriginMs = snapshot.positionMs
             seekDurationMs = snapshot.durationMs
             host.enterGestureSeek()
-            host.beginScrubPreview(seekOriginMs.toLong())
+            host.beginSeekPreview(seekOriginMs.toLong(), centered = true)
         }
         val duration = seekDurationMs
         val current = seekOriginMs
@@ -154,8 +154,9 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
         if (target < 0) target = 0
         showSeekHintOnly()
         host.updateSeekUiHint(current, target)
+        host.state.updateSeekPreviewPositionMs(target.toLong())
         seekTargetMs = target
-        host.scrubPreviewTo(target.toLong())
+        host.seekPreviewTo(target.toLong())
     }
 
     override fun onSeekCommit() {
@@ -163,7 +164,7 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
         seekTargetMs = -1
         seekOriginMs = -1
         seekDurationMs = -1
-        host.endScrubPreview()
+        host.endSeekPreview()
         host.exitGestureSeek()
         if (target < 0) return
         if (host.progressSnapshot() == null) return
@@ -175,7 +176,7 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
         seekTargetMs = -1
         seekOriginMs = -1
         seekDurationMs = -1
-        host.cancelScrubPreview()
+        host.cancelSeekPreview()
         host.exitGestureSeek()
     }
 
