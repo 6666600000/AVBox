@@ -443,6 +443,9 @@
     <string name="settings_auto_skip_outro_subtitle">Advance to the next episode at the credits; manual marks take priority</string>
     <string name="settings_auto_skip">Auto-skip intro &amp; credits</string>
     <string name="settings_auto_skip_subtitle">Shows a button in intro/credits and skips after 5 seconds; manual marks win</string>
+    <string name="settings_hls_adblock">HLS ad removal</string>
+    <string name="settings_hls_adblock_subtitle">Automatically removes ad segments from playlists</string>
+    <string name="settings_hls_adblock_subtitle_blocked">Automatically removes ad segments from playlists · %1$d blocked</string>
 
     <string name="toast_config_parse_failed">Failed to parse config</string>
     <string name="toast_config_fetch_failed">Failed to fetch config\n%1$s</string>

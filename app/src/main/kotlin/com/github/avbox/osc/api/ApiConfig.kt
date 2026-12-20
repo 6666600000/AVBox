@@ -302,6 +302,7 @@ class ApiConfig private constructor() {
         loadProxyRules(infoJson)
 
         ConfigApplier.applyHostRules(infoJson)
+        ConfigApplier.applyHlsAdRules(infoJson, "vod", apiUrl)
 
         ConfigApplier.applyDoh(infoJson)
         AppLog.i("echo-api-config-----------load")
@@ -393,6 +394,7 @@ class ApiConfig private constructor() {
 
         liveHosts = if (infoJson.has("hosts")) ConfigParser.parseHosts(infoJson.getAsJsonArray("hosts")) else null
         HttpClients.refreshHosts()
+        ConfigApplier.applyHlsAdRules(infoJson, "live", apiUrl)
         AppLog.i("echo-api-live-config-----------load")
     }
 

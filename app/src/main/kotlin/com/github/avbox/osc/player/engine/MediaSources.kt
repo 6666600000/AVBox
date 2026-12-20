@@ -17,6 +17,8 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.source.ConcatenatingMediaSource
 import androidx.media3.exoplayer.source.ShuffleOrder
+import com.github.avbox.osc.R
+import com.github.avbox.osc.adblock.ExoHlsAdblockDataSource
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.player.core.HttpHeaders
 import com.github.avbox.osc.player.core.OkHttpDataSource
@@ -80,6 +82,11 @@ class MediaSources(
         var factory: DataSource.Factory = createDataSourceFactory(requestHeaders)
         if (isCache) {
             factory = cacheDataSourceFactory(factory, requestHeaders, useDefaultCacheKey)
+        }
+        if (contentType == C.TYPE_HLS) {
+            // tangtv 原版接入：DataSource 层拦截 manifest，总开关在
+            // ExoHlsAdblockDataSource.open 内按原版逐请求判断。
+            factory = ExoHlsAdblockDataSource.Factory(factory)
         }
         return when (contentType) {
             C.TYPE_DASH -> DashMediaSource.Factory(factory).createMediaSource(mediaItem)

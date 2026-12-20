@@ -37,6 +37,7 @@ class PlaybackSettingsStoreTest {
         assertFalse(current.preloadNextEpisode)
         assertTrue(current.autoSkipIntro)
         assertTrue(current.autoSkipOutro)
+        assertEquals(KVKeys.HLS_ADBLOCK_DEFAULT, current.hlsAdblock)
         assertEquals(KVKeys.PRELOAD_DURATION_DEFAULT, current.preloadDuration)
         assertFalse(current.anime4kEnabled)
         assertFalse(current.anime4kDeblur)
@@ -62,6 +63,7 @@ class PlaybackSettingsStoreTest {
             KVKeys.PRELOAD_DURATION to { PlaybackSettingsStore.setPreloadDuration(90) },
             KVKeys.AUTO_SKIP_INTRO to { PlaybackSettingsStore.setAutoSkipIntro(false) },
             KVKeys.AUTO_SKIP_OUTRO to { PlaybackSettingsStore.setAutoSkipOutro(true) },
+            KVKeys.HLS_ADBLOCK to { PlaybackSettingsStore.setHlsAdblock(false) },
             KVKeys.ANIME4K_ENABLED to { PlaybackSettingsStore.setAnime4kEnabled(true) },
             KVKeys.ANIME4K_DEBLUR to { PlaybackSettingsStore.setAnime4kDeblur(true) },
             KVKeys.ANIME4K_SHARPEN to { PlaybackSettingsStore.setAnime4kSharpen(0.5f) },

@@ -127,6 +127,7 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.AUTO_SKIP_INTRO, true)
             register(KVKeys.AUTO_SKIP_OUTRO, true)
             register(KVKeys.AUTO_SKIP_NOTIFY, true)
+            register(KVKeys.HLS_ADBLOCK, true)
             register(KVKeys.ISO_LPCM, true)
             register(KVKeys.ISO_TRUEHD_CORE, true)
             register(KVKeys.ISO_PGS, true)

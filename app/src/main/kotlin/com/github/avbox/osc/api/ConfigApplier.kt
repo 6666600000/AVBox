@@ -1,5 +1,8 @@
 package com.github.avbox.osc.api
 
+import com.github.avbox.osc.adblock.HlsAdRule
+import com.github.avbox.osc.adblock.HlsRuleConfig
+import com.github.avbox.osc.adblock.Rule
 import com.github.avbox.osc.bean.ParseBean
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.util.AdBlocker
@@ -11,6 +14,31 @@ import com.google.gson.JsonObject
 import java.util.ArrayList
 
 object ConfigApplier {
+
+    private var vodLegacyRules: List<Rule> = emptyList()
+    private var liveLegacyRules: List<Rule> = emptyList()
+
+    /**
+     * tangtv HLS 去广规则喂入：hlsRules 按 origin 编译，legacy rules
+     * （hosts=playlist host 正则、exclude=分片 URL 正则）vod+live 合并，
+     * 与原版 HlsRuleConfig.reload 的来源顺序一致。
+     */
+    @JvmStatic
+    fun applyHlsAdRules(infoJson: JsonObject, origin: String, sourceId: String) {
+        val hlsRules = if (infoJson.has("hlsRules") && infoJson.get("hlsRules").isJsonArray) {
+            HlsAdRule.arrayFrom(infoJson.get("hlsRules"))
+        } else {
+            emptyList()
+        }
+        HlsRuleConfig.setExternalRules(origin, sourceId, hlsRules)
+        val legacy = if (infoJson.has("rules") && infoJson.get("rules").isJsonArray) {
+            Rule.arrayFrom(infoJson.get("rules"))
+        } else {
+            emptyList()
+        }
+        if (origin == "live") liveLegacyRules = legacy else vodLegacyRules = legacy
+        HlsRuleConfig.setLegacyRules(vodLegacyRules + liveLegacyRules)
+    }
 
     @JvmStatic
     fun applyHostRules(infoJson: JsonObject) {

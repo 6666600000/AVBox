@@ -84,6 +84,22 @@ fun ConfigTmdbScreen(
                 )
             }
             SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_hls_adblock),
+                    subtitle = if (state.hlsAdblockBlocked > 0) {
+                        stringResource(
+                            Res.string.settings_hls_adblock_subtitle_blocked,
+                            state.hlsAdblockBlocked,
+                        )
+                    } else {
+                        stringResource(Res.string.settings_hls_adblock_subtitle)
+                    },
+                    leadingIconRes = Res.drawable.ic_auto_skip,
+                    checked = state.hlsAdblock,
+                    onCheckedChange = actions.setHlsAdblock,
+                )
+            }
+            SettingsCard(SettingsCardPosition.MIDDLE) {
                 SettingsOptionMenuRow(
                     title = stringResource(Res.string.tmdb_poster_style),
                     leadingIconRes = Res.drawable.ic_config_poster_style,

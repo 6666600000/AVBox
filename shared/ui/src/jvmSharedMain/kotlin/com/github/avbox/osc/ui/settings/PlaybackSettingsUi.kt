@@ -17,6 +17,7 @@ data class PlaybackSettingsUi(
     val preloadDuration: Int = 60,
     val autoSkipIntro: Boolean = true,
     val autoSkipOutro: Boolean = true,
+    val hlsAdblock: Boolean = true,
 )
 
 data class PlaybackSettingsActions(
@@ -36,4 +37,5 @@ data class PlaybackSettingsActions(
     val setPreloadDuration: (Int) -> Unit = {},
     val setAutoSkipIntro: (Boolean) -> Unit = {},
     val setAutoSkipOutro: (Boolean) -> Unit = {},
+    val setHlsAdblock: (Boolean) -> Unit = {},
 )

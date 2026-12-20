@@ -7,7 +7,7 @@ class SettingsKeysTest {
 
     @Test
     fun allSettingsKeysStayAtFrozenCount() {
-        assertEquals(74, SettingsKeys.ALL.size)
+        assertEquals(75, SettingsKeys.ALL.size)
     }
 
     @Test

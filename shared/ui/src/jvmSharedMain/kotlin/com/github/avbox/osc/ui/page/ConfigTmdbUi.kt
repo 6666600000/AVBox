@@ -47,6 +47,8 @@ data class ConfigTmdbState(
     val imageBaseError: Boolean = false,
     val autoSkip: Boolean = true,
     val skipNotify: Boolean = true,
+    val hlsAdblock: Boolean = true,
+    val hlsAdblockBlocked: Long = 0,
     val detailStyle: DetailStyleOption = DetailStyleOption.One,
 )
 
@@ -63,6 +65,7 @@ data class ConfigTmdbActions(
     val testImage: () -> Unit,
     val setAutoSkip: (Boolean) -> Unit = {},
     val setSkipNotify: (Boolean) -> Unit = {},
+    val setHlsAdblock: (Boolean) -> Unit = {},
     val setDetailStyle: (DetailStyleOption) -> Unit = {},
 )
 
