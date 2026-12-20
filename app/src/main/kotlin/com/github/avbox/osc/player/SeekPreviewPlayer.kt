@@ -29,6 +29,8 @@ internal class SeekPreviewPlayer(context: Context) {
 
     var onError: (() -> Unit)? = null
 
+    var onFirstFrame: (() -> Unit)? = null
+
     init {
         textureView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             applyCenterCrop()
@@ -62,7 +64,6 @@ internal class SeekPreviewPlayer(context: Context) {
             it.setScrubbingModeEnabled(false)
             it.stop()
             it.clearMediaItems()
-            it.clearVideoTextureView(textureView)
         }
         videoWidth = 0
         videoHeight = 0
@@ -100,6 +101,10 @@ internal class SeekPreviewPlayer(context: Context) {
             override fun onPlayerError(error: PlaybackException) {
                 AppLog.e("echo-seek-preview-error: ${error.errorCodeName}")
                 onError?.invoke()
+            }
+
+            override fun onRenderedFirstFrame() {
+                onFirstFrame?.invoke()
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {

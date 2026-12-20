@@ -41,11 +41,15 @@ class PlayerUiState {
         private set
     var seekPreviewVisible: Boolean by mutableStateOf(false)
         private set
+    var seekPreviewMounted: Boolean by mutableStateOf(false)
+        private set
     var seekPreviewCentered: Boolean by mutableStateOf(false)
         private set
     var seekBarLeftPx: Float by mutableStateOf(0f)
         private set
     var seekBarWidthPx: Float by mutableStateOf(0f)
+        private set
+    var seekBarTopPx: Float by mutableStateOf(0f)
         private set
     var bottomBarHeightPx: Float by mutableStateOf(0f)
         private set
@@ -355,13 +359,18 @@ class PlayerUiState {
         seekPreviewVisible = value
     }
 
+    fun updateSeekPreviewMounted(value: Boolean) {
+        seekPreviewMounted = value
+    }
+
     fun updateSeekPreviewCentered(value: Boolean) {
         seekPreviewCentered = value
     }
 
-    fun updateSeekBarBounds(leftPx: Float, widthPx: Float) {
+    fun updateSeekBarBounds(leftPx: Float, widthPx: Float, topPx: Float) {
         if (seekBarLeftPx != leftPx) seekBarLeftPx = leftPx
         if (seekBarWidthPx != widthPx) seekBarWidthPx = widthPx
+        if (topPx > 0f && seekBarTopPx != topPx) seekBarTopPx = topPx
     }
 
     fun updateBottomBarHeightPx(value: Float) {

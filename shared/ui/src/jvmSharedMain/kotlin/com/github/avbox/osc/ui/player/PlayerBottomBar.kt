@@ -411,6 +411,7 @@ private fun PlayerSeekRow(
             state.updateSeekBarBounds(
                 coordinates.positionInRoot().x,
                 coordinates.size.width.toFloat(),
+                if (state.controlsVisible) coordinates.positionInRoot().y else 0f,
             )
         }
         .pointerInput(Unit) {

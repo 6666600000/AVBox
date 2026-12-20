@@ -171,6 +171,11 @@ class VideoPlayerController(
         seekPreviewPlayer?.let { return it }
         val created = SeekPreviewPlayer(context)
         created.onError = { failSeekPreview() }
+        created.onFirstFrame = {
+            if (seekPreviewActive && seekPreviewLoaded) {
+                state.updateSeekPreviewVisible(true)
+            }
+        }
         seekPreviewPlayer = created
         return created
     }
@@ -205,13 +210,13 @@ class VideoPlayerController(
         } else {
             state.seekPreviewPositionMs
         }
+        state.updateSeekPreviewMounted(true)
         if (!ensureSeekPreviewPlayer().load(source, startMs)) {
             failSeekPreview()
             return
         }
         seekPreviewLoaded = true
         lastPreviewTargetMs = startMs
-        state.updateSeekPreviewVisible(true)
     }
 
     internal fun seekPreviewTo(targetMs: Long) {
@@ -236,6 +241,7 @@ class VideoPlayerController(
         seekPreviewLoaded = false
         seekPreviewPendingTargetMs = -1L
         state.updateSeekPreviewVisible(false)
+        state.updateSeekPreviewMounted(false)
         seekPreviewPlayer?.stop()
     }
 
@@ -742,4 +748,4 @@ private const val SEEK_PREVIEW_SEEK_INTERVAL_MS = 120L
 
 private const val SEEK_PREVIEW_SEEK_MIN_DELTA_MS = 1000L
 
-private const val SEEK_PREVIEW_LOAD_DELAY_MS = 120L
+private const val SEEK_PREVIEW_LOAD_DELAY_MS = 0L

@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -127,7 +128,7 @@ private fun SeekPreviewWindow(
     hostHeightDp: Float,
 ) {
     val state = controller.state
-    if (!state.seekPreviewVisible || !state.dragging || state.duration <= 0) return
+    if (!state.seekPreviewMounted || !state.dragging || state.duration <= 0) return
     val density = LocalDensity.current
     val windowWidthDp = hostWidthDp / 3f
     val windowHeightDp = windowWidthDp * 9f / 16f
@@ -143,11 +144,15 @@ private fun SeekPreviewWindow(
     val leftDp = (centerDp - windowWidthDp / 2f)
         .coerceIn(8f, (hostWidthDp - windowWidthDp - 8f).coerceAtLeast(8f))
     val bottomBarDp = with(density) { state.bottomBarHeightPx.toDp().value }
-    val labelHeightDp = 30f
-    val topDp = (hostHeightDp - bottomBarDp - labelHeightDp - windowHeightDp - 12f)
+    val seekBarTopDp = with(density) { state.seekBarTopPx.toDp().value }
+    val anchorTopDp = if (seekBarTopDp > 0f) seekBarTopDp else hostHeightDp - bottomBarDp
+    val labelHeightDp = 32f
+    val topDp = (anchorTopDp - labelHeightDp - windowHeightDp - 10f)
         .coerceAtLeast(8f)
     Column(
-        modifier = Modifier.offset(x = leftDp.dp, y = topDp.dp),
+        modifier = Modifier
+            .offset(x = leftDp.dp, y = topDp.dp)
+            .alpha(if (state.seekPreviewVisible) 1f else 0f),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
