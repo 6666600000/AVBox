@@ -31,11 +31,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.SkipSegmentKind
+import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.player.state.SubtitleSearchSheetState
 import com.github.avbox.osc.player.state.SubtitleSheetState
+import com.github.avbox.osc.ui.platform.PlatformStartedEffect
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.platform.screenWidthDp
@@ -101,18 +103,30 @@ fun PlayerOverlay(
         var dismissedSkipKey by remember { mutableStateOf<String?>(null) }
         state.introSkip.activeKind?.let { kind ->
             val segment = state.introSkip.segments.firstOrNull { it.kind == kind }
-            val dismissKey = kind.name + ":" + (segment?.startMs ?: 0L) + ":" + (segment?.endMs ?: 0L)
+            val contentIdentity = state.introSkip.contentKey.ifEmpty {
+                state.title + "|" + state.episodeLabel
+            }
+            val dismissKey = contentIdentity + "|" + kind.name +
+                ":" + (segment?.startMs ?: 0L) + ":" + (segment?.endMs ?: 0L)
             if (state.introSkip.enabled && !state.previewMode && !state.inlineMode && !state.locked &&
                 dismissedSkipKey != dismissKey
             ) {
                 var countdown by remember(dismissKey) { mutableStateOf(0f) }
-                LaunchedEffect(dismissKey) {
-                    val startedAt = System.currentTimeMillis()
-                    while (true) {
-                        val elapsed = System.currentTimeMillis() - startedAt
-                        countdown = (elapsed / 5000f).coerceIn(0f, 1f)
-                        if (elapsed >= 5000L) break
+                PlatformStartedEffect(dismissKey) {
+                    var accumulatedMs = 0L
+                    countdown = 0f
+                    var lastTickAt = System.currentTimeMillis()
+                    while (accumulatedMs < 5000L) {
                         delay(50L)
+                        val now = System.currentTimeMillis()
+                        val tickMs = (now - lastTickAt).coerceIn(0L, 250L)
+                        lastTickAt = now
+                        if (state.playState == PlayState.PLAYING && !state.dragging &&
+                            !state.lifecyclePaused
+                        ) {
+                            accumulatedMs += tickMs
+                            countdown = (accumulatedMs / 5000f).coerceIn(0f, 1f)
+                        }
                     }
                     actions.onSkipSegmentClicked()
                 }

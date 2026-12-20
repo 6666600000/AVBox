@@ -8,9 +8,11 @@ import com.google.gson.Gson
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
 class SourceQueriesImpl(
     detailEnricher: ((Gson, SourceChannel<AbsXml?>) -> DetailEnricher?)? = null,
@@ -61,6 +63,8 @@ class SourceQueriesImpl(
     @Volatile
     private var searchChain = SupervisorJob(rootJob)
 
+    private val searchJobs = ConcurrentHashMap<String, Job>()
+
     override fun getSort(sourceKey: String?, withRec: Boolean) {
         requestScope.launch { sortLoader.getSort(sourceKey, withRec) }
     }
@@ -95,12 +99,20 @@ class SourceQueriesImpl(
     }
 
     override fun getSearch(sourceKey: String?, wd: String?, searchToken: String?) {
-        requestScope.launch(searchChain) { searchLoader.getSearch(sourceKey, wd, searchToken) }
+        val job = requestScope.launch(searchChain) { searchLoader.getSearch(sourceKey, wd, searchToken) }
+        val key = sourceKey.orEmpty()
+        searchJobs.put(key, job)
+        job.invokeOnCompletion { searchJobs.remove(key, job) }
     }
 
     override fun cancelSearch() {
+        searchJobs.clear()
         searchChain.cancel()
         searchChain = SupervisorJob(rootJob)
+    }
+
+    override fun cancelSearch(sourceKey: String?) {
+        searchJobs.remove(sourceKey.orEmpty())?.cancel()
     }
 
     override fun getPlay(sourceKey: String?, playFlag: String?, progressKey: String?, url: String?, subtitleKey: String?) {

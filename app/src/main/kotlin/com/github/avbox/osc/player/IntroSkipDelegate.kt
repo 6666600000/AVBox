@@ -214,6 +214,7 @@ class IntroSkipDelegate(private val host: Host) {
             next,
             enabled = settings.autoSkipIntro && settings.autoSkipOutro,
             notify = settings.autoSkipNotify,
+            contentKey = contentKey.orEmpty(),
         )
         if (_snapshot.value != snapshot) _snapshot.value = snapshot
     }

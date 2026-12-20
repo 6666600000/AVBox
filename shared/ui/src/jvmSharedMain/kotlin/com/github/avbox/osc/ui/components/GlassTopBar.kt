@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.navbar.InteractiveHighlight
 import com.github.avbox.osc.ui.theme.LocalGlassConfig
+import com.github.avbox.osc.ui.theme.LocalThemeConfig
+import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
@@ -72,7 +74,7 @@ private fun Modifier.glassSurface(
     val blurPx = with(density) { config.blurDp.dp.toPx() }
     val distortionPx = with(density) { config.distortionDp.dp.toPx() }
     val supportsLens = isLensSupported()
-    val isLightTheme = !isSystemDarkTheme()
+    val isLightTheme = !LocalThemeConfig.current.isDark(isSystemDarkTheme())
     val containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
         alpha = 0.4f * config.containerAlphaScale
     )

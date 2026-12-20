@@ -443,6 +443,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private fun cancelInFlightContent() {
         searchJob?.cancel()
         searchJob = null
+        sourceViewModel.cancelSearch()
         pendingSearchDone.values.forEach { it.complete(Unit) }
         pendingSearchDone.clear()
         cancelDetailTimeout()
@@ -870,6 +871,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         val title = searchTitle.ifEmpty { vodName.trim() }
         if (title.isEmpty()) return
         if (_sourcesSearching.value && searchTitle == title) return
+        if (_sourcesSearching.value) {
+            searchJob?.cancel()
+            sourceViewModel.cancelSearch()
+        }
         searchTitle = title
         searchToken = SEARCH_SEQ.incrementAndGet()
         val myToken = searchToken
@@ -881,7 +886,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _sourcesSearching.value = sources.isNotEmpty()
         if (sources.isEmpty()) return
         searchJob = viewModelScope.launch {
-            withTimeoutOrNull(SOURCE_SEARCH_GLOBAL_TIMEOUT_MS) {
+            val finished = withTimeoutOrNull(SOURCE_SEARCH_GLOBAL_TIMEOUT_MS) {
                 coroutineScope {
                     sources.map { bean ->
                         async {
@@ -889,17 +894,21 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
                                 val done = CompletableDeferred<Unit>()
                                 pendingSearchDone.put(bean.key.orEmpty(), done)?.complete(Unit)
                                 try {
-                                    withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
+                                    val completed = withTimeoutOrNull(SOURCE_SEARCH_TIMEOUT_MS) {
                                         sourceViewModel.getSearch(bean.key, title, tokenStr)
                                         done.await()
                                     }
+                                    if (completed == null) sourceViewModel.cancelSearch(bean.key)
                                 } finally {
-                                    pendingSearchDone.remove(bean.key)
+                                    pendingSearchDone.remove(bean.key.orEmpty(), done)
                                 }
                             }
                         }
                     }.awaitAll()
                 }
+            }
+            if (finished == null && tokenStr == currentTokenStr()) {
+                sourceViewModel.cancelSearch()
             }
             if (tokenStr == currentTokenStr()) {
                 _sourcesSearching.value = false
@@ -911,7 +920,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private fun onSearchResult(data: AbsXml?) {
         val info = data ?: return
         if (info.searchToken != currentTokenStr()) return
-        pendingSearchDone.remove(info.sourceKey)?.complete(Unit)
+        pendingSearchDone.remove(info.sourceKey.orEmpty())?.complete(Unit)
         val videos = info.movie?.videoList.orEmpty()
         val fresh = videos.filter {
             !it.id.isNullOrEmpty() && TitleMatcher.matches(searchTitle, it.name)

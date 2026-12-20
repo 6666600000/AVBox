@@ -306,16 +306,35 @@ object TmdbPoster {
         return null
     }
 
-    suspend fun resolveMatch(name: String?, year: Int, altName: String? = null): TmdbMatch? {
+    sealed interface MatchLookup {
+        data class Found(val match: TmdbMatch) : MatchLookup
+        data object NoMatch : MatchLookup
+        data object Unavailable : MatchLookup
+    }
+
+    suspend fun resolveMatch(name: String?, year: Int, altName: String? = null): TmdbMatch? =
+        (resolveMatchLookup(name, year, altName) as? MatchLookup.Found)?.match
+
+    suspend fun resolveMatchLookup(name: String?, year: Int, altName: String? = null): MatchLookup {
         manualMatch(name, altName)?.let {
-            return TmdbMatch(it, ensureDetail(it.mediaType, it.id))
+            return MatchLookup.Found(TmdbMatch(it, ensureDetail(it.mediaType, it.id)))
         }
+        var unavailable = false
         for (candidate in nameCandidates(name, altName)) {
-            val hits = ensureHits(candidate) ?: continue
-            val best = pickBestWithAlias(hits, candidate, year) ?: continue
-            return TmdbMatch(best, ensureDetail(best.mediaType, best.id))
+            val hits = ensureHits(candidate)
+            if (hits == null) {
+                unavailable = true
+                continue
+            }
+            when (val picked = pickBestClassified(hits, candidate, year)) {
+                is HitLookup.Found -> return MatchLookup.Found(
+                    TmdbMatch(picked.hit, ensureDetail(picked.hit.mediaType, picked.hit.id)),
+                )
+                HitLookup.NoMatch -> Unit
+                HitLookup.Unavailable -> unavailable = true
+            }
         }
-        return null
+        return if (unavailable) MatchLookup.Unavailable else MatchLookup.NoMatch
     }
 
     fun cachedEpisodeMeta(
@@ -443,14 +462,26 @@ object TmdbPoster {
         return TmdbApi.pickBest(hits, variant, year, tvOnly)
     }
 
+    private sealed interface HitLookup {
+        data class Found(val hit: TmdbSearchHit) : HitLookup
+        data object NoMatch : HitLookup
+        data object Unavailable : HitLookup
+    }
+
     private suspend fun pickBestWithAlias(
         hits: List<TmdbSearchHit>,
         name: String?,
         year: Int,
-    ): TmdbSearchHit? {
-        bestHit(hits, name, year)?.let { return it }
-        cachedAliasHit(name)?.let { return it }
-        return findHitByAlias(hits, name)
+    ): TmdbSearchHit? = (pickBestClassified(hits, name, year) as? HitLookup.Found)?.hit
+
+    private suspend fun pickBestClassified(
+        hits: List<TmdbSearchHit>,
+        name: String?,
+        year: Int,
+    ): HitLookup {
+        bestHit(hits, name, year)?.let { return HitLookup.Found(it) }
+        cachedAliasHit(name)?.let { return HitLookup.Found(it) }
+        return findHitByAliasClassified(hits, name)
     }
 
     private fun cachedAliasHit(name: String?): TmdbSearchHit? {
@@ -461,23 +492,28 @@ object TmdbPoster {
         return hit
     }
 
-    private suspend fun findHitByAlias(
+    private suspend fun findHitByAliasClassified(
         hits: List<TmdbSearchHit>,
         name: String?,
-    ): TmdbSearchHit? {
+    ): HitLookup {
         val target = TmdbApi.normalizeForMatch(name)
-        if (target.isEmpty()) return null
+        if (target.isEmpty()) return HitLookup.NoMatch
         val tvOnly = TmdbApi.parseSeasonHint(name) != null
         val candidates = hits.filter { it.posterPath.isNotEmpty() && (!tvOnly || it.mediaType == TmdbApi.MEDIA_TV) }
+        var unavailable = false
         for (hit in candidates.take(MAX_ALIAS_CANDIDATES)) {
-            val titles = ensureAlternativeTitles(hit.mediaType, hit.id) ?: continue
+            val titles = ensureAlternativeTitles(hit.mediaType, hit.id)
+            if (titles == null) {
+                unavailable = true
+                continue
+            }
             if (titles.any { TmdbApi.normalizeForMatch(it) == target }) {
                 AppLog.i("echo-tmdb alias hit id=${hit.id} media=${hit.mediaType} title=${hit.title}")
                 writeAliasHit(name, hit)
-                return hit
+                return HitLookup.Found(hit)
             }
         }
-        return null
+        return if (unavailable) HitLookup.Unavailable else HitLookup.NoMatch
     }
 
     private fun writeAliasHit(name: String?, hit: TmdbSearchHit) {

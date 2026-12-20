@@ -95,7 +95,11 @@ object IntroSkipApi {
         episodeNumbers: List<Int>,
         seasonHint: Int?,
     ): Lookup {
-        val match = TmdbPoster.resolveMatch(name, year, altName) ?: return Lookup.Empty
+        val match = when (val lookup = TmdbPoster.resolveMatchLookup(name, year, altName)) {
+            is TmdbPoster.MatchLookup.Found -> lookup.match
+            TmdbPoster.MatchLookup.NoMatch -> return Lookup.Empty
+            TmdbPoster.MatchLookup.Unavailable -> return Lookup.Failed
+        }
         val hit = match.hit
         val isMovie = hit.mediaType != TmdbApi.MEDIA_TV
         var season: Int? = null

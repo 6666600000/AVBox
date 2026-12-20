@@ -57,6 +57,8 @@ import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.github.avbox.osc.ui.platform.isLensSupported
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
+import com.github.avbox.osc.ui.theme.LocalThemeConfig
+import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.kyant.backdrop.Backdrop
@@ -142,7 +144,7 @@ fun FloatingNavBar(
     val tabsCount = tabs.size
     val actionSlot = actionItem?.let { NavMetrics.actionSlotFor(tabsCount) }
     val slotCount = tabsCount + if (actionItem != null) 1 else 0
-    val isLightTheme = !isSystemDarkTheme()
+    val isLightTheme = !LocalThemeConfig.current.isDark(isSystemDarkTheme())
     val isBlurEnabled = config.navbarEnabled
     val isHorizontal = axis == NavAxis.Horizontal
 

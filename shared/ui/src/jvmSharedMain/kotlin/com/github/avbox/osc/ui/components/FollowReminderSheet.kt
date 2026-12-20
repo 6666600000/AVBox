@@ -46,7 +46,6 @@ fun FollowReminderSheet(
     onDismissRequest: () -> Unit,
     onSave: (days: Set<Int>, hour: Int) -> Unit,
 ) {
-    val dismissAnimated = LocalSheetDismiss.current
     var selectedDays by rememberSaveable { mutableStateOf(initialDays) }
     var selectedHour by rememberSaveable { mutableStateOf(initialHour) }
     var timeMenuOpen by rememberSaveable { mutableStateOf(false) }
@@ -62,6 +61,7 @@ fun FollowReminderSheet(
         title = null,
         modifier = Modifier.fillMaxHeight(SheetHeightFraction),
     ) {
+        val dismissAnimated = LocalSheetDismiss.current
         ReminderSectionTitle(titleRes = Res.string.follow_update_day)
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

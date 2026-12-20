@@ -39,6 +39,8 @@ interface SourceQueries {
 
     fun cancelSearch()
 
+    fun cancelSearch(sourceKey: String?) {}
+
     fun getPlay(sourceKey: String?, playFlag: String?, progressKey: String?, url: String?, subtitleKey: String?)
 
     fun getPlayForPreload(sourceKey: String?, playFlag: String?, progressKey: String?, url: String?, subtitleKey: String?)

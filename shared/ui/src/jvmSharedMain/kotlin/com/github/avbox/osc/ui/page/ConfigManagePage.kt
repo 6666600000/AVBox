@@ -469,13 +469,13 @@ private fun RepoSwitchSheet(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    val dismissAnimated = LocalSheetDismiss.current
     var accepted by remember { mutableStateOf(false) }
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.config_switch_repo),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
+        val dismissAnimated = LocalSheetDismiss.current
         SettingsGroup(
             title = null,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
