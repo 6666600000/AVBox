@@ -294,12 +294,15 @@ class PlayerEngine(
         AppLog.i("echo-exo-video-dynamic-scheduling: ${config.dynamicScheduling}")
 
         val bufferTimes = config.bufferTimes.coerceIn(1, 10)
+        // 首帧/恢复缓冲下限显式收紧（media3 默认 1000/2000ms）：起播与 seek 后
+        // 不必等满 1s 媒体量才出画；min/max 仍按 bufferTimes 放大，加载不停，
+        // 慢网下只是更早出画、靠持续加载追平，不改变缓冲总量语义。
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
                 DefaultLoadControl.DEFAULT_MIN_BUFFER_MS * bufferTimes,
                 DefaultLoadControl.DEFAULT_MAX_BUFFER_MS * bufferTimes,
-                DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
-                DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
+                BUFFER_FOR_PLAYBACK_MS,
+                BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS,
             )
             .build()
         AppLog.i("echo-exo-low-memory-load-control")
@@ -350,7 +353,8 @@ class PlayerEngine(
             AppLog.i("echo-iso-play-skip-cache: $playPath")
             return
         }
-        mediaSource = mediaSources.getMediaSource(playPath, copyHeaders(currentHeaders))
+        // 先判缓存模式再构建：旧写法先建一份非缓存源、命中缓存模式后丢弃重建，
+        // 起播主线程上白做一次 MediaSource/DataSource 工厂构建。
         val preloadTarget = config.preloadTargetChecker(playPath, headers)
         val playCacheWanted = useDiskCache && config.playCacheEnabled()
         val mode = SourcePolicy.resolveCacheMode(
@@ -360,6 +364,7 @@ class PlayerEngine(
             playCacheWanted = playCacheWanted,
         )
         if (mode == SourcePolicy.CacheMode.NONE) {
+            mediaSource = mediaSources.getMediaSource(playPath, copyHeaders(currentHeaders))
             if (preloadTarget || playCacheWanted) {
                 AppLog.i(
                     (if (SourcePolicy.isRtmp(playPath)) "echo-play-cache-skip-rtmp: " else "echo-play-cache-skip-local-proxy: ") + playPath,
@@ -367,12 +372,11 @@ class PlayerEngine(
             }
             return
         }
-        val cached = if (mode == SourcePolicy.CacheMode.PRELOAD_TARGET) {
+        mediaSource = if (mode == SourcePolicy.CacheMode.PRELOAD_TARGET) {
             mediaSources.preloadTargetMediaSource(playPath, headers)
         } else {
             mediaSources.getMediaSource(playPath, headers, true)
         }
-        mediaSource = cached
         AppLog.i((if (mode == SourcePolicy.CacheMode.PRELOAD_TARGET) "echo-preload-disk-source: " else "echo-play-cache-source: ") + playPath)
     }
 
@@ -1084,6 +1088,9 @@ class PlayerEngine(
         headers?.let { HashMap(it) }
 
     companion object {
+
+        const val BUFFER_FOR_PLAYBACK_MS = 500
+        const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 1_500
 
         const val ERROR_KIND_UNKNOWN = 0
         const val ERROR_KIND_NETWORK = 1

@@ -27,6 +27,7 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 
 import okhttp3.Cache
+import okhttp3.ConnectionPool
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -93,13 +94,18 @@ object HttpClients {
         builder.proxySelector(proxySelector())
         builder.proxyAuthenticator(proxyAuthenticator())
 
-        try {
-            setOkHttpSsl(builder)
-        } catch (th: Throwable) {
-            AppLog.e("HttpClients", th)
+        // 从 base 派生时继承其 Dns/SSLSocketFactory/HostnameVerifier 实例：
+        // OkHttp 连接复用按 Address 相等判定（含 dns 与 sslSocketFactory 实例），
+        // 换新实例会让共享连接池里的已建连接（解析/预连接阶段建的）全部不可复用，
+        // 起播首请求被迫重走 DNS+TCP+TLS。配置内容相同，只是不再换实例。
+        if (base == null) {
+            try {
+                setOkHttpSsl(builder)
+            } catch (th: Throwable) {
+                AppLog.e("HttpClients", th)
+            }
+            builder.dns(CustomDns())
         }
-
-        builder.dns(CustomDns())
         ItvClient = Probe.call("boot:httpItvClient") { builder.build() }
     }
 
@@ -398,6 +404,11 @@ object HttpClients {
             builder.readTimeout(DEFAULT_MILLISECONDS, TimeUnit.MILLISECONDS)
             builder.writeTimeout(DEFAULT_MILLISECONDS, TimeUnit.MILLISECONDS)
             builder.connectTimeout(DEFAULT_MILLISECONDS, TimeUnit.MILLISECONDS)
+            // 全源搜索一轮触达数十个不同 host，默认连接池只留 5 条空闲连接，
+            // 下一轮搜索/详情全源搜索大多要重新 TCP+TLS 握手。留 24 条空闲
+            // （5 分钟保活与默认一致）；noRedirect/Itv 客户端由同一 builder
+            // 派生，共享此池。
+            builder.connectionPool(ConnectionPool(24, 5, TimeUnit.MINUTES))
             try {
                 setOkHttpSsl(builder)
             } catch (th: Throwable) {

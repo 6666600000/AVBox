@@ -540,6 +540,15 @@ class PlayUrlResolver(private val host: Host) {
         }
     }
 
+    // manualVideoCheck 对 JS spider 是一次 JS 调用，shouldInterceptRequest
+    // 每条页面请求都会走到这里；该值对同一 spider 实例是常量，按实例缓存，
+    // 嗅探页加载不再被逐请求的 JS 往返串行拖住。实例换了自动失效。
+    @Volatile
+    private var manualCheckSpider: Any? = null
+
+    @Volatile
+    private var manualCheckValue: Boolean = false
+
     fun checkVideoFormat(url: String): Boolean {
         return try {
             if (url.contains("url=http") || url.contains(".html")) {
@@ -548,8 +557,18 @@ class PlayUrlResolver(private val host: Host) {
             val source = host.sourceBean()
             if (source != null && source.type == 3) {
                 val sp = ApiQueries.csp(source)
-                if (sp != null && SpiderReaper.track(sp) { sp.manualVideoCheck() }) {
-                    return SpiderReaper.track(sp) { sp.isVideoFormat(url) }
+                if (sp != null) {
+                    val manual = if (manualCheckSpider === sp) {
+                        manualCheckValue
+                    } else {
+                        SpiderReaper.track(sp) { sp.manualVideoCheck() }.also {
+                            manualCheckSpider = sp
+                            manualCheckValue = it
+                        }
+                    }
+                    if (manual) {
+                        return SpiderReaper.track(sp) { sp.isVideoFormat(url) }
+                    }
                 }
             }
             VideoParseRuler.checkIsVideoForParse(requireNotNull(webUrl), url)

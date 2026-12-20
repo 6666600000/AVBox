@@ -23,8 +23,10 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.util.HashMap
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 class PlaybackStarter(private val host: Host) {
@@ -115,6 +117,24 @@ class PlaybackStarter(private val host: Host) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    // 点集时与 spider 解析并行预取的续播进度（key 匹配才用、用一次即弃）：
+    // 原链路直链到手后才串行等进度队列（单线程写队列，前面可能排着保存任务），
+    // 解析的几百毫秒~数秒正好把这段等待藏掉。重试/切线不走 play() 时无预取，
+    // 回退到现场读，不会拿到播放中途的旧进度。
+    private var prefetchedProgressKey: String? = null
+    private var prefetchedProgress: Deferred<Long>? = null
+
+    private suspend fun savedProgress(): Long {
+        val key = host.progressKey()
+        val pending = prefetchedProgress
+        if (pending != null && key != null && key == prefetchedProgressKey) {
+            prefetchedProgress = null
+            prefetchedProgressKey = null
+            return pending.await()
+        }
+        return host.getSavedProgress(key)
+    }
+
     fun play(reset: Boolean) {
         val prepareOnly = host.attemptState().castPrepareOnly
         if (prepareOnly) AppLog.i("echo-cast prepare: resolve only, no playback side effects")
@@ -202,6 +222,17 @@ class PlaybackStarter(private val host: Host) {
             host.view()?.setSubtitleViewVisible(false)
         }
 
+        // 预取排在 inherit/migrate/reset 的进度写任务之后（同一单线程队列保序），
+        // 读到的仍是处理完继承/清零后的值，与原串行读语义一致。
+        prefetchedProgress = null
+        prefetchedProgressKey = null
+        if (!prepareOnly) {
+            val key = host.progressKey()
+            if (!key.isNullOrEmpty()) {
+                prefetchedProgressKey = key
+                prefetchedProgress = scope.async { host.getSavedProgress(key) }
+            }
+        }
         val seriesUrl = requireNotNull(vs.url)
         val thunderGen = host.resolverCurrentGen()
         val magnetPending = Thunder.isMagnetUrl(seriesUrl)
@@ -331,7 +362,7 @@ class PlaybackStarter(private val host: Host) {
                     }
                     val playTitle = requireNotNull(vod).name + if (vs == null) "" else " " + vs.name
                     host.view()?.showTip(PlaybackController.str(R.string.player_call_external_play, PlayerCatalog.name(playerType)), true, false)
-                    val progress = host.getSavedProgress(host.progressKey())
+                    val progress = savedProgress()
                     val callResult = host.view()?.playExternalPlayer(
                         playerType, targetUrl, playTitle, host.playSubtitle(), headers, progress
                     ) ?: false
@@ -349,7 +380,7 @@ class PlaybackStarter(private val host: Host) {
             } catch (e: JSONException) {
                 AppLog.e("PlaybackController", e)
             }
-            host.setPlayTimeoutBasePosition(host.getSavedProgress(host.progressKey()))
+            host.setPlayTimeoutBasePosition(savedProgress())
             val forceExoPlayer = targetUrl.startsWith("data:application/dash+xml;base64,")
                 || targetUrl.contains(".mpd") || targetUrl.contains("type=mpd")
             if (targetUrl.startsWith("data:application/dash+xml;base64,")) {

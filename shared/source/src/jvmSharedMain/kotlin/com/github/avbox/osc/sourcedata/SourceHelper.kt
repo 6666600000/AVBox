@@ -37,13 +37,20 @@ object SourceHelper {
     @JvmField
     val PREPARE_POOL: ExecutorService = Executors.newFixedThreadPool(3)
 
-    suspend fun siteGet(sourceBean: SourceBean, init: HttpRequest.() -> Unit = {}): String {
-        return Http.get(requireNotNull(sourceBean.api) { "source api missing" }) {
+    /**
+     * [retry] 为 false 时走 [Http.once]：SocketTimeout 不再重试。
+     * 全源搜索单源失败有其他源互备，重试只会占住并发槽（最长 4 次 × 10s），
+     * 故搜索链路传 false；详情/列表/播放等单源链路保持默认重试。
+     */
+    suspend fun siteGet(sourceBean: SourceBean, retry: Boolean = true, init: HttpRequest.() -> Unit = {}): String {
+        val url = requireNotNull(sourceBean.api) { "source api missing" }
+        val request: HttpRequest.() -> Unit = {
             for ((key, value) in sourceBean.header.orEmpty()) {
                 headers(key, value)
             }
             init()
         }
+        return if (retry) Http.get(url, request) else Http.once(url, request)
     }
 
     @JvmStatic

@@ -1455,7 +1455,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         private const val DETAIL_RETRY_DELAY_MS = 700L
         private const val SOURCE_SEARCH_TIMEOUT_MS = 12_000L
         private const val SOURCE_SEARCH_GLOBAL_TIMEOUT_MS = 35_000L
-        private const val SOURCE_SEARCH_CONCURRENCY = 6
+        // 详情全源搜索并发：原 6 在源多时波次过多（60 源 = 10 波），35s 全局超时
+        // 会截断尚未启动的源。12 仍低于搜索页并发下限 16（默认 32），控制与播放的
+        // 网络/CPU 争抢；每源只发一次请求，单源站压力不随并发变化。
+        private const val SOURCE_SEARCH_CONCURRENCY = 12
 
         private const val SOURCE_EMPTY_MSG = "数据列表" // i18n: keep(源错误消息判据值,只比较不展示)
 

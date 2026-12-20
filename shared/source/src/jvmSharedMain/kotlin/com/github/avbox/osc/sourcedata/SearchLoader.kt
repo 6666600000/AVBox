@@ -15,6 +15,7 @@ class SearchLoader(
     private val extendCache: ConcurrentHashMap<String, String>,
     private val searchResult: SourceChannel<AbsXml?>,
     private val resultParser: SourceResultParser,
+    private val searchCache: SearchResultCache = SourceRuntimeState.searchCache,
 ) {
 
     suspend fun getSearch(sourceKey: String?, wd: String?) {
@@ -31,64 +32,60 @@ class SearchLoader(
             resultParser.postEmptySearchResult(result, sourceKey, searchToken)
             return
         }
-        val type = sourceBean.type
-        if (type == 3) {
-            searchFromSpider(sourceBean, wd, result, searchToken)
-        } else if (type == 0 || type == 1) {
-            searchFromApi(sourceBean, wd, result, searchToken)
-        } else if (type == 4) {
-            searchFromExtendedApi(sourceBean, wd, result, searchToken)
-        } else {
-            resultParser.postEmptySearchResult(result, sourceBean.key, searchToken)
+        when (sourceBean.type) {
+            3, 0, 1, 4 -> searchCached(sourceBean, wd, result, searchToken)
+            else -> resultParser.postEmptySearchResult(result, sourceBean.key, searchToken)
         }
     }
 
-    private suspend fun searchFromSpider(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?) {
-        try {
-            val search = withContext(Dispatchers.IO) {
-                SourceRegistry.get().spider(sourceBean)?.search(wd, false)
-            }
-            withContext(Dispatchers.IO) {
-                if (!search.isNullOrEmpty()) {
-                    resultParser.json(result, search, sourceBean.key, searchToken)
-                } else {
-                    resultParser.json(result, "", sourceBean.key, searchToken)
+    /**
+     * 短 TTL 原始响应缓存：搜索页与详情全源搜索先后搜同一关键词时，
+     * 第二轮直接复用第一轮 body（仍重新解析投递）。只缓存解析出结果的
+     * body，空/失败/无结果不入缓存，下一次仍会真打源。
+     */
+    private suspend fun searchCached(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?) {
+        val cacheKey = SearchResultCache.key(sourceBean, wd)
+        val cached = searchCache.get(cacheKey)
+        if (cached != null) {
+            parseBody(sourceBean, cached, result, searchToken)
+            return
+        }
+        val body = fetchBody(sourceBean, wd, result, searchToken) ?: return
+        val data = parseBody(sourceBean, body, result, searchToken)
+        if (!data?.movie?.videoList.isNullOrEmpty()) {
+            searchCache.put(cacheKey, body)
+        }
+    }
+
+    /** 拉取原始响应体；失败时已投递空结果并返回 null。 */
+    private suspend fun fetchBody(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?): String? {
+        return try {
+            when (sourceBean.type) {
+                3 -> withContext(Dispatchers.IO) {
+                    SourceRegistry.get().spider(sourceBean)?.search(wd, false)
+                }.orEmpty()
+                4 -> fetchExtendedBody(sourceBean, wd)
+                else -> SourceHelper.siteGet(sourceBean, retry = false) {
+                    params("wd", wd)
+                    if (sourceBean.type == 1) {
+                        params("ac", "detail")
+                    }
                 }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (th: Throwable) {
-            AppLog.e("SourceViewModel", th)
-            withContext(Dispatchers.IO) { resultParser.json(result, "", sourceBean.key, searchToken) }
-        }
-    }
-
-    private suspend fun searchFromApi(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?) {
-        val type = sourceBean.type
-
-        try {
-            val body = SourceHelper.siteGet(sourceBean) {
-                params("wd", wd)
-                if (type == 1) {
-                    params("ac", "detail")
-                }
+            if (sourceBean.type == 3) {
+                AppLog.e("SourceViewModel", th)
+            } else if (sourceBean.type == 4) {
+                AppLog.i("echo-t4 search-onError")
             }
-            withContext(Dispatchers.IO) {
-                if (type == 0) {
-                    resultParser.xml(result, body, sourceBean.key, searchToken)
-                } else {
-                    resultParser.json(result, body, sourceBean.key, searchToken)
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
             resultParser.postEmptySearchResult(result, sourceBean.key, searchToken)
+            null
         }
     }
 
-    private suspend fun searchFromExtendedApi(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?) {
-
+    private suspend fun fetchExtendedBody(sourceBean: SourceBean, wd: String?): String {
         val (extend, queryWd) = withContext(Dispatchers.IO) {
             var queryWd = wd
             try {
@@ -98,22 +95,23 @@ class SearchLoader(
             }
             SourceHelper.fixUrlDirect(extendCache, gson, sourceBean.ext) to queryWd
         }
-
-        try {
-            val body = SourceHelper.siteGet(sourceBean) {
-                params("wd", queryWd)
-                params("ac", "detail")
-                params("quick", "false")
-                if (extend != null && extend.isNotEmpty()) {
-                    params("extend", extend)
-                }
+        return SourceHelper.siteGet(sourceBean, retry = false) {
+            params("wd", queryWd)
+            params("ac", "detail")
+            params("quick", "false")
+            if (extend != null && extend.isNotEmpty()) {
+                params("extend", extend)
             }
-            withContext(Dispatchers.IO) { resultParser.json(result, body, sourceBean.key, searchToken) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            AppLog.i("echo-t4 search-onError")
-            resultParser.postEmptySearchResult(result, sourceBean.key, searchToken)
+        }
+    }
+
+    private suspend fun parseBody(sourceBean: SourceBean, body: String, result: SourceChannel<AbsXml?>, searchToken: String?): AbsXml? {
+        return withContext(Dispatchers.IO) {
+            if (sourceBean.type == 0) {
+                resultParser.xml(result, body, sourceBean.key, searchToken)
+            } else {
+                resultParser.json(result, body, sourceBean.key, searchToken)
+            }
         }
     }
 }

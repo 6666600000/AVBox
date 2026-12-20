@@ -204,9 +204,16 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
                             val done = kotlinx.coroutines.CompletableDeferred<Unit>()
                             pendingSources[bean.key.orEmpty()] = done
                             try {
-                                withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
+                                val completed = withTimeoutOrNull(SEARCH_TIMEOUT_MS) {
                                     searchCaller.getSearch(bean.key, t, tokenStr)
                                     done.await()
+                                }
+                                if (completed == null && myToken == token) {
+                                    // 超时必须取消底层请求（与详情全源搜索同口径）：
+                                    // 否则僵尸请求继续占 OkHttp 分发槽/蜘蛛线程，
+                                    // 拖慢后续波次，且迟到结果会改已结束的列表。
+                                    searchCaller.cancelSearch(bean.key)
+                                    markTimedOutIfPending(bean.key.orEmpty())
                                 }
                             } finally {
                                 pendingSources.remove(bean.key, done)
@@ -230,6 +237,17 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
             .filter { !_exactMatch.value || SearchSettings.isExactMatch(it.name, _searchedTitle.value) }
             .sortedByDescending { it.name?.trim() == _searchedTitle.value }
         updateResult(sourceKey, videos)
+    }
+
+    /** 超时源置为完成（空结果），避免永久 Pending；已出结果的不覆盖。 */
+    private fun markTimedOutIfPending(sourceKey: String) {
+        _results.value = _results.value.map {
+            if (it.sourceKey == sourceKey && it.state == SearchResultState.Pending) {
+                SearchSourceResult(sourceKey, it.sourceName, SearchResultState.Done, emptyList(), ++arriveSeq)
+            } else {
+                it
+            }
+        }
     }
 
     private fun updateResult(sourceKey: String, videos: List<Movie.Video>) {

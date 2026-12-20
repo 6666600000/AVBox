@@ -3,9 +3,7 @@ package com.github.avbox.osc.net
 import com.github.avbox.osc.util.AppLog
 import java.io.IOException
 import java.net.URI
-import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Request
@@ -14,19 +12,25 @@ import okhttp3.Response
 object Preconnect {
     private const val MAX_TRACKED_HOSTS = 64
 
-    private val warmedHosts: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
-    private val warmedCount = AtomicInteger()
+    // OkHttp 连接池默认保活 5 分钟；超过该窗口的预热连接大概率已被回收，
+    // 旧写法按 host 永久去重，同一 CDN 之后再也不预热。改为带时间戳过期重温。
+    private const val WARM_TTL_MS = 4 * 60 * 1000L
+
+    private val warmedHosts = ConcurrentHashMap<String, Long>()
 
     @JvmStatic
     fun warm(url: String?, headers: Map<String, String>?) {
         val link = url?.takeIf { it.isNotBlank() } ?: return
         val host = hostOf(link) ?: return
-        if (!warmedHosts.add(host)) return
-        if (warmedCount.incrementAndGet() > MAX_TRACKED_HOSTS) {
-            warmedHosts.clear()
-            warmedCount.set(1)
-            warmedHosts.add(host)
+        val now = System.currentTimeMillis()
+        val last = warmedHosts[host]
+        if (last != null && now - last < WARM_TTL_MS) return
+        if (warmedHosts.size >= MAX_TRACKED_HOSTS) {
+            warmedHosts.entries.removeIf { now - it.value >= WARM_TTL_MS }
+            if (warmedHosts.size >= MAX_TRACKED_HOSTS) warmedHosts.clear()
         }
+        // 先占位再发请求，避免并发同 host 重复 HEAD；失败也等 TTL 后再试，不刷屏重试。
+        warmedHosts[host] = now
         val client = HttpClients.itvClient() ?: return
         try {
             val builder = Request.Builder().url(link).head()

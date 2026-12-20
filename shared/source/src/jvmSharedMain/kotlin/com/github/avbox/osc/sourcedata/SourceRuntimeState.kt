@@ -21,6 +21,9 @@ object SourceRuntimeState {
     @JvmField
     val detailCache: DetailMemoryCache = DetailMemoryCache()
 
+    @JvmField
+    val searchCache: SearchResultCache = SearchResultCache()
+
     @Volatile
     private var timeoutProvider: ((SourceBean) -> Int?)? = null
 
@@ -39,5 +42,6 @@ object SourceRuntimeState {
         }
         extendCache.clear()
         detailCache.clear()
+        searchCache.clear()
     }
 }
