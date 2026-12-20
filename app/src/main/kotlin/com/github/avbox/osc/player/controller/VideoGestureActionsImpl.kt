@@ -232,4 +232,4 @@ internal class VideoGestureActionsImpl(private val host: VideoPlayerController) 
     }
 }
 
-private const val COMMIT_DP = 24f
+private const val COMMIT_DP = 15f
