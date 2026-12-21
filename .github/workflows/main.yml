@@ -47,6 +47,7 @@ jobs:
           2>&1 | tee unit-tests.log; exit ${PIPESTATUS[0]}
 
       - name: Upload test log and reports
+        continue-on-error: true
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -62,20 +63,13 @@ jobs:
         run: ./gradlew :app:assembleDebug -PoneboxBuild=${{ github.run_number }} -PavboxVersion=1.4.${{ github.run_number }} --max-workers=2 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
       - name: Upload build log
+        continue-on-error: true
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: build-log-${{ github.sha }}
           path: build.log
           if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: avbox-debug-${{ github.sha }}
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
           retention-days: 14
 
       - name: Publish release for in-app update
