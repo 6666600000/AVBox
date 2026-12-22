@@ -4,7 +4,7 @@
 
 ## 本版内容
 
-- **修复打开闪退**：Compose Multiplatform 1.13.0-beta02 升到 1.13.0 正式版（与 OneDown / Miuix 0.9.5-rc06 对齐），jetbrains material3 同步升正式版。
+- **修复打开闪退**：Compose Multiplatform 1.13.0-beta02 升到 1.13.0 正式版（与 OneDown / Miuix 0.9.5-rc06 对齐），jetbrains material3 同步升正式版；Kotlin 2.4.21 升到 2.5.0（与 OneDown 对齐），KSP 2.3.13 升到 2.3.14（Kotlin 2.5 验证版，避开 2.3.13 缺陷版）；Chaquopy 17.2.0 保持不变（官方支持 AGP 9.5.x，当前 AGP 9.5.1 / minSdk 24 在支持范围内）。
 
 - **全面接入 Miuix 0.9.5-rc06**（与 OneDown 同版本）：主题真源换 Miuix（种子 Monet / 系统动态 Monet / 深浅 / 纯黑语义保留），M3 色板只作兼容层由 Miuix 色板派生。
 - **组件覆盖**：导航栏换 miuix-glass 官方形态（拖拽交互保留）；设置行换 Miuix preference（Switch/Arrow/Slider），分组卡、分段按钮、搜索框、菜单、对话框、抽屉表面全换 Miuix（抽屉拖拽/右侧滑入机制保留）。
