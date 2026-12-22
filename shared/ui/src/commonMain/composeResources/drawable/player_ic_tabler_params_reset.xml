@@ -6,7 +6,7 @@
     android:viewportHeight="24">
     <path
         android:pathData="M 20 11 A 8.1 8.1 0 0 0 4.5 9 M 4 5 v 4 h 4 m -4 4 a 8.1 8.1 0 0 0 15.5 2 m 0.5 4 v -4 h -4"
-        android:fillColor="@android:color/transparent"
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="2"
         android:strokeLineCap="round"

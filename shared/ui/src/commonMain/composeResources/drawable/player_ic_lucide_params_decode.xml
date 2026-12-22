@@ -6,7 +6,7 @@
     android:viewportHeight="24">
     <path
         android:pathData="M 16 14 h 0 a 2 2 0 0 1 2 2 v 2 a 2 2 0 0 1 -2 2 h 0 a 2 2 0 0 1 -2 -2 v -2 a 2 2 0 0 1 2 -2 Z"
-        android:fillColor="@android:color/transparent"
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="2"
         android:strokeLineCap="round"
@@ -14,7 +14,7 @@
         />
     <path
         android:pathData="M 8 4 h 0 a 2 2 0 0 1 2 2 v 2 a 2 2 0 0 1 -2 2 h 0 a 2 2 0 0 1 -2 -2 v -2 a 2 2 0 0 1 2 -2 Z"
-        android:fillColor="@android:color/transparent"
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="2"
         android:strokeLineCap="round"
@@ -22,7 +22,7 @@
         />
     <path
         android:pathData="M 6 20 h 4 m 4 -10 h 4 M 6 14 h 2 v 6 m 6 -16 h 2 v 6"
-        android:fillColor="@android:color/transparent"
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="2"
         android:strokeLineCap="round"

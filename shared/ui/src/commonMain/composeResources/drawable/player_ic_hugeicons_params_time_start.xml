@@ -6,7 +6,7 @@
     android:viewportHeight="24">
     <path
         android:pathData="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12s4.477 10 10 10"
-        android:fillColor="@android:color/transparent"
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="1.5"
         android:strokeLineCap="round"
@@ -14,7 +14,7 @@
         />
     <path
         android:pathData="M22 18s-2.21-3-3-3s-3 3-3 3m3-2v6M12 8v4l2 2"
-        android:fillColor="@android:color/transparent"
+        android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="1.5"
         android:strokeLineCap="round"
