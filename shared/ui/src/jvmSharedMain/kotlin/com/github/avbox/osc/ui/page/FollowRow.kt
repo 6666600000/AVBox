@@ -55,13 +55,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 private val ScheduleIconSize = 16.dp
 
 private val ScheduleTextIndent = 22.dp
 
 
-private val FollowPosterCorner = 12.dp
+private val FollowPosterCorner = 8.dp
 
 private val FollowStatusDotSize = 10.dp
 
@@ -134,7 +135,7 @@ fun FollowRow(
                     tmdbCacheOnly = true,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(FollowPosterCorner)),
+                        .squircleClip(FollowPosterCorner),
                 )
                 if (editMode) {
                     SelectCircle(
@@ -156,7 +157,7 @@ fun FollowRow(
                     Text(
                         text = follow.name ?: "",
                         style = MiuixTheme.textStyles.headline2,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = MiuixTheme.colorScheme.onSurfaceContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),

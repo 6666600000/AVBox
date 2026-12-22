@@ -103,25 +103,17 @@ fun SettingsPage(
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.tab_mine),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.tab_mine),
     ) { topPad, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(listState)
-                .padding(horizontal = 16.dp)
                 .padding(start = navStart, bottom = 8.dp + navBottom),
-            // 组距与各设置子页统一 28dp（子页 Spacer(28dp)）。
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            // 组距官方 example 12dp（卡底距档）。
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Spacer(Modifier.height(topPad - 20.dp))
+            Spacer(Modifier.height(topPad))
 
             AppInfoHeaderCard(versionName = ui.versionName, appIcon = ui.appIcon)
 
@@ -363,7 +355,6 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
                 .padding(bottom = 16.dp),
         ) {
             if (versionName.isNotEmpty()) {
@@ -396,7 +387,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
     val scheme = MiuixTheme.colorScheme
     val contentColor = scheme.onSurface
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         // 官方 Card 圆角 16dp；内边距取 BasicComponent InsideMargin 16dp。
         cornerRadius = CardDefaults.CornerRadius,
         insideMargin = PaddingValues(16.dp),

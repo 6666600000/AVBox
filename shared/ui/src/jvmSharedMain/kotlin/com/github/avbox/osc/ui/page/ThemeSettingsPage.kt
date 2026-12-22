@@ -44,14 +44,7 @@ fun ThemeSettingsScreen(
     val listState = rememberScrollState()
 
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_theme),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.settings_theme),
         navigationIcon = {
             TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
@@ -60,13 +53,12 @@ fun ThemeSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(listState)
-                .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Spacer(Modifier.height(topPad - 20.dp))
+            Spacer(Modifier.height(topPad))
 
-            SettingsCard(SettingsCardPosition.SINGLE) {
+            SettingsCard(SettingsCardPosition.SINGLE, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

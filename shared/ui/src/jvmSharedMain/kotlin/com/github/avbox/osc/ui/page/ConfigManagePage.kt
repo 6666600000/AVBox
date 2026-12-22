@@ -73,13 +73,16 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private fun badgeText(name: String, url: String, emptyText: String): String = when {
     name.isNotEmpty() -> name
@@ -153,14 +156,7 @@ fun ConfigManageScreen(
         )
     }
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_config_manage),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.settings_config_manage),
         navigationIcon = {
             TopBarActionBox(
                 MiuixIcons.Symbol.Back,
@@ -240,7 +236,7 @@ fun ConfigManageScreen(
                 },
         ) {
             // 官方 TabRow（页面灰底轨道分段）；纯文本无图标。
-            TabRow(
+            TabRowWithContour(
                 tabs = buildList {
                     add(stringResource(Res.string.common_vod))
                     if (showLive) add(stringResource(Res.string.common_live))
@@ -249,6 +245,9 @@ fun ConfigManageScreen(
                 onTabSelected = { index ->
                     rawMode = if (index == 1) ConfigMode.Live else ConfigMode.Vod
                 },
+                colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
@@ -305,6 +304,13 @@ fun ConfigManageScreen(
                         }
                     }
                     val orderedKeys = remember(ordered) { ordered.uniqueLazyKeys { "${m.name}#$it" } }
+                    OfficialPullToRefresh(
+                        // 配置列表无独立 loading 态，刷新头不驻留。
+                        isRefreshing = false,
+                        onRefresh = actions.retryLoad,
+                        enabled = !state.manageMode,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                     LazyColumn(
                         state = rememberLazyListState(),
                         modifier = Modifier
@@ -377,6 +383,7 @@ fun ConfigManageScreen(
                                 },
                             )
                         }
+                    }
                     }
                 }
             }
@@ -464,7 +471,8 @@ private fun RepoSwitchSheet(
         val dismissAnimated = LocalSheetDismiss.current
         SettingsGroup(
             title = null,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            modifier = Modifier.padding(bottom = 16.dp),
+            cardHorizontalPadding = 0.dp,
         ) {
             entries.forEachIndexed { index, entry ->
                 val url = HistoryHelper.apiLineUrl(entry)
@@ -612,17 +620,17 @@ private fun SubscribeCard(
 
 @Composable
 private fun DisabledSourceTag() {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MiuixTheme.colorScheme.errorContainer,
-    ) {
-        Text(
-            text = stringResource(Res.string.config_source_disabled_tag),
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-    }
+    Text(
+        text = stringResource(Res.string.config_source_disabled_tag),
+        style = MiuixTheme.textStyles.footnote2,
+        color = MiuixTheme.colorScheme.onErrorContainer,
+        modifier = Modifier
+            .squircleBackground(
+                color = MiuixTheme.colorScheme.errorContainer,
+                cornerRadius = 8.dp,
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 @Composable

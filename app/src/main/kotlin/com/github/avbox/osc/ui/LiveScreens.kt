@@ -87,6 +87,13 @@ import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.squircle.squircleBorder
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
@@ -360,12 +367,12 @@ private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(34.dp)
+            .size(40.dp)
             .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
         backgroundColor = Color.Transparent,
-        cornerRadius = 17.dp,
-        minWidth = 34.dp,
-        minHeight = 34.dp,
+        cornerRadius = 20.dp,
+        minWidth = 40.dp,
+        minHeight = 40.dp,
     ) { icon() }
 }
 
@@ -429,7 +436,7 @@ private fun ChannelInfoSection(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .squircleClip(8.dp)
                     .background(MiuixTheme.colorScheme.primaryContainer),
             ) {
                 Text(
@@ -550,45 +557,36 @@ private fun GroupHeaderRow(
     locked: Boolean,
     onToggle: () -> Unit,
 ) {
-    Surface(
+    // 官方 BasicComponent 本体（56dp 行高/16dp 内距/官方洗色）。
+    BasicComponent(
+        // 与频道卡文字列对齐：卡边距 12 + 行内距 16 = 28。
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         onClick = onToggle,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RectangleShape,
-        color = Color.Transparent,
-    ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 官方 BasicComponent 行几何：最小行高 56dp
-            // （同频道行，旧纵边距 12dp 行高约 44dp）。
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        endActions = {
+            if (locked) {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Lock),
+                    contentDescription = stringResource(Res.string.live_need_password),
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                modifier = Modifier
+                    .size(20.dp)
+                    .rotate(if (expanded) 90f else 0f),
+            )
+        },
     ) {
         Text(
             text = group.groupName ?: "",
             style = MiuixTheme.textStyles.headline2,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            color = MiuixTheme.colorScheme.onSurfaceContainer,
         )
-        if (locked) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Lock),
-                contentDescription = stringResource(Res.string.live_need_password),
-                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-        }
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-            contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-            modifier = Modifier
-                .size(20.dp)
-                .rotate(if (expanded) 90f else 0f),
-        )
-    }
     }
 }
 
@@ -600,54 +598,62 @@ private fun ChannelRow(
 ) {
     val channel = row.channel ?: return
     // 统一选中语言（同 MiuixChip）：选中白卡 + primary 字 +
-    // 1dp primary 描边（圆角 12 内缩卡），未选中透明同几何
-    // 不跳动；不再灰底整行。
-    Surface(
-        onClick = onSelect,
+    // 1dp primary 描边，未选中透明同几何不跳动；官方 Card
+    // squircle + BasicComponent 行（TabRow 12dp 圆角档）。
+    Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 2.dp)
             .then(
                 if (selected) {
-                    Modifier.border(
-                        1.dp,
-                        MiuixTheme.colorScheme.primary,
-                        RoundedCornerShape(12.dp),
+                    Modifier.squircleBorder(
+                        width = 1.dp,
+                        color = MiuixTheme.colorScheme.primary,
+                        cornerRadius = TabRowDefaults.TabRowCornerRadius,
                     )
                 } else {
                     Modifier
                 },
             ),
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
-    ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // 官方 BasicComponent 行几何：最小行高 56dp
-            // （旧纵边距 10dp 行高约 40dp）。
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = channel.channelNum.toString(),
-            style = MiuixTheme.textStyles.footnote2,
+        cornerRadius = TabRowDefaults.TabRowCornerRadius,
+        colors = CardDefaults.defaultColors(
             color = if (selected) {
-                MiuixTheme.colorScheme.primary
+                MiuixTheme.colorScheme.surfaceContainer
             } else {
-                MiuixTheme.colorScheme.onSurfaceContainerVariant
+                Color.Transparent
             },
-            modifier = Modifier.width(36.dp),
-        )
-        Text(
-            text = channel.channelName ?: "",
-            style = MiuixTheme.textStyles.body2,
-            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        ),
+        showIndication = true,
+        onClick = onSelect,
+    ) {
+        BasicComponent(
+            modifier = Modifier.fillMaxWidth(),
+            startAction = {
+                Text(
+                    text = channel.channelNum.toString(),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = if (selected) {
+                        MiuixTheme.colorScheme.primary
+                    } else {
+                        MiuixTheme.colorScheme.onSurfaceContainerVariant
+                    },
+                    modifier = Modifier.width(36.dp),
+                )
+            },
+        ) {
+            Text(
+                text = channel.channelName ?: "",
+                style = MiuixTheme.textStyles.body2,
+                color = if (selected) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceContainer
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -692,54 +698,59 @@ private fun EpgSheet(
                 val clickable = item.startdateTime != null && !now.before(item.startdateTime) &&
                         (canCatchup || (item.enddateTime != null && !now.after(item.enddateTime)))
                 val selected = index == epg.lookBackIndex
-                Surface(
+                // 官方 BasicComponent 行 + 徽标 pill 官方档
+                // （primaryContainer 胶囊底 + primary 字）。
+                BasicComponent(
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = { if (onRowClicked(index)) dismissAnimated() },
                     enabled = clickable,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RectangleShape,
-                    color = Color.Transparent,
+                    startAction = {
+                        Text(
+                            text = item.start + "-" + item.end,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                    },
+                    endActions = {
+                        when {
+                            selected -> Text(
+                                text = stringResource(Res.string.live_replaying),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .squircleBackground(
+                                        MiuixTheme.colorScheme.primaryContainer,
+                                        999.dp,
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                            isNow -> Text(
+                                text = stringResource(Res.string.live_now_playing),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .squircleBackground(
+                                        MiuixTheme.colorScheme.primaryContainer,
+                                        999.dp,
+                                    )
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    },
                 ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 官方行高档 56dp（同分组头/频道行，
-                        // 旧纵边距 10dp 行高约 40dp）。
-                        .heightIn(min = 56.dp)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = item.start + "-" + item.end,
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = item.title.orEmpty(),
                         style = MiuixTheme.textStyles.body2,
                         color = when {
                             selected -> MiuixTheme.colorScheme.primary
-                            isNow -> MiuixTheme.colorScheme.onSurface
-                            clickable -> MiuixTheme.colorScheme.onSurface
+                            isNow -> MiuixTheme.colorScheme.onSurfaceContainer
+                            clickable -> MiuixTheme.colorScheme.onSurfaceContainer
                             else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
-                    when {
-                        selected -> Text(
-                            text = stringResource(Res.string.live_replaying),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.primary,
-                        )
-                        isNow -> Text(
-                            text = stringResource(Res.string.live_now_playing),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.primary,
-                        )
-                    }
-                }
                 }
             }
         }
@@ -761,12 +772,15 @@ private fun SettingsSheet(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             settings.groups.forEach { group ->
                 item(key = "sg" + group.groupIndex) {
                     SettingsGroup(
+                        cardHorizontalPadding = 0.dp,
+                        // 抽屉 insideMargin 12 + 标题内距 16 = 文字列 28。
+                        titleInsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         title = if (group.longPressDelete) {
                             stringResource(Res.string.live_group_long_press_delete, group.title)
                         } else {

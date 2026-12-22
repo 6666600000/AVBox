@@ -46,14 +46,7 @@ fun DanmuSettingsScreen(
     var alpha by remember(danmu.alpha) { mutableStateOf(danmu.alpha) }
     var sizeScale by remember(danmu.sizeScale) { mutableStateOf(danmu.sizeScale) }
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_danmu_title),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.settings_danmu_title),
         navigationIcon = {
             TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
@@ -62,7 +55,7 @@ fun DanmuSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = topPad, start = 16.dp, end = 16.dp),
+                .padding(top = topPad),
         ) {
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -89,7 +82,7 @@ fun DanmuSettingsScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
@@ -121,7 +114,7 @@ fun DanmuSettingsScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSliderRow(

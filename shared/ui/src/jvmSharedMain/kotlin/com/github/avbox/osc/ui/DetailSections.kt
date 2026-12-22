@@ -40,6 +40,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.semantics.Role
 
 @Composable
 internal fun SectionTitleIcon(painter: Painter) {
@@ -95,10 +99,11 @@ internal fun DetailWhiteCard(content: @Composable () -> Unit) {
                 end = DetailCardHorizontalMargin,
                 top = DetailCardSpacing,
             )
-            .border(
-                1.dp,
-                MiuixTheme.colorScheme.dividerLine,
-                RoundedCornerShape(CardDefaults.CornerRadius),
+            // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
+            .squircleBorder(
+                width = 0.75.dp,
+                color = MiuixTheme.colorScheme.dividerLine,
+                cornerRadius = CardDefaults.CornerRadius,
             ),
         cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
@@ -147,7 +152,12 @@ internal fun DetailSourceCapsule(
                 .height(40.dp)
                 .widthIn(max = 200.dp)
                 .glassTopBarSurface(continuousCapsule(), detailTopBarFallbackColor())
-                .clickable(enabled = entries.isNotEmpty()) {
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = LocalIndication.current,
+                    enabled = entries.isNotEmpty(),
+                    role = Role.Button,
+                ) {
                     onSourceSheetOpen()
                     expanded = true
                 }

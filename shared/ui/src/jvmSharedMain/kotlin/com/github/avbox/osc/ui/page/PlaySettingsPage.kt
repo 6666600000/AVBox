@@ -53,14 +53,7 @@ fun PlaySettingsScreen(
 
     val listState = rememberScrollState()
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_play),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.settings_play),
         navigationIcon = {
             TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
@@ -69,7 +62,6 @@ fun PlaySettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(listState)
-                .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
         ) {
             Spacer(Modifier.height(topPad + 8.dp))
@@ -151,7 +143,7 @@ fun PlaySettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_play_behavior)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -187,7 +179,7 @@ fun PlaySettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_preload_cache)) {
                 SettingsCard(SettingsCardPosition.FIRST) {

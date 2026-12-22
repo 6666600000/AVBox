@@ -1,49 +1,52 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Surface
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.ui.unit.Dp
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * 海报/结果卡：官方 miuix [Card] 本体（squircle 圆角 +
+ * 官方按压洗色 showIndication + 长按），不再自组
+ * Surface + combinedClickable。卡面透明，海报图自带底色；
+ * 内容仍以 BoxScope 承接叠加层（渐变/标题/徽标）。
+ */
 @Composable
 fun PressableCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    cornerRadius: Dp = CardDefaults.CornerRadius,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Surface(
-        modifier = modifier,
-        shape = shape,
+    val colors = CardDefaults.defaultColors(
         color = Color.Transparent,
-    ) {
-        Box(
-            modifier = Modifier.clip(shape).combinedClickable(
-                interactionSource = interactionSource,
-                // 按压洗色：MiuixTheme 提供的 LocalIndication（官方
-                // MiuixIndication，rememberMiuixIndication 为 internal），
-                // 替代旧 pressScale 缩放。
-                indication = LocalIndication.current,
-                enabled = enabled,
-                onLongClick = onLongClick,
-                onClick = onClick,
-            ),
-            content = content,
-        )
+        contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+    )
+    if (enabled) {
+        Card(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            colors = colors,
+            showIndication = true,
+            onClick = onClick,
+            onLongPress = onLongClick,
+        ) {
+            Box(content = content)
+        }
+    } else {
+        Card(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            colors = colors,
+        ) {
+            Box(content = content)
+        }
     }
 }

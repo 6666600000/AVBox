@@ -23,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -46,9 +46,17 @@ private fun phase(progress: Float, start: Float, end: Float): Float {
 fun SplashOverlay() {
     var visible by remember { mutableStateOf(!splashShownInProcess) }
     if (!visible) return
-    val dark = LocalThemeConfig.current.isDark(isSystemInDarkTheme())
-    // 底色与系统 splash（window_background）及 Miuix 画布连续：浅 #F7F7F7 / 深纯黑。
-    val background = if (dark) Color(0xFF000000) else Color(0xFFF7F7F7)
+    val systemDark = isSystemInDarkTheme()
+    val dark = LocalThemeConfig.current.isDark(systemDark)
+    // 底色连续：起始色 = 系统 splash 的 window_background（随系统
+    // 深浅，浅 #F7F7F7 / 深纯黑），随后交叉淡入 App 主题画布色。
+    // 用户强制反色（App 深浅与系统相反）时系统 splash 底色无法
+    // 跟随 App 偏好（XML 主题读不到设置），靠这段淡入衔接，
+    // 不在首帧硬切、也不整段停留在系统色。
+    val systemBackground = if (systemDark) Color(0xFF000000) else Color(0xFFF7F7F7)
+    val appBackground = if (dark) Color(0xFF000000) else Color(0xFFF7F7F7)
+    // HyperOS 主蓝（同 XML hyperos_primary）：浅 #0A59F7 / 深 #2E7CF6。
+    val primary = if (dark) Color(0xFF2E7CF6) else Color(0xFF0A59F7)
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -58,6 +66,7 @@ fun SplashOverlay() {
     }
     val t = progress.value
     val fadeOut = 1f - phase(t, 0.90f, 1f)
+    val background = lerp(systemBackground, appBackground, phase(t, 0f, 0.15f))
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -84,7 +93,7 @@ fun SplashOverlay() {
                     val ripple = ((t - 0.50f) * 1.6f + i * 0.5f) % 1f
                     val radius = ringSize / 2f + 10.dp.toPx() + ripple * 32.dp.toPx()
                     drawCircle(
-                        color = Color(0xFF78C8FA).copy(alpha = 0.55f * (1f - ripple)),
+                        color = primary.copy(alpha = 0.55f * (1f - ripple)),
                         radius = radius,
                         center = center,
                         style = Stroke(width = 2.dp.toPx())
@@ -92,10 +101,7 @@ fun SplashOverlay() {
                 }
             }
             drawArc(
-                brush = Brush.sweepGradient(
-                    colors = listOf(Color(0xFF56A8F5), Color(0xFFA5DCFF), Color(0xFF56A8F5)),
-                    center = center
-                ),
+                color = primary,
                 startAngle = -90f,
                 sweepAngle = 360f * ring,
                 useCenter = false,
@@ -123,7 +129,7 @@ fun SplashOverlay() {
                     quadraticBezierTo(x0, y0, x0, y0 + r)
                     close()
                 }
-                drawPath(path, Color(0xFFA5DCFF))
+                drawPath(path, primary)
             }
         }
     }

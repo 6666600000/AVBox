@@ -25,7 +25,6 @@
 
 package com.github.avbox.osc.subtitle.widget
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -53,7 +52,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-@SuppressLint("AppCompatCustomView")
 class SimpleSubtitleView : TextView,
     SubtitleEngine, SubtitleEngine.OnSubtitleChangeListener,
     SubtitleEngine.OnSubtitlePreparedListener {

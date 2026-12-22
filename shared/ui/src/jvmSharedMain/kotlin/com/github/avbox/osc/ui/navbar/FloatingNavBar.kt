@@ -2,11 +2,9 @@ package com.github.avbox.osc.ui.navbar
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -52,8 +50,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
@@ -76,6 +75,9 @@ private fun Modifier.mainAxisStretch(axis: NavAxis): Modifier =
 
 private fun Modifier.mainAxisPadding(axis: NavAxis, value: Dp): Modifier =
     if (axis == NavAxis.Horizontal) padding(horizontal = value) else padding(vertical = value)
+
+private fun Modifier.crossAxisPadding(axis: NavAxis, value: Dp): Modifier =
+    if (axis == NavAxis.Horizontal) padding(vertical = value) else padding(horizontal = value)
 
 private fun GraphicsLayerScope.setMainAxisTranslation(axis: NavAxis, value: Float) {
     if (axis == NavAxis.Horizontal) translationX = value else translationY = value
@@ -113,10 +115,12 @@ private fun NavContainer(
  * [backdrop] 是宿主 miuix rememberLayerBackdrop 录制的内容层，
  * 本栏在录制层之外采样它得到真实模糊；传 null 走官方
  * 不透明形态。玻璃常开，无开关。
- * 规格按官方 FloatingNavigationBar：仅图标（28dp
- * [FloatingNavigationBarDefaults.IconSize]，无标签，标签只作
- * 无障碍描述）、单槽主轴 48dp（图标 28 + IconPadding 10×2，
- * 见 NavMetrics.SLOT_MAIN_DP）、未选中 alpha 0.4、玻璃高 54dp
+ * 规格统一官方 GlassNavigationBar 一种形态（不再混
+ * FloatingNavigationBar 档）：仅图标（
+ * [GlassNavigationBarDefaults.IconSize]，无标签，标签只作
+ * 无障碍描述）、单槽主轴 48dp（见 NavMetrics.SLOT_MAIN_DP）、
+ * 未选中 onBackground 全色（官方 GlassNavigationBar 默认；
+ * 按压 alpha 0.6 由指示器色承担）、玻璃高 54dp
  * （GlassNavigationBarDefaults.Height）；无按压缩放
  * （pressScale 已去，指示器只平移 + 按压色）。拖拽指示器、
  * 阻尼动画与 action 槽位保留。
@@ -195,9 +199,6 @@ fun FloatingNavBar(
                 initialValue = NavMetrics.slotIndexOfTab(selectedTabIndex(), actionSlot).toFloat(),
                 valueRange = 0f..maxOf(slotCount - 1, 0).toFloat(),
                 visibilityThreshold = 0.001f,
-                initialScale = 1f,
-                // 无按压缩放：pressedScale 与 initialScale 同为 1。
-                pressedScale = 1f,
                 canDrag = { layerOffset ->
                     val animation = dampedDragAnimationHolder.instance
                         ?: return@DampedDragAnimation true
@@ -223,7 +224,7 @@ fun FloatingNavBar(
                         currentOnReselected(page)
                     }
                     animationScope.launch {
-                        offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+                        offsetAnimation.animateTo(0f, GlassMotion.navDragFollow())
                     }
                 },
                 onDrag = { _, dragAmount ->
@@ -270,6 +271,8 @@ fun FloatingNavBar(
                     alpha = 1f,
                     material = GlassNavigationBarDefaults.material(),
                     stroke = GlassNavigationBarDefaults.stroke(),
+                    // 官方栏默认阴影 Float（glassPanel 默认 Regular）。
+                    shadow = GlassShadows.Float,
                     shading = false,
                     fallback = Modifier
                         .clip(RoundedCornerShape(999.dp))
@@ -277,7 +280,9 @@ fun FloatingNavBar(
                 )
                 .crossAxisSize(axis, GlassNavigationBarDefaults.Height)
                 .mainAxisStretch(axis)
-                .padding(4.dp),
+                // 官方 ContentPaddingHorizontal 8 / IndicatorPaddingVertical 3。
+                .mainAxisPadding(axis, GlassNavigationBarDefaults.ContentPaddingHorizontal)
+                .crossAxisPadding(axis, GlassNavigationBarDefaults.IndicatorPaddingVertical),
             horizontalContent = {
                 NavSlotsRow(
                     tabs = tabs,
@@ -305,9 +310,9 @@ fun FloatingNavBar(
         if (slotStridePx > 0f) {
         Box(
             Modifier
-                .mainAxisPadding(axis, 4.dp)
+                .mainAxisPadding(axis, GlassNavigationBarDefaults.ContentPaddingHorizontal)
                 .graphicsLayer {
-                    val contentStride = totalStridePx - with(density) { 8f.dp.toPx() }
+                    val contentStride = totalStridePx - with(density) { (GlassNavigationBarDefaults.ContentPaddingHorizontal * 2).toPx() }
                     val singleTabStride = contentStride / slotCount
                     val progressOffset =
                         dampedDragAnimation.value.coerceIn(0f, maxSlotPosition) * singleTabStride
@@ -326,11 +331,16 @@ fun FloatingNavBar(
                         dampedDragAnimation.pressProgress,
                     )
                 )
-                // 指示器高 = 玻璃高 54 - 上下各 4dp 内边距。
-                .crossAxisSize(axis, GlassNavigationBarDefaults.Height - 8.dp)
+                // 指示器高 = 玻璃高 54 - 上下各 IndicatorPaddingVertical。
+                .crossAxisSize(
+                    axis,
+                    GlassNavigationBarDefaults.Height - GlassNavigationBarDefaults.IndicatorPaddingVertical * 2,
+                )
                 .mainAxisLength(
                     axis,
-                    with(density) { ((totalStridePx - 8f.dp.toPx()) / slotCount).toDp() }
+                    with(density) {
+                        ((totalStridePx - (GlassNavigationBarDefaults.ContentPaddingHorizontal * 2).toPx()) / slotCount).toDp()
+                    },
                 )
         )
         }
@@ -416,14 +426,11 @@ private fun NavTabItem(
     modifier: Modifier,
     role: Role = Role.Tab,
 ) {
-    val iconColor = if (selected) {
-        MiuixTheme.colorScheme.onSurface
-    } else {
-        MiuixTheme.colorScheme.onSurface.copy(
-            alpha = FloatingNavigationBarDefaults.UnselectedAlpha,
-        )
-    }
-    Column(
+    // 官方 GlassNavigationBar 默认：选中/未选中均 onBackground
+    // 全色，区分靠指示器底（动态色时选中 primary，本站固定色板）。
+    val iconColor = MiuixTheme.colorScheme.onBackground
+    // 真 IconOnly：只渲染图标（标签仅无障碍描述），无标签占位。
+    Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
             .clickable(
@@ -433,15 +440,14 @@ private fun NavTabItem(
                 role = role,
                 onClick = onClick
             ),
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = rememberSymbolPainter(tab.icon),
             contentDescription = tab.label,
             tint = iconColor,
             modifier = Modifier.size(
-                FloatingNavigationBarDefaults.IconSize,
+                GlassNavigationBarDefaults.IconSize,
             ),
         )
     }

@@ -42,11 +42,13 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private enum class RecordsMode {
     History,
@@ -194,14 +196,7 @@ fun RecordsPage(
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.tab_records),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.tab_records),
         actions = {
             AnimatedContent(
                 targetState = editing && canEdit,
@@ -266,7 +261,7 @@ fun RecordsPage(
     ) { topPad, _ ->
         Column(modifier = Modifier.fillMaxSize()) {
             // 官方 TabRow（页面灰底上的轨道分段，42dp 高）；纯文本无图标。
-            TabRow(
+            TabRowWithContour(
                 tabs = listOf(
                     stringResource(Res.string.history_title),
                     stringResource(Res.string.common_collect),
@@ -275,9 +270,12 @@ fun RecordsPage(
                 onTabSelected = { index ->
                     mode = if (index == 0) RecordsMode.History else RecordsMode.Collect
                 },
+                colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp + navStart, end = 16.dp, top = topPad + 8.dp),
+                    .padding(start = 12.dp + navStart, end = 12.dp, top = topPad + 8.dp),
             )
             AnimatedContent(
                 targetState = mode,
@@ -315,10 +313,17 @@ fun RecordsPage(
                                 navBottom = navBottom,
                             )
                         }
-                        if (historyLookup != null) {
-                            ProvideTmdbPosterLookup(historyLookup) { body() }
-                        } else {
-                            body()
+                        OfficialPullToRefresh(
+                            isRefreshing = state.historyLoading && state.historyItems.isNotEmpty(),
+                            onRefresh = actions.retryHistoryLoad,
+                            enabled = !state.historyEdit,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            if (historyLookup != null) {
+                                ProvideTmdbPosterLookup(historyLookup) { body() }
+                            } else {
+                                body()
+                            }
                         }
                     }
 
@@ -340,10 +345,17 @@ fun RecordsPage(
                                 navBottom = navBottom,
                             )
                         }
-                        if (collectLookup != null) {
-                            ProvideTmdbPosterLookup(collectLookup) { body() }
-                        } else {
-                            body()
+                        OfficialPullToRefresh(
+                            isRefreshing = state.collectLoading && state.collectItems.isNotEmpty(),
+                            onRefresh = actions.retryCollectLoad,
+                            enabled = !state.collectEdit,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            if (collectLookup != null) {
+                                ProvideTmdbPosterLookup(collectLookup) { body() }
+                            } else {
+                                body()
+                            }
                         }
                     }
                 }

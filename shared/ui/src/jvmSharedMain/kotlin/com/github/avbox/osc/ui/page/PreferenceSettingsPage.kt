@@ -65,14 +65,7 @@ fun PreferenceSettingsScreen(
 
     val listState = rememberScrollState()
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_preference_title),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.settings_preference_title),
         navigationIcon = {
             TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
@@ -81,7 +74,6 @@ fun PreferenceSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(listState)
-                .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
         ) {
             Spacer(Modifier.height(topPad + 8.dp))
@@ -126,7 +118,7 @@ fun PreferenceSettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_privacy)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -193,7 +185,7 @@ fun PreferenceSettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_navbar)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -222,7 +214,7 @@ fun PreferenceSettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(12.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_play_search)) {
                 SettingsCard(SettingsCardPosition.FIRST) {

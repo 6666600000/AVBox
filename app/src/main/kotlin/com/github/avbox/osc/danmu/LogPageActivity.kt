@@ -5,10 +5,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
+import com.github.avbox.osc.ui.platform.AppSnackbar
+import com.github.avbox.osc.ui.platform.PlatformToast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -53,15 +50,12 @@ import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.ui.theme.paletteStyleByName
 import java.io.File
 import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
  * LogVar 日志页（Miuix 全统一）：原纯原生 View 页 Compose 化，
@@ -107,11 +101,11 @@ class LogPageActivity : ComponentActivity() {
                         val clipboard =
                             getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("log", log))
-                        Toast.makeText(this@LogPageActivity, copiedText, Toast.LENGTH_SHORT).show()
+                        PlatformToast.show(copiedText)
                     },
                     onClear = {
                         runCatching { File(filesDir, "logvar-node.log").delete() }
-                        Toast.makeText(this@LogPageActivity, clearedText, Toast.LENGTH_SHORT).show()
+                        PlatformToast.show(clearedText)
                     },
                     onToggle = { checked ->
                         prefs.edit().putBoolean("enabled", checked).apply()
@@ -136,42 +130,12 @@ internal fun DanmuThemeHost(content: @Composable () -> Unit) {
             style = paletteStyleByName(themeSnapshot.styleName),
             pureBlack = themeSnapshot.pureBlack,
         ),
-        content = content,
-    )
-}
-
-/** danmu 两页共用的 Miuix 顶栏壳（返回键 + 标题）。 */
-@Composable
-internal fun DanmuTopBar(title: String, onBack: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            // 官方顶栏几何：CollapsedHeight 52dp、导航图标距 16dp。
-            .height(52.dp)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
-            onClick = onBack,
-            minWidth = 40.dp,
-            minHeight = 40.dp,
-            cornerRadius = 20.dp,
-        ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                contentDescription = stringResource(Res.string.common_back),
-                tint = MiuixTheme.colorScheme.onSurface,
-                            )
+        // 官方 Snackbar 宿主（同 AppThemeHost 接线，日志两页独立 Activity）。
+        Box {
+            content()
+            AppSnackbar.Host(modifier = Modifier.align(Alignment.BottomCenter))
         }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = title,
-            style = MiuixTheme.textStyles.title3,
-            fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-        )
     }
 }
 
@@ -200,7 +164,6 @@ private fun LogPageScreen(
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
@@ -216,10 +179,7 @@ private fun LogPageScreen(
                 .padding(top = topPad)
                 .navigationBarsPadding(),
         ) {
-            SettingsGroup(
-                title = null,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
+            SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.SINGLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.logvar_record),
@@ -235,12 +195,7 @@ private fun LogPageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-                    .border(
-                        1.dp,
-                        MiuixTheme.colorScheme.dividerLine,
-                        RoundedCornerShape(CardDefaults.CornerRadius),
-                    ),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
                     color = MiuixTheme.colorScheme.surfaceContainer,

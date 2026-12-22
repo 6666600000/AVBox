@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 系统 splash 只给底色（window_background 随系统深浅，
+         与 Compose 覆盖层起始底色一致）；图标透明，动画只留
+         Compose 圆环一套，不再系统 AVD + 覆盖层双动画。 -->
     <style name="AppTheme.Splash" parent="AppTheme.NoActionBar">
         <item name="android:windowSplashScreenBackground">@color/window_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/onebox_splash_anim</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_transparent</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenAnimationDuration">1200</item>
     </style>
 </resources>

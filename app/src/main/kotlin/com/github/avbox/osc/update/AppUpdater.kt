@@ -6,7 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Window
-import android.widget.Toast
+import com.github.avbox.osc.ui.platform.PlatformToast
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +25,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
+import com.github.avbox.osc.ui.components.AVBoxDialog
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.R
 import com.github.avbox.osc.net.HttpClients
@@ -225,23 +226,23 @@ object AppUpdater {
     private fun showProgressDialog(activity: Activity, percentState: MutableIntState): Dialog {
         val dialog = showComposeDialog(activity) {
             val percent by percentState
-            AVBoxAlertDialog(
+            // 官方槽位：title 直达 GlassDialog 官方标题槽，
+            // 不再走旧 composable 槽位重载。
+            AVBoxDialog(
                 onDismissRequest = {},
                 dismissible = false,
-                title = { Text(stringResource(R.string.update_downloading)) },
-                text = {
-                    Column {
-                        // 官方默认：高 6dp、primary/secondaryContainer。
-                        LinearProgressIndicator(
-                            progress = { percent / 100f },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text("$percent%")
-                    }
-                },
-                confirmButton = {},
-            )
+                title = stringResource(R.string.update_downloading),
+            ) {
+                Column {
+                    // 官方默认：高 6dp、primary/secondaryContainer。
+                    LinearProgressIndicator(
+                        progress = { percent / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("$percent%")
+                }
+            }
         }
         dialog.setCancelable(false)
         return dialog
@@ -262,6 +263,6 @@ object AppUpdater {
     }
 
     private fun toast(activity: Activity, resId: Int) {
-        Toast.makeText(activity, resId, Toast.LENGTH_SHORT).show()
+        PlatformToast.show(activity.getString(resId))
     }
 }

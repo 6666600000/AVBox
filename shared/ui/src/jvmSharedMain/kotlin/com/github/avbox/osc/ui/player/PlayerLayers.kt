@@ -53,7 +53,7 @@ private const val NET_SPEED_CENTER_DELAY_MS = 300L
 // 提示胶囊玻璃：官方 bar 档——material 经
 // GlassNavigationBarDefaults.material dynamic 染色取材、style
 // 固定 GlassDefaults.Style、Middle 描边（bar 档官方档位，
-// 恒深色主题故直取 MiddleDark）。material 按主题判深浅，
+// 恒深色主题经官方 forTheme(isDark=true) 取 Middle 档）。material 按主题判深浅，
 // 故整面包 PlayerDarkTheme（同 PlayerSheets 先例），浅色主题下
 // 亦恒深色面、白字可读；backdrop 恒 null 不采样视频，
 // fallback 深色实色保底。
@@ -69,7 +69,7 @@ private fun HintPill(modifier: Modifier, content: @Composable RowScope.() -> Uni
                     style = GlassDefaults.Style,
                     alpha = 1f,
                     material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassEdgeStrokes.MiddleDark,
+                    stroke = GlassEdgeStrokes.forTheme(isDark = true),
                     shading = false,
                     fallback = Modifier
                         .clip(GlassShape(999.dp))

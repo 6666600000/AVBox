@@ -31,6 +31,7 @@ import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 // 徽章几何与全站 SettingsIconBadge 同档（官方 Icon 默认 24dp、
 // 盒 40dp、圆角 12dp）；旧 96/40/28 无官方出处已退役，
@@ -83,17 +84,7 @@ fun LoadStateBox(
                 icon = errorIcon ?: MiuixIcons.Symbol.Error1,
                 text = state.message ?: errorText,
                 action = onRetry?.let { retry ->
-                    {
-                        Button(
-                            onClick = retry,
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            Text(
-                                text = retryText,
-                                style = MiuixTheme.textStyles.button,
-                            )
-                        }
-                    }
+                    { LoadStateActionButton(text = retryText, onClick = retry) }
                 },
             )
         }
@@ -143,7 +134,7 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
                     scaleY = scale
                     alpha = fade.value
                 }
-                .clip(RoundedCornerShape(EmptyIconCornerRadius))
+                .squircleClip(EmptyIconCornerRadius)
                 // 填充角色 surfaceContainerHigh（卡内嵌灰），
                 // dividerLine 只作分隔/描边，不作填充。
                 .background(MiuixTheme.colorScheme.surfaceContainerHigh),
@@ -153,6 +144,20 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             modifier = Modifier.size(EmptyIconSize),
+        )
+    }
+}
+
+/** 空/错误态统一主按钮（官方 primary Button），不再空态 TextButton、错误 Button 两档。 */
+@Composable
+fun LoadStateActionButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColorsPrimary(),
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.button,
         )
     }
 }

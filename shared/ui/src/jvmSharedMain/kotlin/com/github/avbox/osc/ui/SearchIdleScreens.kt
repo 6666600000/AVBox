@@ -44,6 +44,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.basic.BasicComponent
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -70,30 +72,30 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 32.dp, bottom = 12.dp),
             cornerRadius = CardDefaults.CornerRadius,
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            insideMargin = PaddingValues(16.dp),
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
             ),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            BasicComponent(
+                startAction = {
+                    SettingsIconBadge(MiuixIcons.Symbol.Recent, stringResource(Res.string.search_history))
+                },
+                endActions = {
+                    ManageActionIcon(
+                        icon = MiuixIcons.Symbol.Delete,
+                        contentDescription = stringResource(Res.string.search_history_clear),
+                        onClick = onClearHistory,
+                    )
+                },
             ) {
-                SettingsIconBadge(MiuixIcons.Symbol.Recent, stringResource(Res.string.search_history))
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(Res.string.search_history),
                     style = MiuixTheme.textStyles.headline2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                ManageActionIcon(
-                    icon = MiuixIcons.Symbol.Delete,
-                    contentDescription = stringResource(Res.string.search_history_clear),
-                    onClick = onClearHistory,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
             if (incognito) {
@@ -151,9 +153,9 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             cornerRadius = CardDefaults.CornerRadius,
-            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            insideMargin = PaddingValues(16.dp),
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -164,16 +166,15 @@ fun SearchIdleContent(
             } else {
                 stringResource(Res.string.search_suggest)
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+            BasicComponent(
+                startAction = {
+                    SettingsIconBadge(MiuixIcons.Symbol.Promotions, suggestTitle)
+                },
             ) {
-                SettingsIconBadge(MiuixIcons.Symbol.Promotions, suggestTitle)
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = suggestTitle,
                     style = MiuixTheme.textStyles.headline2,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
             AnimatedContent(
@@ -218,36 +219,28 @@ fun SearchIdleContent(
                             ) {
                                 pair.forEachIndexed { colIdx, title ->
                                     val rank = rowIdx * 2 + colIdx + 1
-                                    Row(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable { onSearch(title) }
-                                            // 可点行高提到官方触控档
-                                            // 48dp（旧纵边距 8dp 约 36dp）。
-                                            .heightIn(min = 48.dp)
-                                            .padding(vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                    BasicComponent(
+                                        modifier = Modifier.weight(1f),
+                                        startAction = {
+                                            Text(
+                                                text = rank.toString(),
+                                                style = MiuixTheme.textStyles.body2,
+                                                color = if (rank <= 3) {
+                                                    MiuixTheme.colorScheme.primary
+                                                } else {
+                                                    MiuixTheme.colorScheme.onSurfaceContainerVariant
+                                                },
+                                                modifier = Modifier.width(20.dp),
+                                            )
+                                        },
+                                        onClick = { onSearch(title) },
                                     ) {
-                                        Text(
-                                            text = rank.toString(),
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = if (rank <= 3) {
-                                                MiuixTheme.colorScheme.primary
-                                            } else {
-                                                MiuixTheme.colorScheme.onSurfaceContainerVariant
-                                            },
-                                            modifier = Modifier.width(20.dp),
-                                        )
                                         Text(
                                             text = title,
                                             style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurface,
+                                            color = MiuixTheme.colorScheme.onSurfaceContainer,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .padding(start = 10.dp),
                                         )
                                     }
                                 }

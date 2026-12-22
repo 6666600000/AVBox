@@ -5,6 +5,9 @@ import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,12 +48,10 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,7 +82,6 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsRow
-import com.github.avbox.osc.ui.components.SkeletonBox
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
@@ -108,10 +107,12 @@ import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
 
@@ -204,7 +205,11 @@ fun HomePage(
                             )
                             .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh)
                             .heightIn(min = 40.dp)
-                            .clickable {
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = LocalIndication.current,
+                                role = Role.Button,
+                            ) {
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
                             }
@@ -215,7 +220,7 @@ fun HomePage(
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .squircleClip(8.dp)
                                 .drawBehind {
                                     capsuleLogo?.let { drawable ->
                                         val w = size.width
@@ -259,7 +264,11 @@ fun HomePage(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clickable { showSearchSettings = true },
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = LocalIndication.current,
+                                role = Role.Button,
+                            ) { showSearchSettings = true },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -271,7 +280,11 @@ fun HomePage(
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clickable {
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = LocalIndication.current,
+                                role = Role.Button,
+                            ) {
                                 PageRoute.SEARCH.start(context)
                             },
                         contentAlignment = Alignment.Center,
@@ -289,14 +302,13 @@ fun HomePage(
                 HomeHeroBackdrop(pic = backdropPic, scrimColor = backdropContainer)
             }
             when {
-                pageLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
+                pageLoading -> LoadStateBox(
+                    state = LoadState.Loading,
+                    emptyText = "",
+                    errorText = "",
+                    retryText = "",
+                    modifier = Modifier.fillMaxSize(),
+                )
                 sources.isEmpty() -> LoadStateBox(
                     state = LoadState.Empty,
                     emptyText = stringResource(Res.string.home_no_source),
@@ -374,7 +386,13 @@ fun HomePage(
                                 }
                             }
                             rec.state == HomePartitionState.Loading -> {
-                                SkeletonBox(
+                                // 官方无骨架屏：LoadStateBox 加载态，
+                                // 高度仍占 Hero 位防锚点漂移。
+                                LoadStateBox(
+                                    state = LoadState.Loading,
+                                    emptyText = "",
+                                    errorText = "",
+                                    retryText = "",
                                     modifier = Modifier
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp)),
@@ -502,7 +520,7 @@ fun HomePage(
                 hint = stringResource(Res.string.home_site_search_hint),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    .padding(bottom = 12.dp)
                     // 与搜索页统一官方 SearchBar InputField 规格：
                     // 胶囊形（SearchField 内 CircleShape 等价 50%）、
                     // 最小高度 SearchBarDefaults.InputFieldMinHeight(45dp)。
@@ -529,7 +547,7 @@ fun HomePage(
                     .pointerInput(focusManager) {
                         detectTapGestures(onTap = { focusManager.clearFocus() })
                     },
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
                 if (filtered.isEmpty()) {
                     item {
@@ -556,8 +574,8 @@ fun HomePage(
                             index == filtered.size - 1 -> SettingsCardPosition.LAST
                             else -> SettingsCardPosition.MIDDLE
                         },
-                        modifier = Modifier.padding(bottom = if (index == filtered.lastIndex) 0.dp else 2.dp),
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        // 分组段无行间隙、白卡面（官方 groupedCardItems）。
+                        color = MiuixTheme.colorScheme.surfaceContainer,
                     ) {
                         SettingsOptionRow(
                             title = bean.name ?: bean.key.orEmpty(),
@@ -572,10 +590,9 @@ fun HomePage(
                     }
                 }
                 item {
-                    SettingsGroup(title = null, modifier = Modifier.padding(top = 20.dp)) {
+                    SettingsGroup(title = null, modifier = Modifier.padding(top = 20.dp), cardHorizontalPadding = 0.dp) {
                         SettingsCard(
                             position = SettingsCardPosition.SINGLE,
-                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             SettingsRow(
                                 title = stringResource(Res.string.settings_config_manage),
@@ -631,14 +648,13 @@ private fun PartitionSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.title3,
-                // 分区标题与顶栏标题统一 title3 + Medium 批准档。
-                fontWeight = FontWeight.Medium,
+                // 分区标题 title3 官方 Normal 字重。
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -653,46 +669,17 @@ private fun PartitionSection(
         when (state) {
             HomePartitionState.Idle -> Unit
 
-            HomePartitionState.Loading -> {
-                // 与 Ready 真实卡同几何：LazyRow 同 contentPadding/
-                // 间距，骨架宽 = cardWidth(110dp) 而非 weight(1f)
-                // 均分，海报 2:3 + 6dp + subtitle 行高标题条
-                // （同 HomeGridSkeleton），切换真实卡不跳位。
-                val titleMeasurer = rememberTextMeasurer()
-                val titleStyle = MiuixTheme.textStyles.subtitle
-                val density = LocalDensity.current
-                val titleLine = remember(titleMeasurer, density, titleStyle) {
-                    with(density) { titleMeasurer.measure("M", style = titleStyle).size.height.toDp() }
-                }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    userScrollEnabled = false,
-                ) {
-                    items(6) {
-                        Column(
-                            modifier = Modifier.width(cardWidth),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            SkeletonBox(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(2f / 3f)
-                                    .clip(RoundedCornerShape(16.dp)),
-                                shape = RoundedCornerShape(16.dp),
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            SkeletonBox(
-                                modifier = Modifier
-                                    .fillMaxWidth(0.6f)
-                                    .height(titleLine)
-                                    .clip(RoundedCornerShape(4.dp)),
-                                shape = RoundedCornerShape(4.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            HomePartitionState.Loading -> LoadStateBox(
+                // 官方无骨架屏：LoadStateBox 加载态；高度按卡片
+                // 海报 2:3 预留，切换真实卡不大幅跳位。
+                state = LoadState.Loading,
+                emptyText = "",
+                errorText = "",
+                retryText = "",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(cardWidth * 1.5f),
+            )
 
             HomePartitionState.Empty -> LoadStateBox(
                 state = LoadState.Empty,
@@ -701,40 +688,24 @@ private fun PartitionSection(
                 retryText = "",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
             )
 
-            HomePartitionState.Error -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Error1),
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(Res.string.common_load_failed_network),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(
-                        text = stringResource(Res.string.common_retry),
-                        onClick = { onRetry?.invoke() },
-                    )
-                }
-            }
+            HomePartitionState.Error -> LoadStateBox(
+                state = LoadState.Error(),
+                emptyText = "",
+                errorText = stringResource(Res.string.common_load_failed_network),
+                retryText = stringResource(Res.string.common_retry),
+                onRetry = onRetry,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            )
 
             HomePartitionState.Ready -> {
                 val videoKeys = remember(videos) { videos.uniqueLazyKeys { it.id.orEmpty() } }
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(
@@ -769,17 +740,20 @@ private fun HomeCategoryChips(
         Text(
             text = stringResource(Res.string.home_all_categories),
             style = MiuixTheme.textStyles.title3,
-            fontWeight = FontWeight.Medium,
             color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(sorts) { sort ->
-                HomeCapsule(
-                    text = sort.name ?: "",
+                // 分类 chip 复用 MiuixChip（无选中态、Button 语义）；
+                // HomeCapsule 只留分区「全部」尾箭头形态。
+                MiuixChip(
+                    label = sort.name ?: "",
+                    selected = false,
+                    selectable = false,
                     onClick = { onOpenSort(sort) },
                 )
             }
@@ -795,17 +769,23 @@ private fun HomeCapsule(
     trailingArrow: Boolean = false,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    // 并入统一 chip 几何：圆角 TabRowCornerRadius(12dp)、
+    // 并入统一 chip 几何：圆角 Contour 档 8dp、
     // 内边距 14×8dp、未选中灰底 + onSurface 字（同 MiuixChip）；
     // 首页压 Hero 背景保留玻璃面与尾箭头。
     Row(
         modifier = modifier
             .miuixGlassBar(
-                cornerRadius = 12.dp,
+                cornerRadius = 8.dp,
                 fallbackColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                 shadow = false,
             )
-            .clickable(onClick = onClick)
+            .heightIn(min = 40.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

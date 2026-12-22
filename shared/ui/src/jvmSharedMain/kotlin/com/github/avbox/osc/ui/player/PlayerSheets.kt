@@ -1,12 +1,9 @@
 package com.github.avbox.osc.ui.player
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import com.github.avbox.osc.ui.components.GlassOverlayHost
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +21,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -32,28 +28,23 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,25 +54,22 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
-import top.yukonga.miuix.kmp.glass.GlassMotion
-import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.BasicComponent
 
-// 弹窗面板：官方 GlassDialog 档——dialogGlass 60dp 材质
-// （GlassDialogDefaults.material 内含 dynamicGlassMaterial
-// 染色 α0.72，internal 只能经 Defaults 取）、Small 描边、
-// style 固定浅色低光、圆角 DialogDefaults.CornerRadius 32dp、
-// 宿主背景色官方 background；backdrop 恒 null 的不透明深色面
-// （视频 SurfaceView 采样不到，永不采样）。
-private val PanelGlassShape = GlassShape(DialogDefaults.CornerRadius)
-
-private const val PANEL_ENTER_SCALE = 0.90f
+// 弹窗面板：官方 GlassDialog 居中形态（largeScreen=true 官方
+// 居中档、maxWidth=DialogDefaults.MaxWidth 420dp、60dp
+// dialogGlass 材质/Small 描边/黑 20% Scrim 全官方默认）；
+// backdrop 恒 null（视频 SurfaceView 采样不到，永不采样），
+// 走官方不透明回退。原自研宿主（scale 0.90 入场、CenterEnd
+// 贴右）已停用；键盘避让保留（imePadding + 官方 insets）。
+// 内容自带播放缩放 padding（VS_30 等），insideMargin 置零
+// 避免与官方 24dp 双叠；outsideMargin 官方默认。
 
 val LocalPlayerSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
@@ -90,89 +78,61 @@ val LocalPlayerSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) 
 @Composable
 fun PlayerDialog(
     onDismiss: () -> Unit,
-    alignment: Alignment = Alignment.Center,
     content: @Composable () -> Unit,
 ) {
-    val progress = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
+    var entered by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
-    var dismissed by remember { mutableStateOf(false) }
+    var finished by remember { mutableStateOf(false) }
+    var pendingAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, GlassMotion.dialogEnter())
+    // 官方 Glass Overlay 挂载首帧 show=false、下一帧 true，
+    // 复刻官方示例开关时序（同 SheetHost 防只有 Scrim 无面板）。
+    LaunchedEffect(Unit) { entered = true }
+
+    fun finish() {
+        if (finished) return
+        finished = true
+        // 回调顺序同旧宿主：dismissThen 先执行 action 再 onDismiss；
+        // 普通关闭只 onDismiss。均在退场动画完成后触发。
+        pendingAfter?.invoke()
+        pendingAfter = null
+        onDismiss()
     }
 
-    DisposableEffect(Unit) {
-        onDispose { if (closing && !dismissed) onDismiss() }
+    // 退场看门狗：onDismissFinished 迟迟不回调时强制收尾，
+    // 避免请求残留（同 SheetHost 900ms 口径）。
+    LaunchedEffect(closing) {
+        if (!closing) return@LaunchedEffect
+        delay(900L)
+        finish()
     }
 
     val dismissAnimated: () -> Unit = {
-        if (!closing) {
-            closing = true
-            scope.launch {
-                progress.animateTo(0f, GlassMotion.dialogExit())
-                dismissed = true
-                onDismiss()
-            }
-        }
+        if (!closing) closing = true
     }
     val dismissThen: (() -> Unit) -> Unit = { action ->
         if (!closing) {
+            pendingAfter = action
             closing = true
-            scope.launch {
-                progress.animateTo(0f, GlassMotion.dialogExit())
-                action()
-                dismissed = true
-                onDismiss()
-            }
         }
     }
 
-    PlatformBackHandler { if (!closing) dismissAnimated() }
+    PlatformBackHandler(enabled = !closing) { dismissAnimated() }
 
     PlayerDarkTheme {
-    // 尽量官方化（对齐 GlassDialog 宿主数值）：Scrim 黑 20%
-    // （GlassDialogDefaults.ScrimColor）、outsideMargin 12dp、
-    // maxWidth DialogDefaults.MaxWidth 420dp、IME 避让
-    // （imePadding 只作用面板层，Scrim 仍全屏覆盖键盘区外）。
-    // 不直接用 GlassDialog：其 Scaffold-hosted 形态无
-    // CenterEnd 对齐（跳过设置抽屉式贴右）、内容自带面板会与
-    // SheetPanel 双层，且视频之上 backdrop 恒 null 本就走
-    // 不透明回退，自研宿主只保留对齐/退场回调语义。
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = progress.value }
-                .background(GlassDialogDefaults.ScrimColor)
-                .clickable(
-                    enabled = !closing,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = { dismissAnimated() },
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .padding(
-                    horizontal = DialogDefaults.outsideMargin.width,
-                    vertical = DialogDefaults.outsideMargin.height,
-                ),
-            contentAlignment = alignment,
-        ) {
-            Box(
-                modifier = Modifier
-                    .widthIn(max = DialogDefaults.MaxWidth)
-                    .graphicsLayer {
-                        val p = progress.value
-                        val scale = PANEL_ENTER_SCALE + (1f - PANEL_ENTER_SCALE) * p
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = p
-                    }
-                    .pointerInput(Unit) { detectTapGestures { } },
+        GlassOverlayHost {
+            GlassDialog(
+                onDismissRequest = { dismissAnimated() },
+                show = entered && !closing,
+                backdrop = null,
+                modifier = Modifier.imePadding(),
+                renderInRootScaffold = false,
+                largeScreen = true,
+                maxWidth = DialogDefaults.MaxWidth,
+                outsideMargin = DialogDefaults.outsideMargin,
+                insideMargin = DpSize(0.dp, 0.dp),
+                containerColor = GlassDialogDefaults.containerColor(),
+                onDismissFinished = { finish() },
             ) {
                 CompositionLocalProvider(
                     LocalPlayerSheetDismiss provides dismissAnimated,
@@ -181,18 +141,6 @@ fun PlayerDialog(
                 )
             }
         }
-        if (closing) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    ),
-            )
-        }
-    }
     }
 }
 
@@ -202,26 +150,14 @@ fun SheetPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 面板表面由官方 GlassDialog 提供，不再自绘第二层玻璃面；
+    // 宽度钳官方上限 420dp（存量 480/520/640/960 缩放宽
+    // 一律钳制，窄于上限时保持原宽）。
     PlayerDarkTheme {
-        val panelColor = GlassDialogDefaults.containerColor()
-        Box(
-            modifier = modifier
-                .width(width)
-                .glassPanel(
-                    backdrop = null,
-                    shape = PanelGlassShape,
-                    style = GlassDefaults.Style,
-                    alpha = 1f,
-                    material = GlassDialogDefaults.material(),
-                    stroke = GlassDialogDefaults.stroke(),
-                    shading = false,
-                    fallback = Modifier
-                        .clip(PanelGlassShape)
-                        .background(panelColor),
-                ),
-        ) {
-            Column(content = content)
-        }
+        Column(
+            modifier = modifier.width(minOf(width, DialogDefaults.MaxWidth)),
+            content = content,
+        )
     }
 }
 
@@ -395,22 +331,28 @@ fun SheetActionButton(
 
 @Composable
 fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = playerDim(PlayerDims.VS_5), horizontal = playerDim(PlayerDims.VS_30)),
-        verticalAlignment = Alignment.CenterVertically,
+    // 官方 BasicComponent 本体：标签作 startAction、控件区作
+    // 内容槽；面板缩放内距保留（VS 体系），行高由官方
+    // BasicComponent 最小高与控件高共同决定。
+    BasicComponent(
+        modifier = Modifier.fillMaxWidth(),
+        insideMargin = PaddingValues(
+            vertical = playerDim(PlayerDims.VS_5),
+            horizontal = playerDim(PlayerDims.VS_30),
+        ),
+        startAction = {
+            Text(
+                text = label,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                style = playerTextStyle(PlayerDims.TS_20),
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(playerDim(PlayerDims.VS_120)),
+            )
+        },
     ) {
-        Text(
-            text = label,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-            style = playerTextStyle(PlayerDims.TS_20),
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(playerDim(PlayerDims.VS_120)),
-        )
         Row(
             Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .padding(start = playerDim(PlayerDims.VS_20))
                 .height(playerDim(PlayerDims.VS_50)),
             verticalAlignment = Alignment.CenterVertically,

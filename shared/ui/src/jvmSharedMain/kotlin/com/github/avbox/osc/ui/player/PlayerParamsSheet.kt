@@ -51,14 +51,12 @@ fun PlayerParamsSheet(
     onTabSelected: (ParamsTab) -> Unit,
     osdVisible: Boolean,
     onToggleOsd: () -> Unit,
-    slideFromEnd: Boolean,
     onDismiss: () -> Unit,
 ) {
     // 参数弹窗恒深色：容器取深色 surfaceContainer，内容包
     // PlayerDarkTheme（bottom sheet 本体在 components 一侧）。
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
-        slideFromEnd = slideFromEnd,
         title = stringResource(Res.string.player_menu_more),
         containerColor = rememberPlayerDarkColors().surfaceContainer,
     ) {
@@ -235,7 +233,6 @@ fun ParamsGroupHeader(
 fun ParamsGroupDivider() {
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
     HorizontalDivider(
-        thickness = playerDim(PlayerDims.VS_2),
         color = MiuixTheme.colorScheme.dividerLine,
     )
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))

@@ -5,7 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
 import com.github.avbox.osc.bean.VodInfo
-import androidx.appcompat.view.ContextThemeWrapper
+import android.view.ContextThemeWrapper
 import com.github.avbox.osc.R
 import com.github.avbox.osc.player.core.KernelPlayer
 import com.github.avbox.osc.player.core.PlayerDecodeKind

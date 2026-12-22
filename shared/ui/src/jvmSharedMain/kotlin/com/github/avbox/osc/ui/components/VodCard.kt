@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.CardDefaults
 
 enum class VodCardStyle { Overlay, Stacked }
 
@@ -35,7 +35,7 @@ fun VodCard(
             PressableCard(
                 onClick = onClick,
                 onLongClick = onLongClick,
-                shape = RoundedCornerShape(16.dp),
+                cornerRadius = CardDefaults.CornerRadius,
             ) {
                 Box(modifier = Modifier.aspectRatio(2f / 3f)) {
                     VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
@@ -43,7 +43,7 @@ fun VodCard(
             }
             Text(
                 text = video.name ?: "",
-                style = MiuixTheme.textStyles.subtitle,
+                style = MiuixTheme.textStyles.title4,
                 color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -60,7 +60,7 @@ fun VodCard(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        cornerRadius = CardDefaults.CornerRadius,
     ) {
         Box(modifier = Modifier.aspectRatio(2f / 3f)) {
             VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)

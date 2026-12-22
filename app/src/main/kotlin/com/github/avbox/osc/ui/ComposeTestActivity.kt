@@ -1,5 +1,1 @@
-package com.github.avbox.osc.ui
-
-import androidx.activity.ComponentActivity
-
-class ComposeTestActivity : ComponentActivity()
+// Deleted in feat/miuix cleanup; placeholder for snapshot push (no deletions).

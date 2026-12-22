@@ -1,27 +1,13 @@
 package com.github.avbox.osc.ui.components
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.DraggableState
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,47 +15,24 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
-import com.github.avbox.osc.ui.platform.playerSheetEndMaxWidth
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.glassSurface
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -101,25 +64,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 玻璃面不读该通道（防自采样，见 GlassTopBar）。无注入
  * （播放/直播页叠在视频 SurfaceView 上、AppUpdater 独立窗口、
  * 详情样式二）时为 null，走官方不透明回退（containerColor +
- * 描边 + Scrim），永不采样视频；END 右侧抽屉恒不透明（叠在
- * 播放页之上）。宿主背景色官方：底抽屉
+ * 描边 + Scrim），永不采样视频。宿主背景色官方：底抽屉
  * GlassBottomSheetDefaults.containerColor()（浅色灰画布、
  * 深色黑画布，白/深卡浮于其上）、对话框
  * GlassDialogDefaults.containerColor()（background）；调用方
  * 显式 containerColor 仍优先（样式二/播放深色面板等）。
  *
- * 保留自研的只有官方没有的机制：
- * 1. 单槽互斥宿主 [SheetHostState]：同一时刻只渲染一个请求，
- *    外部移除/程序关闭先播退场动画再回调，
- *    [LocalSheetDismissThen] 的「动画后执行」语义靠官方
- *    onDismissFinished 落地；菜单单槽（MenuHostState）同挂
- *    本宿主、渲染在抽屉/对话框之上（见 AnchoredMenu）。
- * 2. END 右侧抽屉：官方只有底部抽屉与居中/底附着对话框，
- *    没有右侧滑入形态，保留最小自研实现（[EndDrawerOverlay]，
- *    表面/Scrim 数值对齐官方 Glass 档）。
+ * 保留自研的只有官方没有的机制：单槽互斥宿主
+ * [SheetHostState]：同一时刻只渲染一个请求，外部移除/程序
+ * 关闭先播退场动画再回调，[LocalSheetDismissThen] 的「动画后
+ * 执行」语义靠官方 onDismissFinished 落地；菜单单槽
+ * （MenuHostState）同挂本宿主、渲染在抽屉/对话框之上
+ * （见 AnchoredMenu）。原 END 右侧抽屉自研已停用：播放
+ * 选集/参数等一律走官方 GlassBottomSheet 底抽屉。
  */
-
-val LocalSheetSlideFromEnd = staticCompositionLocalOf { false }
 
 @Composable
 fun AVBoxBottomSheet(
@@ -129,10 +87,10 @@ fun AVBoxBottomSheet(
     containerColor: Color? = null,
     isScrollable: Boolean = true,
     headerContent: (@Composable () -> Unit)? = null,
-    slideFromEnd: Boolean = LocalSheetSlideFromEnd.current,
-    endMaxWidth: Dp = Dp.Unspecified,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 官方只有底部抽屉形态：原 END 右抽屉（播放选集/参数等）
+    // 统一改走 GlassBottomSheet 宿主，回调/返回顺序不变。
     OverlayRequest(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -140,8 +98,7 @@ fun AVBoxBottomSheet(
         containerColor = containerColor,
         isScrollable = isScrollable,
         headerContent = headerContent,
-        variant = if (slideFromEnd) SheetVariant.END else SheetVariant.BOTTOM,
-        endMaxWidth = endMaxWidth,
+        variant = SheetVariant.BOTTOM,
         content = content,
     )
 }
@@ -156,7 +113,6 @@ fun OverlayRequest(
     headerContent: (@Composable () -> Unit)? = null,
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
-    endMaxWidth: Dp = Dp.Unspecified,
     // CENTER 官方槽位：title/summary 直达 GlassDialog 官方
     // title/summary（官方字阶/色），footer 固定在滚动区之下
     // （按钮不随长内容滚动消失）。BOTTOM 的 title 走底抽屉
@@ -166,7 +122,6 @@ fun OverlayRequest(
     footerContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val resolvedEndMaxWidth = resolveEndMaxWidth(endMaxWidth)
     // 无上层宿主时（播放设置路由、AppUpdater 窗口）本地建一个单槽
     // 宿主，关闭动画/回调语义与有宿主时完全一致；SheetHost 自带
     // 透明 Scaffold 承接官方 Glass Overlay，不要求祖先 Scaffold。
@@ -181,7 +136,7 @@ fun OverlayRequest(
         host.submit(
             SheetRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                dismissible, resolvedEndMaxWidth, capturedBackdrop, dialogTitle, dialogSummary,
+                dismissible, capturedBackdrop, dialogTitle, dialogSummary,
                 footerContent, content,
             ),
         )
@@ -194,13 +149,6 @@ fun OverlayRequest(
             SheetHost(host)
         }
     }
-}
-
-@Composable
-private fun resolveEndMaxWidth(explicit: Dp): Dp = when {
-    explicit.isSpecified -> explicit
-    LocalPlayerSheetStyle.current -> playerSheetEndMaxWidth()
-    else -> SheetMaxWidth
 }
 
 @Composable
@@ -223,6 +171,7 @@ fun AVBoxOptionSheet(
         SettingsGroup(
             title = null,
             modifier = Modifier.padding(bottom = 16.dp),
+            cardHorizontalPadding = 0.dp,
         ) {
             options.forEachIndexed { index, option ->
                 SettingsCard(
@@ -252,24 +201,12 @@ fun optionCardPosition(index: Int, size: Int): SettingsCardPosition = when {
     else -> SettingsCardPosition.MIDDLE
 }
 
-private val SheetMaxWidth = 640.dp
-
-val LocalPlayerSheetStyle = staticCompositionLocalOf { false }
-
 const val SheetHeightFraction = 0.6f
 
-private const val SheetMaxHeightFraction = 0.9f
-
-private const val SHEET_END_WIDTH_FRACTION = 0.45f
-
-private val DialogMinWidth = 280.dp
 // 官方 DialogDefaults.MaxWidth=420dp。
 private val DialogMaxWidth = DialogDefaults.MaxWidth
 
-private const val SHEET_DRAG_DISMISS_FRACTION = 0.25f
-private const val SHEET_DRAG_DISMISS_VELOCITY = 1400f
-
-enum class SheetVariant { BOTTOM, CENTER, END }
+enum class SheetVariant { BOTTOM, CENTER }
 
 class SheetRequest(
     val id: Any,
@@ -281,7 +218,6 @@ class SheetRequest(
     val headerContent: (@Composable () -> Unit)?,
     val variant: SheetVariant,
     val dismissible: Boolean,
-    val endMaxWidth: Dp,
     /** 发起点捕获的页级录制 backdrop；null=官方不透明回退。 */
     val backdrop: Backdrop? = null,
     val dialogTitle: String? = null,
@@ -309,8 +245,6 @@ class SheetHostState {
 
     fun clearMenu(id: Any) = menuHost.clear(id)
 
-    private val panelCollapseState = mutableFloatStateOf(1f)
-
     var request by mutableStateOf<SheetRequest?>(null)
         private set
 
@@ -319,8 +253,6 @@ class SheetHostState {
 
     private var pendingNotify = false
     private var pendingAfter: (() -> Unit)? = null
-
-    val panelCollapse: State<Float> get() = panelCollapseState
 
     fun submit(newRequest: SheetRequest) {
         val current = request
@@ -335,7 +267,6 @@ class SheetHostState {
         closing = false
         pendingNotify = false
         pendingAfter = null
-        panelCollapseState.floatValue = 1f
     }
 
     /** 调用方组合移除（外部关闭）。 */
@@ -374,7 +305,7 @@ class SheetHostState {
         pendingAfter = action
     }
 
-    /** 退场动画完成（官方 onDismissFinished / END 抽屉动画结束）。 */
+    /** 退场动画完成（官方 onDismissFinished）。 */
     fun finish(id: Any) {
         val current = request ?: return
         if (current.id !== id) return
@@ -390,16 +321,8 @@ class SheetHostState {
         closing = false
         pendingNotify = false
         pendingAfter = null
-        panelCollapseState.floatValue = 1f
     }
 
-    internal fun updatePanelCollapse(value: Float) {
-        // 负向断言：请求已 drop 后，snapshotFlow 里迟到的动画值
-        // 不得把 panelCollapse 从 1 写回 <1（整页模糊已停用，
-        // 此状态仅保留作 END 抽屉进度与复位语义锁定）。
-        if (request == null) return
-        panelCollapseState.floatValue = value.coerceIn(0f, 1f)
-    }
 }
 
 val LocalSheetHost = staticCompositionLocalOf<SheetHostState?> { null }
@@ -419,7 +342,6 @@ fun SheetHost(state: SheetHostState) {
                 when (req.variant) {
                     SheetVariant.BOTTOM -> OfficialBottomSheet(state, req)
                     SheetVariant.CENTER -> OfficialDialog(state, req)
-                    SheetVariant.END -> EndDrawerOverlay(state, req)
                 }
             }
         }
@@ -486,7 +408,7 @@ private fun rememberOfficialSheetShow(state: SheetHostState, req: SheetRequest):
  * 页面 Scaffold 重复计算。
  */
 @Composable
-private fun GlassOverlayHost(content: @Composable () -> Unit) {
+internal fun GlassOverlayHost(content: @Composable () -> Unit) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
@@ -498,7 +420,6 @@ private fun GlassOverlayHost(content: @Composable () -> Unit) {
 
 @Composable
 private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
-    val windowHeight = LocalWindowInfo.current.containerDpSize.height
     val backdrop = req.backdrop
     GlassOverlayHost {
         GlassBottomSheet(
@@ -507,9 +428,10 @@ private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
             // 有页级录制注入才真采样；无注入/视频之上为 null，
             // 走官方不透明回退，永不采样 SurfaceView。
             backdrop = backdrop,
-            // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准，
-            // 与旧宿主一致），再叠 90% 窗高上限。
-            modifier = req.modifier.heightIn(max = windowHeight * SheetMaxHeightFraction),
+            // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准）；
+            // 高度上限走官方 GlassBottomSheet 内部约束，不再自叠
+            // 90% 窗高上限。
+            modifier = req.modifier,
             title = req.title,
             renderInRootScaffold = false,
             sheetMaxWidth = BottomSheetDefaults.maxWidth,
@@ -528,9 +450,9 @@ private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
             // α0.72 染色、黑 20% Scrim）。
             stroke = GlassBottomSheetDefaults.stroke(),
             onDismissFinished = { state.finish(req.id) },
-            // insideMargin 保留 24dp 横向（存量内容按 24dp 设计，
-            // 官方 Glass 档 12dp 会整体移位）；outsideMargin 官方。
-            insideMargin = BottomSheetDefaults.insideMargin,
+            // insideMargin 官方 Glass 档（12dp，存量 24dp 退役；
+            // 内容自带 padding 不再补偿宿主边距）；outsideMargin 官方。
+            insideMargin = GlassBottomSheetDefaults.InsideMargin,
             outsideMargin = BottomSheetDefaults.outsideMargin,
             allowDismiss = req.dismissible,
         ) {
@@ -547,7 +469,7 @@ private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
             onDismissRequest = { state.requestDismiss(req.id) },
             show = rememberOfficialSheetShow(state, req),
             backdrop = backdrop,
-            modifier = Modifier.widthIn(min = DialogMinWidth).then(req.modifier),
+            modifier = req.modifier,
             renderInRootScaffold = false,
             // 官方 title/summary 槽（官方字阶/色）；String 版
             // AVBoxAlertDialog 经此渲染，旧 composable 槽位版
@@ -562,10 +484,9 @@ private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
             outsideMargin = DialogDefaults.outsideMargin,
             insideMargin = DialogDefaults.insideMargin,
             maxWidth = DialogMaxWidth,
-            // 旧宿主恒居中缩放；官方默认小屏底附着滑入。强制居中
-            // 形态保持机制等价，不借宿主迁移改对话框形态。
-            largeScreen = true,
-            cornerRadius = DialogDefaults.CornerRadius,
+            // largeScreen 走官方默认（DialogDefaults.isLargeScreen
+            // 按窗宽判定：小屏底附着、大屏居中），不再强制居中；
+            // minWidth 亦官方（原自创 280dp 退役）。
         ) {
             SheetRequestContent(state, req, includeHeader = false)
         }
@@ -612,175 +533,6 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includ
             // footer（对话框按钮行）固定在滚动区之下，长内容
             // 滚动时按钮不消失。
             req.footerContent?.invoke()
-        }
-    }
-}
-
-/**
- * END 右侧抽屉（官方无此形态，保留的最小自研）：右侧滑入、
- * 全高、横向拖拽关闭、返回键。Scrim 与底抽屉/对话框统一
- * 官方黑 20%（GlassDialogDefaults.ScrimColor），表面走
- * miuix-glass popup 官方 visuals（60dp 材质 α0.72、描边
- * Middle 同官方底抽屉档、style 固定浅色低光）的不透明
- * 回退，视频上不采样。
- */
-@Composable
-private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
-    val scope = rememberCoroutineScope()
-    val collapse = remember { Animatable(1f) }
-    val latestState by rememberUpdatedState(state)
-    LaunchedEffect(Unit) {
-        snapshotFlow { collapse.value }.collect { latestState.updatePanelCollapse(it) }
-    }
-    var entered by remember { mutableStateOf(false) }
-    val panelSpec = motionSpatialSpec<Float>()
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
-
-    LaunchedEffect(Unit) {
-        collapse.animateTo(0f, panelSpec)
-        entered = true
-    }
-
-    LaunchedEffect(state.closing) {
-        if (!state.closing) return@LaunchedEffect
-        focusManager.clearFocus(force = true)
-        keyboard?.hide()
-        collapse.animateTo(1f, panelSpec)
-        state.finish(req.id)
-    }
-
-    PlatformBackHandler(enabled = entered) { state.requestDismiss(req.id) }
-
-    var panelWidthPx by remember { mutableIntStateOf(0) }
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val panelMaxWidth = minOf(req.endMaxWidth, maxWidth * SHEET_END_WIDTH_FRACTION)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = (1f - collapse.value).coerceIn(0f, 1f) }
-                .background(GlassDialogDefaults.ScrimColor)
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.changes.any { it.positionChanged() }) {
-                                event.changes.forEach { it.consume() }
-                            }
-                        }
-                    }
-                }
-                .clickable(
-                    enabled = entered,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = { state.requestDismiss(req.id) },
-                ),
-        )
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            val sheetRadius = BottomSheetDefaults.cornerRadius
-            val sheetShape = RoundedCornerShape(topStart = sheetRadius, bottomStart = sheetRadius)
-            val fallbackColor = req.containerColor
-                ?: GlassBottomSheetDefaults.containerColor()
-            // miuix-glass popup 官方 visuals（alpha=1）；抽屉叠在
-            // 播放页 SurfaceView 之上，永不采样 backdrop，走官方
-            // 不透明回退（宿主背景色官方），描边/阴影保留。
-            val glass = glassSurface(
-                backdrop = null,
-                visuals = GlassPopupDefaults.visuals(
-                    alpha = 1f,
-                    stroke = GlassBottomSheetDefaults.stroke(),
-                    containerColor = fallbackColor,
-                ),
-                cornerRadius = sheetRadius,
-            )(sheetShape)
-            Box(
-                modifier = Modifier
-                    .widthIn(max = panelMaxWidth)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .then(req.modifier)
-                    .graphicsLayer {
-                        translationX = collapse.value.coerceIn(0f, 1f) * size.width
-                    }
-                    .onGloballyPositioned { panelWidthPx = it.size.width }
-                    .then(glass),
-            ) {
-                CompositionLocalProvider(
-                    LocalSheetDismiss provides { state.requestDismiss(req.id) },
-                    LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
-                    // END 抽屉叠在播放页视频之上：嵌套菜单/对话框
-                    // 同样不采样，恒不透明。
-                    LocalSheetBackdrop provides null,
-                    LocalContentColor provides MiuixTheme.colorScheme.onSurface,
-                            ) {
-                    Column(modifier = Modifier.clip(sheetShape)) {
-                        Column(
-                            modifier = Modifier.draggable(
-                                state = sheetDragState(collapse, entered, panelWidthPx),
-                                orientation = Orientation.Horizontal,
-                                onDragStopped = { velocity ->
-                                    val dismiss = collapse.value > SHEET_DRAG_DISMISS_FRACTION ||
-                                        velocity > SHEET_DRAG_DISMISS_VELOCITY
-                                    if (dismiss) {
-                                        state.requestDismiss(req.id)
-                                    } else {
-                                        scope.launch { collapse.animateTo(0f, panelSpec) }
-                                    }
-                                },
-                            ),
-                        ) {
-                            req.headerContent?.let { header ->
-                                Box(modifier = Modifier.padding(top = 16.dp)) { header() }
-                            }
-                            req.title?.let {
-                                Text(
-                                    text = it,
-                                    style = MiuixTheme.textStyles.title4,
-                                    color = MiuixTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(
-                                        start = 24.dp,
-                                        end = 24.dp,
-                                        top = 16.dp,
-                                        bottom = 8.dp,
-                                    ),
-                                )
-                            }
-                        }
-                        if (req.isScrollable) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f, fill = false)
-                                    .verticalScroll(rememberScrollState()),
-                                content = req.content,
-                            )
-                        } else {
-                            Column(modifier = Modifier.weight(1f, fill = false), content = req.content)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun sheetDragState(
-    collapse: Animatable<Float, *>,
-    entered: Boolean,
-    panelSpanPx: Int,
-): DraggableState {
-    val scope = rememberCoroutineScope()
-    return rememberDraggableState { delta ->
-        if (entered && panelSpanPx > 0) {
-            scope.launch {
-                collapse.snapTo(
-                    (collapse.value + delta / panelSpanPx).coerceIn(0f, 1f),
-                )
-            }
         }
     }
 }

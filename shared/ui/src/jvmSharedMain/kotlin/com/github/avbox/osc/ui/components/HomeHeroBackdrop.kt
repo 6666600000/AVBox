@@ -23,7 +23,8 @@ private const val HOME_HERO_BACKDROP_TOP_SCRIM = 0.42f
 
 private const val HOME_HERO_BACKDROP_MIN_SCRIM = 0.44f
 
-private val HomeHeroBackdropBlurRadius = 24.dp
+// 官方默认模糊档 BlurDefaults.BlurRadius（20dp），不再自创 24dp。
+private val HomeHeroBackdropBlurRadius = top.yukonga.miuix.kmp.blur.BlurDefaults.BlurRadius.dp
 
 private val HomeHeroBackdropRevealStops = arrayOf(
     0.33f to 0.64f,

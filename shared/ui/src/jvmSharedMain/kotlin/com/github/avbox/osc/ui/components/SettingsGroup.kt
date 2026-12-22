@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,7 +41,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -68,6 +74,9 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.basic.SliderDefaults
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 
 private val RowLeadingIconSize = 24.dp
 
@@ -146,9 +155,32 @@ fun SettingsCard(
 ) {
     val group = LocalSettingsGroupState.current
     if (group == null) {
-        // 组外独立卡：自带官方 Card（显式 shape 时 Surface）。
+        // 组外：SINGLE 自带官方 Card；FIRST/MIDDLE/LAST 是懒列表
+        // 分组段（官方 example groupedCardItems 形态）：首段只圆上
+        // 两角、末段只圆下两角、中间直角、无行间隙，中/末段顶部
+        // 分隔线。position 不再被吞（订阅源逐行独立卡根因）。
         val container = color ?: MiuixTheme.colorScheme.surfaceContainer
-        if (shape == null) {
+        if (shape == null && position != SettingsCardPosition.SINGLE) {
+            val r = CardDefaults.CornerRadius
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .squircleSurface(
+                        color = container,
+                        topStart = if (position == SettingsCardPosition.FIRST) r else 0.dp,
+                        topEnd = if (position == SettingsCardPosition.FIRST) r else 0.dp,
+                        bottomEnd = if (position == SettingsCardPosition.LAST) r else 0.dp,
+                        bottomStart = if (position == SettingsCardPosition.LAST) r else 0.dp,
+                    ),
+            ) {
+                if (position != SettingsCardPosition.FIRST) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(start = DividerIndentPlain, end = 16.dp),
+                    )
+                }
+                content()
+            }
+        } else if (shape == null) {
             Card(
                 modifier = modifier.fillMaxWidth(),
                 cornerRadius = CardDefaults.CornerRadius,
@@ -198,19 +230,26 @@ fun SettingsCard(
 fun SettingsGroup(
     title: String?,
     modifier: Modifier = Modifier,
+    // 官方 example 结构：分组自带卡外边距 12dp、页面不再包水平
+    // padding，SmallTitle 默认 (28,8) 自然落位（12+行内距 16=28
+    // 文字列）。抽屉内宿主 insideMargin 已给 12，传 0 避免叠加。
+    cardHorizontalPadding: androidx.compose.ui.unit.Dp = 12.dp,
+    titleInsideMargin: PaddingValues? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val groupState = remember { SettingsGroupState() }
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let {
-            // SmallTitle 全官方默认：insideMargin (28, 8)dp、
-            // subtitle 字阶、onBackgroundVariant 色。
-            SmallTitle(text = it)
+            if (titleInsideMargin != null) {
+                SmallTitle(text = it, insideMargin = titleInsideMargin)
+            } else {
+                SmallTitle(text = it)
+            }
         }
-        // 官方单张 Card 包多行（卡面 surfaceContainer、圆角
-        // CardDefaults.CornerRadius 16dp 全官方默认）。
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = cardHorizontalPadding),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
@@ -441,7 +480,7 @@ private fun SettingsIconBadgeBox(
     Box(
         modifier = Modifier
             .size(IconBadgeSize)
-            .clip(RoundedCornerShape(IconBadgeRadius))
+            .squircleClip(IconBadgeRadius)
             .background(containerColor ?: MiuixTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
@@ -483,6 +522,8 @@ fun SettingsSliderRow(
                     text = valueText,
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    // 官方 SliderPreference end 区恒右距 8dp。
+                    modifier = Modifier.padding(end = 8.dp),
                 )
             }
         } else {
@@ -496,6 +537,12 @@ fun SettingsSliderRow(
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = valueRange,
                 steps = steps,
+                // steps 档官方 example 传 Step 触觉（默认 Edge）。
+                hapticEffect = if (steps > 0) {
+                    SliderDefaults.SliderHapticEffect.Step
+                } else {
+                    SliderDefaults.DefaultHapticEffect
+                },
             )
         },
     ) {
@@ -569,14 +616,25 @@ fun SettingsOptionRow(
     trailing: (@Composable () -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val hapticFeedback = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             // 官方 BasicComponent 行几何：最小行高 56dp、InsideMargin 16dp
-            // （RadioButtonPreference 同）；长按为本站附加，故不走官方组件。
+            // （RadioButtonPreference 同）；长按为本站附加，故不走官方组件，
+            // 但补齐官方 Role.RadioButton 语义与 Toggle 触觉。
             .heightIn(min = 56.dp)
+            .semantics {
+                role = Role.RadioButton
+                this.selected = selected
+            }
             .combinedClickable(
-                onClick = onClick,
+                onClick = {
+                    hapticFeedback.performHapticFeedback(
+                        if (selected) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+                    )
+                    onClick()
+                },
                 onLongClick = onLongClick,
             )
             .padding(16.dp),
@@ -618,8 +676,10 @@ private fun RowValue(text: String, enabled: Boolean, modifier: Modifier = Modifi
     Text(
         text = text,
         style = MiuixTheme.textStyles.body2,
+        // 官方 value 区色 onSurfaceVariantActions（example
+        // BasicComponentSection endActions / SliderPreference 同档）。
         color = if (enabled) {
-            MiuixTheme.colorScheme.onSurfaceVariantSummary
+            MiuixTheme.colorScheme.onSurfaceVariantActions
         } else {
             MiuixTheme.colorScheme.disabledOnSecondaryVariant
         },
@@ -777,7 +837,7 @@ private fun TextFieldIcon(
         contentDescription = contentDescription,
         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(percent = 50))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(6.dp)
             .size(TextFieldIconSize),

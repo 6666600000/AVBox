@@ -1,6 +1,5 @@
 package com.github.avbox.osc.boot
 
-import android.widget.Toast
 import com.github.catvod.Proxy
 import com.github.avbox.osc.R
 import com.github.avbox.osc.api.ApiConfig
@@ -28,6 +27,7 @@ import com.github.avbox.osc.util.KVKeys
 
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.AppLog
+import com.github.avbox.osc.util.AppMessage
 import com.github.avbox.osc.util.MD5
 import com.github.avbox.osc.util.Probe
 import com.github.avbox.osc.util.AppContextHolder
@@ -365,9 +365,6 @@ object AppBootstrap {
 
     private fun toast(msg: String?) {
         if (msg.isNullOrEmpty()) return
-        val context = AppContextHolder.context() ?: return
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-        }
+        AppMessage.show(msg)
     }
 }

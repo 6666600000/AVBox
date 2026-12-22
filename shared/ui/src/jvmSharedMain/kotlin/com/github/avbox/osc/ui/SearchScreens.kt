@@ -72,6 +72,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.squircle.squircleBorder
 
 @Composable
 fun LayoutSwitchAction(
@@ -292,25 +296,8 @@ private fun RailSiteFilterField(
         modifier = Modifier
             .fillMaxWidth()
             .onFocusChanged { fieldFocused = it.isFocused },
-        leadingIcon = {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                modifier = Modifier.size(20.dp),
-            )
-        },
-        trailingIcon = if (query.isNotEmpty()) {
-            {
-                // 官方搜索清除钮（20dp 灰圆叉）。
-                SearchClearButton(
-                    onClick = { onQueryChange("") },
-                    contentDescription = stringResource(Res.string.common_clear),
-                )
-            }
-        } else {
-            null
-        },
+        // leading/trailing 不传自定义：官方默认搜索图标 +
+        // 默认清除钮（start16/end8、trailing 8/16 内距与 tint 全官方）。
     )
 }
 
@@ -325,31 +312,42 @@ fun SearchRailItem(
     // 与 chip 同一选中语言：选中白卡 + primary 字/描边，
     // 未选中灰底，圆角统一 TabRowCornerRadius(12dp)。
     val colors = MiuixTheme.colorScheme
-    val contentColor = if (selected) colors.primary else colors.onSurface
-    Surface(
+    val contentColor = if (selected) colors.primary else colors.onSurfaceContainer
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (selected) {
+                    Modifier.squircleBorder(
+                        width = 1.dp,
+                        color = colors.primary,
+                        cornerRadius = TabRowDefaults.TabRowCornerRadius,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        cornerRadius = TabRowDefaults.TabRowCornerRadius,
+        colors = CardDefaults.defaultColors(
+            color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
+            contentColor = contentColor,
+        ),
+        showIndication = true,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius),
-        color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
-        contentColor = contentColor,
-        border = if (selected) BorderStroke(1.dp, colors.primary) else null,
     ) {
-        Row(
-            modifier = Modifier
-                // 官方 BasicComponent 行几何：最小行高 56dp。
-                .heightIn(min = 56.dp)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        BasicComponent(
+            startAction = icon?.let {
+                {
+                    Icon(
+                        painter = rememberSymbolPainter(it),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            },
+            onClick = onClick,
         ) {
-            if (icon != null) {
-                Icon(
-                    painter = rememberSymbolPainter(icon),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
             Text(
                 text = name,
                 style = MiuixTheme.textStyles.body2,
@@ -372,7 +370,7 @@ fun SearchResultRow(
     PressableCard(
         onClick = onClick,
         onLongClick = onLongClick,
-        shape = RoundedCornerShape(16.dp),
+        cornerRadius = CardDefaults.CornerRadius,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -403,7 +401,7 @@ fun SearchResultRow(
                 Text(
                     text = video.name ?: "",
                     style = MiuixTheme.textStyles.headline2,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -442,8 +440,8 @@ fun SearchResultRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.7f))
+                                .squircleClip(8.dp)
+                                .background(MiuixTheme.colorScheme.surfaceContainerHigh)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }

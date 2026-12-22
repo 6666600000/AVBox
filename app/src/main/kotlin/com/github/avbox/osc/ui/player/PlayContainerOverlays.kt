@@ -1,18 +1,16 @@
 package com.github.avbox.osc.ui.player
 
 import android.os.Looper
-import android.widget.Toast
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
 import com.github.avbox.osc.player.danmu.DanmuLoadController
 import com.github.avbox.osc.player.state.DanmuSearchSheetState
 import com.github.avbox.osc.util.AppLog
+import com.github.avbox.osc.util.AppMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-
-private const val PRELOAD_TOAST_REFRESH_DELAY_MS = 1000L
 
 data class PlayerTipState(
     val msg: String = "",
@@ -24,12 +22,10 @@ internal class PlayContainerOverlays(private val host: PlayContainer) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private var preloadReadyToast: Toast? = null
-
-    private val refreshPreloadToastRunnable: Runnable = Runnable {
-        val toast = preloadReadyToast ?: return@Runnable
-        toast.show()
-    }
+    // 预加载就绪提示是否在显示（Snackbar 无 Toast 句柄，
+    // 取消走 AppMessage.cancelCurrent，只在确为本提示时调用，
+    // 避免误取消队列里其他消息）。
+    private var preloadReadyShowing = false
 
     fun onTipStateChanged(tip: PlayerTipState) {
         if (host.handler == null) return
@@ -106,14 +102,12 @@ internal class PlayContainerOverlays(private val host: PlayContainer) {
 
     fun showPreloadReady() {
         val activity = host.attachedActivity
-        val handler = host.handler
-        if (activity == null || !host.isAttached() || handler == null) return
-        preloadReadyToast?.cancel()
-        val toast = Toast.makeText(activity, activity.getString(R.string.player_next_episode_ready), Toast.LENGTH_SHORT)
-        preloadReadyToast = toast
-        toast.show()
-        handler.removeCallbacks(refreshPreloadToastRunnable)
-        handler.postDelayed(refreshPreloadToastRunnable, PRELOAD_TOAST_REFRESH_DELAY_MS)
+        if (activity == null || !host.isAttached()) return
+        // 旧 Toast 版 1s 后重 show 续时；Snackbar Short 时长
+        // 已足够，只发一次，hidePreloadReady 时取消。
+        cancelPreloadToast()
+        preloadReadyShowing = true
+        PlatformToast.show(activity.getString(R.string.player_next_episode_ready))
     }
 
     fun hidePreloadReady() {
@@ -127,11 +121,9 @@ internal class PlayContainerOverlays(private val host: PlayContainer) {
     }
 
     fun cancelPreloadToast() {
-        host.handler?.removeCallbacks(refreshPreloadToastRunnable)
-        val toast = preloadReadyToast
-        if (toast != null) {
-            toast.cancel()
-            preloadReadyToast = null
+        if (preloadReadyShowing) {
+            preloadReadyShowing = false
+            AppMessage.cancelCurrent()
         }
     }
 

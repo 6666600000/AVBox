@@ -33,9 +33,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 
-private val SectionSpacing = 28.dp
+private val SectionSpacing = 12.dp
 
-private val CardContentPadding = 20.dp
+private val CardContentPadding = 16.dp
 
 private val FieldVerticalPadding = 4.dp
 
@@ -52,7 +52,6 @@ fun ConfigTmdbScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
             .padding(top = 24.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(SectionSpacing),
     ) {
@@ -225,14 +224,7 @@ fun TmdbSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_tmdb_title),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.settings_tmdb_title),
         navigationIcon = {
             TopBarActionBox(
                 MiuixIcons.Symbol.Back,

@@ -52,6 +52,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -100,7 +101,7 @@ fun HistoryRow(
                     altName = item.en,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(HistoryPosterCorner)),
+                        .squircleClip(HistoryPosterCorner),
                 )
                 if (editMode) {
                     SelectCircle(
@@ -128,7 +129,7 @@ fun HistoryRow(
                 Text(
                     text = item.name ?: "",
                     style = MiuixTheme.textStyles.headline2,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -230,7 +231,8 @@ fun HistoryRow(
 }
 
 
-private val HistoryPosterCorner = 12.dp
+// 卡内海报圆角全站统一 8dp（卡本体 16dp 官方值保留）。
+private val HistoryPosterCorner = 8.dp
 
 private val HistoryPlayBadgeSize = 34.dp
 

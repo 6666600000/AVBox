@@ -64,11 +64,6 @@
             android:exported="false"
             android:process=":logvar" />
         <activity
-            android:name=".ui.ComposeTestActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
-
-        <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:theme="@style/AppTheme.Splash"

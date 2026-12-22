@@ -139,7 +139,6 @@ dependencies {
     compileOnly(libs.javax.inject)
     compileOnly(libs.javax.annotation.api)
     compileOnly(libs.javax.servlet.api)
-    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.media)
     implementation(libs.okhttp)
     implementation(libs.okhttp.dnsoverhttps)
@@ -184,11 +183,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.compose.ui.tooling.preview)
+    debugImplementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.material.color.utilities)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

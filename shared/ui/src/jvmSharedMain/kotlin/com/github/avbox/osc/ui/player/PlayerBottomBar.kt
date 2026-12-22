@@ -118,7 +118,7 @@ fun PlayerBottomBar(
                     PlayerInfoPill(modifier = Modifier.align(Alignment.CenterEnd)) {
                         Text(
                             text = state.netSpeedTopRight,
-                            color = Color.White,
+                            color = seekOnSurface,
                             style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
                         )
@@ -167,7 +167,7 @@ fun PlayerBottomBar(
             if (state.previewMode || !state.inlineMode) {
                 Text(
                     text = stringForTime(state.duration),
-                    color = Color.White,
+                    color = seekOnSurface,
                     style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     modifier = Modifier.widthIn(min = 48.dp),
@@ -176,7 +176,7 @@ fun PlayerBottomBar(
             if (state.inlineMode) {
                 Text(
                     text = stringForTime(state.seekPreviewOrPosition) + " / " + stringForTime(state.duration),
-                    color = Color.White,
+                    color = seekOnSurface,
                     style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     modifier = Modifier.padding(start = playerDim(PlayerDims.VS_10)),
@@ -201,7 +201,7 @@ fun PlayerBottomBar(
             ) {
                 Text(
                     text = stringResource(Res.string.player_menu_parse),
-                    color = Color.White,
+                    color = seekOnSurface,
                     style = playerTextStyle(PlayerDims.TS_20),
                     maxLines = 1,
                     modifier = Modifier.padding(end = playerDim(PlayerDims.VS_10)),
@@ -360,7 +360,7 @@ private fun TransportButton(
         if (iconSet == PlayerIconSet.Text && textLabel != null) {
             Text(
                 text = textLabel,
-                color = Color.White,
+                color = seekOnSurface,
                 style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
@@ -427,7 +427,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
         }
         Text(
             text = speedLabel(state.playbackSpeed),
-            color = Color.White,
+            color = seekOnSurface,
             style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
@@ -437,7 +437,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
 // 信息胶囊玻璃：官方 bar 档（同 HintPill）——material 经
 // GlassNavigationBarDefaults.material dynamic 染色、style 固定
 // GlassDefaults.Style、Middle 描边（bar 档官方档位，
-// 恒深色直取 MiddleDark）；整面包 PlayerDarkTheme 使
+// 恒深色经官方 forTheme(isDark=true) 取 Middle 档）；整面包 PlayerDarkTheme 使
 // material 恒深色保白字可读，backdrop 恒 null 不采样视频。
 @Composable
 private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
@@ -451,7 +451,7 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
                     style = GlassDefaults.Style,
                     alpha = 1f,
                     material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassEdgeStrokes.MiddleDark,
+                    stroke = GlassEdgeStrokes.forTheme(isDark = true),
                     shading = false,
                     fallback = Modifier
                         .clip(GlassShape(999.dp))
@@ -471,7 +471,7 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
 private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier) {
     Text(
         text = stringForTime(state.seekPreviewOrPosition),
-        color = Color.White,
+        color = seekOnSurface,
         style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
         maxLines = 1,
         textAlign = TextAlign.End,
@@ -620,6 +620,9 @@ private fun PlayerSeekRow(
             }
         }
 
+    // seek 自绘形态保留，仅颜色引官方 token（播放恒深色
+    // onSurface 即白，alpha 档不变）。
+    val seekOnSurface = MiuixTheme.colorScheme.onSurface
     Canvas(seekModifier) {
         val progress: Float = when {
             draggingLocal -> dragProgress
@@ -633,13 +636,13 @@ private fun PlayerSeekRow(
         val trackHeight = trackHeightDp.toPx()
         val centerY = size.height / 2
         drawRect(
-            color = Color(0x4DFFFFFF),
+            color = seekOnSurface.copy(alpha = 0.3f),
             topLeft = Offset(0f, centerY - trackHeight / 2),
             size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
         )
         if (buffered > 0f) {
             drawRect(
-                color = Color(0x66FFFFFF),
+                color = seekOnSurface.copy(alpha = 0.4f),
                 topLeft = Offset(0f, centerY - trackHeight / 2),
                 size = androidx.compose.ui.geometry.Size(size.width * (buffered / SEEK_MAX), trackHeight),
                 )
@@ -648,7 +651,7 @@ private fun PlayerSeekRow(
             val tickHalfHeight = trackHeight * 0.65f
             listOf(0f, size.width).forEach { tickX ->
                 drawLine(
-                    color = Color.White,
+                    color = seekOnSurface,
                     start = Offset(tickX, centerY - tickHalfHeight),
                     end = Offset(tickX, centerY + tickHalfHeight),
                     strokeWidth = 2.dp.toPx(),
@@ -663,7 +666,7 @@ private fun PlayerSeekRow(
                 tickPositions.forEach { tickMs ->
                     val tickX = size.width * (tickMs.toFloat() / state.duration)
                     drawLine(
-                        color = Color.White,
+                        color = seekOnSurface,
                         start = Offset(tickX, centerY - tickHalfHeight),
                         end = Offset(tickX, centerY + tickHalfHeight),
                         strokeWidth = 2.dp.toPx(),
@@ -673,7 +676,7 @@ private fun PlayerSeekRow(
         }
         if (progress > 0f) {
             drawRect(
-                color = Color.White.copy(alpha = 0.95f),
+                color = seekOnSurface.copy(alpha = 0.95f),
                 topLeft = Offset(0f, centerY - trackHeight / 2),
                 size = androidx.compose.ui.geometry.Size(size.width * (progress / SEEK_MAX), trackHeight),
                 )
@@ -685,7 +688,7 @@ private fun PlayerSeekRow(
             val thumbCenterX = (size.width * (progress / SEEK_MAX))
                 .coerceIn(thumbRadius, (size.width - thumbRadius).coerceAtLeast(thumbRadius))
             drawCircle(
-                color = Color.White.copy(alpha = thumbAlpha),
+                color = seekOnSurface.copy(alpha = thumbAlpha),
                 radius = thumbRadius,
                 center = Offset(thumbCenterX, centerY),
             )

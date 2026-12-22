@@ -78,7 +78,6 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -127,6 +126,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.squircle.squircleBorder
 
 private const val HERO_ROLL_INTERVAL_MS = 5000L
 
@@ -168,7 +169,7 @@ private val HeroLogoBottomPadding = 24.dp
 internal val DetailCardOverlap = 12.dp
 
 /** A 白卡流：卡片横向边距（官方页边距 16dp，与设置页分组卡一致）。 */
-internal val DetailCardHorizontalMargin = 16.dp
+internal val DetailCardHorizontalMargin = 12.dp
 
 /** A 白卡流：卡与卡之间的纵向间隔（灰画布透出）。 */
 internal val DetailCardSpacing = 12.dp
@@ -420,10 +421,11 @@ internal fun DetailHero(
                 .padding(horizontal = DetailCardHorizontalMargin)
                 // 纯黑卡面与画布同色，dividerLine 描边分界
                 // （同 DetailWhiteCard，深浅档一致）。
-                .border(
-                    1.dp,
-                    MiuixTheme.colorScheme.dividerLine,
-                    RoundedCornerShape(CardDefaults.CornerRadius),
+                // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
+                .squircleBorder(
+                    width = 0.75.dp,
+                    color = MiuixTheme.colorScheme.dividerLine,
+                    cornerRadius = CardDefaults.CornerRadius,
                 ),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
@@ -714,17 +716,11 @@ private fun LineSwitchSheet(
 ) {
     val lines = info.seriesFlags.orEmpty()
     val current = info.playFlag
-    val slideFromEnd = LocalSheetSlideFromEnd.current
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.detail_line),
         isScrollable = false,
-        slideFromEnd = slideFromEnd,
-        modifier = if (slideFromEnd) {
-            Modifier
-        } else {
-            Modifier.fillMaxHeight(SheetHeightFraction)
-        },
+        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         val lineKeys = remember(lines) { lines.uniqueLazyKeys { it.name.orEmpty() } }
@@ -844,7 +840,6 @@ internal fun DetailActionRow(
                 if (index > 0) {
                     VerticalDivider(
                         modifier = Modifier.height(24.dp),
-                        thickness = 1.dp,
                         color = MiuixTheme.colorScheme.dividerLine,
                     )
                 }
@@ -1013,7 +1008,7 @@ private fun DetailHeroDescription(
         modifier = Modifier
             .fillMaxWidth(if (flat) HeroFlatDescriptionWidthFraction else 1f)
             .padding(top = HeroDescriptionSpacing)
-            .clip(RoundedCornerShape(8.dp))
+            .squircleClip(8.dp)
             .clickable(onClick = onToggle),
     )
 }

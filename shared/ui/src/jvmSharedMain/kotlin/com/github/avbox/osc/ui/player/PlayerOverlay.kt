@@ -39,7 +39,6 @@ import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.player.state.SubtitleSearchSheetState
 import com.github.avbox.osc.player.state.SubtitleSheetState
 import com.github.avbox.osc.ui.platform.PlatformStartedEffect
-import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.util.AppLog
@@ -59,6 +58,10 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun PlayerOverlay(
@@ -153,7 +156,7 @@ fun PlayerOverlay(
                     // 跳过胶囊玻璃：官方 bar 档——material 经
                     // GlassNavigationBarDefaults.material dynamic
                     // 染色、style 固定 GlassDefaults.Style、Middle
-                    // 描边（bar 档官方档位，恒深色直取 MiddleDark）；
+                    // 描边（bar 档官方档位，恒深色经官方 forTheme(isDark=true) 取 Middle 档）；
                     // 包 PlayerDarkTheme 使 material 恒深色
                     // 保白字可读，backdrop 恒 null 不采样视频。
                     PlayerDarkTheme {
@@ -165,7 +168,7 @@ fun PlayerOverlay(
                                 style = GlassDefaults.Style,
                                 alpha = 1f,
                                 material = GlassNavigationBarDefaults.material(),
-                                stroke = GlassEdgeStrokes.MiddleDark,
+                                stroke = GlassEdgeStrokes.forTheme(isDark = true),
                                 shading = false,
                                 fallback = Modifier
                                     .clip(GlassShape(999.dp))
@@ -223,8 +226,7 @@ fun PlayerOverlay(
         val loadingVisible = loadingVisibleOverride ?: state.loadingVisible
         PlayerFadeVisibility(
             visible = loadingVisible && !state.tipVisible,
-            enterMs = PLAYER_OSD_IN_MS,
-            exitMs = if (state.tipVisible) 0 else PLAYER_OSD_OUT_MS,
+            instantExit = state.tipVisible,
         ) {
             PlayerLoadingLayer(state, loadingVisible)
         }
@@ -248,8 +250,7 @@ fun PlayerOverlay(
         }
         PlayerFadeVisibility(
             visible = state.infoOsdVisible,
-            enterMs = PLAYER_OSD_IN_MS,
-            exitMs = PLAYER_OSD_OUT_MS,
+            instantExit = false,
         ) {
             PlayerInfoOsd(state, actions, maxWidth)
         }
@@ -270,7 +271,6 @@ fun PlayerOverlay(
                 onTabSelected = state::selectParamsTab,
                 osdVisible = state.infoOsdVisible,
                 onToggleOsd = actions::onInfoOsdClicked,
-                slideFromEnd = screenOrientationLandscape(),
                 onDismiss = state::dismissParamsSheet,
             )
         }
@@ -378,6 +378,13 @@ fun PlayerMenuButton(
 ) {
     var pressed by remember { mutableStateOf(false) }
     val buttonModifier = modifier
+        .semantics {
+            role = Role.Button
+            onClick {
+                onClick()
+                true
+            }
+        }
         .pointerInput(onClick, onLongClick) {
             detectTapGestures(
                 onPress = {

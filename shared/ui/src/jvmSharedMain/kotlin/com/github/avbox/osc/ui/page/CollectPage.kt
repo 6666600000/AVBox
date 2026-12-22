@@ -42,6 +42,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -80,7 +81,7 @@ fun CollectTab(
             } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val gridColumns = WindowSize.gridColumns(
-                        availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
+                        availableWidthDp = (maxWidth - 24.dp - navStart).value.toInt(),
                         minColumns = columns,
                     )
                     LazyVerticalGrid(
@@ -88,8 +89,8 @@ fun CollectTab(
                         columns = GridCells.Fixed(gridColumns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 16.dp + navStart,
-                            end = 16.dp,
+                            start = 12.dp + navStart,
+                            end = 12.dp,
                             top = 12.dp,
                             bottom = 8.dp + navBottom,
                         ),
@@ -170,8 +171,8 @@ private fun CollectCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MiuixTheme.colorScheme.error.copy(alpha = 0.85f))
+                        .squircleClip(8.dp)
+                        .background(MiuixTheme.colorScheme.error)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
@@ -179,7 +180,7 @@ private fun CollectCard(
         }
         Text(
             text = item.name ?: "",
-            style = MiuixTheme.textStyles.subtitle,
+            style = MiuixTheme.textStyles.title4,
             color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

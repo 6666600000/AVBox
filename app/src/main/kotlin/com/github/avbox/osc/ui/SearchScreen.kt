@@ -35,6 +35,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private const val SuggestDebounceMs = 120L
 
@@ -156,6 +157,12 @@ fun SearchScreen(
                     onRemoveHistory = { word -> vm.removeSearchHistory(word) },
                 )
             } else {
+                OfficialPullToRefresh(
+                    isRefreshing = running,
+                    onRefresh = { submit(query) },
+                    enabled = query.isNotBlank(),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
                 SearchResultsSection(
                     tmdbCache = vm,
                     results = results,
@@ -179,6 +186,7 @@ fun SearchScreen(
                         PartitionListActivity.startForSearch(context, videos, name)
                     },
                 )
+                }
             }
         }
     }

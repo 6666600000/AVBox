@@ -18,7 +18,8 @@ import coil3.compose.AsyncImagePainter
 
 private const val BackdropScale = 1.3f
 
-private val BackdropBlurRadius = 40.dp
+// 官方渐进模糊档 GlassTopAppBarDefaults.ProgressiveBlurRadius（32dp），不再自创 40dp。
+private val BackdropBlurRadius = top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.ProgressiveBlurRadius
 
 private val BackdropScrimAlphas = listOf(0.22f, 0.48f, 0.80f)
 

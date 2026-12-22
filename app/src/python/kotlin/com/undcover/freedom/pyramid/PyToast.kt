@@ -2,16 +2,20 @@ package com.undcover.freedom.pyramid
 
 import android.content.Context
 import android.widget.Toast
+import com.github.avbox.osc.util.AppMessage
 
+/**
+ * Python 爬虫侧消息提示：签名保留（duration 仍收 Toast.LENGTH_*
+ * 常量值），实现改走官方 Snackbar（AppMessage 端口），不再
+ * 原生 Toast。可取消版先取消当前一条再发新的，同旧语义。
+ */
 class PyToast {
     companion object {
-        private var innerToast: Toast? = null
-        private var mContext: Context? = null
         private var sInstance: PyToast? = null
 
         @JvmStatic
         fun init(context: Context) {
-            mContext = context
+            // Snackbar 无需 Context；保留签名兼容 PythonLoader 调用。
         }
 
         @JvmStatic
@@ -33,15 +37,13 @@ class PyToast {
 
         @JvmStatic
         fun showCancelableToast(msg: String?, duration: Int) {
-            innerToast?.cancel()
-            val toast = Toast.makeText(mContext, msg, duration)
-            innerToast = toast
-            toast.show()
+            AppMessage.cancelCurrent()
+            AppMessage.show(msg.orEmpty(), long = duration == Toast.LENGTH_LONG)
         }
 
         @JvmStatic
         fun showMessage(msg: String?, duration: Int) {
-            Toast.makeText(mContext, msg, duration).show()
+            AppMessage.show(msg.orEmpty(), long = duration == Toast.LENGTH_LONG)
         }
     }
 }

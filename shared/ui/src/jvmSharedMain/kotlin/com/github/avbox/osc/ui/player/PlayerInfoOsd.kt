@@ -35,6 +35,8 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
 
 private const val OSD_LABEL_ALPHA = 0.6f
 private const val OSD_VALUE_MAX_LINES = 3
@@ -153,7 +155,13 @@ private fun OsdGroup(
     val valueLimit = (groupLimit - labelWidth - labelGap).coerceAtLeast(0.dp)
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         lines.forEach { line ->
-            Row {
+            // 官方 BasicComponent 行高档 56dp + 合并语义（标签+值一读）。
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 56.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 OsdLabel(line.first, size, Modifier.width(labelWidth))
                 Spacer(Modifier.width(labelGap))
                 OsdValue(line.second, size, Modifier.widthIn(max = valueLimit), OSD_VALUE_MAX_LINES)
@@ -171,7 +179,12 @@ private fun OsdFooterLine(
     contentLimit: Dp,
 ) {
     val valueLimit = (contentLimit - labelWidth - labelGap).coerceAtLeast(0.dp)
-    Row {
+    Row(
+        modifier = Modifier
+            .heightIn(min = 56.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         OsdLabel(line.first, size, Modifier.width(labelWidth))
         Spacer(Modifier.width(labelGap))
         OsdValue(line.second, size, Modifier.widthIn(max = valueLimit), OSD_VALUE_MAX_LINES)

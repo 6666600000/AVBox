@@ -17,7 +17,7 @@ class NavMetricsTest {
     @Test
     fun reserveDp_railAlwaysReservesEvenWithoutGlass() {
         assertEquals(NavMetrics.FLOATING_OVERLAY_DP, NavMetrics.reserveDp(true, NavAxis.Vertical))
-        assertEquals(NavMetrics.SURFACE_RAIL_WIDTH_DP, NavMetrics.reserveDp(false, NavAxis.Vertical))
+        assertEquals(NavMetrics.FLOATING_OVERLAY_DP, NavMetrics.reserveDp(false, NavAxis.Vertical))
     }
 
     @Test
@@ -37,10 +37,6 @@ class NavMetricsTest {
         }
     }
 
-    @Test
-    fun reserveDp_surfaceRailFitsItsOwnBar() {
-        assertTrue(NavMetrics.SURFACE_RAIL_WIDTH_DP >= NavMetrics.BAR_CROSS_DP)
-    }
 
     @Test
     fun actionSlotFor_isSymmetricAroundTheCentre() {

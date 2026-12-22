@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -28,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
@@ -41,22 +38,25 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /**
  * 顶栏行高：官方 TopAppBarDefaults.CollapsedHeight（52dp）。
- * 各页标题统一 title3 + Medium（官方小顶栏标题档；大标题
- * title1 档本应用无展开式大标题页，不使用）。
+ * 纯文本标题页走官方 expandable 大标题（largeTitle），复合槽位页
+ * 自组小顶栏 title3。
  */
 private val TopBarHeight: Dp = TopAppBarDefaults.CollapsedHeight
 
@@ -93,7 +93,11 @@ private val TopBarHeight: Dp = TopAppBarDefaults.CollapsedHeight
  */
 @Composable
 fun AppTopBarScaffold(
-    titleContent: @Composable () -> Unit,
+    titleContent: @Composable () -> Unit = {},
+    // 纯文本标题页传 largeTitle：走官方 TopAppBar expandable
+    // 大标题（example AdaptiveTopAppBar 窄屏形态，title1 展开
+    // 滚动折叠 title3）；复合槽位页（胶囊/搜索框）不传，自组行。
+    largeTitle: String? = null,
     modifier: Modifier = Modifier,
     containerColor: Color = MiuixTheme.colorScheme.surface,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -135,7 +139,20 @@ fun AppTopBarScaffold(
           CompositionLocalProvider(
             LocalGlassBackdrop provides backdrop,
           ) {
-            Surface(
+            if (largeTitle != null) {
+                TopAppBar(
+                    title = largeTitle,
+                    modifier = Modifier
+                        .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
+                        .padding(start = topBarStartInset),
+                    expandable = true,
+                    color = Color.Transparent,
+                    navigationIcon = { navigationIcon?.invoke() },
+                    actions = actions,
+                    scrollBehavior = scrollBehavior,
+                    defaultWindowInsetsPadding = false,
+                )
+            } else Surface(
                 modifier = Modifier
                     .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
                     .padding(start = topBarStartInset)
@@ -158,7 +175,7 @@ fun AppTopBarScaffold(
                                         animate(
                                             initialValue = topAppBarState.heightOffset,
                                             targetValue = target,
-                                            animationSpec = spring(stiffness = 2500f),
+                                            animationSpec = if (target == 0f) GlassMotion.barExpand() else GlassMotion.barCollapse(),
                                         ) { value, _ ->
                                             topAppBarState.heightOffset = value
                                         }
@@ -281,13 +298,11 @@ fun TopScrim(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .background(
-                Brush.verticalGradient(
-                    0f to color.copy(alpha = 0.95f),
-                    0.5f to color.copy(alpha = 0.7f),
-                    1f to Color.Transparent,
-                )
-            ),
+            // 复合槽位约束下最接近官方 GlassTopAppBar 的形态：
+            // 栏体本体承载不了复合 titleContent（见上），故渐变
+            // 带直取官方 GlassTopAppBarDefaults.bandBrush，
+            // 不再手写 alpha 档位。
+            .background(GlassTopAppBarDefaults.bandBrush(color)),
     )
 }
 
@@ -300,16 +315,13 @@ fun TopBarActionBox(
     tint: Color = MiuixTheme.colorScheme.onSurface,
     fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainer,
 ) {
-    // 官方 IconButton 承担 Role/圆形按压洗色（同
-    // PageActions.ManageActionIcon 接线），玻璃面仍由
-    // glassTopBarSurface 提供；一处覆盖全部顶栏钮调用方。
-    IconButton(
+    // 官方玻璃顶栏钮 GlassIconButton（默认直径
+    // GlassTopAppBarDefaults.ButtonSize 44dp、按压内容变淡），
+    // backdrop 取宿主注入的录制层真实采样。
+    GlassIconButton(
         onClick = onClick,
-        modifier = modifier.glassTopBarSurface(CircleShape, fallbackColor),
-        backgroundColor = Color.Transparent,
-        cornerRadius = 20.dp,
-        minWidth = 40.dp,
-        minHeight = 40.dp,
+        modifier = modifier,
+        backdrop = LocalGlassBackdrop.current,
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),

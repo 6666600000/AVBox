@@ -71,7 +71,7 @@ fun SearchListResults(
                         PlatformLinearProgress(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
                         )
                     }
                     if (done.size > 1) {
@@ -81,7 +81,7 @@ fun SearchListResults(
                                 .padding(top = if (running) 0.dp else 12.dp)
                                 .mouseDragScroll(chipRowState),
                             state = chipRowState,
-                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             item(key = "filter_all") {
@@ -112,7 +112,7 @@ fun SearchListResults(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, bottom = 8.dp),
+                        .padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -123,7 +123,7 @@ fun SearchListResults(
                     )
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(RoundedCornerShape(percent = 50))
                             .background(MiuixTheme.colorScheme.surfaceContainerHigh)
                             .clickable {
                                 onOpenAll(result.videos, result.sourceName)
@@ -149,7 +149,7 @@ fun SearchListResults(
                 LazyRow(
                     state = rowState,
                     modifier = Modifier.mouseDragScroll(rowState),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(

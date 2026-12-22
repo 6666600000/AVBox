@@ -1,22 +1,17 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -112,91 +107,4 @@ fun AVBoxAlertDialog(
     ) {
         content?.invoke(this)
     }
-}
-
-/**
- * 旧 composable 槽位版（存量调用方）：按钮已移固定 footer
- * 不随长内容滚动消失；标题字阶/确认钮颜色由调用方自绘，
- * 待调用方迁移到上方官方槽位版后删除本重载。
- */
-@Composable
-fun AVBoxAlertDialog(
-    onDismissRequest: () -> Unit,
-    confirmButton: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-    dismissButton: (@Composable () -> Unit)? = null,
-    icon: (@Composable () -> Unit)? = null,
-    title: (@Composable () -> Unit)? = null,
-    text: (@Composable () -> Unit)? = null,
-    dismissible: Boolean = true,
-) {
-    val colors = MiuixTheme.colorScheme
-    AVBoxDialog(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        // 宿主背景色官方（GlassDialogDefaults background），
-        // 不再显式压 surfaceContainer 实色。
-        isScrollable = true,
-        dismissible = dismissible,
-        footerContent = {
-            // 存量按钮形态不变（右对齐 TextButton 行），仅从
-            // 滚动内容区移出固定；官方等宽 GlassDialogButton
-            // 行形态随调用方迁移到官方槽位版一并落地。
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                dismissButton?.invoke()
-                confirmButton()
-            }
-        },
-    ) {
-        // 宿主 insideMargin 已是官方 24dp，内容不再自带边距。
-        Column(modifier = Modifier.fillMaxWidth()) {
-            icon?.let {
-                ProvideDialogContentColor(colors.primary) {
-                    Box(
-                        modifier = Modifier
-                            .padding(bottom = 16.dp)
-                            .align(Alignment.CenterHorizontally),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        it()
-                    }
-                }
-            }
-            title?.let {
-                ProvideDialogContentColor(colors.onSurface) {
-                    Box(
-                        modifier = Modifier
-                            .padding(bottom = 16.dp)
-                            .align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
-                    ) {
-                        it()
-                    }
-                }
-            }
-            text?.let {
-                ProvideDialogContentColor(colors.onSurfaceVariantSummary) {
-                    Box(
-                        modifier = Modifier.align(Alignment.Start),
-                    ) {
-                        it()
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 喂 Miuix LocalContentColor，槽位内容颜色一致。 */
-@Composable
-private fun ProvideDialogContentColor(color: Color, content: @Composable () -> Unit) {
-    CompositionLocalProvider(
-        LocalContentColor provides color,
-        content = content,
-    )
 }

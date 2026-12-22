@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
@@ -92,35 +93,40 @@ fun FollowReminderSheet(
                 .fillMaxWidth()
                 .padding(vertical = 12.dp),
         ) {
-            Surface(
-                onClick = { timeMenuOpen = true },
-                shape = RoundedCornerShape(16.dp),
-                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+            Card(
                 modifier = Modifier.fillMaxWidth(),
+                cornerRadius = CardDefaults.CornerRadius,
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+                ),
+                showIndication = true,
+                onClick = { timeMenuOpen = true },
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                BasicComponent(
+                    startAction = {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                        )
+                    },
+                    endActions = {
+                        Icon(
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .rotate(if (timeMenuOpen) 90f else 0f),
+                        )
+                    },
+                    onClick = { timeMenuOpen = true },
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    )
-                    Spacer(Modifier.width(12.dp))
                     Text(
                         text = timeText,
                         style = MiuixTheme.textStyles.headline1,
-                        color = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-                        contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .rotate(if (timeMenuOpen) 90f else 0f),
+                        color = MiuixTheme.colorScheme.onSurfaceContainer,
                     )
                 }
             }
@@ -140,28 +146,30 @@ fun FollowReminderSheet(
         }
 
         ReminderGroupDivider()
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MiuixTheme.colorScheme.surfaceContainerHigh,
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),
+            cornerRadius = CardDefaults.CornerRadius,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            ),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            BasicComponent(
+                startAction = {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Weeks),
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Weeks),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(Res.string.follow_summary, daysText, timeText),
                     style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
         }
@@ -197,7 +205,7 @@ private fun ReminderSectionTitle(titleRes: StringResource) {
 private fun ReminderGroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(vertical = 6.dp),
-        thickness = 1.dp,
+        // 官方默认 0.75dp，不覆写。
         color = MiuixTheme.colorScheme.dividerLine,
     )
 }

@@ -3,13 +3,11 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.basic.Badge
+import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 val WeekdayRes = listOf(
     Res.string.weekday_mon,
@@ -36,7 +34,21 @@ fun WeekdayChip(
     badgeCount: Int = 0,
     todayOutline: Boolean = false,
 ) {
-    Box(modifier = modifier) {
+    // 官方 BadgedBox 定位（徽章探出锚点右上），Text 裸传吃
+    // Badge 内部合并字阶（example BadgeSection 同款）。
+    BadgedBox(
+        modifier = modifier,
+        badge = {
+            if (badgeCount > 0) {
+                Badge {
+                    Text(
+                        text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                        maxLines = 1,
+                    )
+                }
+            }
+        },
+    ) {
         MiuixChip(
             label = label,
             selected = selected,
@@ -45,14 +57,5 @@ fun WeekdayChip(
             centerLabel = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (badgeCount > 0) {
-            Badge(modifier = Modifier.align(Alignment.TopEnd)) {
-                Text(
-                    text = if (badgeCount > 9) "9+" else badgeCount.toString(),
-                    style = MiuixTheme.textStyles.footnote2,
-                    maxLines = 1,
-                )
-            }
-        }
     }
 }

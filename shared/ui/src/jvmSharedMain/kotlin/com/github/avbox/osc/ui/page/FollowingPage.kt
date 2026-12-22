@@ -55,6 +55,8 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.components.LoadStateActionButton
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 @Composable
 fun FollowingPage(
@@ -70,6 +72,7 @@ fun FollowingPage(
     tmdbLookup: TmdbPosterCache? = null,
     loadError: Boolean = false,
     onRetryLoad: () -> Unit = {},
+    onRefresh: () -> Unit = onRetryLoad,
     onSelectDay: (Int?) -> Unit,
     onEnterEdit: (Int?) -> Unit,
     onExitEdit: () -> Unit,
@@ -114,14 +117,7 @@ fun FollowingPage(
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.tab_following),
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-        },
+        largeTitle = stringResource(Res.string.tab_following),
         actions = {
             AnimatedContent(
                 targetState = editMode,
@@ -199,7 +195,7 @@ fun FollowingPage(
                     errorText = "",
                     retryText = "",
                     emptyAction = {
-                        TextButton(
+                        LoadStateActionButton(
                             text = stringResource(Res.string.following_view_week),
                             onClick = { onSelectDay(null) },
                         )
@@ -256,10 +252,17 @@ fun FollowingPage(
                             }
                         }
                     }
-                    if (tmdbLookup != null) {
-                        ProvideTmdbPosterLookup(tmdbLookup) { body() }
-                    } else {
-                        body()
+                    OfficialPullToRefresh(
+                        isRefreshing = loading,
+                        onRefresh = onRefresh,
+                        enabled = !editMode,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        if (tmdbLookup != null) {
+                            ProvideTmdbPosterLookup(tmdbLookup) { body() }
+                        } else {
+                            body()
+                        }
                     }
                 }
             }

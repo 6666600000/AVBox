@@ -79,6 +79,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.squircle.squircleBorder
 
 private val EpisodeThumbWidth = 210.dp
 
@@ -257,21 +259,21 @@ private fun EpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(CardDefaults.CornerRadius))
+                .squircleClip(CardDefaults.CornerRadius)
                 .background(
                     if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
                 )
                 // 选集三形态统一选中语言：选中 1dp primary 描边 +
                 // primary 标题（同名卡/sheet chip）；未选中
                 // dividerLine 边界，纯黑模式占位底与画布可分。
-                .border(
-                    1.dp,
-                    if (selected) {
+                .squircleBorder(
+                    width = if (selected) 1.dp else 0.75.dp,
+                    color = if (selected) {
                         MiuixTheme.colorScheme.primary
                     } else {
                         MiuixTheme.colorScheme.dividerLine
                     },
-                    RoundedCornerShape(CardDefaults.CornerRadius),
+                    cornerRadius = CardDefaults.CornerRadius,
                 ),
         ) {
             if (stillPath.isNotEmpty()) {
@@ -297,7 +299,7 @@ private fun EpisodeCard(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .squircleClip(8.dp)
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(horizontal = 7.dp, vertical = 1.dp),
             )
@@ -334,13 +336,13 @@ private fun EpisodeNameCard(
         modifier = modifier
             .defaultMinSize(minHeight = DetailItemHeight)
             .widthIn(min = DetailItemMinWidth, max = maxWidth)
-            .border(
-                1.dp,
-                if (selected) colors.primary else colors.dividerLine,
-                RoundedCornerShape(CardDefaults.CornerRadius),
+            .squircleBorder(
+                width = if (selected) 1.dp else 0.75.dp,
+                color = if (selected) colors.primary else colors.dividerLine,
+                cornerRadius = CardDefaults.CornerRadius,
             ),
         cornerRadius = CardDefaults.CornerRadius,
-        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         colors = CardDefaults.defaultColors(
             color = when {
                 selected -> colors.surfaceContainer
@@ -367,27 +369,24 @@ private fun EpisodeNameCard(
 
 @Composable
 private fun PillAction(icon: VariableSymbol, text: String, onClick: () -> Unit) {
+    // 官方 Button 全默认档（圆角/最小尺寸/insideMargin/字阶），
+    // 只保留透明底色语义，不再全覆写几何。
     Button(
         onClick = onClick,
-        cornerRadius = 8.dp,
-        minWidth = 0.dp,
-        minHeight = 0.dp,
         colors = ButtonDefaults.buttonColors(
             color = Color.Transparent,
-            contentColor = MiuixTheme.colorScheme.onSurface,
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
         ),
-        insideMargin = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.size(16.dp),
+            tint = MiuixTheme.colorScheme.onSurfaceContainer,
         )
         Text(
             text = text,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.button,
+            color = MiuixTheme.colorScheme.onSurfaceContainer,
             modifier = Modifier.padding(start = 4.dp),
         )
     }
@@ -395,7 +394,7 @@ private fun PillAction(icon: VariableSymbol, text: String, onClick: () -> Unit) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, showQuality: Boolean) {
+fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
     if (!state.episodeSheetOpen) return
     val info = state.info ?: return
     val currentFlag = info.playFlag
@@ -429,12 +428,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                 stringResource(Res.string.detail_episodes_of, info.name.orEmpty())
             },
         isScrollable = false,
-        slideFromEnd = slideFromEnd,
-        modifier = if (slideFromEnd) {
-            Modifier
-        } else {
-            Modifier.fillMaxHeight(SheetHeightFraction)
-        },
+        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
     ) {
         key(currentFlag, playIndex, episodes.size, info.reverseSort) {
             val initialIndex = playIndex.takeIf { it in episodes.indices } ?: 0
@@ -506,7 +500,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                 val maxNameUnits = episodes.mapIndexed { index, ep ->
                     episodeNameUnits(ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString())
                 }.maxOrNull() ?: 1f
-                val columnUpperBound = if (slideFromEnd) 2 else 4
+                val columnUpperBound = 4
                 val gridModifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
@@ -568,8 +562,6 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
         }
     }
 }
-
-internal val EpisodeLabelFontSize = 13.sp
 
 internal val EpisodeGridSidePadding = 16.dp
 

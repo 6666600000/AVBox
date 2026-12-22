@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.StrictMode
 import android.os.SystemClock
-import android.widget.Toast
 
 import com.github.catvod.crawler.JsLoader
 import com.github.catvod.crawler.js.AppJsHost
@@ -40,6 +39,7 @@ import com.github.avbox.osc.util.EpgUtil
 import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.AppLog
+import com.github.avbox.osc.util.AppMessage
 import com.github.avbox.osc.util.LanguageManager
 import com.github.avbox.osc.util.AppLocale
 import com.github.avbox.osc.util.Probe
@@ -99,7 +99,8 @@ class App : Application() {
             LocalFileOpener.provider = { path -> LocalSourceTree.open(this, path) }
         }
         bootMark("controlManager")
-        // 坏库隔离重建时提示用户（回调在触发打开的线程上，Toast 需切回主线程）
+        // 坏库隔离重建时提示用户（回调在触发打开的线程上；Snackbar 队列
+        // 在宿主挂载后显示，启动期发出也不会丢）
         AppDataManager.setRecoveryListener { quarantinedName ->
             Handler(Looper.getMainLooper()).post {
                 val notice = if (quarantinedName != null) {
@@ -107,7 +108,7 @@ class App : Application() {
                 } else {
                     getString(com.github.avbox.osc.R.string.toast_database_recovered)
                 }
-                Toast.makeText(this, notice, Toast.LENGTH_LONG).show()
+                AppMessage.show(notice, long = true)
             }
         }
         Probe.trace("boot:appDataManager") { AppDataManager.init(getDatabasePath("tvbox").parentFile ?: filesDir) }

@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.player
 
 object PlayerDims {
     const val TS_18 = 18f
-    const val TS_19 = 19f
     const val TS_20 = 20f
     const val TS_22 = 22f
     const val TS_24 = 24f

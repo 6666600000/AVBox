@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,8 +40,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -73,8 +70,6 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
-import top.yukonga.miuix.kmp.basic.NavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -252,12 +247,11 @@ private fun MainContent(bootErrorMsg: String?) {
                             // IconOnly 与玻璃栏一致仅图标（label 参数
                             // 保留，语义树仍有名称）；图标为 Miuix Symbol
                             // 静态化的 ImageVector（tabIconVectors 缓存），
-                            // 同宽屏 NavigationRail 接线；底色取官方
-                            // NavigationBar surface 口径，无分隔线，导航栏
-                            // inset 由组件默认处理（同旧组件）。
+                            // 底色取官方 NavigationBar surface 口径，
+                            // 分隔线走官方默认（showDivider 默认开），
+                            // 导航栏 inset 由组件默认处理（同旧组件）。
                             NavigationBar(
                                 color = MiuixTheme.colorScheme.surface,
-                                showDivider = false,
                                 mode = NavigationBarDisplayMode.IconOnly,
                             ) {
                                 visibleTabs.forEachIndexed { index, tab ->
@@ -321,7 +315,11 @@ private fun MainContent(bootErrorMsg: String?) {
                         }
                     }
                 }
-                if (blurSupported) {
+                // 悬浮导航统一一种官方 Glass 形态：竖轨恒走
+                // FloatingNavBar 真 IconOnly（无模糊时 backdrop
+                // null 官方不透明回退），不再 basic NavigationRail
+                // label 传空冒充；横栏无模糊时仍走上方回退底栏。
+                if (blurSupported || railMode) {
                     val homeHorizontal = homeLayout == HomeLayout.Horizontal
                     if (navAxis == NavAxis.Horizontal && !homeHorizontal) {
                         val scrimColor = MiuixTheme.colorScheme.surface.copy(alpha = 0.9f)
@@ -350,7 +348,7 @@ private fun MainContent(bootErrorMsg: String?) {
                         },
                     ) {
                         FloatingNavBar(
-                            backdrop = glassBackdrop,
+                            backdrop = if (blurSupported) glassBackdrop else null,
                             axis = navAxis,
                             selectedTabIndex = { pagerState.targetPage },
                             onTabSelected = selectTab,
@@ -359,51 +357,6 @@ private fun MainContent(bootErrorMsg: String?) {
                             actionItem = if (navLiveHidden) null else liveActionItem,
                             onActionClick = openLive,
                         )
-                    }
-                }
-                if (surfaceNavVisible && railMode) {
-                    // 宽屏实色轨（系统不支持模糊时）：Miuix basic NavigationRail
-                    // 形态，替代 MD3 NavigationRail。仅图标与玻璃栏
-                    // 一致：官方 Rail 无 IconOnly 模式，label 传空
-                    // 不显文字，名称经 semantics contentDescription
-                    // 保留无障碍。minWidth 锁 NavMetrics 预留宽度，
-                    // 布局契约不变；图标为 Miuix Symbol 静态化的
-                    // ImageVector（tabIconVectors 缓存），直播 action
-                    // 槽位与选中语义原样保留。insets 由父级
-                    // windowInsetsPadding 处理，故关默认 insets padding。
-                    NavigationRail(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .fillMaxHeight()
-                            .windowInsetsPadding(WindowInsets.systemBars),
-                        color = MiuixTheme.colorScheme.surface,
-                        showDivider = false,
-                        defaultWindowInsetsPadding = false,
-                        minWidth = NavMetrics.SURFACE_RAIL_WIDTH_DP.dp,
-                    ) {
-                        visibleTabs.forEachIndexed { index, tab ->
-                            if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
-                                NavigationRailItem(
-                                    selected = false,
-                                    onClick = openLive,
-                                    icon = liveIconVector,
-                                    label = "",
-                                    modifier = Modifier.semantics {
-                                        contentDescription = liveActionItem.label
-                                    },
-                                )
-                            }
-                            val tabLabel = stringResource(tab.labelRes)
-                            NavigationRailItem(
-                                selected = pagerState.currentPage == index,
-                                onClick = { selectTab(index) },
-                                icon = tabIconVectors.getValue(tab),
-                                label = "",
-                                modifier = Modifier.semantics {
-                                    contentDescription = tabLabel
-                                },
-                            )
-                        }
                     }
                 }
             }

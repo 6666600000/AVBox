@@ -12,7 +12,7 @@ import android.util.DisplayMetrics
 import android.view.View
 import android.view.ViewGroup
 
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.PermissionChecker
 import androidx.core.view.WindowCompat
@@ -43,7 +43,7 @@ import me.jessyan.autosize.AutoSizeConfig
 import me.jessyan.autosize.internal.CustomAdapt
 import com.github.avbox.osc.util.CutoutUtil
 
-abstract class BaseActivity : AppCompatActivity(), CustomAdapt {
+abstract class BaseActivity : ComponentActivity(), CustomAdapt {
 
     @JvmField
     protected var hostContext: Context? = null

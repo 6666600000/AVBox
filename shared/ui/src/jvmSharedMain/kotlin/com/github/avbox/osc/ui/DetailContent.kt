@@ -55,6 +55,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleClip
 
 val HeroScrollFadeDistance = 300.dp
 
@@ -67,7 +69,7 @@ val DetailInlineHeaderVerticalPadding = 12.dp
 // 海报左坐标 = 外边距 + 卡内边距，飞行落点（DetailScreen
 // targetRect）按 cardFlow 取此合计；样式二/flat 仍为上方
 // DetailInlineHeader*Padding，不受影响。
-val DetailInlineCardHorizontalMargin = 16.dp
+val DetailInlineCardHorizontalMargin = 12.dp
 
 val DetailInlineCardInsidePadding = 16.dp
 
@@ -397,7 +399,7 @@ private fun DetailInlineHeader(
         info.year.takeIf { it > 0 }?.toString(),
         info.area?.trim().takeIf { !it.isNullOrEmpty() },
     ).joinToString(" · ")
-    val posterShape = RoundedCornerShape(10.dp)
+    val posterShape = RoundedCornerShape(8.dp)
 
     // 白卡流：官方 Card（同 DetailWhiteCard：圆角
     // CardDefaults.CornerRadius、卡面 surfaceContainer、
@@ -414,10 +416,11 @@ private fun DetailInlineHeader(
                     horizontal = DetailInlineCardHorizontalMargin,
                     vertical = 4.dp,
                 )
-                .border(
-                    1.dp,
-                    MiuixTheme.colorScheme.dividerLine,
-                    RoundedCornerShape(CardDefaults.CornerRadius),
+                // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
+                .squircleBorder(
+                    width = 0.75.dp,
+                    color = MiuixTheme.colorScheme.dividerLine,
+                    cornerRadius = CardDefaults.CornerRadius,
                 ),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
@@ -496,13 +499,13 @@ private fun DetailInlineHeaderContent(
                     .width(DetailInlinePosterWidth)
                     .height(DetailInlinePosterHeight)
                     .graphicsLayer { alpha = posterAlpha }
-                    .shadow(2.dp, posterShape)
-                    .border(
-                        1.dp,
-                        MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                        posterShape,
+                    // 官方 Card 无投影：去 shadow，0.75dp 分界 + squircle 裁剪。
+                    .squircleBorder(
+                        width = 0.75.dp,
+                        color = MiuixTheme.colorScheme.dividerLine,
+                        cornerRadius = 8.dp,
                     )
-                    .clip(posterShape),
+                    .squircleClip(8.dp),
             )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

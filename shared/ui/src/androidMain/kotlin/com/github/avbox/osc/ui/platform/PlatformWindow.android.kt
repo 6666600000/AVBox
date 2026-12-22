@@ -5,10 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-
-actual fun playerSheetEndMaxWidth(): Dp = 640.dp
 
 @Composable
 actual fun screenWidthDp(): Int = LocalConfiguration.current.screenWidthDp

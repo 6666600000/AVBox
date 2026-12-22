@@ -41,7 +41,7 @@ private val MiuixChipMinHeight: Dp = ButtonDefaults.MinHeight
  * 选中 = surfaceContainer 白卡 + primary 字 + 1dp primary 描边
  * （官方 primary 选中语言，容器不做 primary/primaryContainer
  * 蓝填充）；未选中 = surfaceContainerHigh 灰底 + onSurface 字、
- * 无描边。圆角统一 [TabRowDefaults.TabRowCornerRadius]（12dp），
+ * 无描边。圆角统一 [TabRowDefaults.TabRowWithContourCornerRadius]（12dp），
  * 文字 body2。默认几何一档：内边距 14×8dp、触控高
  * [MiuixChipMinHeight]（40dp）；[contentPadding]/[minHeight]
  * 参数真实生效（调用方显式传值即按传值，触控面与文字
@@ -51,7 +51,9 @@ private val MiuixChipMinHeight: Dp = ButtonDefaults.MinHeight
 fun MiuixChip(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit,
+    // null = 无点击语义的展示 chip（如分类/题材标签），
+    // 不挂 clickable、不报按钮/单选语义。
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     /** 无选中语义的 chip（历史词）传 false：不报 selected 语义。 */
@@ -67,7 +69,11 @@ fun MiuixChip(
     val shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius)
     Surface(
         modifier = modifier.heightIn(min = minHeight).semantics {
-            role = if (selectable) Role.Checkbox else Role.Button
+            // chip 组均为单选（筛选/Weekday/分组），语义 Radio
+            // 而非 Checkbox；无点击的展示 chip 不报 role。
+            if (onClick != null) {
+                role = if (selectable) Role.RadioButton else Role.Button
+            }
             if (selectable) this.selected = selected
         },
         shape = shape,
@@ -87,7 +93,13 @@ fun MiuixChip(
             modifier = Modifier
                 .then(if (centerLabel) Modifier.fillMaxWidth() else Modifier)
                 .clip(shape)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .then(
+                    if (onClick != null) {
+                        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    } else {
+                        Modifier
+                    },
+                )
                 // 触控面本身撑到 minHeight（不只是 Surface 外框），
                 // 内边距后文字在剩余高度内垂直居中。
                 .heightIn(min = minHeight)

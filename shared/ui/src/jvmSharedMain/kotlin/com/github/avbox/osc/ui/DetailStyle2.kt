@@ -534,7 +534,6 @@ internal fun DetailStyle2TmdbMatchSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
         isScrollable = false,
-        slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
@@ -836,7 +835,6 @@ private fun DetailStyle2SourceSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
         isScrollable = false,
-        slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
@@ -1065,7 +1063,6 @@ private fun DetailStyle2EpisodeSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
         isScrollable = false,
-        slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),
     ) {
         val dismissAnimated = LocalSheetDismiss.current

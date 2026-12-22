@@ -74,7 +74,7 @@ class DetailEpisodesGridColumnsTest {
     @Test
     fun narrowScreen_budgetCoversWidestAllowedName() {
         val maxUnits = 3.38f
-        val columns = episodeGridColumns(320f, EpisodeLabelFontSize.value, maxUnits, 4)
+        val columns = episodeGridColumns(320f, 13f, maxUnits, 4)
         assertEquals(3, columns)
         val contentWidth = 320f - EpisodeGridSidePadding.value * 2
         val cellWidth = (contentWidth - EpisodeGridSpacing.value * (columns - 1)) / columns

@@ -80,6 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.github.avbox.osc.ui.page.jumpToSearch
+import top.yukonga.miuix.kmp.basic.CardDefaults
 
 private const val ContentSlideRatio = 0.2f
 // 复位落位时飞行海报淡出的进度跨度：与 hero 同图同位置，淡出过程画面本身无变化，
@@ -559,7 +560,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         CompositionLocalProvider(
             LocalSheetBackdrop provides if (style2 || full || fullBox) null else pageBackdrop,
         ) {
-            EpisodeSheet(uiState, host, slideFromEnd = fullBox && isLandscapeNow, showQuality = full)
+            EpisodeSheet(uiState, host, showQuality = full)
             VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
         }
 }
@@ -628,11 +629,11 @@ private fun DetailMorphPoster(
                     }
                 } else {
                     // 起始帧与详情海报同为底部 28dp 圆角直切，落位时四角
-                    // 一并收敛到内联缩略图的 10dp，避免接管瞬间边缘跳变。
+                    // 一并收敛到内联缩略图官方 Card 圆角，避免接管瞬间边缘跳变。
                     val settle = inlineSettleProgress(p)
-                    val topRadius = 10.dp * settle
+                    val topRadius = CardDefaults.CornerRadius * settle
                     val bottomRadius = DetailHeroBottomCornerRadius +
-                        (10.dp - DetailHeroBottomCornerRadius) * settle
+                        (CardDefaults.CornerRadius - DetailHeroBottomCornerRadius) * settle
                     shape = RoundedCornerShape(
                         topStart = topRadius,
                         topEnd = topRadius,

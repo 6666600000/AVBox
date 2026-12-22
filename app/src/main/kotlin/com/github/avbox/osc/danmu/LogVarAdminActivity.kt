@@ -9,21 +9,28 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LogVarRuntime
+import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.shared.ui.resources.*
 import java.io.File
+import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * LogVar 管理页（Miuix 全统一）：只包 Miuix 顶栏壳，
- * WebView 本体与错误页逻辑原样不动。
+ * LogVar 管理页（Miuix 全统一）：官方顶栏脚手架（同日志页
+ * AppTopBarScaffold，不再手写 DanmuTopBar），WebView 本体与
+ * 错误页内联 HTML 逻辑原样保留。
  */
 class LogVarAdminActivity : ComponentActivity() {
 
@@ -57,18 +64,31 @@ class LogVarAdminActivity : ComponentActivity() {
         }
         setContent {
             DanmuThemeHost {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MiuixTheme.colorScheme.surface)
-                        .navigationBarsPadding(),
-                ) {
-                    DanmuTopBar(title = "LogVar", onBack = { finish() })
+                AppTopBarScaffold(
+                    titleContent = {
+                        Text(
+                            text = stringResource(Res.string.settings_danmu_local_admin),
+                            style = MiuixTheme.textStyles.title3,
+                            fontWeight = FontWeight.Medium,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                        )
+                    },
+                    navigationIcon = {
+                        TopBarActionBox(
+                            MiuixIcons.Symbol.Back,
+                            stringResource(Res.string.common_back),
+                            onClick = { finish() },
+                        )
+                    },
+                    collapseEnabled = false,
+                ) { topPad, _ ->
                     AndroidView(
                         factory = { webView },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                            .fillMaxSize()
+                            .padding(top = topPad)
+                            .navigationBarsPadding(),
                     )
                 }
             }

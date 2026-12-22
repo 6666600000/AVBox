@@ -44,6 +44,7 @@ fun FollowingPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
         tmdbLookup = vm,
         loadError = loadError,
         onRetryLoad = { vm.retryLoad() },
+        onRefresh = { vm.refresh() },
         onSelectDay = { vm.selectDay(it) },
         onEnterEdit = { vm.enterEdit(it) },
         onExitEdit = { vm.exitEdit() },

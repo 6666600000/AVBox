@@ -1,30 +1,23 @@
 package com.github.avbox.osc.ui.platform
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import android.widget.Toast
 
+/**
+ * 名称保留（全站调用点与 expect 声明不动），实现已从原生 Toast
+ * 改为 Miuix 官方 Snackbar，见 [AppSnackbar]。install 的 Context
+ * 不再需要（Snackbar 宿主在组合树内），保留签名供 platform 层调用。
+ */
 actual object PlatformToast {
 
-    private var appContext: Context? = null
-    private val mainHandler = Handler(Looper.getMainLooper())
-
     fun install(context: Context) {
-        appContext = context.applicationContext ?: context
+        // Snackbar 无需 Context；保留入参兼容既有安装调用。
     }
 
     actual fun show(message: CharSequence) {
-        show(message, false)
+        AppSnackbar.show(message, long = false)
     }
 
     actual fun show(message: CharSequence, long: Boolean) {
-        val context = appContext ?: return
-        val duration = if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            Toast.makeText(context, message, duration).show()
-        } else {
-            mainHandler.post { Toast.makeText(context, message, duration).show() }
-        }
+        AppSnackbar.show(message, long = long)
     }
 }

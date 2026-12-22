@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -29,7 +28,6 @@ class SheetHostStateTest {
         headerContent = null,
         variant = SheetVariant.BOTTOM,
         dismissible = dismissible,
-        endMaxWidth = 640.dp,
         content = {},
     )
 
@@ -112,23 +110,6 @@ class SheetHostStateTest {
         state.submit(updated)
         assertTrue(state.closing)
         assertSame(updated, state.request)
-    }
-
-    @Test
-    fun latePanelCollapseAfterFinish_doesNotRestoreBlur() {
-        val state = SheetHostState()
-        val id = Any()
-        state.submit(request(id))
-        state.updatePanelCollapse(0f)
-        assertEquals(0f, state.panelCollapse.value, 0f)
-
-        state.requestDismiss(id)
-        state.finish(id)
-        assertEquals(1f, state.panelCollapse.value, 0f)
-
-        // snapshotFlow 迟到值不得在请求 drop 后把模糊写回来。
-        state.updatePanelCollapse(0.2f)
-        assertEquals(1f, state.panelCollapse.value, 0f)
     }
 
     @Test

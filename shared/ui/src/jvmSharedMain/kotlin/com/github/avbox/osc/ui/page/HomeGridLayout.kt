@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +54,6 @@ import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
-import com.github.avbox.osc.ui.components.SkeletonBox
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.motionEffectsSpec
@@ -69,13 +66,15 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.components.LoadStateActionButton
 
 val HomeGridTabRowHeight = 52.dp
 
@@ -93,7 +92,6 @@ private val HomeGridItemSpacing = 16.dp
 
 private val HomeGridContentTopPadding = 16.dp
 
-private const val HomeGridSkeletonCount = 18
 
 
 
@@ -125,13 +123,6 @@ fun HomeGridLayout(
     onPullRefresh: (() -> Unit)? = null,
     gridStates: MutableMap<String, LazyGridState>? = null,
 ) {
-    val titleMeasurer = rememberTextMeasurer()
-    val titleStyle = MiuixTheme.textStyles.subtitle
-    val density = LocalDensity.current
-    val titleLine = remember(titleMeasurer, density, titleStyle) {
-        with(density) { titleMeasurer.measure("M", style = titleStyle).size.height.toDp() }
-    }
-
     val selectedSortId = activeSortId.orEmpty()
     var filterOpen by remember { mutableStateOf(false) }
     val fallbackGridStates = remember(sourceKey) { mutableMapOf<String, LazyGridState>() }
@@ -174,7 +165,7 @@ fun HomeGridLayout(
             val videoKeys = remember(partitionVideos) { partitionVideos.uniqueLazyKeys { it.id.orEmpty() } }
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val gridColumns = WindowSize.gridColumns(
-                availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
+                availableWidthDp = (maxWidth - 24.dp - navStart).value.toInt(),
                 minColumns = 3,
             )
             OfficialPullToRefresh(
@@ -188,8 +179,8 @@ fun HomeGridLayout(
                 state = tabGridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 16.dp + navStart,
-                    end = 16.dp,
+                    start = 12.dp + navStart,
+                    end = 12.dp,
                     top = HomeGridContentTopPadding,
                     bottom = 88.dp + contentPadding.calculateBottomPadding(),
                 ),
@@ -227,12 +218,28 @@ fun HomeGridLayout(
                             }
                         }
                     } else {
-                        items(HomeGridSkeletonCount) { HomeGridSkeleton(titleLine) }
+                        item(key = "loading_$tabId", span = { GridItemSpan(maxLineSpan) }) {
+                            // 官方无骨架屏：LoadStateBox 加载态整行占位。
+                            LoadStateBox(
+                                state = LoadState.Loading,
+                                emptyText = "",
+                                errorText = "",
+                                retryText = "",
+                                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                            )
+                        }
                     }
 
-                    HomePartitionState.Idle, HomePartitionState.Loading -> items(HomeGridSkeletonCount) {
-                        HomeGridSkeleton(titleLine)
-                    }
+                    HomePartitionState.Idle, HomePartitionState.Loading -> item(key = "loading_$tabId", span = { GridItemSpan(maxLineSpan) }) {
+                            // 官方无骨架屏：LoadStateBox 加载态整行占位。
+                            LoadStateBox(
+                                state = LoadState.Loading,
+                                emptyText = "",
+                                errorText = "",
+                                retryText = "",
+                                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                            )
+                        }
 
                     HomePartitionState.Empty -> item(
                         key = "empty_$tabId",
@@ -317,29 +324,6 @@ fun HomeGridLayout(
 }
 
 @Composable
-private fun HomeGridSkeleton(titleLine: Dp) {
-    // 与真实 Stacked 卡同几何：海报占满格宽 2:3 + 6dp + 居中标题条
-    // （高 = subtitle 行高），切换到真实卡不跳位。
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        SkeletonBox(
-            modifier = Modifier
-                .fillMaxWidth(0.6f)
-                .height(titleLine)
-                .clip(RoundedCornerShape(4.dp)),
-            shape = RoundedCornerShape(4.dp),
-        )
-    }
-}
-
-@Composable
 private fun HomeGridHint(text: String, onRetry: (() -> Unit)? = null) {
     LoadStateBox(
         state = LoadState.Empty,
@@ -348,7 +332,7 @@ private fun HomeGridHint(text: String, onRetry: (() -> Unit)? = null) {
         retryText = stringResource(Res.string.common_retry),
         emptyAction = onRetry?.let { retry ->
             {
-                TextButton(
+                LoadStateActionButton(
                     text = stringResource(Res.string.common_retry),
                     onClick = retry,
                 )
@@ -380,13 +364,16 @@ private fun HomeSortTabRow(
             .padding(start = startInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TabRow(
+        TabRowWithContour(
             tabs = sorts.map { it.name ?: "" },
             selectedTabIndex = selectedIndex,
             onTabSelected = { index -> onSelect(sorts[index].id.orEmpty()) },
+            colors = TabRowDefaults.tabRowColors(
+                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+            ),
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 16.dp)
+                .padding(start = 12.dp)
                 .horizontalWheelScroll(tabListState)
                 .mouseDragScroll(tabListState),
             listState = tabListState,

@@ -3,10 +3,10 @@
     <!-- 深色下 XML 主题与 Miuix 深色画布一致（纯黑底、提亮主蓝）；
          AppTheme.NoActionBar/AppTheme.Splash 沿用 values 定义，
          window_background 由 values-night/colors.xml 覆盖为纯黑。 -->
-    <style name="AppTheme" parent="Theme.AppCompat">
-        <item name="colorPrimary">@color/hyperos_primary</item>
-        <item name="colorPrimaryDark">@color/hyperos_primary_dark</item>
-        <item name="colorAccent">@color/hyperos_accent</item>
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/hyperos_primary</item>
+        <item name="android:colorPrimaryDark">@color/hyperos_primary_dark</item>
+        <item name="android:colorAccent">@color/hyperos_accent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

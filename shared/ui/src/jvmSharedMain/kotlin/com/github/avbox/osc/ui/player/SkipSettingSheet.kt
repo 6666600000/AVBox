@@ -25,11 +25,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: () -> Unit) {
-    PlayerDialog(onDismiss = onDismiss, alignment = Alignment.CenterEnd) {
-        SheetPanel(
-            width = playerDim(460f),
-            modifier = Modifier.padding(end = playerDim(PlayerDims.VS_24)),
-        ) {
+    PlayerDialog(onDismiss = onDismiss) {
+        SheetPanel(width = playerDim(460f)) {
             var autoSkip by remember { mutableStateOf(state.introSkip.enabled) }
             var notify by remember { mutableStateOf(state.introSkip.notify) }
             var startText by remember { mutableStateOf(state.timeStartText) }

@@ -72,6 +72,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 class PartitionListActivity : BaseActivity() {
 
@@ -216,16 +217,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
 
     AppTopBarScaffold(
         containerColor = MiuixTheme.colorScheme.surface,
-        titleContent = {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
+        largeTitle = title,
         navigationIcon = {
             BarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back)) { onBack() }
         },
@@ -296,7 +288,12 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 modifier = Modifier.fillMaxSize(),
             )
 
-            else -> ProvideTmdbPosterLookup(vm) {
+            else -> OfficialPullToRefresh(
+                isRefreshing = ui.state == PartitionListViewModel.State.Loading,
+                onRefresh = { vm.refresh() },
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                ProvideTmdbPosterLookup(vm) {
                 VideoGrid(
                     videos = ui.videos,
                     onCardClick = { video -> context.dispatchVodCardClick(video, onAction = { vm.runAction(it) }) },
@@ -306,6 +303,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                     topPadding = topPad - 20.dp,
                     resetKey = level,
                 )
+                }
             }
         }
     }

@@ -38,6 +38,7 @@ import com.github.avbox.osc.bean.TmdbCastMember
 import com.github.avbox.osc.bean.TmdbDetail
 import com.github.avbox.osc.bean.TmdbPerson
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
+import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
@@ -50,6 +51,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 
 private val CastAvatarSize = 80.dp
 
@@ -136,20 +140,8 @@ private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
 
 @Composable
 private fun TmdbGenreChip(label: String, card: Boolean = false) {
-    // 并入统一 chip 几何：圆角 TabRowCornerRadius(12dp)、
-    // 内边距 14×8dp（同 MiuixChip）；无点击语义故不走
-    // MiuixChip 本体，未选中灰底同语言。
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MiuixTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-        )
-    }
+    // 分类 chip 复用 MiuixChip 展示形态（无点击/无选中语义）。
+    MiuixChip(label = label, selected = false, selectable = false, onClick = null)
 }
 
 @Composable
@@ -284,7 +276,8 @@ private fun TmdbCastSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                // 内容边距与官方宿主 insideMargin 同步 12dp（原 24 双叠）。
+                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(

@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.BorderStroke
 import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -20,9 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,20 +27,14 @@ import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import top.yukonga.miuix.kmp.squircle.squircleBorder
+import top.yukonga.miuix.kmp.squircle.squircleSurface
 
-private val SourceCardShapeLeft = RoundedCornerShape(
-    topStart = 16.dp,
-    bottomStart = 16.dp,
-    topEnd = 4.dp,
-    bottomEnd = 4.dp,
-)
-
-private val SourceCardShapeRight = RoundedCornerShape(
-    topStart = 4.dp,
-    bottomStart = 4.dp,
-    topEnd = 16.dp,
-    bottomEnd = 16.dp,
-)
+// 来源卡四角统一 12dp squircle 面（官方 Contour 档），勾选靠左。
 
 @Composable
 fun SearchSettingsSheet(
@@ -90,6 +80,9 @@ fun SearchSettingsSheet(
                             if (index == 0) HomeLayout.Horizontal else HomeLayout.Vertical,
                         )
                     },
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 4.dp),
@@ -100,7 +93,7 @@ fun SearchSettingsSheet(
         },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SettingsGroup(title = null) {
+            SettingsGroup(title = null, cardHorizontalPadding = 0.dp) {
                 // 组单 Card（surfaceContainer 白/深卡）浮于官方
                 // 画布色抽屉之上，不再自压 surfaceContainerHigh。
                 SettingsCard(
@@ -159,8 +152,6 @@ fun SearchSettingsSheet(
                             SourceCard(
                                 name = left.name?.takeIf { it.isNotEmpty() } ?: leftKey,
                                 selected = leftKey in selected,
-                                dotOnLeft = true,
-                                shape = SourceCardShapeLeft,
                                 onClick = {
                                     onApplySelection(
                                         if (leftKey in selected) selected - leftKey else selected + leftKey,
@@ -174,8 +165,6 @@ fun SearchSettingsSheet(
                                 SourceCard(
                                     name = right.name?.takeIf { it.isNotEmpty() } ?: rightKey,
                                     selected = rightKey in selected,
-                                    dotOnLeft = false,
-                                    shape = SourceCardShapeRight,
                                     onClick = {
                                         onApplySelection(
                                             if (rightKey in selected) selected - rightKey else selected + rightKey,
@@ -198,8 +187,6 @@ fun SearchSettingsSheet(
 private fun SourceCard(
     name: String,
     selected: Boolean,
-    dotOnLeft: Boolean,
-    shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -209,12 +196,33 @@ private fun SourceCard(
     // 上 surfaceContainerHigh（#F2F2F2）层级过近近乎融底，
     // Highest（#E8E8E8/深 #3A3A3C）与画布可辨。
     val colors = MiuixTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = shape,
-        color = if (selected) colors.surfaceContainer else colors.surfaceContainerHighest,
-        border = if (selected) BorderStroke(1.dp, colors.primary) else null,
-        modifier = modifier,
+    // 勾选位置全组统一靠左（官方 CheckboxPreference 默认 Start），
+    // 不再左右列镜像；圆角四角统一官方 Contour 档 12dp。
+    val radius = 12.dp
+    Box(
+        modifier = modifier
+            .squircleSurface(
+                color = if (selected) colors.surfaceContainer else colors.surfaceContainerHighest,
+                cornerRadius = radius,
+            )
+            .then(
+                if (selected) {
+                    Modifier.squircleBorder(
+                        width = 1.dp,
+                        color = colors.primary,
+                        cornerRadius = radius,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .toggleable(
+                value = selected,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = LocalIndication.current,
+                role = Role.Checkbox,
+                onValueChange = { onClick() },
+            ),
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -222,10 +230,8 @@ private fun SourceCard(
         ) {
             Text(
                 text = name,
-                style = MiuixTheme.textStyles.body2.copy(
-                    fontWeight = FontWeight.Normal,
-                ),
-                color = if (selected) colors.primary else colors.onSurface,
+                style = MiuixTheme.textStyles.body2,
+                color = if (selected) colors.primary else colors.onSurfaceContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -235,7 +241,7 @@ private fun SourceCard(
                 state = if (selected) ToggleableState.On else ToggleableState.Off,
                 onClick = null,
                 modifier = Modifier
-                    .align(if (dotOnLeft) Alignment.CenterStart else Alignment.CenterEnd)
+                    .align(Alignment.CenterStart)
                     .padding(horizontal = 12.dp),
             )
         }

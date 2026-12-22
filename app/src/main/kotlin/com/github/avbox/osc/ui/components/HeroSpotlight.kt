@@ -309,12 +309,12 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                 modifier = Modifier
                     .padding(horizontal = 3.dp)
                     .size(width = if (active) 18.dp else 6.dp, height = 6.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(
                         if (active) {
                             MiuixTheme.colorScheme.onSurface
                         } else {
-                            MiuixTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+                            MiuixTheme.colorScheme.outline
                         },
                     ),
             )

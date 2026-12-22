@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,8 +26,8 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
@@ -76,7 +77,9 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 fun AnchoredMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    sizing: GlassPopupSizing = GlassPopupSizing(minWidth = 0.dp),
+    // sizing 全官方默认（minWidth 200dp 等 GlassPopupDefaults
+    // 档），不再自创 minWidth=0。
+    sizing: GlassPopupSizing = GlassPopupSizing(),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -87,13 +90,14 @@ fun AnchoredMenu(
     var anchorBounds by remember { mutableStateOf(Rect.Zero) }
     // 曾经展开过才注册：设置页常驻的十余个未展开菜单不占宿主；
     // 关闭后保持注册至退场动画播完（GlassPopup 无退场完成回调，
-    // 以 morph 弹簧的可见时长 500ms 为准，alpha 淡出仅 150ms）。
+    // 以官方 GlassMotion.popupMorph 弹簧播完为准，不再自创
+    // 500ms 固定时长）。
     var registered by remember { mutableStateOf(false) }
     LaunchedEffect(expanded) {
         if (expanded) {
             registered = true
         } else if (registered) {
-            delay(MenuExitRetainMs)
+            Animatable(1f).animateTo(0f, GlassMotion.popupMorph())
             registered = false
         }
     }
@@ -158,8 +162,6 @@ fun AnchoredMenu(
         }
     }
 }
-
-private const val MenuExitRetainMs = 500L
 
 private object MenuPopupPositionProvider : PopupPositionProvider {
     override fun calculatePosition(
