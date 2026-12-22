@@ -32,7 +32,7 @@ kotlin {
             api(compose.foundation)
             api(compose.ui)
             api(compose.material3)
-            api(libs.materialkolor)
+            api(libs.material.color.utilities)
             api(libs.miuix.ui)
             api(libs.miuix.preference)
             api(libs.miuix.glass)

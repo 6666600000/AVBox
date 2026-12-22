@@ -193,7 +193,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-    implementation(libs.materialkolor)
+    implementation(libs.material.color.utilities)
     implementation(project(":libs:backdrop"))
     implementation(libs.capsule)
 

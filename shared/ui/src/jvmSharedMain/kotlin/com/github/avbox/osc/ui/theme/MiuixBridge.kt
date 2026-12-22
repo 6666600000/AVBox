@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.osc.util.ThemeSource
-import com.materialkolor.PaletteStyle
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -25,11 +24,11 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 @Composable
 fun rememberMiuixController(config: ThemeConfig): ThemeController {
     val mode = when (config.mode) {
-        ThemeMode.LIGHT -> ColorSchemeMode.Light
-        ThemeMode.DARK -> ColorSchemeMode.Dark
-        else -> ColorSchemeMode.System
+        ThemeMode.LIGHT -> ColorSchemeMode.MonetLight
+        ThemeMode.DARK -> ColorSchemeMode.MonetDark
+        else -> ColorSchemeMode.MonetSystem
     }
-    val keyColor: Color? = null // 探针：关 Monet
+    val keyColor: Color? = if (config.source == ThemeSource.CUSTOM) Color(config.seedArgb) else null
     val style = config.style.toMiuixPaletteStyle()
     return remember(mode, keyColor, style) {
         ThemeController(

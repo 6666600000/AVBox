@@ -136,7 +136,7 @@ fun FloatingNavBar(
     val tabsCount = tabs.size
     val actionSlot = actionItem?.let { NavMetrics.actionSlotFor(tabsCount) }
     val slotCount = tabsCount + if (actionItem != null) 1 else 0
-    val isBlurEnabled = false // 探针：关导航玻璃
+    val isBlurEnabled = config.navbarEnabled
     val isHorizontal = axis == NavAxis.Horizontal
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val solidColor = solidContainerColor ?: MiuixTheme.colorScheme.surfaceContainer
