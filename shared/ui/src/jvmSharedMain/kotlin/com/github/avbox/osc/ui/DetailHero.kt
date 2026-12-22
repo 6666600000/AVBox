@@ -917,7 +917,8 @@ private fun LineSwitchSheet(
                 // 玻璃抽屉内卡走官方 GlassCard；选中语言与
                 // 16dp 圆角量测保留（选中 surfaceContainer +
                 // onBackground Bold、未选中 secondaryVariant，
-                // 同 MiuixChip/MiuixSelectableCard 原语言）。
+                // 同 MiuixSelectableCard 原语言；chip 已改官方
+                // Button Primary，不再同此）。
                 GlassCard(
                     onClick = {
                         onSelect(name)

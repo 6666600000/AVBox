@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.platform.DanmuSource
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
@@ -41,7 +39,10 @@ private val DANMU_SPEEDS = listOf(2.4f, 1.8f, 1.5f, 1.0f)
 
 @Composable
 fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.danmu_settings),
+    ) {
         val dismissThen = LocalPlayerSheetDismissThen.current
         SheetPanel(width = playerDim(PlayerDims.VS_520)) {
             val settings = sheet.settings()
@@ -53,11 +54,10 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
             var size by remember { mutableIntStateOf(Math.round(settings.sizeScale * 10)) }
             var line by remember { mutableIntStateOf(settings.maxLine) }
             var alpha by remember { mutableIntStateOf(Math.round(settings.alpha * 100)) }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_24)))
-            SheetHeaderRow(title = stringResource(Res.string.danmu_settings)) {
+            // 标题走官方 title 槽，重置动作保留右对齐一行。
+            SheetActionRow {
                 SheetTextAction(
                     text = stringResource(Res.string.theme_reset),
-                    padding = 0.dp,
                     fontSizeMm = PlayerDims.TS_22,
                     onClick = {
                         sheet.onReset()
@@ -71,7 +71,6 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
                     },
                 )
             }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_12)))
             val postSettings: (Boolean) -> Unit = { forColor ->
                 sheet.onSettingsApplied(forColor)
             }
@@ -180,7 +179,6 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
                         },
                     )
                 }
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_24)))
         }
     }
 }
@@ -233,10 +231,8 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                 width = playerDim(PlayerDims.VS_960),
                 modifier = Modifier.height(playerDim(PlayerDims.VS_480)),
             ) {
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
                 Row(
                     Modifier
-                        .padding(horizontal = playerDim(PlayerDims.VS_30))
                         // 官方 TextField InsideMargin 高于旧自组
                         // 输入框，行高改最小值防裁切。
                         .heightIn(min = playerDim(PlayerDims.VS_50)),
@@ -253,11 +249,7 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                     SheetButton(text = stringResource(Res.string.common_search), onClick = { search(word) })
                 }
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .padding(horizontal = playerDim(PlayerDims.VS_30)),
-                ) {
+                Box(Modifier.weight(1f)) {
                     if (loading) {
                         SheetLoading()
                     } else if (searchFailed) {
@@ -298,7 +290,6 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             }
     }
 }

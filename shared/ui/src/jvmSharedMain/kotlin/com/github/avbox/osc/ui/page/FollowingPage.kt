@@ -163,7 +163,6 @@ fun FollowingPage(
                     topPad = topPad,
                     navStart = navStart,
                     items = items,
-                    today = today,
                     selectedDay = selectedDay,
                     onSelectDay = onSelectDay,
                 )
@@ -314,7 +313,6 @@ private fun WeekdayFilterBar(
     topPad: Dp,
     navStart: Dp,
     items: List<FollowEntry>,
-    today: Int,
     selectedDay: Int?,
     onSelectDay: (Int?) -> Unit,
 ) {
@@ -337,7 +335,6 @@ private fun WeekdayFilterBar(
                 label = label,
                 selected = selectedDay == index,
                 badgeCount = counts[index] ?: 0,
-                todayOutline = index == today,
                 onClick = { onSelectDay(index) },
                 modifier = Modifier.weight(1f),
             )

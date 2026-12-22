@@ -746,7 +746,8 @@ private fun EpisodeNameCard(
     modifier: Modifier = Modifier,
     card: Boolean = false,
 ) {
-    // 统一选中语言（同 MiuixChip/剧照卡/sheet chip）：选中白卡
+    // 选中语言（同剧照卡/sheet chip；筛选 chip 已改官方
+    // Button Primary，不再同此）：选中白卡
     // + primary 字 + 1dp primary 描边，不再 primaryContainer
     // 蓝填充；未选中卡内嵌灰（白卡内）/白卡（卡外），纯黑下
     // 选中黑卡靠 primary 描边、未选中靠 dividerLine 描边分界。
@@ -1012,7 +1013,6 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                             },
                             label = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
                             modifier = Modifier.fillMaxWidth(),
-                            centerLabel = true,
                         )
                     }
                 }

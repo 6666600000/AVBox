@@ -75,8 +75,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                 Column(
                     Modifier
                         .align(Alignment.CenterHorizontally)
-                        .width(playerDim(PlayerDims.VS_480))
-                        .padding(vertical = playerDim(PlayerDims.VS_30)),
+                        .width(playerDim(PlayerDims.VS_480)),
                 ) {
                     if (sheet.hasInternal) {
                         SheetButton(stringResource(Res.string.subtitle_builtin), onClick = {
@@ -347,11 +346,8 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                 width = playerDim(PlayerDims.VS_960),
                 modifier = Modifier.height(playerDim(PlayerDims.VS_480)),
             ) {
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
                 Row(
-                    Modifier
-                        .padding(horizontal = playerDim(PlayerDims.VS_30))
-                        .height(playerDim(PlayerDims.VS_50)),
+                    Modifier.height(playerDim(PlayerDims.VS_50)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SheetInput(
@@ -365,11 +361,7 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                     SheetButton(text = stringResource(Res.string.common_search), onClick = { search(word) })
                 }
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .padding(horizontal = playerDim(PlayerDims.VS_30)),
-                ) {
+                Box(Modifier.weight(1f)) {
                     if (loading) {
                         SheetLoading()
                     } else if (searchFailed) {
@@ -418,7 +410,6 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                         }
                     }
                 }
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             }
     }
 }

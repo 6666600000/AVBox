@@ -16,8 +16,6 @@ import com.github.avbox.osc.util.restartApp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun PreferenceLanguageRow() {
@@ -29,7 +27,6 @@ fun PreferenceLanguageRow() {
     var restarting by remember { mutableStateOf(false) }
     SettingsOptionMenuRow(
         title = stringResource(Res.string.settings_language),
-        leadingIcon = MiuixIcons.Symbol.Translate,
         valueText = stringResource(languageLabelRes(current)),
         options = available.map { stringResource(languageLabelRes(it)) },
         selectedIndex = available.indexOf(current),

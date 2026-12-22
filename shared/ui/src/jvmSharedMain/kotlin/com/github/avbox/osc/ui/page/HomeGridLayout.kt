@@ -43,7 +43,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
@@ -84,7 +83,8 @@ private val HomeFilterChipSpacing = 8.dp
 
 private val HomeFilterChipFitSlack = 2.dp
 
-private val HomeFilterChipPadding = 14.dp
+// 官方 Button InsideMargin 水平档（MiuixChip 本体），等宽判定按此算。
+private val HomeFilterChipPadding = 16.dp
 
 private val HomeFilterChipEqualWidthMaxWidth = 600.dp
 
@@ -414,7 +414,8 @@ private fun HomeFilterChipsRow(sort: MovieSort.SortData, onPick: (Map<String, St
     val filter = sort.filters.firstOrNull() ?: return
     val entries = remember(filter) { filter.values.orEmpty().entries.toList() }
     val selectedKey = sort.filterSelect[filter.key]
-    val style = MiuixTheme.textStyles.body2
+    // chip 文字走官方 button 字阶（MiuixChip 本体），测宽同阶。
+    val style = MiuixTheme.textStyles.button
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
 
@@ -450,7 +451,6 @@ private fun HomeFilterChipsRow(sort: MovieSort.SortData, onPick: (Map<String, St
                         selected = selectedKey == entry.key,
                         onClick = { pick(entry) },
                         modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -482,15 +482,13 @@ private fun HomeFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    textAlign: TextAlign? = null,
 ) {
-    // 与筛选/Weekday/历史同一选中语言（见 MiuixChip），
-    // 不再 primary 蓝填充。
+    // 与筛选/Weekday/历史同一套（见 MiuixChip）：官方 Button
+    // 本体，选中 buttonColorsPrimary、未选中 buttonColors 默认。
     MiuixChip(
         label = text,
         selected = selected,
         onClick = onClick,
         modifier = modifier,
-        centerLabel = textAlign != null,
     )
 }

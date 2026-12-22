@@ -63,7 +63,6 @@ fun DanmuSettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_danmu_switch),
-                        leadingIcon = MiuixIcons.Symbol.Messages,
                         checked = danmu.open,
                         onCheckedChange = actions.setOpen,
                     )
@@ -76,7 +75,6 @@ fun DanmuSettingsScreen(
                         } else {
                             stringResource(Res.string.settings_danmu_api_subtitle)
                         },
-                        leadingIcon = MiuixIcons.Symbol.Link,
                         valueText = stringResource(
                             if (danmu.api.isEmpty()) Res.string.common_not_set else Res.string.common_set,
                         ),
@@ -94,7 +92,6 @@ fun DanmuSettingsScreen(
                             danmu.localVersion,
                             danmu.localEndpoint,
                         ),
-                        leadingIcon = MiuixIcons.Symbol.Link,
                         checked = danmu.localEnabled,
                         onCheckedChange = actions.setLocalEnabled,
                         valueText = stringResource(
@@ -111,7 +108,6 @@ fun DanmuSettingsScreen(
                     SettingsRow(
                         title = stringResource(Res.string.settings_danmu_local_admin),
                         subtitle = stringResource(Res.string.settings_danmu_local_admin_subtitle),
-                        leadingIcon = MiuixIcons.Symbol.Link,
                         onClick = actions.openLocalAdmin,
                     )
                 }

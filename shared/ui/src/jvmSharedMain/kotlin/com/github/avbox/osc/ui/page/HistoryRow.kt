@@ -105,7 +105,7 @@ fun HistoryRow(
                         .squircleClip(HistoryPosterCorner),
                 )
                 if (editMode) {
-                    SelectCircle(
+                    SelectCheckbox(
                         selected = selected,
                         modifier = Modifier
                             .align(Alignment.TopStart)

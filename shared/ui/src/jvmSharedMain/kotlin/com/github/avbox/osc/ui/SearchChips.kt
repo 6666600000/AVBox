@@ -2,11 +2,12 @@ package com.github.avbox.osc.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.TextUnit
 import com.github.avbox.osc.ui.components.MiuixChip
 
-/** 历史词 chip：胶囊形灰底（四页优化图④），选中语言同
- * MiuixChip 未选中档；搜索联想词同走此 chip，形态一致。 */
+/** 历史词 chip：胶囊形（用户拍板保留），无选中语义走
+ * [MiuixChip] 未选中档（官方 buttonColors 默认面）；长按删除
+ * 由 MiuixChip 内官方 Card onLongPress 承接。搜索联想词同走
+ * 此 chip，形态一致。 */
 @Composable
 fun HistoryChip(
     word: String,
@@ -24,9 +25,9 @@ fun HistoryChip(
 }
 
 /**
- * 筛选 chip：统一走 [MiuixChip]（官方 TabRow 选中语言：
- * surfaceContainer + onBackground Bold、无描边，未选中灰底，
- * 圆角 Contour 8dp）。
+ * 筛选 chip：统一走 [MiuixChip]（官方 Button 本体：选中
+ * buttonColorsPrimary、未选中 buttonColors 默认，默认圆角
+ * 16dp/InsideMargin/MinHeight）。
  */
 @Composable
 internal fun MiuixFilterChip(
@@ -34,19 +35,16 @@ internal fun MiuixFilterChip(
     onClick: () -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    centerLabel: Boolean = false,
-    labelFontSize: TextUnit? = null,
     capsule: Boolean = false,
 ) {
-    // 几何由 MiuixChip 恒定一档；capsule 仅搜索结果站点
-    // 筛选传 true，详情选集等存量调用保持 Contour 圆角。
+    // 几何由 MiuixChip 官方 Button 默认规格恒定一档；capsule
+    // 仅搜索结果站点筛选传 true（胶囊用户拍板保留），详情
+    // 选集等存量调用保持 16dp 圆角。
     MiuixChip(
         label = label,
         selected = selected,
         onClick = onClick,
         modifier = modifier,
-        centerLabel = centerLabel,
-        labelFontSize = labelFontSize ?: TextUnit.Unspecified,
         capsule = capsule,
     )
 }

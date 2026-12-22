@@ -718,8 +718,9 @@ private fun HomeCategoryChips(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(sorts) { sort ->
-                // 分类 chip 复用 MiuixChip（无选中态、Button 语义）；
-                // HomeCapsule 只留分区「全部」尾箭头形态。
+                // 分类 chip 复用 MiuixChip（无选中态，官方 Button
+                // 本体/buttonColors 默认面）；HomeCapsule 只留分区
+                // 「全部」尾箭头形态。
                 MiuixChip(
                     label = sort.name ?: "",
                     selected = false,
@@ -741,9 +742,9 @@ private fun HomeCapsule(
     trailingArrow: Boolean = false,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    // 分类底全改胶囊：圆角 = 高度一半（40/2=20dp），
-    // 内边距 14×8dp、未选中灰底 + onSurface 字（同 MiuixChip）；
-    // 首页压 Hero 背景保留玻璃面与尾箭头。
+    // 分类底全改胶囊：圆角 = 标称高一半（40/2=20dp，同
+    // MiuixChip capsule 档）；首页压 Hero 背景保留玻璃面与
+    // 尾箭头，故不走 MiuixChip 本体。
     Row(
         modifier = modifier
             .miuixGlassBar(

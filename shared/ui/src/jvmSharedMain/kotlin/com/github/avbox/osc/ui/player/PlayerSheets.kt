@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.player
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -41,7 +39,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
@@ -50,25 +47,25 @@ import androidx.compose.ui.semantics.semantics
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 
-// 弹窗面板：官方 GlassDialog 居中形态（largeScreen=true 官方
-// 居中档、maxWidth=DialogDefaults.MaxWidth 420dp、60dp
-// dialogGlass 材质/Small 描边/黑 20% Scrim 全官方默认）；
+// 弹窗面板：官方 GlassDialog 全默认形态——largeScreen 不传
+// （官方按窗口尺寸判定：手机竖/横屏均为底部贴附档，大屏才
+// 居中）、maxWidth/outsideMargin/containerColor 不传走官方
+// 默认，insideMargin 显式取官方 DialogDefaults.insideMargin
+// （24dp），各面板内容不再自带 VS_30 横距/边缘纵距以免双叠；
+// 标题走官方 title 槽（title4 Medium 居中 + 底部 12dp）。
 // backdrop 恒 null（视频 SurfaceView 采样不到，永不采样），
-// 走官方不透明回退。原自研宿主（scale 0.90 入场、CenterEnd
-// 贴右）已停用；键盘避让保留（imePadding + 官方 insets）。
-// 内容自带播放缩放 padding（VS_30 等），insideMargin 置零
-// 避免与官方 24dp 双叠；outsideMargin 官方默认。
+// 走官方不透明回退。键盘避让保留（imePadding + 官方 insets）。
 
 val LocalPlayerSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
@@ -77,6 +74,7 @@ val LocalPlayerSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) 
 @Composable
 fun PlayerDialog(
     onDismiss: () -> Unit,
+    title: String? = null,
     content: @Composable () -> Unit,
 ) {
     var entered by remember { mutableStateOf(false) }
@@ -125,11 +123,8 @@ fun PlayerDialog(
                 backdrop = null,
                 modifier = Modifier.imePadding(),
                 renderInRootScaffold = true,
-                largeScreen = true,
-                maxWidth = DialogDefaults.MaxWidth,
-                outsideMargin = DialogDefaults.outsideMargin,
-                insideMargin = DpSize(0.dp, 0.dp),
-                containerColor = GlassDialogDefaults.containerColor(),
+                title = title,
+                insideMargin = DialogDefaults.insideMargin,
                 onDismissFinished = { finish() },
             ) {
             CompositionLocalProvider(
@@ -149,28 +144,15 @@ fun SheetPanel(
 ) {
     // 面板表面由官方 GlassDialog 提供，不再自绘第二层玻璃面；
     // 宽度钳官方上限 420dp（存量 480/520/640/960 缩放宽
-    // 一律钳制，窄于上限时保持原宽）。
+    // 一律钳制，窄于上限时保持原宽）；官方 maxWidth 含
+    // insideMargin，内容实际可用宽上限为 420-48=372dp，
+    // 超出部分由宿主约束钳制。
     PlayerDarkTheme {
         Column(
             modifier = modifier.width(minOf(width, DialogDefaults.MaxWidth)),
             content = content,
         )
     }
-}
-
-@Composable
-fun SheetTitle(text: String) {
-    Text(
-        text = text,
-        color = MiuixTheme.colorScheme.onSurface,
-        style = playerTextStyle(PlayerDims.TS_26),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = playerDim(PlayerDims.VS_30)),
-    )
 }
 
 @Composable
@@ -184,22 +166,23 @@ fun SheetButton(
     iconSymbol: VariableSymbol? = null,
     onPressChange: ((Boolean) -> Unit)? = null,
 ) {
-    // 官方 Miuix Button：按压洗色/语义由组件承担；选中态全站
-    // 统一语言（同 MiuixChip）：白卡 surfaceContainer + primary
-    // 字 + 1dp primary 描边，不再 primaryContainer 蓝填充；
-    // 未选中 surfaceContainerHighest + onSurface。高度保持
-    // 播放面板原尺寸（VS_40 缩放高），圆角引官方
-    // ButtonDefaults.CornerRadius。
-    val container = if (selected) {
-        MiuixTheme.colorScheme.surfaceContainer
+    // 官方 Miuix Button：选中 buttonColorsPrimary（primary
+    // 填充 + onPrimary 字）、未选中 buttonColors 默认
+    // （secondaryVariant + onSecondaryVariant），无自创描边/色。
+    // minWidth/minHeight 不传走官方默认（58/40dp）：宽度不足
+    // 58dp 的自适应按钮会被撑到 58dp；高度仍由下方
+    // Modifier.height(VS_40) 精确约束（1280 缩放体系保留，
+    // 手机上 VS_40 约 27-30dp < 官方 minHeight 40dp，
+    // defaultMinSize 被精确高约束钳制，实际高不变）。
+    // insideMargin 纵向置零同理：官方 13dp 纵距 ×2 接近
+    // VS_40 全高，会把文字挤没；横距保留 contentPadding
+    // 缩放口径。
+    val colors = if (selected) {
+        ButtonDefaults.buttonColorsPrimary()
     } else {
-        MiuixTheme.colorScheme.surfaceContainerHighest
+        ButtonDefaults.buttonColors()
     }
-    val contentColor = if (selected) {
-        MiuixTheme.colorScheme.primary
-    } else {
-        MiuixTheme.colorScheme.onSurface
-    }
+    val contentColor = colors.contentColor
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     LaunchedEffect(pressed) { onPressChange?.invoke(pressed) }
@@ -207,25 +190,8 @@ fun SheetButton(
         onClick = onClick,
         modifier = modifier
             .semantics { this.selected = selected }
-            .then(
-                if (selected) {
-                    Modifier.border(
-                        1.dp,
-                        MiuixTheme.colorScheme.primary,
-                        RoundedCornerShape(ButtonDefaults.CornerRadius),
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .height(playerDim(PlayerDims.VS_40)),
-        cornerRadius = ButtonDefaults.CornerRadius,
-        minWidth = 0.dp,
-        minHeight = 0.dp,
-        colors = ButtonDefaults.buttonColors(
-            color = container,
-            contentColor = contentColor,
-        ),
+        colors = colors,
         insideMargin = PaddingValues(horizontal = contentPadding, vertical = 0.dp),
         interactionSource = interactionSource,
     ) {
@@ -260,41 +226,43 @@ fun SheetTextAction(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    padding: Dp? = null,
+    primary: Boolean = false,
     fontSizeMm: Float = PlayerDims.TS_20,
 ) {
-    // 官方 TextButton（primary 文字色），字阶随播放缩放。
-    TextButton(
-        text = text,
+    // 官方 GlassDialogButton：普通动作 Normal（半透明 tonal
+    // 底 + onBackground 字）、主动作 Primary（primary 填充）；
+    // 圆角/最小高 50dp/横距 24dp 全官方默认。字号保留播放
+    // 缩放体系 playerTextStyle，颜色走组件 LocalContentColor。
+    GlassDialogButton(
         onClick = onClick,
         modifier = modifier,
-        minWidth = 0.dp,
-        minHeight = 0.dp,
-        colors = ButtonDefaults.textButtonColorsPrimary(),
-        insideMargin = PaddingValues(
-            horizontal = padding ?: playerDim(PlayerDims.VS_10),
-            vertical = playerDim(PlayerDims.VS_10),
-        ),
-        textStyle = playerTextStyle(fontSizeMm),
-    )
+        role = if (primary) {
+            GlassDialogButtonRole.Primary
+        } else {
+            GlassDialogButtonRole.Normal
+        },
+    ) {
+        Text(
+            text = text,
+            style = playerTextStyle(fontSizeMm),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
-fun SheetHeaderRow(
-    title: String,
+fun SheetActionRow(
     modifier: Modifier = Modifier,
-    action: (@Composable () -> Unit)? = null,
+    action: @Composable () -> Unit,
 ) {
+    // 标题已走 GlassDialog 官方 title 槽；带 action 的面板
+    // 只保留这一行右对齐动作（横距由官方 insideMargin 提供）。
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = playerDim(PlayerDims.VS_30)),
-        contentAlignment = Alignment.Center,
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.CenterEnd,
     ) {
-        SheetTitle(title)
-        if (action != null) {
-            Box(Modifier.align(Alignment.CenterEnd)) { action() }
-        }
+        action()
     }
 }
 
@@ -333,9 +301,10 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
     // BasicComponent 最小高与控件高共同决定。
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
+        // 横距由官方 insideMargin 24dp 提供，此处只留纵距。
         insideMargin = PaddingValues(
             vertical = playerDim(PlayerDims.VS_5),
-            horizontal = playerDim(PlayerDims.VS_30),
+            horizontal = 0.dp,
         ),
         startAction = {
             Text(

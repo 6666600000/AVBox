@@ -1,11 +1,8 @@
 package com.github.avbox.osc.ui.player
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,16 +13,13 @@ fun PlayerSelectDialog(
     dialogState: SelectDialogState,
     onDismiss: () -> Unit,
 ) {
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(onDismiss = onDismiss, title = dialogState.tip) {
         val dismiss = LocalPlayerSheetDismiss.current
         SheetPanel(width = playerDim(PlayerDims.VS_480)) {
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_20)))
-            SheetTitle(dialogState.tip)
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+            // 标题走官方 title 槽；横距/边缘纵距由官方
+            // insideMargin 24dp 提供，不再自带 VS_30。
             LazyColumn(
-                Modifier
-                    .padding(horizontal = playerDim(PlayerDims.VS_30))
-                    .heightIn(max = playerDim(PlayerDims.VS_410)),
+                Modifier.heightIn(max = playerDim(PlayerDims.VS_410)),
                 verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
             ) {
                 items(dialogState.items.size) { index ->
@@ -41,7 +35,6 @@ fun PlayerSelectDialog(
                     )
                 }
             }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
         }
     }
 }

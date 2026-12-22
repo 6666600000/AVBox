@@ -184,7 +184,6 @@ private fun LogPageScreen(
                 SettingsCard(SettingsCardPosition.SINGLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.logvar_record),
-                        leadingIcon = MiuixIcons.Symbol.Log1,
                         checked = enabled,
                         onCheckedChange = { checked ->
                             enabled = checked

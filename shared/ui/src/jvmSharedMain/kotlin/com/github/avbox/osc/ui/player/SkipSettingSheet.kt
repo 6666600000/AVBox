@@ -25,15 +25,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: () -> Unit) {
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.player_skip_setting),
+    ) {
         SheetPanel(width = playerDim(460f)) {
             var autoSkip by remember { mutableStateOf(state.introSkip.enabled) }
             var notify by remember { mutableStateOf(state.introSkip.notify) }
             var startText by remember { mutableStateOf(state.timeStartText) }
             var endText by remember { mutableStateOf(state.timeEndText) }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_12)))
-            SheetHeaderRow(title = stringResource(Res.string.player_skip_setting))
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_5)))
             SkipSwitchRow(stringResource(Res.string.settings_auto_skip), autoSkip) {
                 autoSkip = it
                 actions.onAutoSkipToggled(it)
@@ -46,17 +46,14 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
                 text = skipDataText(state),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 style = playerTextStyle(PlayerDims.TS_18),
-                modifier = Modifier.padding(
-                    horizontal = playerDim(PlayerDims.VS_30),
-                    vertical = playerDim(PlayerDims.VS_5),
-                ),
+                modifier = Modifier.padding(vertical = playerDim(PlayerDims.VS_5)),
             )
             ParamsGroupDivider()
             Text(
                 text = stringResource(Res.string.player_skip_manual),
                 color = MiuixTheme.colorScheme.onSurface,
                 style = playerTextStyle(PlayerDims.TS_20),
-                modifier = Modifier.padding(horizontal = playerDim(PlayerDims.VS_30)),
+                modifier = Modifier,
             )
             Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
             SkipManualRow(
@@ -81,16 +78,9 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
                 text = stringResource(Res.string.player_skip_manual_hint),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 style = playerTextStyle(PlayerDims.TS_18),
-                modifier = Modifier.padding(
-                    horizontal = playerDim(PlayerDims.VS_30),
-                    vertical = playerDim(PlayerDims.VS_5),
-                ),
+                modifier = Modifier.padding(vertical = playerDim(PlayerDims.VS_5)),
             )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = playerDim(PlayerDims.VS_30)),
-            ) {
+            Row(Modifier.fillMaxWidth()) {
                 SheetButton(
                     text = stringResource(Res.string.player_skip_manual_clear),
                     onClick = {
@@ -101,7 +91,6 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
                     modifier = Modifier.weight(1f),
                 )
             }
-            Spacer(Modifier.height(playerDim(PlayerDims.VS_12)))
         }
     }
 }
@@ -109,9 +98,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
 @Composable
 private fun SkipSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = playerDim(PlayerDims.VS_30)),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -135,7 +122,7 @@ private fun SkipManualRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = playerDim(PlayerDims.VS_30), vertical = playerDim(PlayerDims.VS_5)),
+            .padding(vertical = playerDim(PlayerDims.VS_5)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

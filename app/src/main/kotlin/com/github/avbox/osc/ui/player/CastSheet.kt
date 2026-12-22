@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -171,25 +170,22 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
         }
     }
 
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(
+        onDismiss = onDismiss,
+        title = stringResource(Res.string.cast_title),
+    ) {
         val dismiss = LocalPlayerSheetDismiss.current
         SheetPanel(width = playerDim(PlayerDims.VS_520)) {
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_24)))
-                SheetTitle(stringResource(Res.string.cast_title))
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
                 Text(
                     text = stringResource(Res.string.cast_hint),
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     style = playerTextStyle(PlayerDims.TS_18),
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = playerDim(PlayerDims.VS_30)),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_20)))
                 Box(
                     Modifier
-                        .padding(horizontal = playerDim(PlayerDims.VS_30))
                         .fillMaxWidth()
                         .height(playerDim(PlayerDims.VS_200)),
                 ) {
@@ -236,7 +232,6 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_20)))
                 Row(
                     Modifier
-                        .padding(horizontal = playerDim(PlayerDims.VS_30))
                         .fillMaxWidth()
                         .height(playerDim(PlayerDims.VS_50)),
                     horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
@@ -256,7 +251,6 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                     }, modifier = Modifier.weight(1f))
                     SheetButton(text = stringResource(Res.string.common_cancel), onClick = dismiss, modifier = Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(playerDim(PlayerDims.VS_24)))
             }
     }
 }

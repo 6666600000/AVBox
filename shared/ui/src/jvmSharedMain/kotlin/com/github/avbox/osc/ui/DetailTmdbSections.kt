@@ -198,7 +198,8 @@ private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
 
 @Composable
 private fun TmdbGenreChip(label: String, card: Boolean = false) {
-    // 分类 chip 复用 MiuixChip 展示形态（无点击/无选中语义）。
+    // 题材 chip 复用 MiuixChip 展示形态（官方 Card 非点击，
+    // 无点击/无选中语义，buttonColors 默认面）。
     MiuixChip(label = label, selected = false, selectable = false, onClick = null)
 }
 

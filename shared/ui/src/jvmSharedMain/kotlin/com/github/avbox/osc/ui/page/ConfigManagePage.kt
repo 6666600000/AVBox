@@ -52,7 +52,6 @@ import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.RowLeadingIcon
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -559,7 +558,6 @@ private fun FollowVodCard(
     SettingsCard(position = position, modifier = modifier) {
         SettingsSwitchRow(
             title = stringResource(Res.string.live_follow_vod_source),
-            leadingIcon = MiuixIcons.Symbol.Import,
             subtitle = subtitle,
             subtitleMaxLines = 1,
             checked = checked,
@@ -594,10 +592,6 @@ private fun SubscribeCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RowLeadingIcon(MiuixIcons.Symbol.Import, enabled = true)
-            // RowLeadingIcon 自带 8dp（BasicComponent 场景另加 8）；
-            // 本行非 BasicComponent，补齐图标→标题 16dp。
-            Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

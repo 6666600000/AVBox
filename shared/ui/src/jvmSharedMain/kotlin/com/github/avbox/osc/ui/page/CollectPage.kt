@@ -155,11 +155,12 @@ private fun CollectCard(
             Box(modifier = Modifier.fillMaxSize()) {
             VodPoster(name = item.name, pic = item.pic, sourceKey = item.sourceKey, tmdbCacheOnly = true, modifier = Modifier.fillMaxSize())
             if (editMode) {
-                SelectCircle(
+                // 与历史/追更统一：左上、内距 6dp。
+                SelectCheckbox(
                     selected = selected,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp),
+                        .align(Alignment.TopStart)
+                        .padding(6.dp),
                 )
             }
             if (unavailable) {
@@ -170,7 +171,9 @@ private fun CollectCard(
                     maxLines = 1,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(8.dp)
+                        // 编辑态左上已被 26dp 选择框占位，角标下移避让不重叠：
+                        // top = 6dp 内距 + 26dp 本体 + 4dp 间隙；非编辑态与选择框同为 6dp。
+                        .padding(start = 6.dp, top = if (editMode) 36.dp else 6.dp)
                         .squircleClip(8.dp)
                         .background(MiuixTheme.colorScheme.error)
                         .padding(horizontal = 8.dp, vertical = 2.dp),

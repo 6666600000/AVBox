@@ -1,47 +1,30 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.state.ToggleableState
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 
+/**
+ * 编辑选择框：官方 Checkbox 本体（26dp、全默认色），不自绘圆底/对勾。
+ * onClick=null 只报 Role.Checkbox + toggleableState 语义、不自带切换，
+ * 选中切换仍由父卡 onClick 承担，避免双触发。
+ */
 @Composable
-fun SelectCircle(
+fun SelectCheckbox(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(if (selected) MiuixTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(14.dp),
-            )
-        }
-    }
+    Checkbox(
+        state = ToggleableState(selected),
+        onClick = null,
+        modifier = modifier,
+    )
 }
 
 @Composable

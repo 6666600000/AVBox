@@ -139,7 +139,7 @@ fun FollowRow(
                         .squircleClip(FollowPosterCorner),
                 )
                 if (editMode) {
-                    SelectCircle(
+                    SelectCheckbox(
                         selected = selected,
                         modifier = Modifier
                             .align(Alignment.TopStart)

@@ -595,7 +595,8 @@ private fun ChannelRow(
     onSelect: () -> Unit,
 ) {
     val channel = row.channel ?: return
-    // 统一选中语言（同 MiuixChip，官方 TabRow 语言）：选中
+    // 选中语言（官方 TabRow 语言；chip 已改官方 Button
+    // Primary，不再同此）：选中
     // surfaceContainer + onBackground Bold、无描边，未选中
     // 透明同几何不跳动；官方 Card squircle + BasicComponent
     // 行（Contour 8dp 圆角档）。

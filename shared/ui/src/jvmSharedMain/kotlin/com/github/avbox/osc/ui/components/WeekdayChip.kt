@@ -32,7 +32,6 @@ fun WeekdayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badgeCount: Int = 0,
-    todayOutline: Boolean = false,
 ) {
     // 官方 BadgedBox 定位（徽章探出锚点右上），Text 裸传吃
     // Badge 内部合并字阶（example BadgeSection 同款）。
@@ -42,7 +41,8 @@ fun WeekdayChip(
             if (badgeCount > 0) {
                 Badge {
                     Text(
-                        text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                        // 计数上限同官方 example BadgeSection 的 99+。
+                        text = if (badgeCount > 99) "99+" else badgeCount.toString(),
                         maxLines = 1,
                     )
                 }
@@ -53,8 +53,6 @@ fun WeekdayChip(
             label = label,
             selected = selected,
             onClick = onClick,
-            outlined = todayOutline,
-            centerLabel = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
