@@ -40,9 +40,10 @@ private val OSD_SAFE_INSET = 40.dp
 fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidth: Dp) {
     val visible = state.infoOsdVisible
     val edge = playerEdgePadding()
+    // medium = 12dp；CornerSize 构造在锁定 CMP 版本不可用，用 Dp 字面量对齐 token。
     val cornerShape = RoundedCornerShape(
-        bottomStart = MaterialTheme.shapes.medium.bottomStart,
-        bottomEnd = MaterialTheme.shapes.medium.bottomEnd,
+        bottomStart = 12.dp,
+        bottomEnd = 12.dp,
     )
     val padH = playerDim(PlayerDims.VS_12)
     val padV = playerDim(PlayerDims.VS_10)

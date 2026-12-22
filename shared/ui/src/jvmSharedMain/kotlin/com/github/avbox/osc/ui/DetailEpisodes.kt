@@ -400,11 +400,11 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
     // 宿主机制（右侧滑入/单槽）不变，28dp 圆角以 clip 对齐 shapes.extraLarge。
     val playerDrawer = showQuality
     val darkScheme = rememberPlayerDarkColorScheme()
-    val extraLarge = MaterialTheme.shapes.extraLarge
+    // extraLarge = 28dp；CornerSize 构造在锁定 CMP 版本不可用，用 Dp 字面量对齐 token。
     val sheetShape = if (slideFromEnd) {
-        RoundedCornerShape(topStart = extraLarge.topStart, bottomStart = extraLarge.bottomStart)
+        RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)
     } else {
-        RoundedCornerShape(topStart = extraLarge.topStart, topEnd = extraLarge.topEnd)
+        RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     }
     AVBoxBottomSheet(
         onDismissRequest = { host.onEpisodeSheetDismiss() },
