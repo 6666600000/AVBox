@@ -134,7 +134,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_theme),
                         subtitle = stringResource(Res.string.settings_theme_subtitle),
-                        icon = MiuixIcons.Symbol.Theme,
+                        icon = MiuixIcons.Symbol.SystemPersonalization,
                         iconContainerColor = purple.container,
                         iconTint = purple.tint,
                         onClick = actions.openTheme,
@@ -147,7 +147,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_play_subtitle),
-                        icon = MiuixIcons.Symbol.Play,
+                        icon = MiuixIcons.Symbol.ShortVideo,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                         onClick = actions.openPlaySettings,
@@ -242,7 +242,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_clear_cache),
                         subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
-                        icon = MiuixIcons.Symbol.Delete,
+                        icon = MiuixIcons.Symbol.DeletedApps,
                         iconContainerColor = red.container,
                         iconTint = red.tint,
                         valueText = ui.cacheSizeText,
@@ -282,7 +282,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_about),
                         subtitle = stringResource(Res.string.settings_about_subtitle),
-                        icon = MiuixIcons.Symbol.Info,
+                        icon = MiuixIcons.Symbol.NotesFill,
                         iconContainerColor = grey.container,
                         iconTint = grey.tint,
                         onClick = { aboutSheet = true },

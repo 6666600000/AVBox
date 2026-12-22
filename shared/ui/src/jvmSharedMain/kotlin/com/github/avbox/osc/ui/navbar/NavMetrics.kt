@@ -30,10 +30,7 @@ object NavMetrics {
     fun tabIndexOfSlot(slot: Int, actionSlot: Int?): Int =
         if (actionSlot != null && slot > actionSlot) slot - 1 else slot
 
-    fun reserveDp(blurSupported: Boolean, axis: NavAxis): Int = when {
-        // 竖轨恒悬浮图标+标签（无模糊走不透明回退），恒预留。
-        axis == NavAxis.Vertical -> FLOATING_OVERLAY_DP
-        blurSupported -> FLOATING_OVERLAY_DP
-        else -> 0
-    }
+    // 横栏官方 GlassNavigationBar 恒悬浮（无模糊 backdrop=null
+    // 不透明回退）、竖轨恒悬浮，均预留。
+    fun reserveDp(blurSupported: Boolean, axis: NavAxis): Int = FLOATING_OVERLAY_DP
 }

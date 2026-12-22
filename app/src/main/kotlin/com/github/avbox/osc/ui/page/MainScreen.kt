@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -59,7 +57,6 @@ import com.github.avbox.osc.ui.components.SheetHost
 import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
 import com.github.avbox.osc.ui.navbar.FloatingNavBar
-import com.github.avbox.osc.ui.navbar.GlassTabItem
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
 import com.github.avbox.osc.util.ActivityStack
@@ -67,9 +64,10 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -198,7 +196,6 @@ private fun MainContent(bootErrorMsg: String?) {
 
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
-    val surfaceNavVisible = !blurSupported
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
     val navBandExtent = NavMetrics.BAND_EXTENT_DP.dp
     val navReserve = NavMetrics.reserveDp(blurSupported, navAxis).dp
@@ -208,23 +205,20 @@ private fun MainContent(bootErrorMsg: String?) {
             bottom = navBarsPadding.calculateBottomPadding(),
         )
 
-        blurSupported -> PaddingValues(
+        else -> PaddingValues(
             bottom = navBarsPadding.calculateBottomPadding() + navReserve,
         )
-
-        else -> PaddingValues(0.dp)
     }
     val tabLabels = visibleTabs.map { stringResource(it.labelRes) }
-    val glassTabs = remember(tabLabels) {
-        // 全 tab 图标同档官方 FloatingNavigationBarDefaults.IconSize(28dp)，
-        // Records 不再 1.18× 放大。
-        visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
-    }
     val liveActionLabel = stringResource(Res.string.common_live)
-    val liveActionItem = remember(liveActionLabel) { GlassTabItem(MiuixIcons.Symbol.Tv, liveActionLabel) }
-    // NavigationBar/RailItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
+    // GlassNavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
     val tabIconVectors = remember { AppTab.entries.associateWith { it.icon.toImageVector() } }
-    val liveIconVector = remember(liveActionItem) { liveActionItem.icon.toImageVector() }
+    val liveIconVector = remember { MiuixIcons.Symbol.Tv.toImageVector() }
+    val navItems = remember(visibleTabs, tabLabels) {
+        visibleTabs.mapIndexed { index, tab ->
+            GlassNavigationItem(icon = tabIconVectors.getValue(tab), label = tabLabels[index])
+        }
+    }
     val openLive: () -> Unit = remember(context) {
         { context.startActivity(Intent(context, LivePlayActivity::class.java)) }
     }
@@ -240,39 +234,7 @@ private fun MainContent(bootErrorMsg: String?) {
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     // 不接管弹窗宿主：SheetHost 为唯一宿主（同 AppTopBarScaffold）。
                     popupHost = {},
-                    bottomBar = {
-                        if (surfaceNavVisible && !railMode) {
-                            // 窄屏实色底栏（系统不支持模糊时）：Miuix basic
-                            // NavigationBar，替代 MD3 ShortNavigationBar。
-                            // 官方默认 IconAndText（图标+标签，与玻璃栏
-                            // 官方 label 形态一致）；图标为 Miuix Symbol
-                            // 静态化的 ImageVector（tabIconVectors 缓存），
-                            // 底色取官方 NavigationBar surface 口径，
-                            // 分隔线走官方默认（showDivider 默认开），
-                            // 导航栏 inset 由组件默认处理（同旧组件）。
-                            NavigationBar(
-                                color = MiuixTheme.colorScheme.surface,
-                                mode = NavigationBarDisplayMode.IconAndText,
-                            ) {
-                                visibleTabs.forEachIndexed { index, tab ->
-                                    if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
-                                        NavigationBarItem(
-                                            selected = false,
-                                            onClick = openLive,
-                                            icon = liveIconVector,
-                                            label = liveActionItem.label,
-                                        )
-                                    }
-                                    NavigationBarItem(
-                                        selected = pagerState.targetPage == index,
-                                        onClick = { selectTab(index) },
-                                        icon = tabIconVectors.getValue(tab),
-                                        label = stringResource(tab.labelRes),
-                                    )
-                                }
-                            }
-                        }
-                    },
+                    bottomBar = {},
                 ) { innerPadding ->
                     Box(
                         modifier = Modifier
@@ -295,7 +257,7 @@ private fun MainContent(bootErrorMsg: String?) {
                             beyondViewportPageCount = 3,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .then(if (blurSupported) Modifier else Modifier.padding(innerPadding)),
+                                .padding(innerPadding),
                         ) { page ->
                             val pageLifecycleOwner = rememberLifecycleOwner(
                                 maxLifecycle = if (page == pagerState.targetPage) {
@@ -315,13 +277,14 @@ private fun MainContent(bootErrorMsg: String?) {
                         }
                     }
                 }
-                // 悬浮导航统一一种官方 Glass 形态：竖轨恒走
-                // FloatingNavBar 图标+标签（无模糊时 backdrop
-                // null 官方不透明回退），不再 basic NavigationRail
-                // label 传空冒充；横栏无模糊时仍走上方回退底栏。
-                if (blurSupported || railMode) {
+                // 导航直接用官方 GlassNavigationBar（尺寸/动画/指示器/
+                // 拖拽全官方默认），直播入口走 trailingAction 独立玻璃钮，
+                // 不再占 tab 槽位。无模糊时 backdrop=null 官方不透明回退。
+                // 宽屏竖轨暂保留 FloatingNavBar（官方 GlassNavigationRail
+                // 为展开面板形态，与现有竖轨布局不同，未一并替换）。
+                if (!railMode) {
                     val homeHorizontal = homeLayout == HomeLayout.Horizontal
-                    if (navAxis == NavAxis.Horizontal && !homeHorizontal) {
+                    if (!homeHorizontal) {
                         val scrimColor = MiuixTheme.colorScheme.surface.copy(alpha = 0.9f)
                         Box(
                             modifier = Modifier
@@ -331,30 +294,51 @@ private fun MainContent(bootErrorMsg: String?) {
                                 .background(Brush.verticalGradient(0f to Color.Transparent, 1f to scrimColor)),
                         )
                     }
-                    Box(
-                        modifier = if (navAxis == NavAxis.Horizontal) {
-                            val slotCount = visibleTabs.size + if (navLiveHidden) 0 else 1
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .width((slotCount * NavMetrics.SLOT_MAIN_DP + 8).dp)
-                                .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(bottom = NavMetrics.MARGIN_DP.dp)
+                    GlassNavigationBar(
+                        items = navItems,
+                        selectedIndex = pagerState.targetPage,
+                        onSelect = selectTab,
+                        backdrop = if (blurSupported) glassBackdrop else null,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        trailingAction = if (navLiveHidden) {
+                            null
                         } else {
-                            Modifier
-                                .align(Alignment.CenterStart)
-                                .windowInsetsPadding(WindowInsets.systemBars)
-                                .padding(vertical = 16.dp)
-                                .padding(start = NavMetrics.MARGIN_DP.dp)
+                            {
+                                GlassIconButton(
+                                    onClick = openLive,
+                                    backdrop = if (blurSupported) glassBackdrop else null,
+                                ) {
+                                    Icon(
+                                        imageVector = liveIconVector,
+                                        contentDescription = liveActionLabel,
+                                    )
+                                }
+                            }
                         },
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .windowInsetsPadding(WindowInsets.systemBars)
+                            .padding(vertical = 16.dp)
+                            .padding(start = NavMetrics.MARGIN_DP.dp),
                     ) {
                         FloatingNavBar(
                             backdrop = if (blurSupported) glassBackdrop else null,
                             axis = navAxis,
                             selectedTabIndex = { pagerState.targetPage },
                             onTabSelected = selectTab,
-                            tabs = glassTabs,
+                            tabs = visibleTabs.mapIndexed { index, tab ->
+                                com.github.avbox.osc.ui.navbar.GlassTabItem(tab.icon, tabLabels[index])
+                            },
                             interactive = { true },
-                            actionItem = if (navLiveHidden) null else liveActionItem,
+                            actionItem = if (navLiveHidden) null else {
+                                com.github.avbox.osc.ui.navbar.GlassTabItem(
+                                    MiuixIcons.Symbol.Tv,
+                                    liveActionLabel,
+                                )
+                            },
                             onActionClick = openLive,
                         )
                     }

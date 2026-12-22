@@ -68,6 +68,8 @@ internal fun detailCardColor(): Color =
     MiuixTheme.colorScheme.surfaceContainer
 
 internal val DetailItemHeight = 70.dp
+internal val DetailCardHorizontalMargin = 12.dp
+internal val DetailCardSpacing = 12.dp
 internal val DetailItemMinWidth = 160.dp
 
 /**
@@ -84,7 +86,7 @@ internal fun detailTopBarFallbackColor(): Color =
 /**
  * A 白卡流分段卡：选集/演员/分类各自一张官方 Card（圆角
  * CardDefaults.CornerRadius 16dp、卡面 surfaceContainer 浅白/
- * 深 #1C1C1E），横向边距 16dp、与上一张卡间隔 12dp 灰画布。
+ * 深 #1C1C1E），横向边距 12dp、与上一张卡间隔 12dp 灰画布。
  * 纯黑模式卡面与画布同为 #000，靠 1dp dividerLine 官方描边
  * 分界（深浅档同描边，浅色 #EDEDED 不抢眼）。内容为空的
  * 分区不调用本容器，不留空卡（见 DetailTmdbSections）。

@@ -53,11 +53,12 @@ private val HyperOsLightColors: Colors = miuixLightColorScheme(
     primaryContainer = Color(0xFFE2EBFE),
     onPrimaryContainer = Color(0xFF0A59F7),
     secondary = Color(0xFFE6E6E6),
-    onSecondary = Color(0xFF191919),
+    // 官方 lightColorScheme 原值：Switch 关闭态圆取 onSecondary，须为白。
+    onSecondary = Color(0xFFFFFFFF),
     secondaryVariant = Color(0xFFF2F2F2),
     onSecondaryVariant = Color(0xFF191919),
     disabledSecondary = Color(0xFFF2F2F2),
-    disabledOnSecondary = Color(0xFFC7C7C7),
+    disabledOnSecondary = Color(0xFFFCFCFC),
     disabledSecondaryVariant = Color(0xFFF2F2F2),
     disabledOnSecondaryVariant = Color(0xFFB2B2B2),
     // 官方 TextField 底色角色：与卡内嵌灰同值。
