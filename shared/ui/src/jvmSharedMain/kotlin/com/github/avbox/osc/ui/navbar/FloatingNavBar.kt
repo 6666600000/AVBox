@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -116,9 +117,11 @@ private fun NavContainer(
  * 本栏在录制层之外采样它得到真实模糊；传 null 走官方
  * 不透明形态。玻璃常开，无开关。
  * 规格统一官方 GlassNavigationBar 一种形态（不再混
- * FloatingNavigationBar 档）：仅图标（
- * [GlassNavigationBarDefaults.IconSize]，无标签，标签只作
- * 无障碍描述）、单槽主轴 48dp（见 NavMetrics.SLOT_MAIN_DP）、
+ * FloatingNavigationBar 档）：图标 + 标签（
+ * [GlassNavigationBarDefaults.IconSize] 25dp +
+ * [GlassNavigationBarDefaults.LabelSize] 11dp、LabelSpacing
+ * 官方 0dp，同官方 GlassNavigationItem label 形态）、
+ * 单槽主轴 48dp（见 NavMetrics.SLOT_MAIN_DP）、
  * 未选中 onBackground 全色（官方 GlassNavigationBar 默认；
  * 按压 alpha 0.6 由指示器色承担）、玻璃高 54dp
  * （GlassNavigationBarDefaults.Height）；无按压缩放
@@ -429,7 +432,8 @@ private fun NavTabItem(
     // 官方 GlassNavigationBar 默认：选中/未选中均 onBackground
     // 全色，区分靠指示器底（动态色时选中 primary，本站固定色板）。
     val iconColor = MiuixTheme.colorScheme.onBackground
-    // 真 IconOnly：只渲染图标（标签仅无障碍描述），无标签占位。
+    // 官方 GlassNavigationItem 形态：图标下标签（LabelSize
+    // 11dp 转 sp、LabelSpacing 0），选中/未选中同色靠指示器区分。
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
@@ -442,13 +446,23 @@ private fun NavTabItem(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = rememberSymbolPainter(tab.icon),
-            contentDescription = tab.label,
-            tint = iconColor,
-            modifier = Modifier.size(
-                GlassNavigationBarDefaults.IconSize,
-            ),
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                painter = rememberSymbolPainter(tab.icon),
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier.size(
+                    GlassNavigationBarDefaults.IconSize,
+                ),
+            )
+            Text(
+                text = tab.label,
+                color = iconColor,
+                fontSize = with(LocalDensity.current) {
+                    GlassNavigationBarDefaults.LabelSize.toSp()
+                },
+                maxLines = 1,
+            )
+        }
     }
 }

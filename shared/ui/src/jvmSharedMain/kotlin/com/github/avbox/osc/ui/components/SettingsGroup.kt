@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +58,6 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.Slider
@@ -103,30 +101,14 @@ enum class SettingsCardPosition {
 }
 
 /**
- * Miuix 官方分组卡形态：一组一张官方 Card 包多行，行间官方
- * HorizontalDivider，无拼卡接缝。调用点仍按行传 position：
- * SettingsGroup 渲染单张 Card 并提供 [LocalSettingsGroupState]，
- * 组内 SettingsCard 只作行段（MIDDLE/LAST 顶部加分隔线）；
- * 组外独立 SettingsCard（如 FollowVodCard）自带一张 Card。
- * 分隔线左缩进对齐行标题列：带徽章/前置图标的行标题始于
- * 16（InsideMargin）+40（徽章盒）=56dp（前置图标 24+16 间距
- * 同为 56），组内任一行带徽章则全组分隔线缩进 56dp，否则
- * 16dp 对齐无徽章标题列；右缩进 16dp。
+ * Miuix 官方分组卡形态（example groupedCardItems）：一组一张
+ * 官方 Card 包多行，行间无分隔线、无拼卡接缝。调用点仍按行
+ * 传 position：SettingsGroup 渲染单张 Card 并提供
+ * [LocalSettingsGroupState]，组内 SettingsCard 只作行段；
+ * 组外独立 SettingsCard（如 FollowVodCard）自带一张 Card，
+ * FIRST/MIDDLE/LAST 分段拼卡同样无行间分隔线。
  */
-private class SettingsGroupState {
-    var hasBadgeRow by mutableStateOf(false)
-        private set
-
-    fun markBadgeRow() {
-        if (!hasBadgeRow) hasBadgeRow = true
-    }
-}
-
-private val LocalSettingsGroupState = staticCompositionLocalOf<SettingsGroupState?> { null }
-
-private val DividerIndentBadge = 56.dp
-
-private val DividerIndentPlain = 16.dp
+private val LocalSettingsGroupState = staticCompositionLocalOf<Boolean> { false }
 
 private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
     SettingsCardPosition.SINGLE -> RoundedCornerShape(CardDefaults.CornerRadius)
@@ -153,12 +135,11 @@ fun SettingsCard(
     shape: Shape? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val group = LocalSettingsGroupState.current
-    if (group == null) {
+    val inGroup = LocalSettingsGroupState.current
+    if (!inGroup) {
         // 组外：SINGLE 自带官方 Card；FIRST/MIDDLE/LAST 是懒列表
         // 分组段（官方 example groupedCardItems 形态）：首段只圆上
-        // 两角、末段只圆下两角、中间直角、无行间隙，中/末段顶部
-        // 分隔线。position 不再被吞（订阅源逐行独立卡根因）。
+        // 两角、末段只圆下两角、中间直角、无行间隙无分隔线。position 不再被吞（订阅源逐行独立卡根因）。
         val container = color ?: MiuixTheme.colorScheme.surfaceContainer
         if (shape == null && position != SettingsCardPosition.SINGLE) {
             val r = CardDefaults.CornerRadius
@@ -173,11 +154,6 @@ fun SettingsCard(
                         bottomStart = if (position == SettingsCardPosition.LAST) r else 0.dp,
                     ),
             ) {
-                if (position != SettingsCardPosition.FIRST) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = DividerIndentPlain, end = 16.dp),
-                    )
-                }
                 content()
             }
         } else if (shape == null) {
@@ -199,7 +175,7 @@ fun SettingsCard(
         }
         return
     }
-    // 组内行段：单张组 Card 已提供卡面/圆角，这里只加分隔线；
+    // 组内行段：单张组 Card 已提供卡面/圆角，行间无分隔线；
     // 显式 color 的行段（调用方自选容器色时）
     // 自绘底色并按段位裁角，不溢出组 Card 圆角。
     val segmentShape = shape ?: shapeFor(position)
@@ -214,14 +190,6 @@ fun SettingsCard(
                 },
             ),
     ) {
-        if (position == SettingsCardPosition.MIDDLE || position == SettingsCardPosition.LAST) {
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    start = if (group.hasBadgeRow) DividerIndentBadge else DividerIndentPlain,
-                    end = 16.dp,
-                ),
-            )
-        }
         content()
     }
 }
@@ -237,7 +205,7 @@ fun SettingsGroup(
     titleInsideMargin: PaddingValues? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val groupState = remember { SettingsGroupState() }
+    
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let {
             if (titleInsideMargin != null) {
@@ -255,7 +223,7 @@ fun SettingsGroup(
                 color = MiuixTheme.colorScheme.surfaceContainer,
             ),
         ) {
-            CompositionLocalProvider(LocalSettingsGroupState provides groupState) {
+            CompositionLocalProvider(LocalSettingsGroupState provides true) {
                 content()
             }
         }
@@ -274,9 +242,6 @@ private fun RowStartAction(
     drawableIcon: DrawableResource? = null,
 ): (@Composable () -> Unit)? {
     if (icon == null && leadingIcon == null && drawableIcon == null) return null
-    // 通知组分隔线缩进对齐徽章行标题列（56dp）。
-    val groupState = LocalSettingsGroupState.current
-    SideEffect { groupState?.markBadgeRow() }
     return {
         Row(verticalAlignment = Alignment.CenterVertically) {
             leadingIcon?.let { RowLeadingIcon(it, enabled) }
@@ -456,7 +421,14 @@ fun SettingsIconBadge(
     containerColor: Color? = null,
     tint: Color? = null,
 ) {
-    SettingsIconBadgeBox(rememberSymbolPainter(icon), contentDescription, containerColor, tint)
+    SettingsIconBadgeBox(
+        // 徽章图标全站统一实心档 SymbolWeights.Max（700），
+        // 不再各字形默认字重混排（线性/实心观感不一）。
+        rememberSymbolPainter(icon, weight = SymbolWeights.Max),
+        contentDescription,
+        containerColor,
+        tint,
+    )
 }
 
 /** 品牌图标（无对应 Symbol，如 GitHub）保留原 drawable 的重载。 */
@@ -505,10 +477,6 @@ fun SettingsSliderRow(
     valueText: String? = null,
     leadingIcon: VariableSymbol? = null,
 ) {
-    if (leadingIcon != null) {
-        val groupState = LocalSettingsGroupState.current
-        SideEffect { groupState?.markBadgeRow() }
-    }
     // 官方 SliderPreference 版式（BasicComponent + bottomAction 官方 Slider、
     // valueText body2/onSurfaceVariantActions），标题字重 Medium（见 SettingsRowText）。
     BasicComponent(

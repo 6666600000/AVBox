@@ -1,12 +1,8 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,13 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -32,13 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
@@ -51,7 +38,6 @@ import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.PlaySettingsPort
-import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -60,7 +46,6 @@ import top.yukonga.miuix.kmp.icon.symbol.*
 @Stable
 data class SettingsPageUi(
     val versionName: String = "",
-    val appIcon: Painter? = null,
     val cacheSizeText: String = "",
     val defaultLoadLive: Boolean = false,
     val historyLimitLabel: String = "",
@@ -104,6 +89,13 @@ fun SettingsPage(
     AppTopBarScaffold(
         topBarStartInset = navStart,
         largeTitle = stringResource(Res.string.tab_mine),
+        // 官方形态：无应用信息头卡，版本号走顶栏 subtitle
+        // （example SettingsPage 同款）。
+        largeSubtitle = if (ui.versionName.isNotEmpty()) {
+            stringResource(Res.string.settings_about_version, ui.versionName)
+        } else {
+            ""
+        },
     ) { topPad, _ ->
         Column(
             modifier = Modifier
@@ -114,8 +106,6 @@ fun SettingsPage(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Spacer(Modifier.height(topPad))
-
-            AppInfoHeaderCard(versionName = ui.versionName, appIcon = ui.appIcon)
 
             // HyperOS 原生色板：彩色图标底降饱和（浅底 + 中饱和字），深色为同色相暗版。
             val blue = settingsIconColors(0xFFE8F0FE, 0xFF0A59F7, 0xFF1C2F4D, 0xFF6FA8FF)
@@ -375,89 +365,6 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
 }
 
 private const val AboutSheetHeightFraction = 0.6f
-
-private val VersionPillShape = RoundedCornerShape(50)
-
-private val AppBadgeSize = 76.dp
-
-private const val AppIconGlyphScale = 1.26f
-
-@Composable
-private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
-    val scheme = MiuixTheme.colorScheme
-    val contentColor = scheme.onSurface
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        // 官方 Card 圆角 16dp；内边距取 BasicComponent InsideMargin 16dp。
-        cornerRadius = CardDefaults.CornerRadius,
-        insideMargin = PaddingValues(16.dp),
-        // HyperOS 白卡（深色 #1C1C1E），与 SettingsCard 默认卡面同角色，不再用浅蓝 primaryContainer。
-        colors = CardDefaults.defaultColors(
-            color = scheme.surfaceContainer,
-            contentColor = contentColor,
-        ),
-    ) {
-      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(AppBadgeSize)
-                    .clip(appBadgeShape()),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (appIcon != null) {
-                    Image(
-                        painter = appIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(AppBadgeSize),
-                    )
-                }
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "OneBox",
-                    style = MiuixTheme.textStyles.title2,
-                    color = contentColor,
-                )
-                Text(
-                    text = stringResource(Res.string.settings_app_tagline),
-                    style = MiuixTheme.textStyles.body1,
-                    color = scheme.onSurfaceVariantSummary,
-                )
-            }
-        }
-        VersionPill(versionText = versionName.ifEmpty { "-" })
-      }
-    }
-}
-
-@Composable
-private fun VersionPill(versionText: String) {
-    val scheme = MiuixTheme.colorScheme
-    val contentColor = scheme.onSurface
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(VersionPillShape)
-            // HyperOS 版本横条为白卡上的灰色内嵌条（浅色 #F2F2F2，深色相应灰）。
-            .background(scheme.surfaceContainerHigh)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.settings_app_version),
-            style = MiuixTheme.textStyles.body1,
-            color = scheme.onSurfaceVariantSummary,
-        )
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = versionText,
-            style = MiuixTheme.textStyles.headline2,
-            color = contentColor,
-        )
-    }
-}
 
 private data class SettingsIconColors(val container: Color, val tint: Color)
 

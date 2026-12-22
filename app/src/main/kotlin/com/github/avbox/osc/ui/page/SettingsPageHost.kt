@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -56,7 +55,6 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
     SettingsPage(
         ui = SettingsPageUi(
             versionName = versionName,
-            appIcon = painterResource(R.drawable.onebox_icon),
             cacheSizeText = state.cacheSizeText,
             defaultLoadLive = ui.defaultLoadLive,
             historyLimitLabel = historyLimitLabel,

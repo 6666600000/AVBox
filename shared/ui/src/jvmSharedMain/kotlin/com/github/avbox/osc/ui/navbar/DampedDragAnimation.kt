@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui.navbar
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -32,8 +33,8 @@ class DampedDragAnimation(
     // 拖拽跟随 navDragFollow、松手/切页指示器落位 navIndicator、
     // 按压色进/退 navPressEnter/navPressExit。原 scaleX/scaleY
     // 按压缩放恒 1 空转已删。
-    private val dragFollowSpec = GlassMotion.navDragFollow()
-    private val indicatorSpec = GlassMotion.navIndicator()
+    private val dragFollowSpec: FiniteAnimationSpec<Float> = GlassMotion.navDragFollow()
+    private val indicatorSpec: FiniteAnimationSpec<Float> = GlassMotion.navIndicator()
 
     private val valueAnimation = Animatable(initialValue, visibilityThreshold)
     private val velocityAnimation = Animatable(0f, 5f)

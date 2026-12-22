@@ -60,6 +60,7 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -89,6 +90,7 @@ fun PlayerBottomBar(
     modifier: Modifier = Modifier,
     showCast: Boolean = true,
 ) {
+    val seekOnSurface = MiuixTheme.colorScheme.onSurface
     val edge = playerEdgePadding()
     val portraitActions = !screenOrientationLandscape()
     val bottomPad = if (state.previewMode) {
@@ -346,6 +348,7 @@ private fun TransportButton(
     onClick: () -> Unit,
     testTag: String? = null,
 ) {
+    val seekOnSurface = MiuixTheme.colorScheme.onSurface
     val iconSet = LocalPlayerIconSet.current
     // 触控面 = 整个 box（>=40dp 官方档，见 PlayerTransportRow），
     // 不再只有图标/文字本身可点；Role.Button 语义由
@@ -380,6 +383,7 @@ private fun speedLabel(value: Float): String =
 
 @Composable
 private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
+    val seekOnSurface = MiuixTheme.colorScheme.onSurface
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(state.controlsVisible) {
         if (!state.controlsVisible) open = false
@@ -469,6 +473,7 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
 
 @Composable
 private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier) {
+    val seekOnSurface = MiuixTheme.colorScheme.onSurface
     Text(
         text = stringForTime(state.seekPreviewOrPosition),
         color = seekOnSurface,

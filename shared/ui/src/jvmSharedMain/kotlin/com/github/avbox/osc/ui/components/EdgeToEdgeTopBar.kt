@@ -98,6 +98,9 @@ fun AppTopBarScaffold(
     // 大标题（example AdaptiveTopAppBar 窄屏形态，title1 展开
     // 滚动折叠 title3）；复合槽位页（胶囊/搜索框）不传，自组行。
     largeTitle: String? = null,
+    // 官方 TopAppBar subtitle（大标题下副标题，如设置页版本号，
+    // example SettingsPage 同款；不再自创头卡承载）。
+    largeSubtitle: String = "",
     modifier: Modifier = Modifier,
     containerColor: Color = MiuixTheme.colorScheme.surface,
     navigationIcon: (@Composable () -> Unit)? = null,
@@ -142,6 +145,7 @@ fun AppTopBarScaffold(
             if (largeTitle != null) {
                 TopAppBar(
                     title = largeTitle,
+                    subtitle = largeSubtitle,
                     modifier = Modifier
                         .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
                         .padding(start = topBarStartInset),

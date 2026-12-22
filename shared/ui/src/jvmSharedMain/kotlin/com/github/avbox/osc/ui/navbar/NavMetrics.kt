@@ -31,7 +31,7 @@ object NavMetrics {
         if (actionSlot != null && slot > actionSlot) slot - 1 else slot
 
     fun reserveDp(blurSupported: Boolean, axis: NavAxis): Int = when {
-        // 竖轨恒悬浮真 IconOnly（无模糊走不透明回退），恒预留。
+        // 竖轨恒悬浮图标+标签（无模糊走不透明回退），恒预留。
         axis == NavAxis.Vertical -> FLOATING_OVERLAY_DP
         blurSupported -> FLOATING_OVERLAY_DP
         else -> 0

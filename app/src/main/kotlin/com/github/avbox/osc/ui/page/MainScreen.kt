@@ -244,15 +244,15 @@ private fun MainContent(bootErrorMsg: String?) {
                         if (surfaceNavVisible && !railMode) {
                             // 窄屏实色底栏（系统不支持模糊时）：Miuix basic
                             // NavigationBar，替代 MD3 ShortNavigationBar。
-                            // IconOnly 与玻璃栏一致仅图标（label 参数
-                            // 保留，语义树仍有名称）；图标为 Miuix Symbol
+                            // 官方默认 IconAndText（图标+标签，与玻璃栏
+                            // 官方 label 形态一致）；图标为 Miuix Symbol
                             // 静态化的 ImageVector（tabIconVectors 缓存），
                             // 底色取官方 NavigationBar surface 口径，
                             // 分隔线走官方默认（showDivider 默认开），
                             // 导航栏 inset 由组件默认处理（同旧组件）。
                             NavigationBar(
                                 color = MiuixTheme.colorScheme.surface,
-                                mode = NavigationBarDisplayMode.IconOnly,
+                                mode = NavigationBarDisplayMode.IconAndText,
                             ) {
                                 visibleTabs.forEachIndexed { index, tab ->
                                     if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
@@ -316,7 +316,7 @@ private fun MainContent(bootErrorMsg: String?) {
                     }
                 }
                 // 悬浮导航统一一种官方 Glass 形态：竖轨恒走
-                // FloatingNavBar 真 IconOnly（无模糊时 backdrop
+                // FloatingNavBar 图标+标签（无模糊时 backdrop
                 // null 官方不透明回退），不再 basic NavigationRail
                 // label 传空冒充；横栏无模糊时仍走上方回退底栏。
                 if (blurSupported || railMode) {

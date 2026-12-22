@@ -29,6 +29,7 @@ import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.squircle.squircleClip
@@ -140,7 +141,7 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
                 .background(MiuixTheme.colorScheme.surfaceContainerHigh),
         )
         Icon(
-            painter = rememberSymbolPainter(icon),
+            painter = rememberSymbolPainter(icon, weight = SymbolWeights.Max),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             modifier = Modifier.size(EmptyIconSize),
