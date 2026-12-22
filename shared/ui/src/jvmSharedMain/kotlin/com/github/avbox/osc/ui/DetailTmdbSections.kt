@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,10 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.TmdbCastMember
 import com.github.avbox.osc.bean.TmdbDetail
@@ -59,6 +64,10 @@ private val CastAvatarSize = 80.dp
 
 private val CastItemWidth = 92.dp
 
+private val ImmersiveCastAvatarSize = 76.dp
+
+private val ImmersiveCastItemWidth = 88.dp
+
 private val CastSheetAvatarSize = 96.dp
 
 
@@ -71,13 +80,66 @@ internal fun TmdbCastSection(
     year: Int,
     // A 白卡流：有演员数据才成卡，无数据不留空卡。
     card: Boolean = false,
+    // 沉浸式（深色海报底）：无白卡、无分区图标，白字标题 + 角色名；优先于 card。
+    immersive: Boolean = false,
 ) {
     val detail = rememberTmdbDetail(state, host, name, altName, year) ?: return
     if (detail.cast.isEmpty()) return
-    if (card) {
+    if (immersive) {
+        TmdbCastBlock(state, host, detail.cast, immersive = true)
+    } else if (card) {
         DetailWhiteCard { TmdbCastBlock(state, host, detail.cast, card = true) }
     } else {
         TmdbCastBlock(state, host, detail.cast)
+    }
+}
+
+/**
+ * 沉浸式简介区：TMDB overview 优先，源站 description 回退，两者皆空不渲染。
+ * 默认全显（参考图全显），点击正文折叠为 4 行 / 再点展开。
+ */
+@Composable
+internal fun DetailSynopsisSection(
+    state: DetailUiState,
+    host: DetailHost,
+    name: String?,
+    altName: String?,
+    year: Int,
+    description: String?,
+) {
+    val detail = rememberTmdbDetail(state, host, name, altName, year)
+    val text = detail?.overview?.takeIf { it.isNotBlank() }
+        ?: description?.takeIf { it.isNotBlank() }
+        ?: return
+    var expanded by remember(text) { mutableStateOf(true) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // 与上方演职员区拉开。
+            .padding(top = 28.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.detail_synopsis),
+            style = MiuixTheme.textStyles.title4,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+        )
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body1,
+            fontSize = 15.sp,
+            // 行高 1.6 倍字号。
+            lineHeight = 24.sp,
+            color = Color.White.copy(alpha = 0.85f),
+            maxLines = if (expanded) Int.MAX_VALUE else 4,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded }
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
     }
 }
 
@@ -161,7 +223,13 @@ internal fun rememberTmdbDetail(
 }
 
 @Composable
-private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<TmdbCastMember>, card: Boolean = false) {
+private fun TmdbCastBlock(
+    state: DetailUiState,
+    host: DetailHost,
+    cast: List<TmdbCastMember>,
+    card: Boolean = false,
+    immersive: Boolean = false,
+) {
     var selected by remember { mutableStateOf<TmdbCastMember?>(null) }
     Column(
         modifier = Modifier
@@ -172,17 +240,27 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = if (immersive) 14.dp else 8.dp),
         ) {
-            if (!card) {
+            if (!card && !immersive) {
                 SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Contacts))
             }
-            Text(
-                text = stringResource(Res.string.detail_cast),
-                style = MiuixTheme.textStyles.title4,
-                color = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
-            )
+            if (immersive) {
+                Text(
+                    text = stringResource(Res.string.detail_cast_crew),
+                    style = MiuixTheme.textStyles.title4,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+            } else {
+                Text(
+                    text = stringResource(Res.string.detail_cast),
+                    style = MiuixTheme.textStyles.title4,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
+                )
+            }
         }
         val castState = rememberLazyListState()
         val castKeys = remember(cast) { cast.uniqueLazyKeys { it.id.toString() } }
@@ -193,7 +271,7 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(cast, key = { index, _ -> castKeys.getOrElse(index) { "__idx_$index" } }) { _, member ->
-                TmdbCastItem(member, onClick = { selected = member }, card = card)
+                TmdbCastItem(member, onClick = { selected = member }, card = card, immersive = immersive)
             }
         }
     }
@@ -203,38 +281,82 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
 }
 
 @Composable
-private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit, card: Boolean = false) {
+private fun TmdbCastItem(
+    member: TmdbCastMember,
+    onClick: () -> Unit,
+    card: Boolean = false,
+    immersive: Boolean = false,
+) {
+    val avatarSize = if (immersive) ImmersiveCastAvatarSize else CastAvatarSize
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(CastItemWidth),
+        modifier = Modifier.width(if (immersive) ImmersiveCastItemWidth else CastItemWidth),
     ) {
         // 演员头像官方圆形（不再 squircle appBadgeShape）。
         Surface(
             onClick = onClick,
             shape = CircleShape,
-            color = if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
-            modifier = Modifier.size(CastAvatarSize),
+            color = when {
+                immersive -> Color.White.copy(alpha = 0.08f)
+                card -> MiuixTheme.colorScheme.surfaceContainerHigh
+                else -> detailCardColor()
+            },
+            modifier = Modifier.size(avatarSize),
         ) {
             AsyncImage(
                 model = TmdbImages.profileUrl(member.profilePath),
                 contentDescription = member.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(CastAvatarSize)
+                    .size(avatarSize)
                     .clip(CircleShape),
             )
         }
-        Text(
-            text = member.name,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-        )
+        if (immersive) {
+            Text(
+                text = member.name,
+                style = MiuixTheme.textStyles.footnote1,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+            )
+            if (member.character.isNotBlank()) {
+                Text(
+                    text = member.character,
+                    style = MiuixTheme.textStyles.footnote2,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                )
+            } else {
+                // 角色名为空占位保高（2dp 间距 + 16sp 行高），与有角色名项等高。
+                Spacer(Modifier.height(18.dp))
+            }
+        } else {
+            Text(
+                text = member.name,
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+            )
+        }
     }
 }
 

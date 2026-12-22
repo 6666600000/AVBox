@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
@@ -33,6 +34,7 @@ fun DetailPage(
     inlineInset: Dp = 0.dp,
     loadingText: String? = null,
     detailSeed: Int? = null,
+    canvasColor: Color = Color.Black,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when (val page = state.pageState) {
@@ -96,6 +98,7 @@ fun DetailPage(
                     listState = listState,
                     topInset = topInset,
                     inlineInset = inlineInset,
+                    canvasColor = canvasColor,
                 )
             }
         }

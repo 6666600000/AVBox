@@ -81,6 +81,9 @@ import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.components.glassTopBarSurface
+import com.github.avbox.osc.ui.theme.continuousCapsule
+import org.jetbrains.compose.resources.painterResource
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.motionEffectsSpec
@@ -134,10 +137,10 @@ private const val HERO_ROLL_INTERVAL_MS = 5000L
 
 
 /**
- * A 白卡流海报底部圆角：海报直切收口，不再用 alpha 渐隐露出浅色画布，
- * 避免大面积奶白雾带；飞行海报起始帧复用同一圆角无缝接管。
+ * 沉浸式海报底部圆角：海报全屏直边、渐变入深色画布，无圆角；
+ * 飞行海报起始帧复用同值无缝接管，落位收敛到缩略图圆角。
  */
-val DetailHeroBottomCornerRadius = 28.dp
+val DetailHeroBottomCornerRadius = 0.dp
 
 /** 海报底部深色压暗关键点：只托艺术字/标题可读性，不改变海报边缘形态。 */
 val DetailHeroScrimStops = arrayOf(
@@ -162,26 +165,7 @@ private val HeroContentHorizontalPadding = 16.dp
 
 private val HeroContentTopPadding = 10.dp
 
-// 艺术字与信息卡顶的净空：白卡少叠海报，艺术字完整露出不被压。
-private val HeroLogoBottomPadding = 24.dp
 
-/** A 白卡流：信息卡上拉重叠海报底边的距离（少叠，保艺术字完整）。 */
-internal val DetailCardOverlap = 12.dp
-
-/** A 白卡流：卡片横向边距（官方页边距 16dp，与设置页分组卡一致）。 */
-internal val DetailCardHorizontalMargin = 12.dp
-
-/** A 白卡流：卡与卡之间的纵向间隔（灰画布透出）。 */
-internal val DetailCardSpacing = 12.dp
-
-/** 上拉 [overlap] 并等量扣减测量高度：视觉重叠上方内容且不留空档。 */
-internal fun Modifier.pullUpOverlap(overlap: Dp): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val overlapPx = overlap.roundToPx()
-    layout(placeable.width, (placeable.height - overlapPx).coerceAtLeast(0)) {
-        placeable.place(0, -overlapPx)
-    }
-}
 
 // 播放钮官方 Button 尺寸：MinHeight 40dp / CornerRadius 16dp
 // （ButtonDefaults），图标 24dp；不再 52 高全胶囊。
@@ -238,6 +222,9 @@ internal fun DetailHero(
     modifier: Modifier = Modifier,
     topInset: Dp = 0.dp,
     sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
+    canvasColor: Color = Color.Black,
+    scrollProgress: () -> Float = { 0f },
+    onTmdbMatch: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val playProgress = LocalDetailPlayProgress.current
@@ -330,136 +317,266 @@ internal fun DetailHero(
         }
         return
     }
-    Column(modifier = modifier.fillMaxWidth()) {
+    // 沉浸式详情（样式一，照参考图）：全屏大海报 + 下段渐变到
+    // 海报取色深色画布，艺术字居中，元信息胶囊行/类型行/播放+
+    // 线路胶囊压在渐变上；滚动时海报层淡出（scrollProgress），
+    // 前景随列表上移，画布为页级 PosterBackdrop 取色底。
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(imageHeight)
+            .clipToBounds(),
+    ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(imageHeight)
-                .clip(
-                    RoundedCornerShape(
-                        bottomStart = DetailHeroBottomCornerRadius,
-                        bottomEnd = DetailHeroBottomCornerRadius,
-                    ),
-                ),
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = (1f - scrollProgress().coerceIn(0f, 1f) * 0.92f).coerceIn(0f, 1f)
+                }
+                .drawWithContent {
+                    if (playProgress() <= DetailHeroImageRetireProgress) drawContent()
+                },
         ) {
+            DetailHeroPoster(
+                state = state,
+                host = host,
+                title = title,
+                altTitle = altTitle,
+                picture = picture,
+                year = year,
+                onImage = { image ->
+                    scope.launch {
+                        val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
+                        onSeed(seed)
+                    }
+                },
+                onBackdropPic = onPosterPic,
+                paused = rollPaused,
+                modifier = Modifier.fillMaxSize(),
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawWithContent {
-                        if (playProgress() <= DetailHeroImageRetireProgress) drawContent()
-                    },
-            ) {
-                DetailHeroPoster(
-                    state = state,
-                    host = host,
-                    title = title,
-                    altTitle = altTitle,
-                    picture = picture,
-                    year = year,
-                    onImage = { image ->
-                        scope.launch {
-                            val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
-                            onSeed(seed)
-                        }
-                    },
-                    onBackdropPic = onPosterPic,
-                    paused = rollPaused,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                // 深色压暗只覆盖海报下段托艺术字；边缘由上方圆角直切收口，
-                // 不再把海报 alpha 渐隐到浅色画布形成白色雾带。
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                *DetailHeroScrimStops
-                                    .map { (position, alpha) ->
-                                        position to Color.Black.copy(alpha = alpha)
-                                    }
-                                    .toTypedArray(),
-                            ),
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.12f),
+                            0.34f to Color.Transparent,
+                            0.58f to canvasColor.copy(alpha = 0.22f),
+                            0.80f to canvasColor.copy(alpha = 0.78f),
+                            1f to canvasColor,
                         ),
-                )
-            }
-            DetailHeroTopActions(
-                onBack = onBack,
-                fallbackColor = circleColor,
-                sourceCapsule = sourceCapsule,
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(
-                        start = HeroContentHorizontalPadding,
-                        end = HeroContentHorizontalPadding,
-                        bottom = HeroLogoBottomPadding + DetailCardOverlap,
                     ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                DetailHeroTitle(
-                    state = state,
-                    host = host,
-                    title = title,
-                    altTitle = altTitle,
-                    year = year,
-                    widthFraction = HeroLogoWidthFraction,
-                    // 艺术字/标题回退字恒在海报压暗层上，深浅主题都用白色；
-                    // captionColor 只供下方信息卡文字跟随主题。
-                    color = Color.White,
+            )
+        }
+        DetailHeroTopActions(
+            onBack = onBack,
+            fallbackColor = circleColor,
+            topInset = topInset,
+            sourceCapsule = sourceCapsule,
+            immersive = true,
+            collected = collected,
+            onTmdbMatch = onTmdbMatch,
+            onRefresh = host::onRetry,
+            onCollect = onCollect,
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            DetailHeroTitle(
+                state = state,
+                host = host,
+                title = title,
+                altTitle = altTitle,
+                year = year,
+                widthFraction = 0.66f,
+                color = Color.White,
+            )
+            ImmersiveMetaCapsules(
+                year = year,
+                rating = ratingText ?: doubanRating,
+                episodeCount = detail?.episodeCount?.takeIf { it > 0 }
+                    ?: state.info?.seriesMap?.values?.maxOfOrNull { it.size }
+                    ?: 0,
+                status = detail?.status.orEmpty(),
+                note = note,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            val genreLine = types.ifEmpty { detail?.genres.orEmpty().joinToString(MetaSeparator) }
+            if (genreLine.isNotEmpty()) {
+                Text(
+                    text = genreLine,
+                    style = MiuixTheme.textStyles.body2,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
-        }
-        // A 白卡流信息卡：官方 Card（圆角 CardDefaults.CornerRadius、
-        // 卡面 surfaceContainer 浅白/深 #1C1C1E），少叠海报底边；
-        // 选集/演员/分类在 DetailContent 各自成卡，灰画布间隔。
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pullUpOverlap(DetailCardOverlap)
-                .padding(horizontal = DetailCardHorizontalMargin)
-                // 纯黑卡面与画布同色，dividerLine 描边分界
-                // （同 DetailWhiteCard，深浅档一致）。
-                // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
-                .squircleBorder(
-                    width = 0.75.dp,
-                    color = MiuixTheme.colorScheme.dividerLine,
-                    cornerRadius = CardDefaults.CornerRadius,
-                ),
-            cornerRadius = CardDefaults.CornerRadius,
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-                contentColor = MiuixTheme.colorScheme.onSurface,
-            ),
-            insideMargin = PaddingValues(0.dp),
-        ) {
-            DetailHeroInfoBlock(
-                ratingText = ratingText,
-                doubanRating = doubanRating,
-                metaTail = metaTail,
-                descriptionText = descriptionText,
-                descriptionExpanded = descriptionExpanded,
-                onToggleDescription = { descriptionExpanded = !descriptionExpanded },
+            ImmersivePlayRow(
+                info = state.info,
                 onPlay = onPlay,
-                collected = collected,
-                onCollect = onCollect,
+                onLineClick = host::onFlagClick,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            // 投屏/追剧参考图无此行，功能保留：播放行下玻璃行。
+            DetailActionRow(
                 onCast = onCast,
                 onFollow = onFollow,
-                captionColor = captionColor,
-                info = state.info,
-                onLineClick = host::onFlagClick,
-                card = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = HeroContentHorizontalPadding,
-                        end = HeroContentHorizontalPadding,
-                        top = 16.dp,
-                        bottom = 16.dp,
-                    ),
+                modifier = Modifier.padding(top = 10.dp),
+                containerColor = Color.White.copy(alpha = 0.10f),
+                contentColor = Color.White,
+                fullWidth = true,
             )
         }
+    }
+}
+
+@Composable
+private fun ImmersiveMetaCapsules(
+    year: Int,
+    rating: String?,
+    episodeCount: Int,
+    status: String,
+    note: String?,
+    modifier: Modifier = Modifier,
+) {
+    val statusText = when {
+        status.isNotBlank() -> status
+        note.orEmpty().contains("完结") || note.orEmpty().contains("全集") -> "Ended" // i18n: keep(TMDB 状态原文形态)
+        episodeCount <= 1 -> "Released" // i18n: keep(TMDB 状态原文形态)
+        else -> ""
+    }
+    val capsules = buildList {
+        if (year > 0) add(year.toString())
+        if (!rating.isNullOrBlank()) add("$rating ★")
+        if (episodeCount > 1) add("$episodeCount ep")
+        if (statusText.isNotEmpty()) add(statusText)
+    }
+    if (capsules.isEmpty()) return
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        capsules.forEach { label ->
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.body2,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImmersivePlayRow(
+    info: VodInfo?,
+    onPlay: () -> Unit,
+    onLineClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
+    val noLineText = stringResource(Res.string.detail_line_empty)
+    val episodes = info?.seriesMap?.get(info.playFlag).orEmpty()
+    val currentEpisode = episodes.getOrNull(info?.playIndex ?: -1)
+    val continueLabel = if ((info?.playIndex ?: 0) > 0 && currentEpisode != null) {
+        stringResource(Res.string.detail_continue_play) + " · " +
+            (currentEpisode.name?.takeIf { it.isNotBlank() } ?: "")
+    } else {
+        stringResource(Res.string.detail_play_now)
+    }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1.55f)
+                .height(52.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.16f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                .clickable(onClick = onPlay)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Image(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(Color.White),
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = continueLabel,
+                style = MiuixTheme.textStyles.title4,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(52.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.16f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                .clickable {
+                    if (!info?.seriesFlags.isNullOrEmpty()) {
+                        lineSheetOpen = true
+                    } else {
+                        PlatformToast.show(noLineText)
+                    }
+                }
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = buildString {
+                    append(info?.playFlag.orEmpty().ifEmpty { stringResource(Res.string.detail_line) })
+                    if (episodes.isNotEmpty()) append(" (${episodes.size})")
+                },
+                style = MiuixTheme.textStyles.title4,
+                fontWeight = FontWeight.Medium,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+    val lineInfo = info
+    if (lineSheetOpen && lineInfo != null && !lineInfo.seriesFlags.isNullOrEmpty()) {
+        LineSwitchSheet(
+            info = lineInfo,
+            onSelect = onLineClick,
+            onDismiss = { lineSheetOpen = false },
+        )
     }
 }
 
@@ -469,10 +586,14 @@ private fun DetailHeroTopActions(
     fallbackColor: Color,
     topInset: Dp = 0.dp,
     sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
+    immersive: Boolean = false,
+    collected: Boolean = false,
+    onTmdbMatch: () -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onCollect: () -> Unit = {},
 ) {
-    // 字色恒 onSurface 跟随：API<31 无模糊时回退底为
-    // surfaceContainer（浅白/深黑），不再强制白字压白底。
-    val actionTint = MiuixTheme.colorScheme.onSurface
+    // 沉浸式恒白字压海报/深色画布；flat 跟随主题。
+    val actionTint = if (immersive) Color.White else MiuixTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -485,11 +606,70 @@ private fun DetailHeroTopActions(
             contentDescription = stringResource(Res.string.common_back),
             onClick = onBack,
             tint = actionTint,
-            fallbackColor = fallbackColor,
+            fallbackColor = if (immersive) Color.Black.copy(alpha = 0.32f) else fallbackColor,
         )
+        Spacer(Modifier.weight(1f))
         if (sourceCapsule != null) {
-            Spacer(Modifier.weight(1f))
             sourceCapsule()
+            Spacer(Modifier.width(8.dp))
+        }
+        if (immersive) {
+            // 参考图右上动作胶囊：手动匹配 / 刷新 / 收藏，玻璃采样
+            // 页级海报录制层，无模糊时深色半透明回退。
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .glassTopBarSurface(continuousCapsule(), Color.Black.copy(alpha = 0.32f))
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onTmdbMatch),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_detail_tmdb_match),
+                        contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onRefresh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
+                        contentDescription = stringResource(Res.string.common_retry),
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onCollect),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(
+                            if (collected) MiuixIcons.Symbol.BookmarkSelected else MiuixIcons.Symbol.Bookmark,
+                        ),
+                        contentDescription = stringResource(
+                            if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
+                        ),
+                        tint = if (collected) MiuixTheme.colorScheme.primary else Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
         }
     }
 }

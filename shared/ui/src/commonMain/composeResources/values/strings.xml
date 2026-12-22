@@ -646,6 +646,11 @@
     <string name="tmdb_rating">评分 %1$s / 10</string>
     <string name="detail_cast">演员阵容</string>
     <string name="detail_genres">分类</string>
+    <string name="detail_cast_crew">演职员</string>
+    <string name="detail_synopsis">简介</string>
+    <string name="detail_continue_play">继续播放</string>
+    <string name="detail_episode_tmdb_mode">TMDB 匹配展示</string>
+    <string name="detail_episode_original_mode">原始剧集列表</string>
     <string name="detail_content_not_ready">内容还没加载好</string>
     <string name="detail_no_playable_content">暂无可播放的内容</string>
     <string name="filter_title">筛选 · %1$s</string>

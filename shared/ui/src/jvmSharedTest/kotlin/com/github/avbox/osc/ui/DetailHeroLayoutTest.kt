@@ -35,10 +35,10 @@ class DetailHeroLayoutTest {
 
     @Test
     fun heroImageHeight_tallerForWhiteCardFlow() {
-        // A 白卡流海报加高：0.55 屏高，钳制 320..520dp。
-        assertEquals(440.dp, detailHeroImageHeight(800))
-        assertEquals(320.dp, detailHeroImageHeight(400))
-        assertEquals(520.dp, detailHeroImageHeight(1200))
+        // 沉浸式详情海报：0.60 屏高，钳制 400..600dp。
+        assertEquals(480.dp, detailHeroImageHeight(800))
+        assertEquals(400.dp, detailHeroImageHeight(400))
+        assertEquals(600.dp, detailHeroImageHeight(1200))
     }
 
     @Test

@@ -127,7 +127,7 @@ class TmdbPosterTest {
 
     @Test
     fun envelope_detailShortTtlAndManualExempt() {
-        val detailKey = "cache_tmdb_detail3_tv_1"
+        val detailKey = "cache_tmdb_detail4_tv_1"
         val encoded = TmdbPoster.encodeEnvelope(detailKey, "{}", now = 1000L)
         assertEquals("{}", TmdbPoster.decodeEnvelope(detailKey, encoded, now = 2000L))
         assertNull(

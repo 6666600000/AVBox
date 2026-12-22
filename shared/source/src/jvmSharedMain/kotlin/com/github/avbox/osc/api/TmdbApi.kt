@@ -51,6 +51,8 @@ object TmdbApi {
     private const val EPISODES_KEY = "episodes"
     private const val SEASON_NUMBER_FIELD = "season_number"
     private const val EPISODE_COUNT_FIELD = "episode_count"
+    private const val STATUS_FIELD = "status"
+    private const val NUMBER_OF_EPISODES_FIELD = "number_of_episodes"
     private const val ALTERNATIVE_TITLES_PATH = "alternative_titles"
     private const val ALT_TITLES_KEY_MOVIE = "titles"
     private const val ALT_TITLES_KEY_TV = "results"
@@ -327,6 +329,8 @@ object TmdbApi {
                     ?.asJsonObject
                     ?.stringOrNull(IMDB_ID_FIELD)
                     .orEmpty(),
+            status = root.stringOrNull(STATUS_FIELD).orEmpty(),
+            episodeCount = root.intOrNull(NUMBER_OF_EPISODES_FIELD) ?: 0,
         )
     }
 

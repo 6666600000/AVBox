@@ -646,6 +646,11 @@
     <string name="tmdb_rating">Rating %1$s / 10</string>
     <string name="detail_cast">Cast</string>
     <string name="detail_genres">Genres</string>
+    <string name="detail_cast_crew">Cast &amp; Crew</string>
+    <string name="detail_synopsis">Synopsis</string>
+    <string name="detail_continue_play">Continue</string>
+    <string name="detail_episode_tmdb_mode">TMDB episode info</string>
+    <string name="detail_episode_original_mode">Original episode list</string>
     <string name="detail_content_not_ready">Content is not ready yet</string>
     <string name="detail_no_playable_content">Nothing playable yet</string>
     <string name="filter_title">Filter · %1$s</string>

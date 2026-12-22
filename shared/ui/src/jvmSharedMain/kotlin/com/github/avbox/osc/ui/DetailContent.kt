@@ -126,6 +126,7 @@ internal fun DetailContent(
     listState: LazyListState,
     topInset: Dp = 0.dp,
     inlineInset: Dp = 0.dp,
+    canvasColor: Color = Color.Black,
 ) {
     val info = state.info ?: return
 
@@ -146,9 +147,11 @@ internal fun DetailContent(
         screenHeightDp(),
     )
     val style2 = state.detailStyleCode == 1 && !flat
-    // A 白卡流：样式一竖屏时信息/选集/演员/分类各自成白卡，
-    // 灰画布间隔；flat（平板横屏）与样式二保持原样。
-    val cardFlow = !style2 && !flat
+    // 沉浸式详情（样式一竖屏，照参考图）：全屏海报渐变到海报
+    // 取色深色画布，无白卡；flat（平板横屏）与样式二保持原样。
+    // inline 头部（小窗播放）仍走卡形态，cardFlow 只供其使用。
+    val immersive = !style2 && !flat
+    val cardFlow = immersive
     val progress = LocalDetailPlayProgress.current
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var inlineHeightPx by remember { mutableIntStateOf(0) }
@@ -168,10 +171,9 @@ internal fun DetailContent(
                             listOf(Color(0xFF3A2812), DetailStyle2Bg, Color(0xFF1E1408)),
                         ),
                     )
-                    // A 白卡流灰画布：surface 浅 #F7F7F7 / 深纯黑，
-                    // 海报底部圆角直切到画布，卡间透出画布色。顶栏玻璃仍
-                    // 采样页级 PosterBackdrop 录制层，不受此底色影响。
-                    cardFlow -> Modifier.background(MiuixTheme.colorScheme.surface)
+                    // 沉浸式：透明，透出页级 PosterBackdrop 海报取色
+                    // 深色画布（DetailScreen surfaceColor 恒深色档）。
+                    immersive -> Modifier
                     else -> Modifier
                 },
             ),
@@ -235,6 +237,9 @@ internal fun DetailContent(
                     host = host,
                     rollPaused = state.fullScreen || state.playMode == DetailPlayMode.Inline,
                     topInset = topInset,
+                    canvasColor = canvasColor,
+                    scrollProgress = rememberHeroScrollProgress(listState),
+                    onTmdbMatch = openTmdbMatch,
                     sourceCapsule = {
                         if (state.currentSourceName != null ||
                             state.sourceChips.isNotEmpty() ||
@@ -307,10 +312,11 @@ internal fun DetailContent(
             item(key = "episodes") {
                 if (style2) {
                     DetailStyle2Episodes(state, host, info, episodes, playIndex, currentFlag)
-                } else if (cardFlow) {
-                    DetailWhiteCard {
-                        EpisodeRow(state, host, info, episodes, playIndex, currentFlag, card = true)
-                    }
+                } else if (immersive) {
+                    EpisodeRow(
+                        state, host, info, episodes, playIndex, currentFlag,
+                        immersive = true,
+                    )
                 } else {
                     EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
                 }
@@ -321,19 +327,28 @@ internal fun DetailContent(
             if (style2) {
                 DetailStyle2Cast(state, host, info.name, info.en, info.year)
             } else {
-                TmdbCastSection(state, host, info.name, info.en, info.year, card = cardFlow)
+                TmdbCastSection(
+                    state, host, info.name, info.en, info.year,
+                    immersive = immersive,
+                )
             }
         }
 
-        if (!style2) {
+        if (immersive) {
+            // 参考图：简介在演职员之后；类型已在头部类型行，不再
+            // 单独分类区。
+            item(key = "synopsis") {
+                DetailSynopsisSection(state, host, info.name, info.en, info.year, description)
+            }
+        } else if (!style2) {
             item(key = "tmdb_genres") {
-                TmdbGenreSection(state, host, info.name, info.en, info.year, card = cardFlow)
+                TmdbGenreSection(state, host, info.name, info.en, info.year)
             }
         }
 
     }
 
-    if (style2 && tmdbSheetOpen) {
+    if ((style2 || immersive) && tmdbSheetOpen) {
         DetailStyle2TmdbMatchSheet(
             state = state,
             host = host,

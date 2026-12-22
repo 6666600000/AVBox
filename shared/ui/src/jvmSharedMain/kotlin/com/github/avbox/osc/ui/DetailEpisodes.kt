@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,13 +29,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +66,7 @@ import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
+import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.util.EpisodeMatcher
 import com.github.avbox.osc.util.TmdbImages
@@ -94,7 +100,52 @@ internal fun EpisodeRow(
     currentFlag: String?,
     // A 白卡流：卡内无分区图标、未选中集卡走卡内嵌灰（白卡上不隐形）。
     card: Boolean = false,
+    // 沉浸详情：深色底恒白字，分段胶囊 + 工具胶囊 + 剧照横滑，
+    // 无「选集」标题行；false 时与原有渲染完全一致。
+    immersive: Boolean = false,
 ) {
+    val listState = rememberLazyListState()
+    var prevReverseSort by remember { mutableStateOf(info.reverseSort) }
+    var prevEpisodes by remember { mutableStateOf<List<VodInfo.VodSeries>?>(null) }
+    val seasonHint = remember(info.name, currentFlag) {
+        host.seasonHintFor(info.name, currentFlag)
+    }
+    val episodeNumbers = remember(episodes, info.reverseSort) {
+        episodes.map { EpisodeMatcher.extractEpisodeNumber(it.name) }
+    }
+    val episodeMeta = rememberEpisodeMeta(
+        state,
+        host,
+        info.name,
+        info.en,
+        info.year,
+        episodes.size,
+        seasonHint,
+        episodeNumbers,
+        info.reverseSort,
+    )
+    LaunchedEffect(playIndex, currentFlag, episodes.size, info.reverseSort) {
+        if (episodes.isEmpty()) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+        val listReplaced = prevEpisodes !== episodes
+        prevEpisodes = episodes
+        val reverseChanged = info.reverseSort != prevReverseSort
+        prevReverseSort = info.reverseSort
+        if (reverseChanged && !listReplaced) return@LaunchedEffect
+        if (playIndex >= 0) listState.scrollToItem(minOf(playIndex, episodes.size - 1))
+    }
+    if (immersive) {
+        ImmersiveEpisodeSection(
+            host = host,
+            info = info,
+            episodes = episodes,
+            playIndex = playIndex,
+            episodeNumbers = episodeNumbers,
+            episodeMeta = episodeMeta,
+            listState = listState,
+        )
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -133,37 +184,7 @@ internal fun EpisodeRow(
                 onClick = { host.onEpisodeSheetOpen() },
             )
         }
-        val listState = rememberLazyListState()
-        var prevReverseSort by remember { mutableStateOf(info.reverseSort) }
-        var prevEpisodes by remember { mutableStateOf<List<VodInfo.VodSeries>?>(null) }
-        val seasonHint = remember(info.name, currentFlag) {
-            host.seasonHintFor(info.name, currentFlag)
-        }
-        val episodeNumbers = remember(episodes, info.reverseSort) {
-            episodes.map { EpisodeMatcher.extractEpisodeNumber(it.name) }
-        }
-        val episodeMeta = rememberEpisodeMeta(
-            state,
-            host,
-            info.name,
-            info.en,
-            info.year,
-            episodes.size,
-            seasonHint,
-            episodeNumbers,
-            info.reverseSort,
-        )
         val thumbnails = !episodeMeta.isNullOrEmpty()
-        LaunchedEffect(playIndex, currentFlag, episodes.size, info.reverseSort) {
-            if (episodes.isEmpty()) return@LaunchedEffect
-            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
-            val listReplaced = prevEpisodes !== episodes
-            prevEpisodes = episodes
-            val reverseChanged = info.reverseSort != prevReverseSort
-            prevReverseSort = info.reverseSort
-            if (reverseChanged && !listReplaced) return@LaunchedEffect
-            if (playIndex >= 0) listState.scrollToItem(minOf(playIndex, episodes.size - 1))
-        }
         val edgePadding = 16.dp
         BoxWithConstraints {
             val nameCardMaxWidth = (maxWidth - edgePadding * 2).coerceAtLeast(DetailItemMinWidth)
@@ -205,6 +226,346 @@ internal fun EpisodeRow(
                 }
             }
         }
+    }
+}
+
+// 沉浸选集：头部左集数分段胶囊（单集不显示）+ 右工具胶囊占满
+// 剩余宽，剧照横滑 + 滚动指示。深色半透明材质、文字恒白，
+// 不随浅色主题变色。TMDB/原始模式为本节内状态，默认 TMDB。
+@Composable
+private fun ImmersiveEpisodeSection(
+    host: DetailHost,
+    info: VodInfo,
+    episodes: List<VodInfo.VodSeries>,
+    playIndex: Int,
+    episodeNumbers: List<Int>,
+    episodeMeta: List<TmdbEpisode>?,
+    listState: LazyListState,
+) {
+    val primary = MiuixTheme.colorScheme.primary
+    val capsuleColor = Color.Black.copy(alpha = 0.35f)
+    val capsuleBorder = Color.White.copy(alpha = 0.18f)
+    var tmdbMode by remember { mutableStateOf(true) }
+    val tmdbModeText = stringResource(Res.string.detail_episode_tmdb_mode)
+    val originalModeText = stringResource(Res.string.detail_episode_original_mode)
+    val scope = rememberCoroutineScope()
+    val firstVisible by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex }
+    }
+    val step = if (episodes.size > 15) 10 else 5
+    val segmentLabels = remember(episodes.size, step) {
+        buildList {
+            add(1)
+            var label = step
+            while (label <= episodes.size) {
+                add(label)
+                label += step
+            }
+        }
+    }
+    val selectedSegment = segmentLabels.lastOrNull { it <= firstVisible + 1 }
+        ?: segmentLabels.firstOrNull()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (episodes.size > 1) {
+                Row(
+                    modifier = Modifier
+                        .height(48.dp)
+                        .clip(CircleShape)
+                        .background(capsuleColor)
+                        .border(0.75.dp, capsuleBorder, CircleShape)
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    segmentLabels.forEach { label ->
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (label == selectedSegment) primary else Color.Transparent,
+                                )
+                                .clickable {
+                                    scope.launch {
+                                        listState.animateScrollToItem(label - 1)
+                                    }
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = label.toString(),
+                                style = MiuixTheme.textStyles.body1,
+                                color = Color.White,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(capsuleColor)
+                    .border(0.75.dp, capsuleBorder, CircleShape)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                ImmersiveToolIcon(
+                    icon = if (tmdbMode) MiuixIcons.Symbol.Ai else MiuixIcons.Symbol.Playlist,
+                    tint = if (tmdbMode) primary else Color.White,
+                    onClick = {
+                        tmdbMode = !tmdbMode
+                        PlatformToast.show(if (tmdbMode) tmdbModeText else originalModeText)
+                    },
+                )
+                ImmersiveToolIcon(
+                    icon = MiuixIcons.Symbol.FitToScreen,
+                    tint = Color.White,
+                    onClick = {
+                        if (playIndex in episodes.indices) {
+                            scope.launch { listState.animateScrollToItem(playIndex) }
+                        }
+                    },
+                )
+                ImmersiveToolIcon(
+                    icon = if (info.reverseSort) {
+                        MiuixIcons.Symbol.Sort1
+                    } else {
+                        MiuixIcons.Symbol.Sort2
+                    },
+                    tint = Color.White,
+                    onClick = { host.onToggleReverse() },
+                )
+                Box(
+                    modifier = Modifier
+                        .width(0.75.dp)
+                        .height(20.dp)
+                        .background(Color.White.copy(alpha = 0.2f)),
+                )
+                ImmersiveToolIcon(
+                    icon = MiuixIcons.Symbol.GridView,
+                    tint = Color.White,
+                    onClick = { host.onEpisodeSheetOpen() },
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        LazyRow(
+            state = listState,
+            modifier = Modifier.mouseDragScroll(listState),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(episodes) { index, ep ->
+                val originalName = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
+                val meta = episodeMeta?.getOrNull(index)
+                val title = if (tmdbMode) {
+                    meta?.name?.takeIf { it.isNotBlank() } ?: originalName
+                } else {
+                    originalName
+                }
+                val stillPath = if (tmdbMode) meta?.stillPath.orEmpty() else ""
+                val coverUrl = if (stillPath.isEmpty()) info.pic else null
+                if (stillPath.isNotEmpty() || !coverUrl.isNullOrBlank()) {
+                    ImmersiveEpisodeCard(
+                        title = title,
+                        episodeNumber = episodeNumbers.getOrNull(index)?.takeIf { it > 0 }
+                            ?: (index + 1),
+                        showBadge = tmdbMode && episodes.size > 1 && meta != null,
+                        stillPath = stillPath,
+                        coverUrl = coverUrl,
+                        selected = index == playIndex,
+                        onClick = { host.onEpisodeClick(index) },
+                    )
+                } else {
+                    ImmersiveEpisodeNameCard(
+                        name = title,
+                        selected = index == playIndex,
+                        onClick = { host.onEpisodeClick(index) },
+                    )
+                }
+            }
+        }
+        if (episodes.size > 1) {
+            val fraction = (firstVisible.toFloat() / (episodes.size - 1)).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .padding(start = 16.dp, top = 14.dp)
+                    .width(64.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.18f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .offset(x = 36.dp * fraction)
+                        .width(28.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(primary),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImmersiveToolIcon(icon: VariableSymbol, tint: Color, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = rememberSymbolPainter(icon),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+private fun ImmersiveEpisodeCard(
+    title: String,
+    episodeNumber: Int,
+    showBadge: Boolean,
+    stillPath: String,
+    coverUrl: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val primary = MiuixTheme.colorScheme.primary
+    Column(
+        modifier = Modifier
+            .width(200.dp)
+            .clickable(onClick = onClick),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(
+                    width = if (selected) 2.dp else 0.dp,
+                    color = if (selected) primary else Color.Transparent,
+                    shape = RoundedCornerShape(12.dp),
+                ),
+        ) {
+            if (stillPath.isNotEmpty()) {
+                AsyncImage(
+                    model = TmdbImages.stillUrl(stillPath),
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else if (!coverUrl.isNullOrBlank()) {
+                VodPoster(
+                    name = title,
+                    pic = coverUrl,
+                    resolveTmdb = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (showBadge) {
+                Text(
+                    text = episodeNumber.toString(),
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(
+                            if (selected) primary else Color.Black.copy(alpha = 0.55f),
+                        )
+                        .padding(horizontal = 7.dp, vertical = 1.dp),
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier
+                            .offset(x = 1.dp)
+                            .size(15.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.body2,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ImmersiveEpisodeNameCard(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .width(200.dp)
+            .aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.1f))
+            .border(
+                width = if (selected) 2.dp else 0.75.dp,
+                color = if (selected) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    Color.White.copy(alpha = 0.15f)
+                },
+                shape = RoundedCornerShape(12.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = name,
+            style = MiuixTheme.textStyles.body2,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

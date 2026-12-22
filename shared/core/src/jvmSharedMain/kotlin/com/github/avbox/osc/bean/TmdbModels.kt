@@ -27,6 +27,8 @@ data class TmdbDetail(
     val cast: List<TmdbCastMember>,
     val seasons: List<TmdbSeason>,
     val imdbId: String = "",
+    val status: String = "",
+    val episodeCount: Int = 0,
 )
 
 data class TmdbMatch(

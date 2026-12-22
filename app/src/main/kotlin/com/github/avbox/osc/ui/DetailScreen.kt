@@ -203,8 +203,10 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val backdropSource = backdropPic.ifEmpty { pendingPic }
     val backdropSeedArgb = backdropSeed ?: HomeBackdrop.seedOf(pendingPic)
     val themeConfig = LocalThemeConfig.current
-    val darkTheme = themeConfig.isDark(isSystemDarkTheme()) || flatHero || style2
-    val schemeSeed = backdropSeedArgb ?: if (flatHero || style2) themeConfig.seedArgb else null
+    // 沉浸式详情恒深色：海报取色深色画布不随浅色主题变浅
+    // （参考图深色沉浸）；样式二/flat 原本即深色档。
+    val darkTheme = true
+    val schemeSeed = backdropSeedArgb ?: themeConfig.seedArgb
     // 海报种子色走 Miuix Monet，只喂页底/录制底/海报渐隐 surface，
     // 不整页换色（样式二自有配色与全站 HyperOS 色板不变）。
     val seedColors = schemeSeed?.let { argb ->
@@ -459,6 +461,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                         listState = listState,
                         inlineInset = inlineInset,
                         detailSeed = schemeSeed,
+                        canvasColor = surfaceColor,
                         modifier = Modifier.drawWithContent {
                             if (!fullBox || exitingFullscreen) drawContent()
                         },
