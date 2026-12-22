@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -17,24 +16,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SearchField
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.VodCardMenu
-import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.page.jumpToSearch
 import com.github.avbox.osc.ui.page.openVodCardOrDetail
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private const val SuggestDebounceMs = 120L
@@ -116,23 +110,14 @@ fun SearchScreen(
             )
         },
         navigationIcon = {
-            IconButton(
+            // 全站玻璃顶栏钮统一入口（官方 GlassIconButton
+            // 一体 44dp、面色 surfaceContainerHigh），不再
+            // IconButton 40dp + glassTopBarSurface 自组拼装。
+            TopBarActionBox(
+                icon = MiuixIcons.Symbol.Back,
+                contentDescription = stringResource(Res.string.common_back),
                 onClick = { onClose() },
-                modifier = Modifier.glassTopBarSurface(
-                    CircleShape,
-                    MiuixTheme.colorScheme.surfaceContainer,
-                ),
-                backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
-                cornerRadius = 20.dp,
-                minWidth = 40.dp,
-                minHeight = 40.dp,
-            ) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
-                    contentDescription = stringResource(Res.string.common_back),
-                    tint = MiuixTheme.colorScheme.onSurface,
-                )
-            }
+            )
         },
     ) { topPad, _ ->
         Box(

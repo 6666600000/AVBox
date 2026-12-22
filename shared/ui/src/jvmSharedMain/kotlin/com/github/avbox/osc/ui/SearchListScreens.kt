@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
@@ -108,23 +109,24 @@ fun SearchListResults(
             }
         }
         itemsIndexed(shown, key = { index, _ -> shownKeys.getOrElse(index) { "__idx_$index" } }) { index, result ->
-            Column(modifier = Modifier.padding(top = if (index == 0) 12.dp else 24.dp)) {
+            Column(modifier = Modifier.padding(top = 12.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
+                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = result.sourceName,
-                        style = MiuixTheme.textStyles.title4,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.headline1,
+                        fontWeight = FontWeight.Medium,
+                        color = MiuixTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(percent = 50))
-                            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                            .background(MiuixTheme.colorScheme.secondaryVariant)
                             .clickable {
                                 onOpenAll(result.videos, result.sourceName)
                             }

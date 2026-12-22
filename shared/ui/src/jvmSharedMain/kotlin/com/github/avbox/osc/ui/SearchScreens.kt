@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -76,7 +77,6 @@ import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.squircle.squircleBorder
 
 @Composable
 fun LayoutSwitchAction(
@@ -176,7 +176,7 @@ fun RailResults(
             modifier = Modifier
                 .width(SearchRailWidth)
                 .clearFocusOnDrag(focusManager),
-            contentPadding = PaddingValues(start = 12.dp, end = 10.dp, top = topPad + 8.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPad + 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item(key = "rail_filter") {
@@ -215,7 +215,7 @@ fun RailResults(
                 .weight(1f)
                 .clearFocusOnDrag(focusManager),
         ) {
-            val columns = WindowSize.rowColumns((maxWidth - 22.dp).value.toInt(), 3)
+            val columns = WindowSize.rowColumns((maxWidth - 24.dp).value.toInt(), 3)
             val pageRows = remember(rows, columns) { rows.chunked(columns) }
             val pageRowKeys = remember(pageRows) {
                 pageRows.uniqueLazyKeys { chunk ->
@@ -225,8 +225,8 @@ fun RailResults(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 10.dp, end = 12.dp, top = topPad + 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPad + 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (running) {
                     item(key = "rail_progress") {
@@ -241,7 +241,7 @@ fun RailResults(
                     pageRows,
                     key = { index, _ -> pageRowKeys.getOrElse(index) { "__idx_$index" } },
                 ) { _, chunk ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         chunk.forEach { (siteName, video) ->
                             SearchResultRow(
                                 video = video,
@@ -310,27 +310,16 @@ fun SearchRailItem(
     icon: VariableSymbol? = null,
     modifier: Modifier = Modifier,
 ) {
-    // 与 chip 同一选中语言：选中白卡 + primary 字/描边，
-    // 未选中灰底，圆角统一 TabRowCornerRadius(12dp)。
+    // 与 chip 同一选中语言（官方 TabRow 语言）：选中
+    // surfaceContainer + onBackground Bold、无描边，未选中
+    // 灰底，圆角统一 Contour 档 TabRowWithContourCornerRadius(8dp)。
     val colors = MiuixTheme.colorScheme
-    val contentColor = if (selected) colors.primary else colors.onSurfaceContainer
+    val contentColor = if (selected) colors.onBackground else colors.onSecondaryVariant
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (selected) {
-                    Modifier.squircleBorder(
-                        width = 1.dp,
-                        color = colors.primary,
-                        cornerRadius = TabRowDefaults.TabRowCornerRadius,
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        cornerRadius = TabRowDefaults.TabRowCornerRadius,
+        modifier = modifier.fillMaxWidth(),
+        cornerRadius = TabRowDefaults.TabRowWithContourCornerRadius,
         colors = CardDefaults.defaultColors(
-            color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
+            color = if (selected) colors.surfaceContainer else colors.secondaryVariant,
             contentColor = contentColor,
         ),
         showIndication = true,
@@ -352,6 +341,7 @@ fun SearchRailItem(
             Text(
                 text = name,
                 style = MiuixTheme.textStyles.body2,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -401,7 +391,8 @@ fun SearchResultRow(
             ) {
                 Text(
                     text = video.name ?: "",
-                    style = MiuixTheme.textStyles.headline2,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -442,7 +433,7 @@ fun SearchResultRow(
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
                                 .squircleClip(8.dp)
-                                .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                                .background(MiuixTheme.colorScheme.secondaryVariant)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }

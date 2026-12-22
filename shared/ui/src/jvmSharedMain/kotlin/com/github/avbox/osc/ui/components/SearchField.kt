@@ -49,7 +49,8 @@ fun SearchField(
 ) {
     val colors = MiuixTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
-    val glass = Modifier.miuixGlassBar(cornerRadius = 999.dp, fallbackColor = colors.surfaceContainer)
+    // 面色与玻璃顶栏钮统一 surfaceContainerHigh（官方 buttonFill 口径）。
+    val glass = Modifier.miuixGlassBar(cornerRadius = 999.dp, fallbackColor = colors.surfaceContainerHigh)
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier

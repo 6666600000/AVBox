@@ -73,7 +73,6 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
@@ -245,12 +244,9 @@ fun ConfigManageScreen(
                 onTabSelected = { index ->
                     rawMode = if (index == 1) ConfigMode.Live else ConfigMode.Vod
                 },
-                colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = topPad + 8.dp),
             )
             val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
             val segmentEffectsSpec = motionEffectsSpec<Float>()
@@ -285,7 +281,7 @@ fun ConfigManageScreen(
                                 onFollow = { actions.followLiveNow() },
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
-                                    .padding(start = 16.dp, end = 16.dp, top = 24.dp),
+                                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
                             )
                         }
                     }
@@ -317,9 +313,9 @@ fun ConfigManageScreen(
                             .fillMaxSize()
                             .clearFocusOnDrag(focusManager),
                         contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 24.dp,
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 12.dp,
                             bottom = 8.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -574,7 +570,8 @@ private fun SubscribeCard(
                     Text(
                         text = item.name,
                         style = MiuixTheme.textStyles.headline1,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        color = MiuixTheme.colorScheme.onSurfaceContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),

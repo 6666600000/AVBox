@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -37,11 +38,14 @@ private val MiuixChipContentPadding = PaddingValues(horizontal = 14.dp, vertical
 private val MiuixChipMinHeight: Dp = ButtonDefaults.MinHeight
 
 /**
- * 全站 chip 统一选中语言（筛选/Weekday/历史/首页筛选同一套）：
- * 选中 = surfaceContainer 白卡 + primary 字 + 1dp primary 描边
- * （官方 primary 选中语言，容器不做 primary/primaryContainer
- * 蓝填充）；未选中 = surfaceContainerHigh 灰底 + onSurface 字、
- * 无描边。圆角统一 [TabRowDefaults.TabRowWithContourCornerRadius]（12dp），
+ * 全站 chip 统一选中语言（筛选/Weekday/历史/首页筛选同一套），
+ * 直取官方 TabRow 选中语言（TabRowDefaults.tabRowColors 默认
+ * selectedBackgroundColor/selectedContentColor）：选中 =
+ * surfaceContainer 白卡 + onBackground Bold 字、无描边（不再
+ * primary 字/描边）；未选中 = secondaryVariant 灰底（官方 Button 面）+
+ * onSecondaryVariant 字、无描边。圆角统一官方 Contour 档
+ * [TabRowDefaults.TabRowWithContourCornerRadius]（8dp，
+ * TabRowCornerRadius 12dp 为标准档、不用），
  * 文字 body2。默认几何一档：内边距 14×8dp、触控高
  * [MiuixChipMinHeight]（40dp）；[contentPadding]/[minHeight]
  * 参数真实生效（调用方显式传值即按传值，触控面与文字
@@ -58,7 +62,7 @@ fun MiuixChip(
     onLongClick: (() -> Unit)? = null,
     /** 无选中语义的 chip（历史词）传 false：不报 selected 语义。 */
     selectable: Boolean = true,
-    /** 额外描边（如 Weekday 的今日标记），与选中描边同色同宽。 */
+    /** 额外描边（如 Weekday 的今日标记）；选中态无描边，故仅未选中时画。 */
     outlined: Boolean = false,
     contentPadding: PaddingValues = MiuixChipContentPadding,
     centerLabel: Boolean = false,
@@ -66,7 +70,7 @@ fun MiuixChip(
     minHeight: Dp = MiuixChipMinHeight,
 ) {
     val colors = MiuixTheme.colorScheme
-    val shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius)
+    val shape = RoundedCornerShape(TabRowDefaults.TabRowWithContourCornerRadius)
     Surface(
         modifier = modifier.heightIn(min = minHeight).semantics {
             // chip 组均为单选（筛选/Weekday/分组），语义 Radio
@@ -77,15 +81,16 @@ fun MiuixChip(
             if (selectable) this.selected = selected
         },
         shape = shape,
-        color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
-        contentColor = if (selected) colors.primary else colors.onSurface,
-        border = if (selected || outlined) BorderStroke(1.dp, colors.primary) else null,
+        color = if (selected) colors.surfaceContainer else colors.secondaryVariant,
+        contentColor = if (selected) colors.onBackground else colors.onSecondaryVariant,
+        border = if (outlined && !selected) BorderStroke(1.dp, colors.primary) else null,
     ) {
         Text(
             text = label,
             style = MiuixTheme.textStyles.body2,
             fontSize = labelFontSize,
-            color = if (selected) colors.primary else colors.onSurface,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) colors.onBackground else colors.onSecondaryVariant,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,

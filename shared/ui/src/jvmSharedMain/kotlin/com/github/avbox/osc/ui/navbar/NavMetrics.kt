@@ -22,7 +22,8 @@ object NavMetrics {
     fun axisFor(widthClass: WindowWidthClass): NavAxis =
         if (widthClass == WindowWidthClass.Compact) NavAxis.Horizontal else NavAxis.Vertical
 
-    fun actionSlotFor(tabCount: Int): Int = tabCount / 2
+    /** 独立动作钮（搜索）恒在末端，不插进 tab 中间。 */
+    fun actionSlotFor(tabCount: Int): Int = tabCount
 
     fun slotIndexOfTab(tab: Int, actionSlot: Int?): Int =
         if (actionSlot != null && tab >= actionSlot) tab + 1 else tab

@@ -39,9 +39,9 @@ class NavMetricsTest {
 
 
     @Test
-    fun actionSlotFor_isSymmetricAroundTheCentre() {
-        assertEquals(2, NavMetrics.actionSlotFor(4))
-        assertEquals(2, NavMetrics.actionSlotFor(5))
+    fun actionSlotFor_isAtTheEnd() {
+        assertEquals(4, NavMetrics.actionSlotFor(4))
+        assertEquals(5, NavMetrics.actionSlotFor(5))
     }
 
     @Test
@@ -49,8 +49,8 @@ class NavMetricsTest {
         val action = NavMetrics.actionSlotFor(4)
         assertEquals(0, NavMetrics.slotIndexOfTab(0, action))
         assertEquals(1, NavMetrics.slotIndexOfTab(1, action))
-        assertEquals(3, NavMetrics.slotIndexOfTab(2, action))
-        assertEquals(4, NavMetrics.slotIndexOfTab(3, action))
+        assertEquals(2, NavMetrics.slotIndexOfTab(2, action))
+        assertEquals(3, NavMetrics.slotIndexOfTab(3, action))
     }
 
     @Test

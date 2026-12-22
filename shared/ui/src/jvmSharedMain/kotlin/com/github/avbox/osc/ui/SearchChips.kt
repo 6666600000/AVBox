@@ -1,13 +1,10 @@
 package com.github.avbox.osc.ui
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.MiuixChip
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -30,8 +27,9 @@ fun HistoryChip(
 }
 
 /**
- * 筛选 chip：统一走 [MiuixChip]（选中白卡 + primary 字/描边，
- * 未选中灰底，圆角 12dp），不再 primaryContainer 蓝填充。
+ * 筛选 chip：统一走 [MiuixChip]（官方 TabRow 选中语言：
+ * surfaceContainer + onBackground Bold、无描边，未选中灰底，
+ * 圆角 Contour 8dp）。
  */
 @Composable
 internal fun MiuixFilterChip(
@@ -62,23 +60,16 @@ internal fun MiuixSelectableCard(
     cornerRadius: Dp = CardDefaults.CornerRadius,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // 全站统一选中语言（同 MiuixChip）：选中白卡 + primary 字 +
-    // 1dp primary 描边，未选中灰底 + onSurface 字、无描边；
-    // 不再 primaryContainer 蓝填充。Card 无 border 参数，描边
-    // 走 Modifier.border（同详情选集剧照卡）。
+    // 全站统一选中语言（同 MiuixChip，官方 TabRow 语言）：
+    // 选中 surfaceContainer + onBackground、无描边，未选中
+    // secondaryVariant 灰底 + onSecondaryVariant；标题 Bold 由调用方按 selected 给。
     val colors = MiuixTheme.colorScheme
     Card(
-        modifier = modifier.then(
-            if (selected) {
-                Modifier.border(1.dp, colors.primary, RoundedCornerShape(cornerRadius))
-            } else {
-                Modifier
-            },
-        ),
+        modifier = modifier,
         cornerRadius = cornerRadius,
         colors = CardDefaults.defaultColors(
-            color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
-            contentColor = if (selected) colors.primary else colors.onSurface,
+            color = if (selected) colors.surfaceContainer else colors.secondaryVariant,
+            contentColor = if (selected) colors.onBackground else colors.onSecondaryVariant,
         ),
         showIndication = true,
         onClick = onClick,

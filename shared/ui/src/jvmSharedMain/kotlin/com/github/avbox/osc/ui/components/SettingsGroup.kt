@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.runtime.Composable
@@ -33,13 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -48,7 +43,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -60,7 +54,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.RadioButton
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
@@ -75,6 +68,11 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.RadioButtonLocation
+import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 private val RowLeadingIconSize = 24.dp
 
@@ -231,7 +229,7 @@ fun SettingsGroup(
 }
 
 @Composable
-private fun RowStartAction(
+internal fun RowStartAction(
     icon: VariableSymbol?,
     leadingIcon: VariableSymbol?,
     title: String,
@@ -311,10 +309,13 @@ fun SettingsRow(
 }
 
 /**
- * 设置行标题/摘要：同官方 BasicComponent（headline1 Medium/body2、
- * onBackground/onSurfaceVariantSummary、disabled 色）；
- * ArrowPreference/SwitchPreference 无字重参数，故走 BasicComponent
- * 内容槽，insideMargin/最小行高 56dp 仍全官方默认。
+ * 设置行标题/摘要（仅官方组件无对应参数的回退行使用，如
+ * SwitchPreference 摘要无限行、只读开关）：同官方
+ * BasicComponent title/summary 渲染（headline1 Medium/body2、
+ * onBackground/onSurfaceVariantSummary、disabled 色）。
+ * 常规行直接走官方 Arrow/Switch/Slider/RadioButton
+ * Preference，标题/摘要/箭头/Role/holdDownState/禁用置灰
+ * 全由官方组件承担，不再自绘。
  */
 @Composable
 private fun SettingsRowText(
@@ -348,31 +349,6 @@ private fun SettingsRowText(
     }
 }
 
-/** 官方 ArrowPreference 箭头原样：Next Light、10x16dp、占位 12x32dp、onSurfaceVariantActions。 */
-@Composable
-private fun SettingsRowArrow(enabled: Boolean) {
-    val tint = if (enabled) {
-        MiuixTheme.colorScheme.onSurfaceVariantActions
-    } else {
-        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-    }
-    val flip = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
-        Modifier.graphicsLayer { scaleX = -1f }
-    } else {
-        Modifier
-    }
-    Image(
-        painter = rememberSymbolPainter(MiuixIcons.Symbol.Next, weight = SymbolWeights.Light),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tint),
-        modifier = Modifier
-            .size(width = 10.dp, height = 16.dp)
-            .wrapContentSize(unbounded = true)
-            .size(width = 12.dp, height = 32.dp)
-            .then(flip),
-    )
-}
-
 @Composable
 private fun SettingsRowImpl(
     title: String,
@@ -383,34 +359,45 @@ private fun SettingsRowImpl(
     startAction: (@Composable () -> Unit)?,
     onClick: (() -> Unit)?,
 ) {
-    BasicComponent(
-        modifier = modifier,
-        startAction = startAction,
-        endActions = if (valueText != null || onClick != null) {
-            {
-                // 官方 ArrowPreference：value 区右距箭头 8dp。
-                if (valueText != null) {
-                    RowValue(
-                        text = valueText,
-                        enabled = enabled,
-                        modifier = if (onClick != null) {
-                            Modifier.padding(end = 8.dp)
-                        } else {
-                            Modifier
-                        },
-                    )
-                }
-                if (onClick != null) {
-                    SettingsRowArrow(enabled = enabled)
-                }
-            }
+    if (onClick != null) {
+        // 官方 ArrowPreference：Next Light 箭头、value 区右距
+        // 箭头 8dp、禁用时标题/摘要/value/箭头一并置灰；
+        // 徽章/前置图标经 startAction 原样保留。
+        if (valueText != null) {
+            ArrowPreference(
+                title = title,
+                modifier = modifier,
+                summary = subtitle,
+                startAction = startAction,
+                endActions = { RowValue(text = valueText, enabled = enabled) },
+                onClick = onClick,
+                enabled = enabled,
+            )
         } else {
-            null
-        },
-        onClick = onClick,
-        enabled = enabled,
-    ) {
-        SettingsRowText(title = title, subtitle = subtitle, enabled = enabled)
+            ArrowPreference(
+                title = title,
+                modifier = modifier,
+                summary = subtitle,
+                startAction = startAction,
+                onClick = onClick,
+                enabled = enabled,
+            )
+        }
+    } else {
+        // 无点击的信息行：官方 ArrowPreference 恒显箭头，不适用；
+        // 走官方 BasicComponent title/summary 形态、无箭头。
+        BasicComponent(
+            modifier = modifier,
+            title = title,
+            summary = subtitle,
+            startAction = startAction,
+            endActions = if (valueText != null) {
+                { RowValue(text = valueText, enabled = enabled) }
+            } else {
+                null
+            },
+            enabled = enabled,
+        )
     }
 }
 
@@ -477,45 +464,27 @@ fun SettingsSliderRow(
     valueText: String? = null,
     leadingIcon: VariableSymbol? = null,
 ) {
-    // 官方 SliderPreference 版式（BasicComponent + bottomAction 官方 Slider、
-    // valueText body2/onSurfaceVariantActions），标题字重 Medium（见 SettingsRowText）。
-    BasicComponent(
+    // 官方 SliderPreference：bottomAction 官方 Slider、valueText
+    // body2/onSurfaceVariantActions 右距 8dp、标题/摘要官方字阶。
+    SliderPreference(
+        value = value,
+        onValueChange = onValueChange,
         modifier = modifier,
+        title = title,
         startAction = leadingIcon?.let { res ->
             { RowLeadingIcon(res, enabled = true) }
         },
-        endActions = if (valueText != null) {
-            {
-                Text(
-                    text = valueText,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                    // 官方 SliderPreference end 区恒右距 8dp。
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-            }
+        valueText = valueText,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        // steps 档官方 example 传 Step 触觉（默认 Edge）。
+        hapticEffect = if (steps > 0) {
+            SliderDefaults.SliderHapticEffect.Step
         } else {
-            null
+            SliderDefaults.DefaultHapticEffect
         },
-        bottomAction = {
-            Slider(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth(),
-                onValueChangeFinished = onValueChangeFinished,
-                valueRange = valueRange,
-                steps = steps,
-                // steps 档官方 example 传 Step 触觉（默认 Edge）。
-                hapticEffect = if (steps > 0) {
-                    SliderDefaults.SliderHapticEffect.Step
-                } else {
-                    SliderDefaults.DefaultHapticEffect
-                },
-            )
-        },
-    ) {
-        SettingsRowText(title = title, subtitle = null, enabled = true)
-    }
+    )
 }
 
 @Composable
@@ -545,9 +514,37 @@ fun SettingsSwitchRow(
     enabled: Boolean = true,
     leadingIcon: VariableSymbol? = null,
 ) {
-    // 官方 SwitchPreference 版式（value 区右距开关 8dp、Role.Switch、开关自带
-    // 回调 + 整行点击切换），标题字重 Medium（见 SettingsRowText）；
-    // summary 限行/只读（onCheckedChange 为空）同版式，开关不可点。
+    if (onCheckedChange != null && subtitleMaxLines == Int.MAX_VALUE) {
+        // 官方 SwitchPreference：Role.Switch、整行点击切换、
+        // value 区右距开关 8dp、禁用标题/摘要/开关一并置灰。
+        if (valueText != null) {
+            SwitchPreference(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                title = title,
+                modifier = modifier,
+                summary = subtitle,
+                startAction = RowStartAction(null, leadingIcon, title, enabled),
+                endActions = { RowValue(text = valueText, enabled = enabled) },
+                enabled = enabled,
+            )
+        } else {
+            SwitchPreference(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                title = title,
+                modifier = modifier,
+                summary = subtitle,
+                startAction = RowStartAction(null, leadingIcon, title, enabled),
+                enabled = enabled,
+            )
+        }
+        return
+    }
+    // 官方 SwitchPreference 无只读（onCheckedChange 非空）与
+    // 摘要限行参数：只读行/长 URL 摘要限 1 行的行保留
+    // BasicComponent 同版式回退（Role.Switch、value 右距 8dp、
+    // 开关不可点不置灰），避免长摘要撑高整行。
     BasicComponent(
         modifier = modifier,
         startAction = RowStartAction(null, leadingIcon, title, enabled),
@@ -584,13 +581,38 @@ fun SettingsOptionRow(
     trailing: (@Composable () -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
+    if (onLongClick == null) {
+        // 官方 RadioButtonPreference：单选钮靠 End（本站形态，
+        // 官方默认 Start 须显式指定）、Role.RadioButton、
+        // Toggle 触觉、选中标题 primary、trailing 右距单选钮
+        // 8dp（官方 endActions 内边距）。
+        if (trailing != null) {
+            RadioButtonPreference(
+                title = title,
+                selected = selected,
+                onClick = onClick,
+                modifier = modifier,
+                endActions = { trailing() },
+                radioButtonLocation = RadioButtonLocation.End,
+            )
+        } else {
+            RadioButtonPreference(
+                title = title,
+                selected = selected,
+                onClick = onClick,
+                modifier = modifier,
+                radioButtonLocation = RadioButtonLocation.End,
+            )
+        }
+        return
+    }
+    // 官方 RadioButtonPreference 无长按参数：直播配置长按删除
+    // 行保留同几何回退（最小行高 56dp、InsideMargin 16dp、
+    // Role.RadioButton 语义与 Toggle 触觉同官方）。
     val hapticFeedback = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // 官方 BasicComponent 行几何：最小行高 56dp、InsideMargin 16dp
-            // （RadioButtonPreference 同）；长按为本站附加，故不走官方组件，
-            // 但补齐官方 Role.RadioButton 语义与 Toggle 触觉。
             .heightIn(min = 56.dp)
             .semantics {
                 role = Role.RadioButton
@@ -617,7 +639,6 @@ fun SettingsOptionRow(
         )
         trailing?.let {
             it()
-            // 官方 RadioButtonPreference endActions 右距单选钮 8dp。
             Spacer(Modifier.width(8.dp))
         }
         RadioButton(selected = selected, onClick = null)
@@ -640,7 +661,7 @@ fun RowLeadingIcon(icon: VariableSymbol, enabled: Boolean) {
 }
 
 @Composable
-private fun RowValue(text: String, enabled: Boolean, modifier: Modifier = Modifier) {
+internal fun RowValue(text: String, enabled: Boolean, modifier: Modifier = Modifier) {
     Text(
         text = text,
         style = MiuixTheme.textStyles.body2,

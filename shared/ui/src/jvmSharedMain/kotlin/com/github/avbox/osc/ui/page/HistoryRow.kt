@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
@@ -128,7 +129,8 @@ fun HistoryRow(
                 val watchedLabel = playedPercent?.let { stringResource(Res.string.history_see_percent, it) }
                 Text(
                     text = item.name ?: "",
-                    style = MiuixTheme.textStyles.headline2,
+                    style = MiuixTheme.textStyles.headline1,
+                        fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

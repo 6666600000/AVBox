@@ -190,18 +190,18 @@ fun PreferenceSettingsScreen(
             SettingsGroup(title = stringResource(Res.string.settings_group_navbar)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
-                        title = stringResource(Res.string.tab_records),
-                        leadingIcon = MiuixIcons.Symbol.RecentTasks,
-                        checked = !ui.navRecordsHidden,
-                        onCheckedChange = { uiActions.setNavRecordsHidden(!it) },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsSwitchRow(
                         title = stringResource(Res.string.common_live),
                         leadingIcon = MiuixIcons.Symbol.Tv,
                         checked = !ui.navLiveHidden,
                         onCheckedChange = { uiActions.setNavLiveHidden(!it) },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.tab_records),
+                        leadingIcon = MiuixIcons.Symbol.RecentTasks,
+                        checked = !ui.navRecordsHidden,
+                        onCheckedChange = { uiActions.setNavRecordsHidden(!it) },
                     )
                 }
                 SettingsCard(SettingsCardPosition.LAST) {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -31,7 +30,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -119,13 +117,11 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -174,10 +170,6 @@ private val HeroPlayButtonHeight = ButtonDefaults.MinHeight
 
 private val HeroActionSpacing = 16.dp
 
-private val DetailActionGroupMaxWidth = 320.dp
-
-private val HeroButtonRowSpacing = 16.dp
-
 // 圆钮官方 IconButton 尺寸：MinWidth/MinHeight 40dp。
 private val HeroRouteButtonSize = IconButtonDefaults.MinWidth
 
@@ -214,15 +206,12 @@ internal fun DetailHero(
     onSeed: (Int?) -> Unit,
     onBack: () -> Unit,
     onPlay: () -> Unit,
-    onCast: () -> Unit,
     onCollect: () -> Unit,
-    onFollow: () -> Unit,
     state: DetailUiState,
     host: DetailHost,
     rollPaused: Boolean = false,
     modifier: Modifier = Modifier,
     topInset: Dp = 0.dp,
-    sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
     canvasColor: Color = Color.Black,
     scrollProgress: () -> Float = { 0f },
     onTmdbMatch: () -> Unit = {},
@@ -273,7 +262,6 @@ internal fun DetailHero(
                 onBack = onBack,
                 fallbackColor = circleColor,
                 topInset = topInset,
-                sourceCapsule = sourceCapsule,
             )
             Column(
                 modifier = Modifier
@@ -306,8 +294,6 @@ internal fun DetailHero(
                     onPlay = onPlay,
                     collected = collected,
                     onCollect = onCollect,
-                    onCast = onCast,
-                    onFollow = onFollow,
                     captionColor = captionColor,
                     info = state.info,
                     onLineClick = host::onFlagClick,
@@ -373,7 +359,6 @@ internal fun DetailHero(
             onBack = onBack,
             fallbackColor = circleColor,
             topInset = topInset,
-            sourceCapsule = sourceCapsule,
             immersive = true,
             collected = collected,
             onTmdbMatch = onTmdbMatch,
@@ -422,15 +407,6 @@ internal fun DetailHero(
                 onPlay = onPlay,
                 onLineClick = host::onFlagClick,
                 modifier = Modifier.padding(top = 14.dp),
-            )
-            // 投屏/追剧参考图无此行，功能保留：播放行下玻璃行。
-            DetailActionRow(
-                onCast = onCast,
-                onFollow = onFollow,
-                modifier = Modifier.padding(top = 10.dp),
-                containerColor = Color.White.copy(alpha = 0.10f),
-                contentColor = Color.White,
-                fullWidth = true,
             )
         }
     }
@@ -563,12 +539,6 @@ private fun ImmersivePlayRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier.size(18.dp),
-            )
         }
     }
     val lineInfo = info
@@ -586,7 +556,6 @@ private fun DetailHeroTopActions(
     onBack: () -> Unit,
     fallbackColor: Color,
     topInset: Dp = 0.dp,
-    sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
     immersive: Boolean = false,
     collected: Boolean = false,
     onTmdbMatch: () -> Unit = {},
@@ -610,10 +579,6 @@ private fun DetailHeroTopActions(
             fallbackColor = if (immersive) Color.Black.copy(alpha = 0.32f) else fallbackColor,
         )
         Spacer(Modifier.weight(1f))
-        if (sourceCapsule != null) {
-            sourceCapsule()
-            Spacer(Modifier.width(8.dp))
-        }
         if (immersive) {
             // 参考图右上动作胶囊：手动匹配 / 刷新 / 收藏，玻璃采样
             // 页级海报录制层，无模糊时深色半透明回退。
@@ -686,8 +651,6 @@ private fun DetailHeroInfoBlock(
     onPlay: () -> Unit,
     collected: Boolean,
     onCollect: () -> Unit,
-    onCast: () -> Unit,
-    onFollow: () -> Unit,
     captionColor: Color,
     info: VodInfo?,
     onLineClick: (String) -> Unit,
@@ -833,22 +796,6 @@ private fun DetailHeroInfoBlock(
                 )
             }
         }
-        DetailActionRow(
-            onCast = onCast,
-            onFollow = onFollow,
-            modifier = Modifier.padding(top = HeroButtonRowSpacing, bottom = 10.dp),
-            containerColor = if (card) {
-                MiuixTheme.colorScheme.surfaceContainerHigh
-            } else {
-                expressiveScheme.secondaryVariant
-            },
-            contentColor = if (card) {
-                MiuixTheme.colorScheme.onSurface
-            } else {
-                expressiveScheme.onSecondaryVariant
-            },
-            fullWidth = card,
-        )
     }
     val lineInfo = info
     if (lineSheetOpen && lineInfo != null && !lineInfo.seriesFlags.isNullOrEmpty()) {
@@ -941,6 +888,7 @@ private fun LineSwitchSheet(
                         Text(
                             text = name,
                             style = MiuixTheme.textStyles.body2,
+                            fontWeight = if (name == current) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -962,97 +910,6 @@ private fun LineSwitchSheet(
 }
 
 val LocalDetailSeed = staticCompositionLocalOf<Int?> { null }
-
-/** 投屏/追剧行单项。 */
-private data class DetailActionItem(
-    val icon: VariableSymbol,
-    val contentDescription: String,
-    val onClick: () -> Unit,
-)
-
-@Composable
-internal fun DetailActionRow(
-    onCast: () -> Unit,
-    onFollow: () -> Unit,
-    modifier: Modifier = Modifier,
-    containerColor: Color = MiuixTheme.colorScheme.secondaryVariant,
-    contentColor: Color = MiuixTheme.colorScheme.onSecondaryVariant,
-    fullWidth: Boolean = false,
-) {
-    val actions = buildList {
-        add(
-            DetailActionItem(
-                icon = MiuixIcons.Symbol.ScreenCasting,
-                contentDescription = stringResource(Res.string.common_cast),
-                onClick = onCast,
-            ),
-        )
-        add(
-            DetailActionItem(
-                icon = MiuixIcons.Symbol.Starred,
-                contentDescription = stringResource(Res.string.tab_following),
-                onClick = onFollow,
-            ),
-        )
-    }
-    // 官方行高：BasicComponent 最小行高 56dp，圆角
-    // CardDefaults.CornerRadius(16dp)；每项图标+文字标签。
-    Card(
-        modifier = modifier
-            .then(
-                if (fullWidth) {
-                    Modifier.fillMaxWidth()
-                } else {
-                    Modifier.widthIn(max = DetailActionGroupMaxWidth).fillMaxWidth(0.5f)
-                },
-            )
-            .height(56.dp),
-        cornerRadius = CardDefaults.CornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = containerColor,
-            contentColor = contentColor,
-        ),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            actions.forEachIndexed { index, item ->
-                if (index > 0) {
-                    VerticalDivider(
-                        modifier = Modifier.height(24.dp),
-                        color = MiuixTheme.colorScheme.dividerLine,
-                    )
-                }
-                IconButton(
-                    onClick = item.onClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    cornerRadius = CardDefaults.CornerRadius,
-                    minWidth = 0.dp,
-                    minHeight = 56.dp,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = rememberSymbolPainter(item.icon),
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = item.contentDescription,
-                            style = MiuixTheme.textStyles.body2,
-                            color = contentColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: String, altTitle: String?, year: Int,

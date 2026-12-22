@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,9 +19,8 @@ import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -36,7 +36,6 @@ fun FilterSheet(
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         var accepted by remember { mutableStateOf(false) }
-        val colors = MiuixTheme.colorScheme
         Column(modifier = Modifier.fillMaxWidth()) {
             if (sort.filters.isEmpty()) {
                 LoadStateBox(
@@ -50,11 +49,9 @@ fun FilterSheet(
                 )
             }
             sort.filters.forEach { filter ->
-                Text(
+                SmallTitle(
                     text = filter.name ?: "",
-                    style = MiuixTheme.textStyles.headline1,
-                    color = colors.onSurface,
-                    modifier = Modifier.padding(vertical = 8.dp),
+                    insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

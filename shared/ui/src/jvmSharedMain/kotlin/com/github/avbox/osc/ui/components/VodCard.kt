@@ -44,7 +44,7 @@ fun VodCard(
             Text(
                 text = video.name ?: "",
                 style = MiuixTheme.textStyles.title4,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

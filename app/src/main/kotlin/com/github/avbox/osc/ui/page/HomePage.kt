@@ -66,6 +66,7 @@ import com.github.avbox.osc.ui.PartitionListActivity
 import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.AVBoxOptionMenuAction
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.HeroSpotlight
@@ -101,6 +102,7 @@ import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
@@ -203,8 +205,11 @@ fun HomePage(
                                     maxWidth - HomeTopBarControlSpacing,
                                 ),
                             )
+                            // 源胶囊含 logo+文字无法换 GlassIconButton，
+                            // 保留自组胶囊但高度/面色与玻璃顶栏钮统一：
+                            // 官方 ButtonSize 44dp + surfaceContainerHigh。
                             .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh)
-                            .heightIn(min = 40.dp)
+                            .heightIn(min = GlassTopAppBarDefaults.ButtonSize)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = LocalIndication.current,
@@ -239,62 +244,30 @@ fun HomePage(
                         Text(
                             text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
                             style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = MiuixTheme.colorScheme.onSecondaryVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
             },
             actions = {
-                Row(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = LocalIndication.current,
-                                role = Role.Button,
-                            ) { showSearchSettings = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                            contentDescription = stringResource(Res.string.search_settings),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = LocalIndication.current,
-                                role = Role.Button,
-                            ) {
-                                PageRoute.SEARCH.start(context)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                            contentDescription = stringResource(Res.string.common_search),
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
-                    }
+                // 原自组双钮玻璃胶囊（40dp Row + 两个 40dp Box）
+                // 拆为两个官方 GlassIconButton 一体钮（44dp、
+                // 面色统一 surfaceContainerHigh），间距 8dp
+                // 同顶栏管理钮组。
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TopBarActionBox(
+                        icon = MiuixIcons.Symbol.More,
+                        contentDescription = stringResource(Res.string.search_settings),
+                        onClick = { showSearchSettings = true },
+                    )
+                    TopBarActionBox(
+                        icon = MiuixIcons.Symbol.Search,
+                        contentDescription = stringResource(Res.string.common_search),
+                        onClick = { PageRoute.SEARCH.start(context) },
+                    )
                 }
             },
         ) { topPad, _ ->
@@ -644,18 +617,18 @@ private fun PartitionSection(
     cardWidth: Dp = 110.dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(vertical = 8.dp)) {
+    Column(modifier = modifier.padding(vertical = 6.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 8.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.title3,
-                // 分区标题 title3 官方 Normal 字重。
-                color = MiuixTheme.colorScheme.onSurface,
+                // 分区标题 title3 官方 Normal 字重；画布上主字 onBackground。
+                color = MiuixTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
             )
             if (onOpenAll != null) {
@@ -736,12 +709,12 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    Column(modifier = modifier.padding(top = 24.dp, bottom = 12.dp)) {
+    Column(modifier = modifier.padding(top = 12.dp, bottom = 12.dp)) {
         Text(
             text = stringResource(Res.string.home_all_categories),
             style = MiuixTheme.textStyles.title3,
-            color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
+            color = MiuixTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),
@@ -776,7 +749,7 @@ private fun HomeCapsule(
         modifier = modifier
             .miuixGlassBar(
                 cornerRadius = 8.dp,
-                fallbackColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                fallbackColor = MiuixTheme.colorScheme.secondaryVariant,
                 shadow = false,
             )
             .heightIn(min = 40.dp)
@@ -793,14 +766,14 @@ private fun HomeCapsule(
             text = text,
             style = MiuixTheme.textStyles.body2,
             fontWeight = fontWeight,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onSecondaryVariant,
             maxLines = 1,
         )
         if (trailingArrow) {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurface,
+                tint = MiuixTheme.colorScheme.onSecondaryVariant,
                 modifier = Modifier
                     .size(20.dp)
                     .offset(x = HomeCapsuleArrowInset),

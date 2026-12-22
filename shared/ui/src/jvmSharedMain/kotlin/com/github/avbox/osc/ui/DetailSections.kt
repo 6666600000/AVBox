@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -33,13 +31,12 @@ import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -74,14 +71,17 @@ internal val DetailItemMinWidth = 160.dp
 
 /**
  * 详情顶栏玻璃控件的不透明回退色（无 backdrop 注入或 API<31
- * 不支持模糊时）：surfaceContainer（浅白/深 #1C1C1E），控件
+ * 不支持模糊时）：surfaceContainerHigh（浅 #F2F2F2/深
+ * #2C2C2E，与全站玻璃顶栏钮统一），控件
  * 字色恒 onSurface 跟随（见 DetailHeroTopActions 与下方源
  * 胶囊），不再无模糊时强制白字压白底。纯黑模式回退为黑，
  * 白字仍可读，边界靠玻璃描边。
  */
 @Composable
 internal fun detailTopBarFallbackColor(): Color =
-    MiuixTheme.colorScheme.surfaceContainer
+    // 与全站玻璃顶栏钮面色统一 surfaceContainerHigh（官方
+    // buttonFill 口径），不再 surfaceContainer 一档。
+    MiuixTheme.colorScheme.surfaceContainerHigh
 
 /**
  * A 白卡流分段卡：选集/演员/分类各自一张官方 Card（圆角
@@ -139,9 +139,8 @@ internal fun DetailSourceCapsule(
         }
     }
     // 字色恒跟随主题 onSurface：有模糊时压玻璃、无模糊时压
-    // surfaceContainer 回退底，深浅/纯黑都可读（不再白字白底）。
+    // surfaceContainerHigh 回退底，深浅/纯黑都可读。
     val contentColor = MiuixTheme.colorScheme.onSurface
-    val iconColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
     val label = currentSourceName
         ?: if (sourcesSearching) {
             stringResource(Res.string.detail_finding_source)
@@ -151,7 +150,9 @@ internal fun DetailSourceCapsule(
     Box(modifier = modifier) {
         Row(
             modifier = Modifier
-                .height(40.dp)
+                // 高度与玻璃顶栏钮统一官方 ButtonSize 44dp
+                // （原 40dp 与返回钮/沉浸动作胶囊错位）。
+                .height(GlassTopAppBarDefaults.ButtonSize)
                 .widthIn(max = 200.dp)
                 .glassTopBarSurface(continuousCapsule(), detailTopBarFallbackColor())
                 .clickable(
@@ -173,13 +174,6 @@ internal fun DetailSourceCapsule(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
-            )
-            Spacer(Modifier.width(2.dp))
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(20.dp),
             )
         }
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {

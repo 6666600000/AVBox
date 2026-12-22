@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -50,9 +49,7 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.VodKeys
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import com.github.avbox.osc.ui.components.LoadStateActionButton
@@ -171,17 +168,15 @@ fun FollowingPage(
                     onSelectDay = onSelectDay,
                 )
                 val currentDay = selectedDay
-                Text(
+                // 分组标题官方 SmallTitle（subtitle Bold/onBackgroundVariant，
+                // 默认 insideMargin 28x8 = 页边距12+卡内距16 文字列）。
+                SmallTitle(
                     text = if (currentDay == null) {
                         stringResource(Res.string.following_section_week, visible.size)
                     } else {
                         stringResource(Res.string.following_section_day, dayLabels[currentDay], visible.size)
                     },
-                    style = MiuixTheme.textStyles.headline2,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp + navStart, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                    modifier = Modifier.padding(start = navStart, top = 4.dp),
                 )
             }
             when {
@@ -204,7 +199,7 @@ fun FollowingPage(
                 )
 
                 else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = WindowSize.rowColumns((maxWidth - 32.dp - navStart).value.toInt(), 3)
+                    val columns = WindowSize.rowColumns((maxWidth - 24.dp - navStart).value.toInt(), 3)
                     val itemKeys = remember(visible) { visible.uniqueLazyKeys { it.follow.id.toString() } }
                     val body: @Composable () -> Unit = {
                         LazyVerticalGrid(
@@ -212,9 +207,9 @@ fun FollowingPage(
                             columns = GridCells.Fixed(columns),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
-                                start = 16.dp + navStart,
-                                end = 16.dp,
-                                top = 8.dp,
+                                start = 12.dp + navStart,
+                                end = 12.dp,
+                                top = 4.dp,
                                 bottom = 8.dp + navBottom,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -329,7 +324,7 @@ private fun WeekdayFilterBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp + navStart, end = 16.dp, top = topPad + 8.dp),
+            .padding(start = 12.dp + navStart, end = 12.dp, top = topPad + 8.dp),
     ) {
         WeekdayChip(
             label = stringResource(Res.string.following_week),

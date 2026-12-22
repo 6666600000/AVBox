@@ -4,11 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
@@ -19,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,10 +34,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
-import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 
-// 来源卡四角统一 12dp squircle 面（官方 Contour 档），勾选靠左。
+// 来源卡四角统一官方 Contour 档 8dp squircle 面，勾选靠左。
 
 @Composable
 fun SearchSettingsSheet(
@@ -61,11 +63,9 @@ fun SearchSettingsSheet(
         modifier = modifier.heightIn(max = maxSheetHeight),
         headerContent = if (showPosterStyle) {
             {
-                Text(
+                SmallTitle(
                     text = stringResource(Res.string.search_home_poster),
-                    style = MiuixTheme.textStyles.headline1,
-                    color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = 8.dp),
+                    insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
                 )
                 // 官方 TabRowWithContour（画布色上的描边轨道，45dp 高）；
                 // 官方 TabRow 纯文本，原图标随之去掉。
@@ -80,9 +80,6 @@ fun SearchSettingsSheet(
                             if (index == 0) HomeLayout.Horizontal else HomeLayout.Vertical,
                         )
                     },
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 4.dp),
@@ -107,14 +104,13 @@ fun SearchSettingsSheet(
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    SmallTitle(
                         text = stringResource(Res.string.search_sites),
-                        style = MiuixTheme.textStyles.headline1,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
                     )
                     Text(
                         text = if (selected.isEmpty()) {
@@ -140,12 +136,12 @@ fun SearchSettingsSheet(
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     sources.chunked(2).forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             val left = pair[0]
                             val leftKey = left.key.orEmpty()
@@ -190,31 +186,19 @@ private fun SourceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 多选官方形态 Checkbox（不再自绘圆点）；选中语言全站统一：
-    // 白卡 + primary 字 + 1dp primary 描边。未选中底色取
-    // surfaceContainerHighest：抽屉官方灰画布（浅 #F7F7F7）
-    // 上 surfaceContainerHigh（#F2F2F2）层级过近近乎融底，
-    // Highest（#E8E8E8/深 #3A3A3C）与画布可辨。
+    // 多选官方形态 Checkbox（不再自绘圆点）；选中语言全站统一
+    // （官方 TabRow 语言）：surfaceContainer + onBackground
+    // Bold、无描边。未选中面 secondaryVariant +
+    // onSecondaryVariant（官方 Button 配对角色，全站统一）。
     val colors = MiuixTheme.colorScheme
     // 勾选位置全组统一靠左（官方 CheckboxPreference 默认 Start），
-    // 不再左右列镜像；圆角四角统一官方 Contour 档 12dp。
-    val radius = 12.dp
+    // 不再左右列镜像；圆角四角统一官方 Contour 档 8dp。
+    val radius = TabRowDefaults.TabRowWithContourCornerRadius
     Box(
         modifier = modifier
             .squircleSurface(
-                color = if (selected) colors.surfaceContainer else colors.surfaceContainerHighest,
+                color = if (selected) colors.surfaceContainer else colors.secondaryVariant,
                 cornerRadius = radius,
-            )
-            .then(
-                if (selected) {
-                    Modifier.squircleBorder(
-                        width = 1.dp,
-                        color = colors.primary,
-                        cornerRadius = radius,
-                    )
-                } else {
-                    Modifier
-                },
             )
             .toggleable(
                 value = selected,
@@ -231,7 +215,8 @@ private fun SourceCard(
             Text(
                 text = name,
                 style = MiuixTheme.textStyles.body2,
-                color = if (selected) colors.primary else colors.onSurfaceContainer,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) colors.onBackground else colors.onSecondaryVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

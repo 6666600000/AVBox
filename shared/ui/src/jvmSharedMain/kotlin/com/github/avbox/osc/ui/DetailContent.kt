@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -230,9 +229,7 @@ internal fun DetailContent(
                     onSeed = host::onSeedColor,
                     onBack = host::onBack,
                     onPlay = host::onPlay,
-                    onCast = host::onCast,
                     onCollect = host::onCollectToggle,
-                    onFollow = { followScheduleOpen = true },
                     state = state,
                     host = host,
                     rollPaused = state.fullScreen || state.playMode == DetailPlayMode.Inline,
@@ -240,20 +237,6 @@ internal fun DetailContent(
                     canvasColor = canvasColor,
                     scrollProgress = rememberHeroScrollProgress(listState),
                     onTmdbMatch = openTmdbMatch,
-                    sourceCapsule = {
-                        if (state.currentSourceName != null ||
-                            state.sourceChips.isNotEmpty() ||
-                            state.sourcesSearching
-                        ) {
-                            DetailSourceCapsule(
-                                sourceChips = state.sourceChips,
-                                currentSourceName = state.currentSourceName,
-                                sourcesSearching = state.sourcesSearching,
-                                onSourceSwitch = host::onSourceSwitch,
-                                onSourceSheetOpen = host::onSourceSheetOpen,
-                            )
-                        }
-                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .offset {
@@ -564,24 +547,6 @@ private fun DetailInlineHeaderContent(
                 modifier = Modifier
                     .padding(top = 12.dp)
                     .fillMaxWidth(0.72f),
-            )
-        } else {
-            DetailActionRow(
-                onCast = host::onCast,
-                onFollow = onFollow,
-                modifier = Modifier.padding(top = 12.dp),
-                // 白卡内走卡内嵌灰（同 Hero 信息卡），卡外保持默认。
-                containerColor = if (cardFlow) {
-                    MiuixTheme.colorScheme.surfaceContainerHigh
-                } else {
-                    MiuixTheme.colorScheme.secondaryVariant
-                },
-                contentColor = if (cardFlow) {
-                    MiuixTheme.colorScheme.onSurface
-                } else {
-                    MiuixTheme.colorScheme.onSecondaryVariant
-                },
-                fullWidth = cardFlow,
             )
         }
     }

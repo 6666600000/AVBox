@@ -19,6 +19,16 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -117,18 +127,81 @@ fun SettingsOptionMenuRow(
     iconTint: Color? = null,
     enabled: Boolean = true,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
-        SettingsRow(
+    val startAction = RowStartAction(
+        icon = icon,
+        leadingIcon = leadingIcon,
+        title = title,
+        enabled = enabled,
+        iconContainerColor = iconContainerColor,
+        iconTint = iconTint,
+    )
+    if (valueText == null || valueText == options.getOrNull(selectedIndex)) {
+        // 官方 GlassDropdownPreference：value + CallOutMenu
+        // 上下箭头（DropdownArrowEndAction）、Role.DropdownList、
+        // holdDownState 随弹窗挂载、禁用标题/摘要/value/箭头
+        // 一并置灰、空选项自动禁用。弹窗经 Scaffold popupHost
+        // 渲染（AppTopBarScaffold 已启用官方 MiuixPopupHost，
+        // renderInRootScaffold=false 挂页面 Scaffold，不与
+        // SheetHost 单槽宿主争抢）；backdrop 取页级录制层
+        // （同 AnchoredMenu 发起点捕获，弹窗不在录制层内，
+        // 不自采样），无注入时官方不透明回退。徽章/前置图标
+        // 经 startAction 原样保留。
+        GlassDropdownPreference(
+            onSelectedIndexChange = onSelect,
+            items = options,
+            selectedIndex = selectedIndex,
             title = title,
-            subtitle = subtitle,
-            valueText = valueText,
+            backdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current,
+            modifier = modifier,
             enabled = enabled,
-            icon = icon,
-            leadingIcon = leadingIcon,
-            iconContainerColor = iconContainerColor,
-            iconTint = iconTint,
-            onClick = if (enabled) ({ expanded = true }) else null,
+            showValue = valueText != null,
+            renderInRootScaffold = false,
+            summary = subtitle,
+            startAction = startAction,
+        )
+        return
+    }
+    // 官方 GlassDropdownPreference 只能显示 items[selectedIndex]，
+    // 无自定义 valueText 参数：当前值不在选项内（未知解码器/
+    // 缩放档、DoH 索引越界显示「关闭」）时保留原值显示，
+    // 行形态逐项同官方组件内部实现（BasicComponent +
+    // value body2 右距 8dp + DropdownArrowEndAction
+    // CallOutMenu、Role.DropdownList、holdDownState=expanded、
+    // 禁用置灰、打开 ContextClick 触觉），弹窗走既有
+    // AnchoredMenu 官方 GlassPopup/GlassPopupItem 管线。
+    var expanded by remember { mutableStateOf(false) }
+    val hapticFeedback = LocalHapticFeedback.current
+    val actionColor = if (enabled) {
+        MiuixTheme.colorScheme.onSurfaceVariantActions
+    } else {
+        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+    }
+    Box(modifier = modifier) {
+        BasicComponent(
+            title = title,
+            summary = subtitle,
+            startAction = startAction,
+            endActions = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = valueText,
+                        modifier = Modifier.padding(end = 8.dp),
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = actionColor,
+                        textAlign = TextAlign.End,
+                    )
+                    DropdownArrowEndAction(actionColor = actionColor)
+                }
+            },
+            onClick = {
+                expanded = !expanded
+                if (expanded) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                }
+            },
+            role = Role.DropdownList,
+            holdDownState = expanded,
+            enabled = enabled,
         )
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
             AVBoxOptionMenu(

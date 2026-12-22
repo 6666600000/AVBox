@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.R
 import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.ui.LivePlayActivity
+import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalSheetBackdrop
 import com.github.avbox.osc.ui.components.LocalSheetHost
@@ -83,6 +84,15 @@ private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol
     RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks),
     FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred),
     SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile),
+}
+
+/** 导航胶囊内条目：直播与其他 tab 同列（点按打开直播页，不进 pager）。 */
+private enum class NavEntry(val labelRes: StringResource, val icon: VariableSymbol, val tab: AppTab?) {
+    HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen, AppTab.HOME),
+    LIVE(Res.string.common_live, MiuixIcons.Symbol.Tv, null),
+    RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks, AppTab.RECORDS),
+    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred, AppTab.FOLLOWING),
+    SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile, AppTab.SETTINGS),
 }
 
 @Composable
@@ -125,6 +135,14 @@ private fun MainContent(bootErrorMsg: String?) {
             else -> true
         }
     }
+    val visibleEntries = NavEntry.entries.filter { entry ->
+        when (entry) {
+            NavEntry.LIVE -> !uiSettings.navLiveHidden
+            NavEntry.RECORDS -> !uiSettings.navRecordsHidden
+            NavEntry.FOLLOWING -> !uiSettings.navFollowingHidden
+            else -> true
+        }
+    }
     val pagerState = rememberPagerState(pageCount = { visibleTabs.size })
 
     LaunchedEffect(Unit) {
@@ -163,7 +181,6 @@ private fun MainContent(bootErrorMsg: String?) {
     val sheetHost = remember { SheetHostState() }
     val overlayBlurSuppression = remember { OverlayBlurSuppressionState() }
     val navAnimationEnabled = !uiSettings.navAnimationDisabled
-    val navLiveHidden = uiSettings.navLiveHidden
     val homeLayout by homeViewModel.homeLayout.collectAsStateWithLifecycle()
 
     val selectTab: (Int) -> Unit = { index ->
@@ -209,18 +226,33 @@ private fun MainContent(bootErrorMsg: String?) {
             bottom = navBarsPadding.calculateBottomPadding() + navReserve,
         )
     }
-    val tabLabels = visibleTabs.map { stringResource(it.labelRes) }
-    val liveActionLabel = stringResource(Res.string.common_live)
+    val entryLabels = visibleEntries.map { stringResource(it.labelRes) }
+    val searchActionLabel = stringResource(Res.string.common_search)
     // GlassNavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
-    val tabIconVectors = remember { AppTab.entries.associateWith { it.icon.toImageVector() } }
-    val liveIconVector = remember { MiuixIcons.Symbol.Tv.toImageVector() }
-    val navItems = remember(visibleTabs, tabLabels) {
-        visibleTabs.mapIndexed { index, tab ->
-            GlassNavigationItem(icon = tabIconVectors.getValue(tab), label = tabLabels[index])
+    val entryIconVectors = remember { NavEntry.entries.associateWith { it.icon.toImageVector() } }
+    val searchIconVector = remember { MiuixIcons.Symbol.Search.toImageVector() }
+    val navItems = remember(visibleEntries, entryLabels) {
+        visibleEntries.mapIndexed { index, entry ->
+            GlassNavigationItem(icon = entryIconVectors.getValue(entry), label = entryLabels[index])
         }
     }
     val openLive: () -> Unit = remember(context) {
         { context.startActivity(Intent(context, LivePlayActivity::class.java)) }
+    }
+    val openSearch: () -> Unit = remember(context) {
+        { PageRoute.SEARCH.start(context) }
+    }
+    // 胶囊条目下标 <-> pager 页下标（直播不占 pager 页）。
+    val selectedEntryIndex = visibleEntries.indexOfFirst {
+        it.tab == visibleTabs.getOrElse(pagerState.targetPage) { AppTab.HOME }
+    }.coerceAtLeast(0)
+    val selectEntry: (Int) -> Unit = { index ->
+        val entry = visibleEntries.getOrNull(index)
+        if (entry == NavEntry.LIVE) {
+            openLive()
+        } else if (entry?.tab != null) {
+            selectTab(visibleTabs.indexOf(entry.tab).coerceAtLeast(0))
+        }
     }
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
@@ -278,8 +310,8 @@ private fun MainContent(bootErrorMsg: String?) {
                     }
                 }
                 // 导航直接用官方 GlassNavigationBar（尺寸/动画/指示器/
-                // 拖拽全官方默认），直播入口走 trailingAction 独立玻璃钮，
-                // 不再占 tab 槽位。无模糊时 backdrop=null 官方不透明回退。
+                // 拖拽全官方默认），直播在胶囊内与其他 tab 同列，
+                // 搜索走 trailingAction 独立玻璃钮。无模糊时 backdrop=null 官方不透明回退。
                 // 宽屏竖轨暂保留 FloatingNavBar（官方 GlassNavigationRail
                 // 为展开面板形态，与现有竖轨布局不同，未一并替换）。
                 if (!railMode) {
@@ -296,23 +328,23 @@ private fun MainContent(bootErrorMsg: String?) {
                     }
                     GlassNavigationBar(
                         items = navItems,
-                        selectedIndex = pagerState.targetPage,
-                        onSelect = selectTab,
+                        selectedIndex = selectedEntryIndex,
+                        onSelect = selectEntry,
                         backdrop = if (blurSupported) glassBackdrop else null,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        trailingAction = if (navLiveHidden) {
-                            null
-                        } else {
-                            {
-                                GlassIconButton(
-                                    onClick = openLive,
-                                    backdrop = if (blurSupported) glassBackdrop else null,
-                                ) {
-                                    Icon(
-                                        imageVector = liveIconVector,
-                                        contentDescription = liveActionLabel,
-                                    )
-                                }
+                        // 官方 GlassNavigationBar example 口径：左右各留 24dp。
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 24.dp)
+                            .fillMaxWidth(),
+                        trailingAction = {
+                            GlassIconButton(
+                                onClick = openSearch,
+                                backdrop = if (blurSupported) glassBackdrop else null,
+                            ) {
+                                Icon(
+                                    imageVector = searchIconVector,
+                                    contentDescription = searchActionLabel,
+                                )
                             }
                         },
                     )
@@ -327,19 +359,17 @@ private fun MainContent(bootErrorMsg: String?) {
                         FloatingNavBar(
                             backdrop = if (blurSupported) glassBackdrop else null,
                             axis = navAxis,
-                            selectedTabIndex = { pagerState.targetPage },
-                            onTabSelected = selectTab,
-                            tabs = visibleTabs.mapIndexed { index, tab ->
-                                com.github.avbox.osc.ui.navbar.GlassTabItem(tab.icon, tabLabels[index])
+                            selectedTabIndex = { selectedEntryIndex },
+                            onTabSelected = selectEntry,
+                            tabs = visibleEntries.mapIndexed { index, entry ->
+                                com.github.avbox.osc.ui.navbar.GlassTabItem(entry.icon, entryLabels[index])
                             },
                             interactive = { true },
-                            actionItem = if (navLiveHidden) null else {
-                                com.github.avbox.osc.ui.navbar.GlassTabItem(
-                                    MiuixIcons.Symbol.Tv,
-                                    liveActionLabel,
-                                )
-                            },
-                            onActionClick = openLive,
+                            actionItem = com.github.avbox.osc.ui.navbar.GlassTabItem(
+                                MiuixIcons.Symbol.Search,
+                                searchActionLabel,
+                            ),
+                            onActionClick = openSearch,
                         )
                     }
                 }

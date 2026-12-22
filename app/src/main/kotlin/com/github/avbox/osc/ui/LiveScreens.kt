@@ -93,7 +93,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
@@ -280,7 +279,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(12.dp)
-                    .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
+                    .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true, sampleBackdrop = false),
             ) {
                 Text(
                     text = state.player.resolutionText,
@@ -294,7 +293,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .miuixGlassBar(16.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
+                    .miuixGlassBar(16.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true, sampleBackdrop = false),
             ) {
                 Text(
                     text = hint,
@@ -432,7 +431,7 @@ private fun ChannelInfoSection(
     overlay: LiveOverlayUi,
 ) {
     if (info.name.isEmpty()) return
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
@@ -451,7 +450,7 @@ private fun ChannelInfoSection(
             Text(
                 text = info.name,
                 style = MiuixTheme.textStyles.title3,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -470,7 +469,7 @@ private fun ChannelInfoSection(
         Text(
             text = info.currentEpgTime + "  " + info.currentEpgTitle,
             style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -584,8 +583,9 @@ private fun GroupHeaderRow(
     ) {
         Text(
             text = group.groupName ?: "",
-            style = MiuixTheme.textStyles.headline2,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
+            style = MiuixTheme.textStyles.headline1,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onBackground,
         )
     }
 }
@@ -597,25 +597,15 @@ private fun ChannelRow(
     onSelect: () -> Unit,
 ) {
     val channel = row.channel ?: return
-    // 统一选中语言（同 MiuixChip）：选中白卡 + primary 字 +
-    // 1dp primary 描边，未选中透明同几何不跳动；官方 Card
-    // squircle + BasicComponent 行（TabRow 12dp 圆角档）。
+    // 统一选中语言（同 MiuixChip，官方 TabRow 语言）：选中
+    // surfaceContainer + onBackground Bold、无描边，未选中
+    // 透明同几何不跳动；官方 Card squircle + BasicComponent
+    // 行（Contour 8dp 圆角档）。
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
-            .then(
-                if (selected) {
-                    Modifier.squircleBorder(
-                        width = 1.dp,
-                        color = MiuixTheme.colorScheme.primary,
-                        cornerRadius = TabRowDefaults.TabRowCornerRadius,
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        cornerRadius = TabRowDefaults.TabRowCornerRadius,
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+        cornerRadius = TabRowDefaults.TabRowWithContourCornerRadius,
         colors = CardDefaults.defaultColors(
             color = if (selected) {
                 MiuixTheme.colorScheme.surfaceContainer
@@ -634,7 +624,7 @@ private fun ChannelRow(
                     text = channel.channelNum.toString(),
                     style = MiuixTheme.textStyles.footnote2,
                     color = if (selected) {
-                        MiuixTheme.colorScheme.primary
+                        MiuixTheme.colorScheme.onBackground
                     } else {
                         MiuixTheme.colorScheme.onSurfaceContainerVariant
                     },
@@ -645,8 +635,9 @@ private fun ChannelRow(
             Text(
                 text = channel.channelName ?: "",
                 style = MiuixTheme.textStyles.body2,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 color = if (selected) {
-                    MiuixTheme.colorScheme.primary
+                    MiuixTheme.colorScheme.onBackground
                 } else {
                     MiuixTheme.colorScheme.onSurfaceContainer
                 },

@@ -146,7 +146,7 @@ private fun CollectCard(
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = Color.Transparent,
-                contentColor = MiuixTheme.colorScheme.onSurface,
+                contentColor = MiuixTheme.colorScheme.onBackground,
             ),
             showIndication = true,
             onClick = onClick,
@@ -181,7 +181,7 @@ private fun CollectCard(
         Text(
             text = item.name ?: "",
             style = MiuixTheme.textStyles.title4,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

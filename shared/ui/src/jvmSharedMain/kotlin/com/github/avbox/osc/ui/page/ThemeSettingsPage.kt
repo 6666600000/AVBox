@@ -117,7 +117,8 @@ private fun ThemeModeRow(currentMode: Int, onModeSelected: (Int) -> Unit) {
         Text(
             text = stringResource(Res.string.theme_mode),
             style = MiuixTheme.textStyles.headline1,
-            color = MiuixTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurfaceContainer,
         )
         Spacer(Modifier.height(8.dp))
         // 官方 TabRowWithContour（设置白卡内的描边轨道）；纯文本无图标。

@@ -25,6 +25,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -32,6 +33,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -136,8 +139,13 @@ fun AppTopBarScaffold(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = containerColor,
-        // 不接管弹窗宿主：保持既有 SheetHost/弹窗管线为唯一宿主。
-        popupHost = {},
+        // popupHost 走官方默认 MiuixPopupHost：官方
+        // GlassDropdownPreference（renderInRootScaffold=false）
+        // 的 PopupLayout 挂本页 Scaffold 渲染；SheetHost
+        // 抽屉/对话框/AnchoredMenu 管线不变（其 Glass* 以
+        // renderInRootScaffold=false 注册到自带 GlassOverlayHost，
+        // 不经此处）。此前 popupHost={} 会使官方下拉弹窗
+        // 注册后永不渲染。
         topBar = {
           CompositionLocalProvider(
             LocalGlassBackdrop provides backdrop,
@@ -310,6 +318,16 @@ fun TopScrim(
     )
 }
 
+/**
+ * 全站玻璃顶栏钮统一入口：官方 GlassIconButton 一体（玻璃面、
+ * 描边、阴影、按压全官方），直径显式取官方
+ * [GlassTopAppBarDefaults.ButtonSize]（44dp，不再 40dp 自组
+ * 胶囊/IconButton+玻璃面拼装）。无 backdrop 时的 fill 面色
+ * 全站统一 surfaceContainerHigh（官方 buttonFill 口径；详情
+ * 沉浸压海报时由调用方传深色半透明回退保留）。backdrop 取
+ * 宿主注入的录制层真实采样。禁用态官方无 enabled 参数，
+ * 以 alpha + disabled 语义 + 点击守卫承接（同旧 Manage 钮）。
+ */
 @Composable
 fun TopBarActionBox(
     icon: VariableSymbol,
@@ -317,15 +335,23 @@ fun TopBarActionBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = MiuixTheme.colorScheme.onSurface,
-    fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+    fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
+    enabled: Boolean = true,
 ) {
-    // 官方玻璃顶栏钮 GlassIconButton（默认直径
-    // GlassTopAppBarDefaults.ButtonSize 44dp、按压内容变淡），
-    // backdrop 取宿主注入的录制层真实采样。
     GlassIconButton(
-        onClick = onClick,
-        modifier = modifier,
+        onClick = { if (enabled) onClick() },
+        modifier = modifier
+            .alpha(if (enabled) 1f else 0.4f)
+            .then(
+                if (enabled) {
+                    Modifier
+                } else {
+                    Modifier.semantics { disabled() }
+                },
+            ),
         backdrop = LocalGlassBackdrop.current,
+        size = GlassTopAppBarDefaults.ButtonSize,
+        fill = fallbackColor,
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),

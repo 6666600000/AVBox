@@ -357,7 +357,7 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
             Text(
                 text = stringResource(Res.string.settings_about_disclaimer),
                 style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }

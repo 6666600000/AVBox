@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,10 +41,10 @@ import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
-import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.page.PartitionListViewModel
@@ -65,13 +64,9 @@ import kotlinx.coroutines.withContext
 import com.github.avbox.osc.ui.page.jumpToSearch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 class PartitionListActivity : BaseActivity() {
@@ -331,25 +326,15 @@ private fun BarActionBox(
     tint: Color = MiuixTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
-    // 官方 IconButton 承担 Role/按压洗色（圆形裁剪不溢出），
-    // 玻璃面仍由 glassTopBarSurface 提供。
-    IconButton(
+    // 全站玻璃顶栏钮统一入口（官方 GlassIconButton 一体
+    // 44dp、面色 surfaceContainerHigh），不再 IconButton
+    // 40dp + glassTopBarSurface 自组拼装。
+    TopBarActionBox(
+        icon = icon,
+        contentDescription = contentDescription,
         onClick = onClick,
-        modifier = Modifier.glassTopBarSurface(
-            CircleShape,
-            MiuixTheme.colorScheme.surfaceContainerHigh,
-        ),
-        backgroundColor = Color.Transparent,
-        cornerRadius = 20.dp,
-        minWidth = 40.dp,
-        minHeight = 40.dp,
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
-            contentDescription = contentDescription,
-            tint = tint,
-        )
-    }
+        tint = tint,
+    )
 }
 
 @Composable
@@ -364,7 +349,7 @@ private fun VideoGrid(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val gridColumns = WindowSize.gridColumns(
-        availableWidthDp = (maxWidth - 32.dp).value.toInt(),
+        availableWidthDp = (maxWidth - 24.dp).value.toInt(),
         minColumns = 3,
     )
     val gridState = rememberLazyGridState()
@@ -375,9 +360,9 @@ private fun VideoGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns),
         state = gridState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 28.dp, bottom = 8.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPadding + 12.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         itemsIndexed(videos, key = { i, _ -> videoKeys.getOrElse(i) { "__idx_$i" } }) { _, video ->

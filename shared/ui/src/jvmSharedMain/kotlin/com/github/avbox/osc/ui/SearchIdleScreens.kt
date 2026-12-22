@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,7 +95,8 @@ fun SearchIdleContent(
             ) {
                 Text(
                     text = stringResource(Res.string.search_history),
-                    style = MiuixTheme.textStyles.headline2,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }
@@ -153,7 +155,7 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp),
             cornerRadius = CardDefaults.CornerRadius,
             insideMargin = PaddingValues(16.dp),
             colors = CardDefaults.defaultColors(
@@ -173,7 +175,8 @@ fun SearchIdleContent(
             ) {
                 Text(
                     text = suggestTitle,
-                    style = MiuixTheme.textStyles.headline2,
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurfaceContainer,
                 )
             }

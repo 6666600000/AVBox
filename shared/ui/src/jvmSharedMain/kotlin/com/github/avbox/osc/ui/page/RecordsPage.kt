@@ -42,7 +42,6 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -270,9 +269,6 @@ fun RecordsPage(
                 onTabSelected = { index ->
                     mode = if (index == 0) RecordsMode.History else RecordsMode.Collect
                 },
-                colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp + navStart, end = 12.dp, top = topPad + 8.dp),

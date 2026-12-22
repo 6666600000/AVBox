@@ -66,7 +66,6 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -368,9 +367,6 @@ private fun HomeSortTabRow(
             tabs = sorts.map { it.name ?: "" },
             selectedTabIndex = selectedIndex,
             onTabSelected = { index -> onSelect(sorts[index].id.orEmpty()) },
-            colors = TabRowDefaults.tabRowColors(
-                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-            ),
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp)

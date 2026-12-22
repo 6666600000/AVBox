@@ -35,7 +35,7 @@ import top.yukonga.miuix.kmp.material.GlassShape
  * 注入范围是关键：录制内容内部的玻璃面若也读到 backdrop 会
  * 自采样，所以宿主不得把 [LocalGlassBackdrop] 提供给被录制的
  * 内容本身；内容内的玻璃面读到 null，走官方不透明形态
- * （fallback 实色 + 描边 + 阴影，与 Android 13 以下降级一致；
+ * （fallback 实色 + 描边，与 Android 13 以下降级一致；
  * Miuix 没有「半透明无模糊」状态）。
  *
  * 播放页不采样：视频在 SurfaceView 里、不在 Compose 录制层内，
@@ -71,12 +71,17 @@ internal fun Shape.toGlassShape(): GlassShape = if (this is CornerBasedShape) {
  *
  * [sampleBackdrop]=true 时采样宿主注入的 [LocalGlassBackdrop]
  * （无注入则不透明回退）；视频之上的控件传 false，永不采样。
+ *
+ * [shadow] 默认 false：官方玻璃按钮（GlassIconButton）无钮下
+ * 阴影，自组按钮/胶囊/搜索面同口径不加影；仅非按钮的浮动
+ * 标签面（如直播分辨率/手势提示）显式传 true 保留分离感。
+ * 悬浮导航栏 Float、官方 sheet/dialog/popup 阴影不在此列。
  */
 @Composable
 fun Modifier.miuixGlassBar(
     cornerRadius: Dp,
     fallbackColor: Color,
-    shadow: Boolean = true,
+    shadow: Boolean = false,
     sampleBackdrop: Boolean = true,
 ): Modifier = miuixGlassBar(GlassShape(cornerRadius), fallbackColor, shadow, sampleBackdrop)
 
@@ -84,7 +89,7 @@ fun Modifier.miuixGlassBar(
 fun Modifier.miuixGlassBar(
     shape: GlassShape,
     fallbackColor: Color,
-    shadow: Boolean = true,
+    shadow: Boolean = false,
     sampleBackdrop: Boolean = true,
 ): Modifier {
     val backdrop = if (sampleBackdrop) LocalGlassBackdrop.current else null
@@ -121,7 +126,8 @@ fun Modifier.glassTopBarSurface(
     fallbackColor: Color,
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
-): Modifier = glassSurface(shape, fallbackColor, pressEffect, sampleBackdrop)
+    shadow: Boolean = false,
+): Modifier = glassSurface(shape, fallbackColor, pressEffect, sampleBackdrop, shadow)
 
 @Composable
 fun Modifier.glassSurface(
@@ -129,7 +135,7 @@ fun Modifier.glassSurface(
     fallbackColor: Color,
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
-    shadow: Boolean = true,
+    shadow: Boolean = false,
 ): Modifier {
     // pressEffect 参数保留只为签名兼容；按压反馈由调用方
     // clickable 的 Miuix indication 按压洗色承担。
