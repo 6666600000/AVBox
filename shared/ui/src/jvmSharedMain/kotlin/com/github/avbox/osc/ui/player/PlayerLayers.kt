@@ -118,8 +118,7 @@ fun PlayerSlideHint(state: PlayerUiState) {
         HintPillLayer {
             Image(
                 painter = painterResource(
-                    if (state.slideHintBrightness) Res.drawable.player_ic_brightness
-                    else Res.drawable.player_ic_volume
+                    LocalPlayerIconSet.current.iconRes(if (state.slideHintBrightness) PlayerIcon.Brightness else PlayerIcon.Volume)
                 ),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.White),
@@ -141,8 +140,7 @@ fun PlayerSeekHint(state: PlayerUiState) {
         HintPillLayer {
             Image(
                 painter = painterResource(
-                    if (state.seekHintForward) Res.drawable.player_ic_params_time_end
-                    else Res.drawable.player_ic_params_time_start
+                    LocalPlayerIconSet.current.iconRes(if (state.seekHintForward) PlayerIcon.ParamsTimeEnd else PlayerIcon.ParamsTimeStart)
                 ),
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(Color.White),
@@ -216,7 +214,7 @@ fun PlayerSideButtons(state: PlayerUiState, actions: PlayerActions, iconBox: Dp)
     val iconSize = iconBox * ICON_TO_BOX_RATIO
     Box(Modifier.fillMaxSize()) {
         SideButton(
-            iconRes = Res.drawable.ic_player_rotate,
+            iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.Rotate),
             contentDescription = stringResource(
                 if (state.isPortrait) Res.string.player_rotate_landscape else Res.string.player_rotate_portrait
             ),
@@ -227,7 +225,7 @@ fun PlayerSideButtons(state: PlayerUiState, actions: PlayerActions, iconBox: Dp)
             onClick = actions::onRotateClicked,
         )
         SideButton(
-            iconRes = if (state.locked) Res.drawable.icon_lock else Res.drawable.icon_unlock,
+            iconRes = LocalPlayerIconSet.current.iconRes(if (state.locked) PlayerIcon.Lock else PlayerIcon.Unlock),
             contentDescription = stringResource(Res.string.player_lock),
             startSide = false,
             edge = edge,

@@ -49,7 +49,7 @@ fun PictureParams(state: PictureParamsState) {
             )
             Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
         }
-        ParamsGroupHeader(Res.string.player_picture_preset, Res.drawable.player_ic_params_preset)
+        ParamsGroupHeader(Res.string.player_picture_preset, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPreset))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
             verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
@@ -191,7 +191,7 @@ fun PictureParams(state: PictureParamsState) {
             SheetActionButton(
                 text = stringResource(Res.string.player_picture_reset),
                 onClick = state.onReset,
-                iconRes = Res.drawable.player_ic_params_reset,
+                iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsReset),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -228,7 +228,7 @@ private fun HoldCompareButton(state: PictureParamsState, modifier: Modifier = Mo
             pressed = it
             state.onCompareChanged(it)
         },
-        iconRes = Res.drawable.player_ic_params_compare,
+        iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsCompare),
         modifier = modifier,
     )
 }

@@ -16,12 +16,20 @@ import kotlinx.coroutines.CancellationException
 object IntroSkipApi {
 
     private const val THEINTRODB_URL = "https://api.theintrodb.org/v4/media"
+    private const val INTROHATER_URL = "https://introhater.com/api/v1/segments/"
     private const val INTRODB_URL = "https://api.introdb.app/segments"
+    private const val SKIPDB_URL = "https://api.skipdb.tv/api/segments"
     private const val SOURCE_THEINTRODB = "theintrodb"
+    private const val SOURCE_INTROHATER = "introhater"
     private const val SOURCE_INTRODB = "introdb"
-    private const val CACHE_PREFIX = "cache_intro_skip_"
+    private const val SOURCE_SKIPDB = "skipdb"
+    // v2：新增 IntroHater/SkipDB/整季继承后旧缓存（单段 7 天）作废。
+    private const val CACHE_PREFIX = "cache_intro_skip2_"
+    private const val SEASON_CACHE_PREFIX = "cache_intro_skip_season_"
     private const val FOUND_TTL_MS = 7L * 24 * 60 * 60 * 1000
     private const val EMPTY_TTL_MS = 24L * 60 * 60 * 1000
+    private const val SKIPDB_MIN_CONFIDENCE = 0.5
+    private const val SEASON_PROBE_BUDGET = 4
     private const val HTTP_NOT_FOUND = 404
     private const val HTTP_ERROR_MIN = 400
 
@@ -45,6 +53,18 @@ object IntroSkipApi {
     private data class CachedSegments(
         val expireAt: Long,
         val segments: IntroSkipSegments?,
+    )
+
+    internal data class SeasonProfile(
+        val expireAt: Long = 0L,
+        val intro: SkipSegment? = null,
+        val outroTailMs: Long? = null,
+        val probed: List<Int> = emptyList(),
+    )
+
+    internal data class FetchResult(
+        val segments: IntroSkipSegments?,
+        val introEstimateMs: Long? = null,
     )
 
     private sealed interface Lookup {
@@ -76,7 +96,7 @@ object IntroSkipApi {
         }
         return when (lookup) {
             is Lookup.Found -> {
-                writeCache(key, lookup.segments, FOUND_TTL_MS)
+                writeCache(key, lookup.segments, ttlFor(lookup.segments))
                 lookup.segments
             }
             Lookup.Empty -> {
@@ -118,16 +138,18 @@ object IntroSkipApi {
             "echo-intro-skip match name=$name tmdb=${hit.id} media=${hit.mediaType}" +
                 " season=$season episode=$episode",
         )
-        var segments = fetchTheIntroDb(hit.id, season, episode)
         val imdbId = match.detail?.imdbId.orEmpty()
-        if ((segments == null || segments.intro == null || segments.outro == null) && imdbId.isNotEmpty()) {
-            val fallback = fetchIntroDb(imdbId, season, episode, isMovie)
-            segments = merge(segments, fallback)
-        }
-        if (!isMovie && season != null && episode != null &&
-            (segments == null || segments.intro == null || segments.outro == null)
-        ) {
-            segments = borrowFromSiblings(hit.id, imdbId, season, episode, segments)
+        val fetched = fetchEpisode(hit.id, imdbId, season, episode, isMovie)
+        var segments = fetched.segments
+        if (!isMovie && season != null && episode != null) {
+            val seasonEpisodeCount = match.detail?.seasons
+                ?.firstOrNull { it.seasonNumber == season }?.episodeCount ?: 0
+            segments = inheritFromSeason(
+                hit.id, imdbId, season, episode, seasonEpisodeCount, segments,
+                fetched.introEstimateMs,
+            )
+        } else if (segments?.intro == null && fetched.introEstimateMs != null) {
+            segments = applyIntroEstimate(segments, fetched.introEstimateMs)
         }
         if (segments == null || segments.isEmpty) return Lookup.Empty
         AppLog.i(
@@ -136,54 +158,195 @@ object IntroSkipApi {
         return Lookup.Found(segments)
     }
 
-    private suspend fun borrowFromSiblings(
+    /**
+     * 单集四源链，缺段才查下一源。优先级 TheIntroDB > IntroHater > IntroDB > SkipDB：
+     * TheIntroDB 以 TMDB id 精确索引且毫秒精度；IntroHater 存量最大、有 verified/votes
+     * 但只有秒精度；IntroDB 毫秒精度但存量小；SkipDB 最新、存量最小且带 confidence。
+     */
+    private suspend fun fetchEpisode(
+        tmdbId: Int,
+        imdbId: String,
+        season: Int?,
+        episode: Int?,
+        isMovie: Boolean,
+    ): FetchResult {
+        var segments = fetchTheIntroDb(tmdbId, season, episode)
+        if (isIncomplete(segments) && imdbId.isNotEmpty()) {
+            segments = merge(segments, fetchIntroHater(imdbId, season, episode, isMovie))
+        }
+        if (isIncomplete(segments) && imdbId.isNotEmpty()) {
+            segments = merge(segments, fetchIntroDb(imdbId, season, episode, isMovie))
+        }
+        var introEstimateMs: Long? = null
+        if (isIncomplete(segments) && imdbId.isNotEmpty()) {
+            val skipDb = fetchSkipDb(imdbId, season, episode, isMovie)
+            segments = merge(segments, skipDb.segments)
+            introEstimateMs = skipDb.introEstimateMs
+        }
+        return FetchResult(segments, introEstimateMs)
+    }
+
+    private fun isIncomplete(segments: IntroSkipSegments?): Boolean =
+        segments == null || segments.intro == null ||
+            (segments.outro == null && segments.outroTailMs == null)
+
+    /**
+     * 整季继承：任一集的真实片头段/片尾尾长存入季档案（按剧+季缓存），
+     * 本集缺段时套用并标估算。档案未覆盖时探邻集与前几集补档案，
+     * 每轮最多探 [SEASON_PROBE_BUDGET] 集、已探集号记入档案逐轮推进，
+     * 避免国产剧无片尾时每集全季扫描打爆各源限流。
+     */
+    private suspend fun inheritFromSeason(
         tmdbId: Int,
         imdbId: String,
         season: Int,
         episode: Int,
+        seasonEpisodeCount: Int,
         current: IntroSkipSegments?,
+        introEstimateMs: Long?,
+    ): IntroSkipSegments? {
+        var profile = readSeasonProfile(tmdbId, season) ?: SeasonProfile()
+        profile = updateSeasonProfile(profile, current, episode)
+        var segments = applySeasonProfile(current, profile)
+        if (isIncomplete(segments)) {
+            val candidates = listOf(
+                episode - 1, episode + 1, 1, 2, 3, episode - 2, episode + 2, 4, 5,
+            ).filter {
+                it >= 1 && it != episode && it !in profile.probed &&
+                    (seasonEpisodeCount <= 0 || it <= seasonEpisodeCount)
+            }.distinct()
+            var probedCount = 0
+            for (candidate in candidates) {
+                if (!isIncomplete(segments) || probedCount >= SEASON_PROBE_BUDGET) break
+                probedCount++
+                val sibling = fetchEpisode(tmdbId, imdbId, season, candidate, false)
+                profile = updateSeasonProfile(profile, sibling.segments, candidate)
+                segments = applySeasonProfile(segments, profile)
+            }
+        }
+        writeSeasonProfile(tmdbId, season, profile)
+        if (segments?.intro == null && introEstimateMs != null) {
+            segments = applyIntroEstimate(segments, introEstimateMs)
+        }
+        return segments
+    }
+
+    internal fun applySeasonProfile(
+        current: IntroSkipSegments?,
+        profile: SeasonProfile,
     ): IntroSkipSegments? {
         var intro = current?.intro
-        var outroTailMs: Long? = null
-        val candidates = listOf(episode - 1, episode + 1, 1, episode - 2, episode + 2)
-            .filter { it >= 1 && it != episode }
-            .distinct()
-        for (candidate in candidates) {
-            if (intro != null && outroTailMs != null) break
-            var sibling = fetchTheIntroDb(tmdbId, season, candidate)
-            if ((sibling == null || sibling.intro == null || sibling.outro == null) && imdbId.isNotEmpty()) {
-                sibling = merge(sibling, fetchIntroDb(imdbId, season, candidate, false))
+        var introEstimated = current?.introEstimated ?: false
+        var outroTailMs = current?.outroTailMs
+        var outroEstimated = current?.outroEstimated ?: false
+        var inherited = false
+        if (intro == null && profile.intro != null) {
+            intro = profile.intro
+            introEstimated = true
+            inherited = true
+        }
+        if (current?.outro == null && outroTailMs == null && profile.outroTailMs != null) {
+            outroTailMs = profile.outroTailMs
+            outroEstimated = true
+            inherited = true
+        }
+        if (!inherited) return current
+        return IntroSkipSegments(
+            intro = intro,
+            outro = current?.outro,
+            source = (current?.source ?: "season") + "+season",
+            outroTailMs = outroTailMs,
+            introEstimated = introEstimated,
+            outroEstimated = outroEstimated,
+        )
+    }
+
+    internal fun updateSeasonProfile(
+        profile: SeasonProfile,
+        segments: IntroSkipSegments?,
+        episode: Int,
+    ): SeasonProfile {
+        var intro = profile.intro
+        var outroTailMs = profile.outroTailMs
+        if (segments != null) {
+            // 只收真实段进档案：估算段再继承会把误差滚雪球。
+            if (intro == null && !segments.introEstimated) {
+                intro = IntroSkipRules.plausibleIntro(segments.intro)
             }
-            // 借用只收合理段：异常片头不占位，继续看下一个邻居；
-            // 尾长的相对上限（≤本集时长 25% 且起点 ≥60%）在 publish 时按本集时长判。
-            if (intro == null) intro = IntroSkipRules.plausibleIntro(sibling?.intro)
-            val siblingOutro = IntroSkipRules.plausibleOutro(sibling?.outro)
-            val outroStart = siblingOutro?.startMs
-            val outroEnd = siblingOutro?.endMs
-            if (outroTailMs == null && outroStart != null && outroEnd != null) {
+            val outro = IntroSkipRules.plausibleOutro(segments.outro)
+            val outroStart = outro?.startMs
+            val outroEnd = outro?.endMs
+            if (outroTailMs == null && !segments.outroEstimated &&
+                outroStart != null && outroEnd != null
+            ) {
                 val length = outroEnd - outroStart
                 if (length in 10_000L..600_000L) outroTailMs = length
             }
         }
-        if (intro == null && current?.outro == null && outroTailMs == null) return current
-        return IntroSkipSegments(
+        return profile.copy(
             intro = intro,
-            outro = current?.outro,
-            source = (current?.source ?: "sibling") + "+sibling",
-            outroTailMs = if (current?.outro == null) outroTailMs else null,
+            outroTailMs = outroTailMs,
+            probed = (profile.probed + episode).distinct(),
         )
     }
 
-    private fun merge(primary: IntroSkipSegments?, fallback: IntroSkipSegments?): IntroSkipSegments? {
+    private fun applyIntroEstimate(
+        current: IntroSkipSegments?,
+        introEstimateMs: Long,
+    ): IntroSkipSegments? {
+        // SkipDB 整季中位数估算：只给长度，按片头从 0 起套，标估算。
+        val intro = IntroSkipRules.plausibleIntro(SkipSegment(0L, introEstimateMs))
+            ?: return current
+        return IntroSkipSegments(
+            intro = intro,
+            outro = current?.outro,
+            source = (current?.source ?: SOURCE_SKIPDB) + "+skipdb-estimate",
+            outroTailMs = current?.outroTailMs,
+            introEstimated = true,
+            outroEstimated = current?.outroEstimated ?: false,
+        )
+    }
+
+    internal fun ttlFor(segments: IntroSkipSegments): Long {
+        // 双段真实数据缓存 7 天；单段/估算 1 天，社区补齐后尽快重试。
+        val complete = segments.intro != null && !segments.introEstimated &&
+            segments.outro != null && !segments.outroEstimated
+        return if (complete) FOUND_TTL_MS else EMPTY_TTL_MS
+    }
+
+    internal fun merge(
+        primary: IntroSkipSegments?,
+        fallback: IntroSkipSegments?,
+    ): IntroSkipSegments? {
         if (primary == null) return fallback
         if (fallback == null) return primary
+        val introFromPrimary = primary.intro != null
+        val outroFromPrimary = primary.outro != null
+        val outroTailMs = if (primary.outro == null && fallback.outro == null) {
+            primary.outroTailMs ?: fallback.outroTailMs
+        } else {
+            null
+        }
         return IntroSkipSegments(
-            intro = primary.intro ?: fallback.intro,
-            outro = primary.outro ?: fallback.outro,
-            source = if (primary.intro != null && primary.outro != null) {
+            intro = if (introFromPrimary) primary.intro else fallback.intro,
+            outro = if (outroFromPrimary) primary.outro else fallback.outro,
+            source = if (introFromPrimary && outroFromPrimary) {
                 primary.source
             } else {
                 primary.source + "+" + fallback.source
+            },
+            outroTailMs = outroTailMs,
+            introEstimated = if (introFromPrimary) {
+                primary.introEstimated
+            } else {
+                fallback.introEstimated
+            },
+            outroEstimated = when {
+                outroFromPrimary -> primary.outroEstimated
+                fallback.outro != null -> fallback.outroEstimated
+                outroTailMs != null && outroTailMs == primary.outroTailMs ->
+                    primary.outroEstimated
+                else -> fallback.outroEstimated
             },
         )
     }
@@ -217,6 +380,38 @@ object IntroSkipApi {
         return parseIntroDb(body)
     }
 
+    private suspend fun fetchIntroHater(
+        imdbId: String,
+        season: Int?,
+        episode: Int?,
+        isMovie: Boolean,
+    ): IntroSkipSegments? {
+        val videoId = if (isMovie || season == null || episode == null) {
+            imdbId
+        } else {
+            "$imdbId:$season:$episode"
+        }
+        val body = fetcher(INTROHATER_URL + videoId, emptyMap()) ?: return null
+        return parseIntroHater(body, videoId)
+    }
+
+    private suspend fun fetchSkipDb(
+        imdbId: String,
+        season: Int?,
+        episode: Int?,
+        isMovie: Boolean,
+    ): FetchResult {
+        val params = LinkedHashMap<String, String>()
+        params["imdb_id"] = imdbId
+        if (!isMovie && season != null && episode != null) {
+            params["season"] = season.toString()
+            params["episode"] = episode.toString()
+        }
+        // 本集时长在 resolve 时未知，不传 duration 做偏移匹配（match=agnostic）。
+        val body = fetcher(SKIPDB_URL, params) ?: return FetchResult(null)
+        return parseSkipDb(body)
+    }
+
     internal fun parseTheIntroDb(json: String): IntroSkipSegments? {
         val root = parseJsonObject(json) ?: return null
         val segments = IntroSkipSegments(
@@ -235,6 +430,108 @@ object IntroSkipApi {
             source = SOURCE_INTRODB,
         )
         return if (segments.isEmpty) null else segments
+    }
+
+    internal fun parseIntroHater(json: String, videoId: String): IntroSkipSegments? {
+        val array = try {
+            val parsed = JsonParser.parseString(json)
+            if (parsed.isJsonArray) parsed.asJsonArray else return null
+        } catch (e: Exception) {
+            AppLog.e("IntroSkipApi", e)
+            return null
+        }
+        // 实查：电影只传 imdbId 时接口按前缀返回整季条目，必须按 videoId 精确过滤。
+        val entries = array.filter { it.isJsonObject }
+            .map { it.asJsonObject }
+            .filter { obj ->
+                val entryVideoId = obj.get("videoId")
+                    ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                    ?.asString
+                entryVideoId == null || entryVideoId == videoId
+            }
+        val segments = IntroSkipSegments(
+            intro = bestIntroHaterSegment(entries, setOf("intro"), isIntro = true),
+            outro = bestIntroHaterSegment(
+                entries, setOf("outro", "credits", "ending"), isIntro = false,
+            ),
+            source = SOURCE_INTROHATER,
+        )
+        return if (segments.isEmpty) null else segments
+    }
+
+    private fun bestIntroHaterSegment(
+        entries: List<JsonObject>,
+        labels: Set<String>,
+        isIntro: Boolean,
+    ): SkipSegment? {
+        // 同集可有多条候选（如权游 S1E1 三条 Intro）：先过护栏，再 verified 优先、票数高者胜。
+        return entries
+            .filter { obj ->
+                val label = obj.get("label")
+                    ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                    ?.asString?.lowercase()
+                label in labels
+            }
+            .mapNotNull { obj ->
+                val segment = segmentFields(
+                    JsonObject().apply {
+                        addProperty("start_ms", secondsFieldToMs(obj, "start"))
+                        addProperty("end_ms", secondsFieldToMs(obj, "end"))
+                    },
+                    isIntro,
+                ) ?: return@mapNotNull null
+                val verified = obj.get("verified")
+                    ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }
+                    ?.asBoolean ?: false
+                val votes = obj.get("votes")
+                    ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+                    ?.asInt ?: 0
+                Triple(segment, verified, votes)
+            }
+            .sortedWith(
+                compareByDescending<Triple<SkipSegment, Boolean, Int>> { it.second }
+                    .thenByDescending { it.third },
+            )
+            .firstOrNull()?.first
+    }
+
+    private fun secondsFieldToMs(obj: JsonObject, key: String): Long? {
+        val element = obj.get(key) ?: return null
+        if (!element.isJsonPrimitive || !element.asJsonPrimitive.isNumber) return null
+        return (element.asDouble * 1000).toLong()
+    }
+
+    internal fun parseSkipDb(json: String): FetchResult {
+        val root = parseJsonObject(json) ?: return FetchResult(null)
+        val segmentsObj = root.get("segments")
+            ?.takeIf { it.isJsonObject }?.asJsonObject
+        val segments = if (segmentsObj == null) {
+            null
+        } else {
+            val parsed = IntroSkipSegments(
+                intro = skipDbSegment(segmentsObj, "intro", isIntro = true),
+                outro = skipDbSegment(segmentsObj, "outro", isIntro = false),
+                source = SOURCE_SKIPDB,
+            )
+            if (parsed.isEmpty) null else parsed
+        }
+        val estimate = longOrNull(root, "intro_length_estimate_ms")
+            ?.takeIf { it > 0 }
+        return FetchResult(segments, estimate)
+    }
+
+    private fun skipDbSegment(
+        segmentsObj: JsonObject,
+        key: String,
+        isIntro: Boolean,
+    ): SkipSegment? {
+        val obj = segmentsObj.get(key)?.takeIf { it.isJsonObject }?.asJsonObject
+            ?: return null
+        val confidence = obj.get("confidence")
+            ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+            ?.asDouble
+        if (confidence != null && confidence < SKIPDB_MIN_CONFIDENCE) return null
+        return segmentFields(obj, isIntro)
     }
 
     private fun firstSegment(root: JsonObject, key: String, isIntro: Boolean): SkipSegment? {
@@ -289,6 +586,32 @@ object IntroSkipApi {
         } catch (e: Exception) {
             AppLog.e("IntroSkipApi", e)
             null
+        }
+    }
+
+    private fun seasonCacheKey(tmdbId: Int, season: Int): String =
+        SEASON_CACHE_PREFIX + MD5.encode("$tmdbId|$season")
+
+    private fun readSeasonProfile(tmdbId: Int, season: Int): SeasonProfile? {
+        return try {
+            val raw: String? = KV.get(seasonCacheKey(tmdbId, season))
+            if (raw.isNullOrEmpty()) return null
+            val profile = gson.fromJson(raw, SeasonProfile::class.java) ?: return null
+            if (profile.expireAt <= System.currentTimeMillis()) null else profile
+        } catch (e: Exception) {
+            AppLog.e("IntroSkipApi", e)
+            null
+        }
+    }
+
+    private fun writeSeasonProfile(tmdbId: Int, season: Int, profile: SeasonProfile) {
+        try {
+            val complete = profile.intro != null && profile.outroTailMs != null
+            val ttl = if (complete) FOUND_TTL_MS else EMPTY_TTL_MS
+            val stored = profile.copy(expireAt = System.currentTimeMillis() + ttl)
+            KV.put(seasonCacheKey(tmdbId, season), gson.toJson(stored))
+        } catch (e: Exception) {
+            AppLog.e("IntroSkipApi", e)
         }
     }
 

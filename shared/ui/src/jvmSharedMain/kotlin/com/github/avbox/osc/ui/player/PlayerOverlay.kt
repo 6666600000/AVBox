@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ fun PlayerOverlay(
     showCast: Boolean = true,
 ) {
     val screenWidthPx = with(LocalDensity.current) { screenWidthDp().dp.toPx().roundToInt() }
+    CompositionLocalProvider(LocalPlayerIconSet provides PlayerIconSet.of(state.playerIconSetCode)) {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -210,7 +212,7 @@ fun PlayerOverlay(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(Res.drawable.player_ic_fullscreen),
+                    painter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.Fullscreen)),
                     contentDescription = stringResource(Res.string.player_fullscreen),
                     modifier = Modifier.size(TopBarActionIconSize),
                 )
@@ -260,6 +262,7 @@ fun PlayerOverlay(
         state.subtitleSearchSheet?.let { sheet ->
             subtitleSearchSheet(sheet) { state.dismissSubtitleSearchSheet() }
         }
+    }
     }
 
     LaunchedEffect(state.seekHintVisible, state.seekHintText) {

@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.lazy.LazyRow
@@ -234,15 +236,18 @@ private fun PlayerActionRow(
             horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_12)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            SpeedButton(state = state, actions = actions, box = actionBox)
             TransportButton(
-                iconRes = Res.drawable.player_ic_menu_episodes,
+                icon = PlayerIcon.Episodes,
+                textLabel = stringResource(Res.string.detail_episodes),
                 contentDescription = stringResource(Res.string.detail_episodes),
                 box = actionBox,
                 iconSize = actionIcon,
                 onClick = actions::onEpisodeClicked,
             )
             TransportButton(
-                iconRes = Res.drawable.player_ic_params,
+                icon = PlayerIcon.Params,
+                textLabel = stringResource(Res.string.player_text_params),
                 contentDescription = stringResource(Res.string.player_menu_more),
                 box = actionBox,
                 iconSize = actionIcon,
@@ -274,14 +279,14 @@ private fun PlayerTransportRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TransportButton(
-                iconRes = Res.drawable.player_ic_replay_10,
+                icon = PlayerIcon.Replay10,
                 contentDescription = stringResource(Res.string.player_seek_back),
                 box = box,
                 iconSize = sideIcon,
                 onClick = { actions.onSeekRelative(-SEEK_STEP_MS) },
             )
             TransportButton(
-                iconRes = if (playing) Res.drawable.player_ic_pause else Res.drawable.player_ic_play,
+                icon = if (playing) PlayerIcon.Pause else PlayerIcon.Play,
                 contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
                 box = box,
                 iconSize = sideIcon,
@@ -289,21 +294,21 @@ private fun PlayerTransportRow(
                 onClick = actions::onPlayPauseClicked,
             )
             TransportButton(
-                iconRes = Res.drawable.player_ic_forward_10,
+                icon = PlayerIcon.Forward10,
                 contentDescription = stringResource(Res.string.player_seek_forward),
                 box = box,
                 iconSize = sideIcon,
                 onClick = { actions.onSeekRelative(SEEK_STEP_MS) },
             )
             TransportButton(
-                iconRes = Res.drawable.player_ic_prev,
+                icon = PlayerIcon.Prev,
                 contentDescription = stringResource(Res.string.player_prev_episode),
                 box = box,
                 iconSize = sideIcon,
                 onClick = actions::onPreClicked,
             )
             TransportButton(
-                iconRes = Res.drawable.player_ic_next,
+                icon = PlayerIcon.Next,
                 contentDescription = stringResource(Res.string.player_next_episode),
                 box = box,
                 iconSize = sideIcon,
@@ -315,24 +320,86 @@ private fun PlayerTransportRow(
 
 @Composable
 private fun TransportButton(
-    iconRes: DrawableResource,
+    icon: PlayerIcon,
+    textLabel: String? = null,
     contentDescription: String,
     box: Dp,
     iconSize: Dp,
     onClick: () -> Unit,
     testTag: String? = null,
 ) {
+    val iconSet = LocalPlayerIconSet.current
     Box(
         Modifier.size(box),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(iconRes),
+        if (iconSet == PlayerIconSet.Text && textLabel != null) {
+            Text(
+                text = textLabel,
+                color = Color.White,
+                fontSize = playerTextSize(PlayerDims.TS_20),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.playerPressEffect(onTap = onClick),
+            )
+        } else Image(
+            painter = painterResource(iconSet.iconRes(icon)),
             contentDescription = contentDescription,
             modifier = Modifier
                 .size(iconSize)
                 .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .playerPressEffect(onTap = onClick),
+        )
+    }
+}
+
+
+private val SpeedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f)
+
+private fun speedLabel(value: Float): String =
+    if (value == value.toInt().toFloat()) "${value.toInt()}.0x" else "${value}x"
+
+@Composable
+private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.size(box), contentAlignment = Alignment.Center) {
+        if (open) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = -box)
+                    .width(playerDim(90f))
+                    .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SpeedOptions.forEach { option ->
+                    val selected = option == state.playbackSpeed
+                    Text(
+                        text = speedLabel(option),
+                        color = if (selected) Color(0xFF66B8F3) else Color.White,
+                        fontSize = playerTextSize(PlayerDims.TS_20),
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .playerPressEffect(onTap = {
+                                actions.onSpeedSelected(option)
+                                open = false
+                            })
+                            .padding(vertical = 8.dp),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        Text(
+            text = speedLabel(state.playbackSpeed),
+            color = Color.White,
+            fontSize = playerTextSize(PlayerDims.TS_20),
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            modifier = Modifier.playerPressEffect(onTap = { open = !open }),
         )
     }
 }
@@ -373,7 +440,7 @@ private fun PreviewPlayPauseButton(state: PlayerUiState, actions: PlayerActions)
     ) {
         Image(
             painter = painterResource(
-                if (playing) Res.drawable.player_ic_pause else Res.drawable.player_ic_play
+                LocalPlayerIconSet.current.iconRes(if (playing) PlayerIcon.Pause else PlayerIcon.Play)
             ),
             contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
             colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.9f)),

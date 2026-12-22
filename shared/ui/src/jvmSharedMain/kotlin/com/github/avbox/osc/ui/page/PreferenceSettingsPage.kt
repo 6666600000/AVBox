@@ -122,6 +122,32 @@ fun PreferenceSettingsScreen(
                 }
             }
 
+
+            Spacer(Modifier.height(28.dp))
+
+            SettingsGroup(title = stringResource(Res.string.settings_player_icon_set)) {
+                SettingsCard(SettingsCardPosition.FIRST) {
+                    val iconOptions = listOf(
+                        stringResource(Res.string.settings_player_icon_default),
+                        "Lucide",
+                        "Tabler",
+                        "Phosphor",
+                        "Remix",
+                        "MingCute",
+                        "Hugeicons",
+                        stringResource(Res.string.settings_player_icon_text),
+                    )
+                    SettingsOptionMenuRow(
+                        title = stringResource(Res.string.settings_player_icon_set),
+                        leadingIconRes = Res.drawable.player_ic_play,
+                        valueText = iconOptions.getOrElse(ui.playerIconSetCode) { iconOptions[0] },
+                        options = iconOptions,
+                        selectedIndex = ui.playerIconSetCode.coerceIn(0, iconOptions.lastIndex),
+                        onSelect = uiActions.setPlayerIconSetCode,
+                    )
+                }
+            }
+
             Spacer(Modifier.height(28.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_privacy)) {

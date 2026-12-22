@@ -72,12 +72,12 @@ fun PlayerParamsSheet(
                         SegmentOption(
                             label = stringResource(Res.string.player_menu_params),
                             value = ParamsTab.Playback,
-                            iconPainter = painterResource(Res.drawable.player_ic_params_playback),
+                            iconPainter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPlayback)),
                         ),
                         SegmentOption(
                             label = stringResource(Res.string.player_menu_picture),
                             value = ParamsTab.Picture,
-                            iconPainter = painterResource(Res.drawable.player_ic_params_picture),
+                            iconPainter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPicture)),
                         ),
                     ),
                     selectedValue = tab,
@@ -106,15 +106,15 @@ private fun PlaybackParams(
     onDismiss: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        ParamsChoiceGroup(Res.string.player_params_player, sheet.player, Res.drawable.player_ic_params_player)
+        ParamsChoiceGroup(Res.string.player_params_player, sheet.player, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPlayer))
         ParamsGroupDivider()
-        ParamsChoiceGroup(Res.string.settings_play_decode, decodeChoice, Res.drawable.player_ic_params_decode)
+        ParamsChoiceGroup(Res.string.settings_play_decode, decodeChoice, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsDecode))
         ParamsGroupDivider()
-        ParamsSliderGroup(Res.string.player_params_speed, sheet.speed, Res.drawable.player_ic_params_speed)
+        ParamsSliderGroup(Res.string.player_params_speed, sheet.speed, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsSpeed))
         ParamsGroupDivider()
         ParamsTimeGroup(sheet)
         ParamsGroupDivider()
-        ParamsChoiceGroup(Res.string.live_group_scale, sheet.scale, Res.drawable.player_ic_params_scale)
+        ParamsChoiceGroup(Res.string.live_group_scale, sheet.scale, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsScale))
         ParamsGroupDivider()
         SheetButton(
             text = stringResource(Res.string.player_info),
@@ -128,7 +128,7 @@ private fun PlaybackParams(
             val dismissThen = LocalSheetDismissThen.current
             SheetButton(
                 text = stringResource(Res.string.player_menu_search_danmu),
-                iconRes = Res.drawable.player_ic_menu_danmu,
+                iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.Danmu),
                 onClick = {
                     dismissThen {
                         onSearch()
@@ -229,7 +229,7 @@ private fun ParamsSliderGroup(
 
 @Composable
 private fun ParamsTimeGroup(sheet: ParamsSheetState) {
-    ParamsGroupHeader(Res.string.player_params_time, Res.drawable.player_ic_params_time)
+    ParamsGroupHeader(Res.string.player_params_time, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsTime))
     val startActive = sheet.timeStartText.isNotEmpty()
     val endActive = sheet.timeEndText.isNotEmpty()
     Row(
@@ -238,14 +238,14 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
     ) {
         SheetButton(
             text = timeMarkText(sheet.timeStartText, Res.string.player_time_start, Res.string.player_params_set_start),
-            iconRes = Res.drawable.player_ic_params_time_start,
+            iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsTimeStart),
             selected = startActive,
             onClick = sheet.onSetTimeStart,
             modifier = Modifier.weight(1f),
         )
         SheetButton(
             text = timeMarkText(sheet.timeEndText, Res.string.player_time_end, Res.string.player_params_set_end),
-            iconRes = Res.drawable.player_ic_params_time_end,
+            iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsTimeEnd),
             selected = endActive,
             onClick = sheet.onSetTimeEnd,
             modifier = Modifier.weight(1f),

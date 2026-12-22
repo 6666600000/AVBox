@@ -10,6 +10,8 @@ data class IntroSkipSegments(
     val outro: SkipSegment?,
     val source: String,
     val outroTailMs: Long? = null,
+    val introEstimated: Boolean = false,
+    val outroEstimated: Boolean = false,
 ) {
     val isEmpty: Boolean get() = intro == null && outro == null && outroTailMs == null
 }
@@ -21,6 +23,7 @@ data class SkipSegmentUi(
     val startMs: Long,
     val endMs: Long,
     val done: Boolean,
+    val estimated: Boolean = false,
 )
 
 data class IntroSkipSnapshot(

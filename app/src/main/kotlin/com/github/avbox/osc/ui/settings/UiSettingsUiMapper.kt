@@ -20,6 +20,7 @@ internal fun UiSettingsSnapshot.toUi(): UiSettingsUi = UiSettingsUi(
     musicAutoOpenPage = musicAutoOpenPage,
     detailPlayEntryMode = DetailPlayEntryMode.from(detailPlayEntryMode),
     dohIndex = dohIndex,
+    playerIconSetCode = playerIconSetCode,
 )
 
 internal fun uiSettingsActions(): UiSettingsActions = UiSettingsActions(
@@ -39,4 +40,5 @@ internal fun uiSettingsActions(): UiSettingsActions = UiSettingsActions(
     setMusicAutoOpenPage = UiSettingsStore::setMusicAutoOpenPage,
     setDetailPlayEntryMode = { UiSettingsStore.setDetailPlayEntryMode(it.ordinal) },
     setDohIndex = UiSettingsStore::setDohIndex,
+    setPlayerIconSetCode = UiSettingsStore::setPlayerIconSetCode,
 )

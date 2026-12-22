@@ -11,12 +11,12 @@ object IntroSkipRules {
 
     private const val INTRO_MAX_END_MS = 900_000L
     private const val INTRO_MAX_LENGTH_MS = 360_000L
-    private const val OUTRO_MAX_LENGTH_MS = 900_000L
+    private const val OUTRO_MAX_LENGTH_MS = 1_800_000L
+    private const val OUTRO_MAX_DISTANCE_MS = 1_800_000L
     private const val OUTRO_TAIL_MIN_MS = 10_000L
     private const val OUTRO_TAIL_MAX_MS = 600_000L
     private const val START_TOLERANCE_MS = 500L
     private const val END_TOLERANCE_MS = 1_000L
-    private const val DURATION_TOLERANCE_MS = 30_000L
     private const val POST_CREDITS_MIN_MS = 10_000L
 
     /**
@@ -37,21 +37,23 @@ object IntroSkipRules {
     /**
      * 与播放位置无关的片尾合理性校验，通过返回原段、异常返回 null。
      * [durationMs] <= 0 表示时长未知，只查绝对上限（起点为正、非倒置、长度不超限）；
-     * 时长已知时还要求起点在后半段、距片尾不超限、结束点不越界（容忍 30s 数据误差）。
+     * 时长已知时还要求起点在后半段、距片尾不超 30 分钟；结束点越界钳到集末。
      */
     fun plausibleOutro(segment: SkipSegment?, durationMs: Long = 0L): SkipSegment? {
         if (segment == null) return null
         val start = segment.startMs ?: return null
         if (start <= 0) return null
-        val end = segment.endMs
-        if (end != null && (end <= start || end - start > OUTRO_MAX_LENGTH_MS)) return null
+        var end = segment.endMs
         if (durationMs > 0) {
             if (start >= durationMs) return null
             if (start < durationMs / 2) return null
-            if (durationMs - start > OUTRO_MAX_LENGTH_MS) return null
-            if (end != null && end > durationMs + DURATION_TOLERANCE_MS) return null
+            if (durationMs - start > OUTRO_MAX_DISTANCE_MS) return null
+            // 源版本比社区数据短（或去广告删短）时段尾超界：钳到集末保留，
+            // 不整段丢弃（片尾两修之一）；钳后按切集处理。
+            if (end != null && end > durationMs) end = durationMs
         }
-        return segment
+        if (end != null && (end <= start || end - start > OUTRO_MAX_LENGTH_MS)) return null
+        return if (end == segment.endMs) segment else segment.copy(endMs = end)
     }
 
     /**

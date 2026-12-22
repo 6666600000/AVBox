@@ -171,14 +171,19 @@ private fun skipDataText(state: PlayerUiState): String {
             Res.string.player_skip_data_intro,
             clockText(it.startMs),
             clockText(it.endMs),
-        )
+        ) + estimatedSuffix(it.estimated)
     }
     state.introSkip.segments.firstOrNull { it.kind == SkipSegmentKind.OUTRO }?.let {
-        parts += stringResource(Res.string.player_skip_data_outro, clockText(it.startMs))
+        parts += stringResource(Res.string.player_skip_data_outro, clockText(it.startMs)) +
+            estimatedSuffix(it.estimated)
     }
     if (parts.isEmpty()) return stringResource(Res.string.player_skip_data_none)
     return stringResource(Res.string.player_skip_data_got, parts.joinToString(" · "))
 }
+
+@Composable
+private fun estimatedSuffix(estimated: Boolean): String =
+    if (estimated) stringResource(Res.string.player_skip_data_estimated) else ""
 
 private fun clockText(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)

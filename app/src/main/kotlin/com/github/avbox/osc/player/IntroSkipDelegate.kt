@@ -208,6 +208,7 @@ class IntroSkipDelegate(private val host: Host) {
                     segment.startMs ?: 0L,
                     end,
                     introApplied,
+                    estimated = current?.introEstimated ?: false,
                 )
             }
         }
@@ -219,9 +220,10 @@ class IntroSkipDelegate(private val host: Host) {
                     list += SkipSegmentUi(
                         SkipSegmentKind.OUTRO,
                         start,
-                        // 段尾容忍越界 30s，UI 刻度/active 判定钳到片尾。
+                        // 段尾超界已由护栏钳到集末，这里再钳一次防时长变化。
                         minOf(segment.endMs ?: lastDurationMs, lastDurationMs),
                         outroApplied,
+                        estimated = current?.outroEstimated ?: false,
                     )
                 }
             }
@@ -234,6 +236,7 @@ class IntroSkipDelegate(private val host: Host) {
                             start,
                             lastDurationMs,
                             outroApplied,
+                            estimated = true,
                         )
                     }
             }
@@ -268,11 +271,21 @@ class IntroSkipDelegate(private val host: Host) {
                 R.string.player_skip_data_intro,
                 clock(segment.startMs ?: 0L),
                 clock(end),
-            )
+            ) + estimatedSuffix(resolved.introEstimated)
         }
         IntroSkipRules.plausibleOutro(resolved.outro, lastDurationMs)?.let { segment ->
             val start = segment.startMs ?: return@let
-            parts += PlaybackController.str(R.string.player_skip_data_outro, clock(start))
+            parts += PlaybackController.str(R.string.player_skip_data_outro, clock(start)) +
+                estimatedSuffix(resolved.outroEstimated)
+        }
+        if (resolved.outro == null) {
+            IntroSkipRules.outroTailStartMs(lastDurationMs, resolved.outroTailMs)
+                ?.let { start ->
+                    parts += PlaybackController.str(
+                        R.string.player_skip_data_outro,
+                        clock(start),
+                    ) + estimatedSuffix(true)
+                }
         }
         if (parts.isEmpty()) return null
         return PlaybackController.str(
@@ -280,6 +293,9 @@ class IntroSkipDelegate(private val host: Host) {
             parts.joinToString(" · "),
         )
     }
+
+    private fun estimatedSuffix(estimated: Boolean): String =
+        if (estimated) PlaybackController.str(R.string.player_skip_data_estimated) else ""
 
     private fun clock(ms: Long): String {
         val total = (ms / 1000).coerceAtLeast(0)

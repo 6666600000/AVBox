@@ -16,6 +16,7 @@ data class UiSettingsUi(
     val musicAutoOpenPage: Boolean,
     val detailPlayEntryMode: DetailPlayEntryMode,
     val dohIndex: Int,
+    val playerIconSetCode: Int = 0,
 )
 
 data class UiSettingsActions(
@@ -32,4 +33,5 @@ data class UiSettingsActions(
     val setMusicAutoOpenPage: (Boolean) -> Unit,
     val setDetailPlayEntryMode: (DetailPlayEntryMode) -> Unit,
     val setDohIndex: (Int) -> Unit,
+    val setPlayerIconSetCode: (Int) -> Unit = {},
 )

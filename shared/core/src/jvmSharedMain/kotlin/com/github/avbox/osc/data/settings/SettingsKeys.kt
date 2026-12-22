@@ -80,5 +80,6 @@ object SettingsKeys {
         KVKeys.LIQUID_GLASS_TRANSLUCENCY,
         KVKeys.LIQUID_GLASS_DISPERSION,
         KVKeys.DETAIL_STYLE,
+        KVKeys.PLAYER_ICON_SET,
     )
 }

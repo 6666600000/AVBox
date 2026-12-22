@@ -76,6 +76,7 @@
     <string name="player_skip_data_got">本集已獲取：%1$s</string>
     <string name="player_skip_data_intro">片頭 %1$s–%2$s</string>
     <string name="player_skip_data_outro">片尾 %1$s</string>
+    <string name="player_skip_data_estimated">（估算）</string>
     <string name="player_skip_data_ready">已獲取%1$s，將自動跳過</string>
     <string name="player_skip_manual">手動設定（優先於自動數據）</string>
     <string name="player_skip_manual_start">跳過片頭至</string>
@@ -739,4 +740,10 @@
     <string name="detail_tmdb_manual_disabled">TMDB 未啟用，請先在 TMDB 設定中開啟</string>
     <string name="detail_tmdb_manual_current">目前匹配</string>
     <string name="detail_tmdb_manual_clear">清除手動匹配</string>
+    <string name="settings_player_icon_set">播放圖示</string>
+    <string name="settings_player_icon_default">預設</string>
+    <string name="settings_player_icon_text">純文字</string>
+    <string name="player_text_skip">跳過</string>
+    <string name="player_text_params">參數</string>
+    <string name="player_text_video">畫面</string>
 </resources>

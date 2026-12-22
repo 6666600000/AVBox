@@ -47,6 +47,7 @@ internal class PlayerConfigDelegate(private val host: VideoPlayerController) {
             val end = cfg.getInt("et")
             host.state.updateTimeStartText(if (start == 0) "" else PlayerUtils.stringForTime(start * 1000))
             host.state.updateTimeEndText(if (end == 0) "" else PlayerUtils.stringForTime(end * 1000))
+            host.state.updatePlaybackSpeed(cfg.optDouble("sp", 1.0).toFloat())
             refreshParamsSheet()
         } catch (e: JSONException) {
             AppLog.e("VideoPlayerController", e)
@@ -196,6 +197,7 @@ internal class PlayerConfigDelegate(private val host: VideoPlayerController) {
         host.actions.keepControlsAlive()
         host.listener?.updatePlayerCfg { it.put("sp", value.toDouble()) }
         host.state.updateSpeedOld(value)
+        host.state.updatePlaybackSpeed(value)
         host.videoView?.setSpeed(value)
     }
 

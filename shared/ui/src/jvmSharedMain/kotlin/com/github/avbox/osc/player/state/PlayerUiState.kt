@@ -296,6 +296,12 @@ class PlayerUiState {
     var speedOld: Float by mutableStateOf(1.0f)
         private set
 
+    var playbackSpeed: Float by mutableStateOf(1.0f)
+        private set
+
+    var playerIconSetCode: Int by mutableStateOf(0)
+        private set
+
     var isClickBackBtn: Boolean by mutableStateOf(false)
         private set
 
@@ -395,6 +401,14 @@ class PlayerUiState {
 
     fun updateSpeedOld(value: Float) {
         speedOld = value
+    }
+
+    fun updatePlaybackSpeed(value: Float) {
+        playbackSpeed = value
+    }
+
+    fun updatePlayerIconSetCode(value: Int) {
+        playerIconSetCode = value
     }
 
     fun updateNetSpeedTopRightVisible(value: Boolean) {
@@ -695,6 +709,7 @@ interface PlayerActions {
     fun onScaleClicked()
     fun onScaleLongClicked()
     fun onSpeedClicked()
+    fun onSpeedSelected(value: Float) = Unit
     fun onSpeedLongClicked()
     fun onPlayerClicked()
     fun onPlayerLongClicked()

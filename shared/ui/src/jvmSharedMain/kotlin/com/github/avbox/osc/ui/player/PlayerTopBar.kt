@@ -71,7 +71,8 @@ fun PlayerActionIcons(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayerActionIconButton(
-            iconRes = Res.drawable.ic_auto_skip,
+            icon = PlayerIcon.Skip,
+            textLabel = stringResource(Res.string.player_text_skip),
             contentDescription = stringResource(Res.string.player_skip_setting),
             box = size,
             iconSize = iconSize,
@@ -80,7 +81,8 @@ fun PlayerActionIcons(
         )
         if (showCast) {
             PlayerActionIconButton(
-                iconRes = Res.drawable.ic_detail_cast,
+                icon = PlayerIcon.Cast,
+                textLabel = stringResource(Res.string.common_cast),
                 contentDescription = stringResource(Res.string.common_cast),
                 box = size,
                 iconSize = iconSize,
@@ -89,7 +91,8 @@ fun PlayerActionIcons(
             )
         }
         PlayerActionIconButton(
-            iconRes = Res.drawable.player_ic_menu_subtitle,
+            icon = PlayerIcon.Subtitle,
+            textLabel = stringResource(Res.string.player_menu_subtitle),
             contentDescription = stringResource(Res.string.player_menu_subtitle),
             box = size,
             iconSize = iconSize,
@@ -97,7 +100,8 @@ fun PlayerActionIcons(
             onClick = actions::onSubtitleClicked,
         )
         PlayerActionIconButton(
-            iconRes = Res.drawable.player_ic_menu_danmu,
+            icon = PlayerIcon.Danmu,
+            textLabel = stringResource(Res.string.player_menu_danmu),
             contentDescription = stringResource(Res.string.player_menu_danmu),
             box = size,
             iconSize = iconSize,
@@ -106,7 +110,8 @@ fun PlayerActionIcons(
             onLongClick = actions::onDanmuSettingLongClicked,
         )
         PlayerActionIconButton(
-            iconRes = Res.drawable.player_ic_menu_audio,
+            icon = PlayerIcon.Audio,
+            textLabel = stringResource(Res.string.player_menu_audio_track),
             contentDescription = stringResource(Res.string.player_menu_audio_track),
             box = size,
             iconSize = iconSize,
@@ -114,7 +119,8 @@ fun PlayerActionIcons(
             onClick = actions::onAudioTrackClicked,
         )
         PlayerActionIconButton(
-            iconRes = Res.drawable.player_ic_menu_video,
+            icon = PlayerIcon.Video,
+            textLabel = stringResource(Res.string.player_text_video),
             contentDescription = stringResource(Res.string.player_menu_video_track),
             box = size,
             iconSize = iconSize,
@@ -126,7 +132,8 @@ fun PlayerActionIcons(
 
 @Composable
 private fun RowScope.PlayerActionIconButton(
-    iconRes: DrawableResource,
+    icon: PlayerIcon,
+    textLabel: String,
     contentDescription: String,
     box: Dp,
     iconSize: Dp,
@@ -134,17 +141,29 @@ private fun RowScope.PlayerActionIconButton(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val iconSet = LocalPlayerIconSet.current
     Box(
         if (expand) Modifier.weight(1f).height(box) else Modifier.size(box),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(iconRes),
-            contentDescription = contentDescription,
-            modifier = Modifier
-                .size(iconSize)
-                .playerPressEffect(onTap = onClick, onLongClick = onLongClick),
-        )
+        if (iconSet == PlayerIconSet.Text) {
+            Text(
+                text = textLabel,
+                color = Color.White,
+                fontSize = playerTextSize(PlayerDims.TS_20),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.playerPressEffect(onTap = onClick, onLongClick = onLongClick),
+            )
+        } else {
+            Image(
+                painter = painterResource(iconSet.iconRes(icon)),
+                contentDescription = contentDescription,
+                modifier = Modifier
+                    .size(iconSize)
+                    .playerPressEffect(onTap = onClick, onLongClick = onLongClick),
+            )
+        }
     }
 }
 
@@ -217,7 +236,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
-                                painter = painterResource(Res.drawable.player_ic_close),
+                                painter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.Close)),
                                 contentDescription = stringResource(Res.string.common_back),
                                 modifier = Modifier
                                     .size(playerDim(PlayerDims.VS_40))

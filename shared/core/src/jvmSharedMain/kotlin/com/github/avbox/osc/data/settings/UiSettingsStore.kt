@@ -19,6 +19,7 @@ data class UiSettingsSnapshot(
     val detailPlayEntryMode: Int = 1,
     val dohIndex: Int = 0,
     val detailStyleCode: Int = 0,
+    val playerIconSetCode: Int = 0,
 )
 
 object UiSettingsStore {
@@ -108,6 +109,12 @@ object UiSettingsStore {
             transform = { it.copy(detailStyleCode = value) },
         )
 
+    fun setPlayerIconSetCode(value: Int) =
+        slot.set(
+            persist = { KV.put(KVKeys.PLAYER_ICON_SET, it.playerIconSetCode) },
+            transform = { it.copy(playerIconSetCode = value) },
+        )
+
     fun setDohIndex(value: Int) =
         slot.set(
             persist = { KV.put(KVKeys.DOH_URL, it.dohIndex) },
@@ -131,5 +138,6 @@ object UiSettingsStore {
         detailPlayEntryMode = KV.get(KVKeys.DETAIL_PLAY_MODE, 1),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
         detailStyleCode = KV.get(KVKeys.DETAIL_STYLE, 0),
+        playerIconSetCode = KV.get(KVKeys.PLAYER_ICON_SET, 0),
     )
 }

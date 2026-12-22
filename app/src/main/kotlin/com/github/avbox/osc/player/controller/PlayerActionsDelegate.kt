@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.ParseBean
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
+import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.player.ExoPlayer
 import com.github.avbox.osc.player.state.LockVisibility
 import com.github.avbox.osc.player.state.PlayerActions
@@ -43,6 +44,7 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
     }
 
     fun applyShowBottom() {
+        host.state.updatePlayerIconSetCode(UiSettingsStore.current.playerIconSetCode)
         host.prewarmSeekPreview()
         host.updateDanmuSearchBtnState()
         host.state.updateControlsVisible(true)
@@ -137,6 +139,10 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
     override fun onSpeedClicked() {
         keepControlsAlive()
         host.config.showSpeedDialog()
+    }
+
+    override fun onSpeedSelected(value: Float) {
+        host.config.applySpeed(value)
     }
 
     override fun onSpeedLongClicked() {
