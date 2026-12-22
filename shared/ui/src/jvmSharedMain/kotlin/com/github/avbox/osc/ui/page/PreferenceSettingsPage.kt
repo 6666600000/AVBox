@@ -122,10 +122,9 @@ fun PreferenceSettingsScreen(
                 }
             }
 
-
             Spacer(Modifier.height(28.dp))
 
-            SettingsGroup(title = stringResource(Res.string.settings_player_icon_set)) {
+            SettingsGroup(title = stringResource(Res.string.settings_group_privacy)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     val iconOptions = listOf(
                         stringResource(Res.string.settings_player_icon_default),
@@ -146,12 +145,7 @@ fun PreferenceSettingsScreen(
                         onSelect = uiActions.setPlayerIconSetCode,
                     )
                 }
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            SettingsGroup(title = stringResource(Res.string.settings_group_privacy)) {
-                SettingsCard(SettingsCardPosition.FIRST) {
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_history_merge),
                         leadingIconRes = Res.drawable.ic_pref_history_merge,

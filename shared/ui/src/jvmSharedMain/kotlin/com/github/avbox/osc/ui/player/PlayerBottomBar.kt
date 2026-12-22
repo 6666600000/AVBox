@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -26,6 +25,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +45,10 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.github.avbox.osc.bean.SkipSegmentKind
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.ui.components.motionFastSpatialSpec
@@ -362,34 +365,43 @@ private fun speedLabel(value: Float): String =
 @Composable
 private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
     var open by remember { mutableStateOf(false) }
+    LaunchedEffect(state.controlsVisible) {
+        if (!state.controlsVisible) open = false
+    }
+    val density = LocalDensity.current
     Box(Modifier.size(box), contentAlignment = Alignment.Center) {
-        if (open) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = -box)
-                    .width(playerDim(90f))
-                    .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        if (open && state.controlsVisible) {
+            Popup(
+                alignment = Alignment.BottomCenter,
+                offset = IntOffset(0, with(density) { -box.roundToPx() }),
+                onDismissRequest = { open = false },
+                properties = PopupProperties(focusable = true),
             ) {
-                SpeedOptions.forEach { option ->
-                    val selected = option == state.playbackSpeed
-                    Text(
-                        text = speedLabel(option),
-                        color = if (selected) Color(0xFF66B8F3) else Color.White,
-                        fontSize = playerTextSize(PlayerDims.TS_20),
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .playerPressEffect(onTap = {
-                                actions.onSpeedSelected(option)
-                                open = false
-                            })
-                            .padding(vertical = 8.dp),
-                        textAlign = TextAlign.Center,
-                    )
+                Column(
+                    modifier = Modifier
+                        .width(playerDim(90f))
+                        .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    SpeedOptions.forEach { option ->
+                        val selected = option == state.playbackSpeed
+                        Text(
+                            text = speedLabel(option),
+                            color = if (selected) Color(0xFF66B8F3) else Color.White,
+                            fontSize = playerTextSize(PlayerDims.TS_20),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .playerPressEffect(onTap = {
+                                    actions.onSpeedSelected(option)
+                                    open = false
+                                })
+                                .padding(vertical = 8.dp),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
         }
