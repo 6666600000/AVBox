@@ -52,8 +52,33 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
     val running = _running.asStateFlow()
     private val _searchedTitle = MutableStateFlow("")
     val searchedTitle = _searchedTitle.asStateFlow()
-    private val _exactMatch = MutableStateFlow(false)
+    private val _exactMatch = MutableStateFlow(SearchSettingsStore.current.exactMatch)
     val exactMatch = _exactMatch.asStateFlow()
+
+    // 各源未过滤的原始结果：结果页切精准搜索时本地即时重筛，
+    // 关掉能恢复被滤掉的条目，不必重搜全部站点。
+    private val rawVideos = mutableMapOf<String, List<Movie.Video>>()
+
+    fun setExactMatch(value: Boolean) {
+        if (_exactMatch.value == value) return
+        SearchSettingsStore.setExactMatch(value)
+        _exactMatch.value = value
+        if (_searchedTitle.value.isEmpty()) return
+        _results.value = _results.value.map { result ->
+            if (result.state != SearchResultState.Done) {
+                result
+            } else {
+                result.copy(
+                    videos = filterExact(rawVideos[result.sourceKey] ?: result.videos),
+                )
+            }
+        }
+    }
+
+    private fun filterExact(videos: List<Movie.Video>): List<Movie.Video> =
+        videos.filter {
+            !_exactMatch.value || SearchSettings.isExactMatch(it.name, _searchedTitle.value)
+        }
     private val _sitesEmpty = MutableStateFlow(false)
     val sitesEmpty = _sitesEmpty.asStateFlow()
 
@@ -188,6 +213,7 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
             .filter { it.isSearchable() && picked.contains(it.key) }
             .sortedBy { it.key != home.key }
         arriveSeq = 0
+        rawVideos.clear()
         _results.value = sources.map { SearchSourceResult(it.key.orEmpty(), it.name.orEmpty(), SearchResultState.Pending, emptyList()) }
         _sitesEmpty.value = sources.isEmpty()
         if (sources.isEmpty()) {
@@ -233,10 +259,10 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
         val sourceKey = data.sourceKey ?: return
         if (_results.value.none { it.sourceKey == sourceKey }) return
         pendingSources.remove(sourceKey)?.complete(Unit)
-        val videos = data.movie?.videoList.orEmpty()
-            .filter { !_exactMatch.value || SearchSettings.isExactMatch(it.name, _searchedTitle.value) }
+        val raw = data.movie?.videoList.orEmpty()
             .sortedByDescending { it.name?.trim() == _searchedTitle.value }
-        updateResult(sourceKey, videos)
+        rawVideos[sourceKey] = raw
+        updateResult(sourceKey, filterExact(raw))
     }
 
     /** 超时源置为完成（空结果），避免永久 Pending；已出结果的不覆盖。 */

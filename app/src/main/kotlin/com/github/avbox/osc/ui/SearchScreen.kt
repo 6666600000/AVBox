@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.SearchField
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.VodCardMenu
@@ -29,7 +30,6 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private const val SuggestDebounceMs = 120L
 
@@ -124,6 +124,13 @@ fun SearchScreen(
                     LayoutSwitchAction(
                         selected = resultLayout,
                         onSelect = vm::setResultLayout,
+                        exactMatch = exactMatch,
+                        onExactMatchChange = { value ->
+                            // 重筛后原选站点可能无结果，
+                            // 回「全部」避免空列表悬空。
+                            selectedSource = null
+                            vm.setExactMatch(value)
+                        },
                     )
                 },
                 expanded = searchExpanded,
@@ -174,35 +181,42 @@ fun SearchScreen(
                     onRemoveHistory = { word -> vm.removeSearchHistory(word) },
                 )
             } else {
+                // 精准搜索已收进顶栏 ⋮ 菜单（勾选态即开关态），
+                // 结果区不常驻开关行；切换本地即时重筛已到
+                // 结果（VM 留原始结果），不重搜站点。
                 OfficialPullToRefresh(
                     isRefreshing = running,
                     onRefresh = { submit(query) },
                     enabled = query.isNotBlank(),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                SearchResultsSection(
-                    tmdbCache = vm,
-                    results = results,
-                    running = running,
-                    selectedSource = selectedSource,
-                    onSelectSource = {
-                        focusManager.clearFocus()
-                        selectedSource = it
-                    },
-                    resultLayout = resultLayout,
-                    listState = resultListState,
-                    searchedTitle = searchedTitle,
-                    exactMatch = exactMatch,
-                    topPad = topPad,
-                    onCardClick = {
-                        focusManager.clearFocus()
-                        context.openVodCardOrDetail(it)
-                    },
-                    onCardLongClick = { vodMenu.show(it) },
-                    onOpenAll = { videos, name ->
-                        PartitionListActivity.startForSearch(context, videos, name)
-                    },
-                )
+                    SearchResultsSection(
+                        tmdbCache = vm,
+                        results = results,
+                        running = running,
+                        selectedSource = selectedSource,
+                        onSelectSource = {
+                            focusManager.clearFocus()
+                            selectedSource = it
+                        },
+                        resultLayout = resultLayout,
+                        listState = resultListState,
+                        searchedTitle = searchedTitle,
+                        exactMatch = exactMatch,
+                        topPad = topPad,
+                        onCardClick = {
+                            focusManager.clearFocus()
+                            context.openVodCardOrDetail(it)
+                        },
+                        onCardLongClick = { vodMenu.show(it) },
+                        onOpenAll = { videos, name ->
+                            PartitionListActivity.startForSearch(
+                                context,
+                                videos,
+                                name,
+                            )
+                        },
+                    )
                 }
             }
         }

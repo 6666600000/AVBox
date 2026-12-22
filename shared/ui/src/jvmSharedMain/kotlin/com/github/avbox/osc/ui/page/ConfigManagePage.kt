@@ -57,7 +57,6 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
-import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
@@ -74,6 +73,7 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
@@ -253,6 +253,8 @@ fun ConfigManageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = topPad + 12.dp),
+                // 分段全改胶囊圆角（半径 = 官方高度一半）。
+                cornerRadius = TabRowDefaults.TabRowHeight / 2,
             )
             val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
             val segmentEffectsSpec = motionEffectsSpec<Float>()
@@ -622,26 +624,24 @@ private fun SubscribeCard(
                 )
             }
             Spacer(Modifier.width(12.dp))
-            val rowSpatialSpec = motionSpatialSpec<Float>()
-            val rowEffectsSpec = motionEffectsSpec<Float>()
-            AnimatedContent(
-                targetState = manageMode,
-                transitionSpec = {
-                    (fadeIn(animationSpec = rowEffectsSpec) +
-                        scaleIn(initialScale = 0.7f, animationSpec = rowSpatialSpec))
-                        .togetherWith(fadeOut(animationSpec = rowEffectsSpec))
-                },
-                label = "configRowControl",
-            ) { managing ->
-                if (managing) {
-                    Checkbox(
-                        state = if (selected) ToggleableState.On else ToggleableState.Off,
-                        onClick = { onClick() },
-                    )
+            // 选中统一 B 勾选行（用户拍板）：在用订阅与管理多选
+            // 同为官方 Checkbox 勾选钮，不再用 Switch 表示在用；
+            // 点勾选钮与点行同义（管理=多选切换，非管理=切换
+            // 在用/直播取消跟随回点播源）。
+            Checkbox(
+                state = if (if (manageMode) selected else active) {
+                    ToggleableState.On
                 } else {
-                    SettingsSwitch(checked = active, onCheckedChange = onCheckedChange)
-                }
-            }
+                    ToggleableState.Off
+                },
+                onClick = {
+                    if (manageMode) {
+                        onClick()
+                    } else {
+                        onCheckedChange(!active)
+                    }
+                },
+            )
         }
     }
 }

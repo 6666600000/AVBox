@@ -89,6 +89,8 @@ fun PlayerParamsSheet(
                     colors = TabRowDefaults.tabRowColors(
                         backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
                     ),
+                    // 分段全改胶囊圆角（半径 = 官方高度一半）。
+                    cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             }

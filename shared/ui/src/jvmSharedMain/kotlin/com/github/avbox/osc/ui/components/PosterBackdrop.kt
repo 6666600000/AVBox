@@ -23,14 +23,17 @@ private val BackdropBlurRadius = top.yukonga.miuix.kmp.glass.GlassTopAppBarDefau
 
 private val BackdropScrimAlphas = listOf(0.22f, 0.48f, 0.80f)
 
-// 沉浸详情：模糊海报只托顶部，海报底（约六成屏高）前溶入画布色，
-// 下方恒为不透明画布。否则 hero 渐变以画布色收尾、其下仍透出
-// 模糊海报亮带，播放行下方出现一条背景分层接缝（参考图无此带）。
+// 沉浸详情：模糊海报只托顶部，溶入画布色须在选集区之前完成。
+// hero 在列表里滚动、backdrop 固定：上一版 0.64 屏高才不透明，
+// 滚动后 hero 底边落在 backdrop 仍透亮带的位置，播放行下方
+// 仍是一条亮带接缝（1.4.135 实机）。现 0.48 屏高起恒不透明
+// 画布，选集/演职员区恒深色底（照参考图）；hero 海报层底边
+// 另有 alpha 渐隐兜任意滚动位置的硬边。
 private val ImmersiveBackdropScrimStops = arrayOf(
     0f to 0.18f,
-    0.42f to 0.45f,
-    0.58f to 0.92f,
-    0.64f to 1f,
+    0.28f to 0.55f,
+    0.42f to 0.92f,
+    0.48f to 1f,
     1f to 1f,
 )
 

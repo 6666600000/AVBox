@@ -320,10 +320,12 @@
     <string name="search_result_layout_horizontal">卡片檢視</string>
     <string name="search_result_layout_vertical">清單檢視</string>
     <string name="search_exact">精準搜尋</string>
+    <string name="search_exact_summary">只顯示與搜尋詞同名的結果</string>
     <string name="search_sites">搜尋站點</string>
     <string name="search_sites_none_hint">未選擇站點，將搜尋不到結果</string>
     <string name="search_sites_selected_hint">已選 %1$d/%2$d，全選即搜尋全部站點</string>
     <string name="search_sites_empty">暫無可用站點</string>
+    <string name="search_sites_filter_empty">無匹配站點</string>
 
     <string name="live_brightness">亮度</string>
     <string name="live_volume">音量</string>

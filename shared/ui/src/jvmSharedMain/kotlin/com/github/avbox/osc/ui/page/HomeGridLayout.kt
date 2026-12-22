@@ -66,6 +66,7 @@ import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -373,6 +374,8 @@ private fun HomeSortTabRow(
                 .horizontalWheelScroll(tabListState)
                 .mouseDragScroll(tabListState),
             listState = tabListState,
+            // 分段全改胶囊圆角（半径 = 官方高度一半）。
+            cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
         )
         if (showFilter) {
             IconButton(

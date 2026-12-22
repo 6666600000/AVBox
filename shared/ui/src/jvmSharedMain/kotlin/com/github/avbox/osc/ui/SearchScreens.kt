@@ -79,6 +79,8 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 fun LayoutSwitchAction(
     selected: SearchLayout,
     onSelect: (SearchLayout) -> Unit,
+    exactMatch: Boolean,
+    onExactMatchChange: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -86,7 +88,7 @@ fun LayoutSwitchAction(
         IconButton(onClick = { expanded = true }) {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-                contentDescription = stringResource(Res.string.search_result_layout),
+                contentDescription = stringResource(Res.string.search_settings),
                 tint = MiuixTheme.colorScheme.onSurface,
                             )
         }
@@ -121,6 +123,18 @@ fun LayoutSwitchAction(
                     onClick = {
                         expanded = false
                         onSelect(SearchLayout.Vertical)
+                    },
+                )
+                // 精准搜索收进顶栏菜单（勾选态即开关态），
+                // 结果区不再常驻开关行占高/抢眼；空结果时
+                // 同样可从此关掉。点击后关菜单看重筛结果。
+                GlassPopupItem(
+                    text = stringResource(Res.string.search_exact),
+                    icon = MiuixIcons.Symbol.Filter.toImageVector(),
+                    selected = exactMatch,
+                    onClick = {
+                        expanded = false
+                        onExactMatchChange(!exactMatch)
                     },
                 )
             }

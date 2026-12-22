@@ -51,8 +51,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
@@ -320,9 +322,24 @@ internal fun DetailHero(
                 .fillMaxSize()
                 .graphicsLayer {
                     alpha = (1f - scrollProgress().coerceIn(0f, 1f) * 0.92f).coerceIn(0f, 1f)
+                    // 海报层底边 alpha 渐隐（下方 DstIn）：hero 在列表里
+                    // 滚动、页级 backdrop 固定，两层在 hero 底边相接处
+                    // 颜色不可能处处相等，硬边即背景分层接缝。渐隐让
+                    // 海报溶入 backdrop，任意滚动位置都无硬边。
+                    compositingStrategy = CompositingStrategy.Offscreen
                 }
                 .drawWithContent {
-                    if (playProgress() <= DetailHeroImageRetireProgress) drawContent()
+                    if (playProgress() <= DetailHeroImageRetireProgress) {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.White,
+                                0.78f to Color.White,
+                                1f to Color.Transparent,
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
                 },
         ) {
             DetailHeroPoster(

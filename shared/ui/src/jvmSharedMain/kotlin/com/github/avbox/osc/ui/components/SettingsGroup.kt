@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,7 +62,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
@@ -77,8 +78,8 @@ import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.squircle.squircleSurface
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonLocation
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.basic.verticalScrollBar
@@ -384,7 +385,7 @@ fun SettingsRow(
  * SwitchPreference 摘要无限行、只读开关）：同官方
  * BasicComponent title/summary 渲染（headline1 Medium/body2、
  * onBackground/onSurfaceVariantSummary、disabled 色）。
- * 常规行直接走官方 Arrow/Switch/Slider/RadioButton
+ * 常规行直接走官方 Arrow/Switch/Slider/Checkbox
  * Preference，标题/摘要/箭头/Role/holdDownState/禁用置灰
  * 全由官方组件承担，不再自绘。
  */
@@ -662,39 +663,41 @@ fun SettingsOptionRow(
     onLongClick: (() -> Unit)? = null,
 ) {
     if (onLongClick == null) {
-        // 官方 RadioButtonPreference 默认 RadioButtonLocation.Start
-        // （单选钮在标题前、padding(end=5.dp)）、Role.RadioButton、
-        // Toggle 触觉、选中标题 primary；trailing 走 endActions。
+        // 选中统一 B 勾选行（用户拍板）：官方 CheckboxPreference
+        // 默认 CheckboxLocation.Start（勾选钮在标题前）、
+        // Role.Checkbox、整行点击；订阅源/选项抽屉/配置线路/
+        // 直播配置等全部单选行同此形态，标题不染 primary。
+        // 点击已选行同样回调 onClick（调用方决定关闭/无操作）。
         if (trailing != null) {
-            RadioButtonPreference(
+            CheckboxPreference(
                 title = title,
-                selected = selected,
-                onClick = onClick,
+                checked = selected,
+                onCheckedChange = { onClick() },
                 modifier = modifier,
                 endActions = { trailing() },
-                radioButtonLocation = RadioButtonLocation.Start,
+                checkboxLocation = CheckboxLocation.Start,
             )
         } else {
-            RadioButtonPreference(
+            CheckboxPreference(
                 title = title,
-                selected = selected,
-                onClick = onClick,
+                checked = selected,
+                onCheckedChange = { onClick() },
                 modifier = modifier,
-                radioButtonLocation = RadioButtonLocation.Start,
+                checkboxLocation = CheckboxLocation.Start,
             )
         }
         return
     }
-    // 官方 RadioButtonPreference 无长按参数：直播配置长按删除
+    // 官方 CheckboxPreference 无长按参数：直播配置长按删除
     // 行保留同几何回退（最小行高 56dp、InsideMargin 16dp、
-    // Role.RadioButton 语义与 Toggle 触觉同官方）。
+    // Role.Checkbox 语义与 Toggle 触觉同官方，勾选钮在前）。
     val hapticFeedback = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .semantics {
-                role = Role.RadioButton
+                role = Role.Checkbox
                 this.selected = selected
             }
             .combinedClickable(
@@ -709,9 +712,8 @@ fun SettingsOptionRow(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 同官方 Start：单选钮在前、右距 5dp，trailing 靠末端。
-        RadioButton(
-            selected = selected,
+        Checkbox(
+            state = if (selected) ToggleableState.On else ToggleableState.Off,
             onClick = null,
             modifier = Modifier.padding(end = 5.dp),
         )
@@ -719,7 +721,7 @@ fun SettingsOptionRow(
             text = title,
             style = MiuixTheme.textStyles.headline1,
             fontWeight = FontWeight.Medium,
-            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         trailing?.let { it() }
