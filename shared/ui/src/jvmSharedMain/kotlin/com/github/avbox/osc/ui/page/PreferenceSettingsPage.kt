@@ -38,6 +38,8 @@ import com.github.avbox.osc.ui.settings.UiSettingsUi
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun PreferenceSettingsScreen(
@@ -70,7 +72,7 @@ fun PreferenceSettingsScreen(
             )
         },
         navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(
@@ -99,7 +101,7 @@ fun PreferenceSettingsScreen(
                         val inlineSelected = ui.detailPlayEntryMode == DetailPlayEntryMode.Inline
                         SettingsOptionMenuRow(
                             title = stringResource(Res.string.settings_detail_play),
-                            leadingIconRes = Res.drawable.ic_pref_detail_play,
+                            leadingIcon = MiuixIcons.Symbol.Play,
                             valueText = stringResource(
                                 if (inlineSelected) {
                                     Res.string.settings_detail_play_inline
@@ -138,7 +140,7 @@ fun PreferenceSettingsScreen(
                     )
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_player_icon_set),
-                        leadingIconRes = Res.drawable.player_ic_play,
+                        leadingIcon = MiuixIcons.Symbol.Play,
                         valueText = iconOptions.getOrElse(ui.playerIconSetCode) { iconOptions[0] },
                         options = iconOptions,
                         selectedIndex = ui.playerIconSetCode.coerceIn(0, iconOptions.lastIndex),
@@ -148,7 +150,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_history_merge),
-                        leadingIconRes = Res.drawable.ic_pref_history_merge,
+                        leadingIcon = MiuixIcons.Symbol.Merge,
                         checked = search.historyMerge,
                         onCheckedChange = onHistoryMergeChange,
                     )
@@ -156,7 +158,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_incognito),
-                        leadingIconRes = Res.drawable.ic_pref_incognito,
+                        leadingIcon = MiuixIcons.Symbol.Privacy,
                         checked = ui.incognito,
                         onCheckedChange = uiActions.setIncognito,
                     )
@@ -164,7 +166,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_hide_status_bar),
-                        leadingIconRes = Res.drawable.ic_pref_hide_status_bar,
+                        leadingIcon = MiuixIcons.Symbol.Hide,
                         subtitle = stringResource(Res.string.settings_hide_status_bar_subtitle),
                         checked = ui.hideStatusBar,
                         onCheckedChange = uiActions.setHideStatusBar,
@@ -173,7 +175,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_gesture_disable),
-                        leadingIconRes = Res.drawable.ic_pref_gesture,
+                        leadingIcon = MiuixIcons.Symbol.GesturePassword,
                         subtitle = stringResource(Res.string.settings_gesture_disable_subtitle),
                         checked = ui.gestureControlDisabled,
                         onCheckedChange = uiActions.setGestureControlDisabled,
@@ -182,7 +184,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_nav_animation_disable),
-                        leadingIconRes = Res.drawable.ic_pref_nav_animation,
+                        leadingIcon = MiuixIcons.Symbol.Slideshow,
                         checked = ui.navAnimationDisabled,
                         onCheckedChange = uiActions.setNavAnimationDisabled,
                     )
@@ -195,7 +197,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.tab_records),
-                        leadingIconRes = Res.drawable.ic_tab_records,
+                        leadingIcon = MiuixIcons.Symbol.RecentTasks,
                         checked = !ui.navRecordsHidden,
                         onCheckedChange = { uiActions.setNavRecordsHidden(!it) },
                     )
@@ -203,7 +205,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.common_live),
-                        leadingIconRes = Res.drawable.ic_pref_nav_live_hidden,
+                        leadingIcon = MiuixIcons.Symbol.Tv,
                         checked = !ui.navLiveHidden,
                         onCheckedChange = { uiActions.setNavLiveHidden(!it) },
                     )
@@ -211,7 +213,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.tab_following),
-                        leadingIconRes = Res.drawable.ic_tab_following,
+                        leadingIcon = MiuixIcons.Symbol.Starred,
                         checked = !ui.navFollowingHidden,
                         onCheckedChange = { uiActions.setNavFollowingHidden(!it) },
                     )
@@ -224,7 +226,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_auto_switch_line),
-                        leadingIconRes = Res.drawable.ic_pref_auto_switch_line,
+                        leadingIcon = MiuixIcons.Symbol.Cycle,
                         checked = playbackConfig.autoSwitchLine,
                         onCheckedChange = playbackActions.setAutoSwitchLine,
                     )
@@ -232,7 +234,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.settings_long_press_speed),
-                        leadingIconRes = Res.drawable.ic_pref_long_press_speed,
+                        leadingIcon = MiuixIcons.Symbol.PlaybackSpeed,
                         value = sliderSpeed.toFloat(),
                         valueText = "${sliderSpeed}x",
                         valueRange = 2f..10f,
@@ -248,7 +250,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.settings_buffer_time),
-                        leadingIconRes = Res.drawable.ic_pref_buffer_time,
+                        leadingIcon = MiuixIcons.Symbol.Timer,
                         value = sliderBuffer.toFloat(),
                         valueText = "${sliderBuffer}x",
                         valueRange = 1f..10f,
@@ -264,7 +266,7 @@ fun PreferenceSettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.settings_search_threads),
-                        leadingIconRes = Res.drawable.ic_pref_search_threads,
+                        leadingIcon = MiuixIcons.Symbol.ConnectionSpeed,
                         value = sliderThreads.toFloat(),
                         valueText = "$sliderThreads",
                         valueRange = 16f..64f,
@@ -294,7 +296,7 @@ private fun CollectColumnsRow(columns: Int, onSelect: (Int) -> Unit) {
     val selectedIndex = if (columns == 3) 0 else 1
     SettingsOptionMenuRow(
         title = stringResource(Res.string.settings_collect_columns),
-        leadingIconRes = Res.drawable.ic_pref_collect_columns,
+        leadingIcon = MiuixIcons.Symbol.GridView,
         valueText = options[selectedIndex],
         options = options,
         selectedIndex = selectedIndex,

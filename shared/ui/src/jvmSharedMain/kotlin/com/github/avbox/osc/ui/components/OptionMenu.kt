@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,13 +25,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val OptionMenuIconSize = 22.dp
 
@@ -47,15 +46,15 @@ fun AVBoxOptionMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 锚定/滚动宿主保留 DropdownMenu；表面按 miuix-glass popup 官方值：
-    // 圆角 24dp、最小宽 200dp、无 backdrop 时 surfaceContainer 不透明（alpha=1）。
-    DropdownMenu(
+    // 锚定宿主用自有 AnchoredMenu（替代 M3 DropdownMenu）；表面按
+    // miuix-glass popup 官方值：圆角 24dp、最小宽 200dp、无 backdrop
+    // 时 surfaceContainer 不透明（alpha=1）。
+    AnchoredMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         shape = RoundedCornerShape(GlassPopupDefaults.CornerRadius),
         containerColor = MiuixTheme.colorScheme.surfaceContainer,
-        shadowElevation = 4.dp,
     ) {
         Column(
             modifier = Modifier
@@ -85,7 +84,7 @@ fun AVBoxOptionMenuAction(
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         Icon(
-            painter = painterResource(Res.drawable.ic_more_vert),
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
             contentDescription = contentDescription,
             tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier
@@ -140,7 +139,7 @@ private fun OptionMenuCard(
             if (selected) {
                 Spacer(Modifier.width(10.dp))
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                     contentDescription = null,
                     tint = colors.primary,
                     modifier = Modifier.size(GlassPopupDefaults.ItemTickSize),
@@ -159,8 +158,8 @@ fun SettingsOptionMenuRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     valueText: String? = null,
-    iconRes: DrawableResource? = null,
-    leadingIconRes: DrawableResource? = null,
+    icon: VariableSymbol? = null,
+    leadingIcon: VariableSymbol? = null,
     iconContainerColor: Color? = null,
     iconTint: Color? = null,
     enabled: Boolean = true,
@@ -172,8 +171,8 @@ fun SettingsOptionMenuRow(
             subtitle = subtitle,
             valueText = valueText,
             enabled = enabled,
-            iconRes = iconRes,
-            leadingIconRes = leadingIconRes,
+            icon = icon,
+            leadingIcon = leadingIcon,
             iconContainerColor = iconContainerColor,
             iconTint = iconTint,
             onClick = if (enabled) ({ expanded = true }) else null,

@@ -43,10 +43,12 @@ import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private enum class RecordsMode {
     History,
@@ -132,7 +134,7 @@ fun RecordsPage(
         isHistory && state.historyIncognito -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.history_incognito),
-            emptyIconRes = Res.drawable.ic_empty_record,
+            emptyIcon = MiuixIcons.Symbol.NoContent,
         )
 
         isHistory && state.historyLoading -> LoadStateOverlayData(state = LoadState.Loading)
@@ -140,7 +142,7 @@ fun RecordsPage(
         isHistory && state.historyItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.history_empty),
-            emptyIconRes = Res.drawable.ic_empty_record,
+            emptyIcon = MiuixIcons.Symbol.NoContent,
         )
 
         !isHistory && state.collectLoading -> LoadStateOverlayData(state = LoadState.Loading)
@@ -148,7 +150,7 @@ fun RecordsPage(
         !isHistory && state.collectItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.collect_empty),
-            emptyIconRes = Res.drawable.ic_empty_record,
+            emptyIcon = MiuixIcons.Symbol.NoContent,
         )
 
         else -> null
@@ -207,12 +209,12 @@ fun RecordsPage(
                 ) {
                     if (managing) {
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_check,
+                            icon = MiuixIcons.Symbol.Ok,
                             contentDescription = stringResource(Res.string.common_done),
                             onClick = { actions.exitEdit() },
                         )
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_delete,
+                            icon = MiuixIcons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete_selected),
                             enabled = selectedCount > 0,
                             onClick = {
@@ -226,14 +228,14 @@ fun RecordsPage(
                     } else {
                         if (canEdit) {
                             ManageActionIcon(
-                                iconRes = Res.drawable.ic_edit,
+                                icon = MiuixIcons.Symbol.Edit,
                                 contentDescription = stringResource(Res.string.common_edit),
                                 onClick = {
                                     if (isHistory) actions.enterHistoryEdit() else actions.enterCollectEdit()
                                 },
                             )
                             ManageActionIcon(
-                                iconRes = Res.drawable.ic_delete,
+                                icon = MiuixIcons.Symbol.Delete,
                                 contentDescription = if (isHistory) {
                                     stringResource(Res.string.history_clear)
                                 } else {
@@ -259,12 +261,12 @@ fun RecordsPage(
                     SegmentOption(
                         label = stringResource(Res.string.history_title),
                         value = RecordsMode.History,
-                        iconPainter = painterResource(Res.drawable.ic_tab_history),
+                        iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Recent),
                     ),
                     SegmentOption(
                         label = stringResource(Res.string.common_collect),
                         value = RecordsMode.Collect,
-                        iconPainter = painterResource(Res.drawable.ic_tab_collect),
+                        iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Bookmark),
                     ),
                 ),
                 selectedValue = mode,

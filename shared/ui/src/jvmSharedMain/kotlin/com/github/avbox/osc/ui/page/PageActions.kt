@@ -17,14 +17,16 @@ import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 fun SelectCircle(
@@ -40,7 +42,7 @@ fun SelectCircle(
     ) {
         if (selected) {
             Icon(
-                painter = painterResource(Res.drawable.ic_check),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(14.dp),
@@ -51,7 +53,7 @@ fun SelectCircle(
 
 @Composable
 fun ManageActionIcon(
-    iconRes: DrawableResource,
+    icon: VariableSymbol,
     contentDescription: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -65,7 +67,7 @@ fun ManageActionIcon(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.size(22.dp),

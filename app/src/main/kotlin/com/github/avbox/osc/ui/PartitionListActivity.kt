@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,12 +67,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.github.avbox.osc.ui.page.jumpToSearch
-import org.jetbrains.compose.resources.DrawableResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 class PartitionListActivity : BaseActivity() {
 
@@ -223,13 +225,13 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
             )
         },
         navigationIcon = {
-            BarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back)) { onBack() }
+            BarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back)) { onBack() }
         },
         actions = {
             if (mode == PartitionListActivity.MODE_PARTITION) {
                 val selectedCount = vm.sort?.filterSelectCount() ?: 0
                 BarActionBox(
-                    Res.drawable.ic_filter,
+                    MiuixIcons.Symbol.Filter,
                     stringResource(Res.string.common_filter),
                     tint = if (selectedCount > 0) {
                         MiuixTheme.colorScheme.primary
@@ -300,7 +302,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
 
 @Composable
 private fun BarActionBox(
-    iconRes: DrawableResource,
+    icon: VariableSymbol,
     contentDescription: String,
     tint: Color = MiuixTheme.colorScheme.onSurface,
     onClick: () -> Unit,
@@ -313,7 +315,7 @@ private fun BarActionBox(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(22.dp),

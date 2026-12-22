@@ -43,7 +43,6 @@ import com.github.avbox.osc.util.TimeAgoUnit
 import com.github.avbox.osc.util.timeAgoValueOf
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -51,6 +50,9 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 const val PROGRESS_ENTER_DURATION_MS = 600
 
@@ -227,7 +229,7 @@ fun HistoryRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = painterResource(Res.drawable.player_ic_play),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
                     modifier = Modifier.size(HistoryPlayIconSize),

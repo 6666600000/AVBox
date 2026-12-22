@@ -1,8 +1,5 @@
 package com.github.avbox.osc.ui.theme
 
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -10,6 +7,7 @@ import com.github.avbox.osc.util.ThemeMode
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.ThemeController
+import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
@@ -18,10 +16,11 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
  * HyperOS 原生色（非 Monet）：不再消费种子色/动态色/配色风格，
  * ThemeConfig 的 source/seedArgb/style 字段仅保留兼容旧存储数据。
  * 深浅模式映射 ColorSchemeMode 的 Light/Dark/System。
- * Material3 ColorScheme 只作兼容层，由 Miuix Colors 派生，供尚未逐个
- * 替换的 M3 组件与 colorScheme.* 引用取色——颜色体系已是 Miuix 的。
- * 详情样式二自有色板、Hero 海报取色不经此桥，原样保留。
- * 纯黑模式仍由 Theme.kt 在 M3 兼容层叠加 toPureBlack（深色底本已纯黑）。
+ * M3 兼容层已删：全站只读 MiuixTheme.colorScheme/textStyles。
+ * 纯黑模式用 HyperOsDarkPureBlackColors（容器层压黑，数值同旧
+ * M3 toPureBlack）。Hero 海报取色走 rememberSeedColors 的
+ * Monet 控制器，只喂显式用色点，不整页换色；详情样式二自有
+ * 色板原样保留。
  */
 
 // HyperOS 原生色板（浅）：灰底白卡、主蓝、近黑主文字、灰次级、浅分隔线。
@@ -72,6 +71,29 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
     sliderKeyPointForeground = Color(0xFF2E7CF6),
 )
 
+// 纯黑深色：画布/卡面压黑，嵌层逐级微亮（数值同旧 M3 toPureBlack：
+// surfaceContainer 黑、High #0B0B0B、Highest #121212、Variant #1A1A1A）。
+private val HyperOsDarkPureBlackColors: Colors = miuixDarkColorScheme(
+    primary = Color(0xFF2E7CF6),
+    primaryVariant = Color(0xFF2E7CF6),
+    primaryContainer = Color(0xFF203453),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFFFFFFF),
+    onBackgroundVariant = Color(0xFF8A8A8A),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFF1A1A1A),
+    onSurfaceVariantSummary = Color(0xFF8A8A8A),
+    surfaceContainer = Color(0xFF000000),
+    surfaceContainerHigh = Color(0xFF0B0B0B),
+    surfaceContainerHighest = Color(0xFF121212),
+    onSurfaceContainer = Color(0xFFFFFFFF),
+    onSurfaceContainerVariant = Color(0xFF8A8A8A),
+    dividerLine = Color(0xFF1A1A1A),
+    sliderKeyPointForeground = Color(0xFF2E7CF6),
+)
+
 @Composable
 fun rememberMiuixController(config: ThemeConfig): ThemeController {
     val mode = when (config.mode) {
@@ -79,54 +101,31 @@ fun rememberMiuixController(config: ThemeConfig): ThemeController {
         ThemeMode.DARK -> ColorSchemeMode.Dark
         else -> ColorSchemeMode.System
     }
-    return remember(mode) {
+    val pureBlack = config.pureBlack
+    return remember(mode, pureBlack) {
         ThemeController(
             colorSchemeMode = mode,
             lightColors = HyperOsLightColors,
-            darkColors = HyperOsDarkColors,
+            darkColors = if (pureBlack) HyperOsDarkPureBlackColors else HyperOsDarkColors,
         )
     }
 }
 
-/** Miuix Colors → M3 ColorScheme 兼容映射（角色就近对齐）。 */
-fun Colors.toMaterialColorScheme(dark: Boolean): ColorScheme {
-    val base = if (dark) darkColorScheme() else lightColorScheme()
-    return base.copy(
-        primary = primary,
-        onPrimary = onPrimary,
-        primaryContainer = primaryContainer,
-        onPrimaryContainer = onPrimaryContainer,
-        inversePrimary = primaryVariant,
-        secondary = secondary,
-        onSecondary = onSecondary,
-        secondaryContainer = secondaryContainer,
-        onSecondaryContainer = onSecondaryContainer,
-        tertiary = secondaryVariant,
-        onTertiary = onSecondaryVariant,
-        tertiaryContainer = tertiaryContainer,
-        onTertiaryContainer = onTertiaryContainer,
-        background = background,
-        onBackground = onBackground,
-        surface = surface,
-        onSurface = onSurface,
-        surfaceVariant = surfaceVariant,
-        onSurfaceVariant = onSurfaceContainerVariant,
-        surfaceTint = Color.Transparent,
-        inverseSurface = onSurface,
-        inverseOnSurface = surface,
-        error = error,
-        onError = onError,
-        errorContainer = errorContainer,
-        onErrorContainer = onErrorContainer,
-        outline = outline,
-        outlineVariant = dividerLine,
-        scrim = windowDimming,
-        surfaceBright = surfaceContainer,
-        surfaceDim = background,
-        surfaceContainer = surfaceContainer,
-        surfaceContainerHigh = surfaceContainerHigh,
-        surfaceContainerHighest = surfaceContainerHighest,
-        surfaceContainerLow = surface,
-        surfaceContainerLowest = background,
-    )
+/**
+ * 海报种子色 → Miuix Monet Colors（官方 ThemeController 的
+ * MonetLight/MonetDark + keyColor + paletteStyle，0.9.5-rc06）。
+ * 只供 Hero/详情/首页背景等显式用色点取色，不替换整页主题，
+ * 避免海报色污染全站 HyperOS 色板（旧 M3 customScheme 同理只
+ * 喂 surface/secondary/tertiary 等显式角色）。
+ */
+@Composable
+fun rememberSeedColors(seedArgb: Int, dark: Boolean, style: PaletteStyle): Colors {
+    val controller = remember(seedArgb, dark, style) {
+        ThemeController(
+            colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+            keyColor = Color(seedArgb),
+            paletteStyle = ThemePaletteStyle.valueOf(style.name),
+        )
+    }
+    return controller.currentColors()
 }

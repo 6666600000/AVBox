@@ -3,7 +3,8 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -25,8 +26,11 @@ private val BackdropScrimAlphas = listOf(0.22f, 0.48f, 0.80f)
 fun PosterBackdrop(
     pic: String?,
     modifier: Modifier = Modifier,
+    // 渐隐底色：详情页传海报种子色 surface，其余默认主题 surface。
+    scrimColor: Color? = null,
     onImage: ((Image) -> Unit)? = null,
 ) {
+    val scrim = scrimColor ?: MiuixTheme.colorScheme.surface
     Box(modifier = modifier.fillMaxSize()) {
         if (!pic.isNullOrEmpty()) {
             AsyncImage(
@@ -51,7 +55,7 @@ fun PosterBackdrop(
                 .background(
                     Brush.verticalGradient(
                         colors = BackdropScrimAlphas.map {
-                            MaterialTheme.colorScheme.surface.copy(alpha = it)
+                            scrim.copy(alpha = it)
                         },
                     ),
                 ),

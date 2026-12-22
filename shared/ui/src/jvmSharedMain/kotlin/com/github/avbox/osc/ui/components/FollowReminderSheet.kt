@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -29,11 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val ReminderHours = 0..23
 
@@ -103,7 +103,7 @@ fun FollowReminderSheet(
                     modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                 ) {
                     Icon(
-                        painter = painterResource(Res.drawable.ic_follow_update_time),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier.size(22.dp),
@@ -116,7 +116,7 @@ fun FollowReminderSheet(
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
-                        imageVector = Icons.Filled.ChevronRight,
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier
@@ -153,7 +153,7 @@ fun FollowReminderSheet(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             ) {
                 Icon(
-                    painter = painterResource(Res.drawable.ic_follow_update_week),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Weeks),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),

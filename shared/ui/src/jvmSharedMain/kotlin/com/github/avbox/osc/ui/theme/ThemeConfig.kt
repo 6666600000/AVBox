@@ -24,3 +24,9 @@ val DefaultThemeConfig: ThemeConfig = ThemeConfig(
 
 fun paletteStyleByName(name: String): PaletteStyle =
     runCatching { PaletteStyle.valueOf(name) }.getOrDefault(DefaultPaletteStyle)
+
+fun ThemeConfig.isDark(systemDark: Boolean): Boolean = when (mode) {
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+    else -> systemDark
+}

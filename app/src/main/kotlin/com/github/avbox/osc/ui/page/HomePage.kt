@@ -1,10 +1,7 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.github.avbox.osc.ui.page
 
 import com.github.avbox.osc.ui.platform.PlatformToast
 import android.content.Intent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,14 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshState
-import androidx.compose.material3.pulltorefresh.pullToRefresh
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,10 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,7 +49,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -108,11 +93,9 @@ import com.github.avbox.osc.ui.page.jumpToSearch
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import com.github.avbox.osc.ui.theme.rememberMiuixController
-import com.github.avbox.osc.ui.theme.toMaterialColorScheme
-import com.github.avbox.osc.ui.theme.toPureBlack
-import com.github.avbox.osc.util.ThemeMode
-import com.github.avbox.osc.util.ThemeSource
+import com.github.avbox.osc.ui.components.DragPullIndicator
+import com.github.avbox.osc.ui.components.dragPullRefresh
+import com.github.avbox.osc.ui.theme.rememberSeedColors
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
@@ -124,6 +107,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.miuixGlassBar
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
 
@@ -135,7 +121,6 @@ private val HomeTopBarControlSpacing = 8.dp
 
 private val HomeCapsuleArrowInset = 5.dp
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomePage(
     vm: HomeViewModel,
@@ -158,7 +143,7 @@ fun HomePage(
 
     val listState = rememberLazyListState()
 
-    val pullState = rememberPullToRefreshState()
+    var pullProgress by remember { mutableStateOf(0f) }
 
     val pageLoading by vm.pageLoading.collectAsStateWithLifecycle()
     val sortLoadFailed by vm.sortLoadFailed.collectAsStateWithLifecycle()
@@ -186,34 +171,22 @@ fun HomePage(
     val themeConfig = LocalThemeConfig.current
     val darkTheme = themeConfig.isDark(isSystemDarkTheme())
     val backdropSeedValue = backdropSeed?.takeIf { heroBackdropEnabled }
-    // Hero 背景种子色走 Miuix Monet 控制器（同用户风格），不再 customScheme 生成 M3 色板；
-    // 无种子时即用户主题本身。强制 LIGHT/DARK 使 currentColors 与 darkTheme 一致。
-    val homeConfig = remember(themeConfig, darkTheme, backdropSeedValue) {
-        themeConfig.copy(
-            source = if (backdropSeedValue == null) themeConfig.source else ThemeSource.CUSTOM,
-            mode = if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
-            seedArgb = backdropSeedValue ?: themeConfig.seedArgb,
-        )
+    // Hero 背景种子色走 Miuix Monet（rememberSeedColors），只喂背景
+    // 容器色，不整页换色；无种子时即主题 surface（纯黑同深色底）。
+    val seedColors = backdropSeedValue?.let { seed ->
+        rememberSeedColors(seed, darkTheme, themeConfig.style)
     }
-    val homeController = rememberMiuixController(homeConfig)
-    val homeColors = homeController.currentColors()
+    val surfaceColor = MiuixTheme.colorScheme.surface
     val backdropContainer by animateColorAsState(
-        targetValue = if (backdropSeedValue == null) {
-            homeColors.surface
+        targetValue = if (seedColors == null) {
+            surfaceColor
         } else {
-            lerp(homeColors.primaryContainer, homeColors.surface, HomeBackdropTintBlend)
+            lerp(seedColors.primaryContainer, seedColors.surface, HomeBackdropTintBlend)
         },
         animationSpec = motionEffectsSpec<Color>(),
         label = "homeBackdrop",
     )
-    // M3 仅兼容层：色板由这套 Miuix Colors 派生（纯黑仅无种子时，与旧 customScheme 语义一致）。
-    val homeScheme = remember(homeColors, darkTheme, backdropSeedValue, themeConfig.pureBlack) {
-        val derived = homeColors.toMaterialColorScheme(darkTheme)
-        if (backdropSeedValue == null && darkTheme && themeConfig.pureBlack) derived.toPureBlack() else derived
-    }
 
-    MiuixTheme(controller = homeController) {
-    MaterialTheme(colorScheme = homeScheme) {
         AppTopBarScaffold(
             collapseEnabled = false,
             topBarStartInset = navStart,
@@ -269,7 +242,7 @@ fun HomePage(
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Icon(
-                            painter = painterResource(Res.drawable.ic_arrow_down),
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ArrowDown),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.size(20.dp),
@@ -291,7 +264,7 @@ fun HomePage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(Res.drawable.ic_more_vert),
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
                             contentDescription = stringResource(Res.string.search_settings),
                             tint = MiuixTheme.colorScheme.onSurface,
                         )
@@ -305,7 +278,7 @@ fun HomePage(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Search,
+                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                             contentDescription = stringResource(Res.string.common_search),
                             tint = MiuixTheme.colorScheme.onSurface,
                         )
@@ -330,7 +303,7 @@ fun HomePage(
                     emptyText = stringResource(Res.string.home_no_source),
                     errorText = "",
                     retryText = "",
-                    emptyIconRes = Res.drawable.ic_empty_record,
+                    emptyIcon = MiuixIcons.Symbol.NoContent,
                     emptyAction = {
                         Button(onClick = { ConfigManageActivity.start(context) }) {
                             Text(stringResource(Res.string.config_add_subscribe))
@@ -343,11 +316,7 @@ fun HomePage(
                     Box(modifier = Modifier.fillMaxSize()) {
                         ProvideTmdbPosterLookup(vm) {
                             HomeGridLayout(
-                                modifier = Modifier.pullToRefresh(
-                                    isRefreshing = false,
-                                    state = pullState,
-                                    onRefresh = { vm.reload() },
-                                ),
+                                onPullRefresh = { vm.reload() },
                                 sorts = sorts,
                                 partitions = partitions,
                                 activeSortId = activeSortId,
@@ -373,21 +342,17 @@ fun HomePage(
                                 },
                             )
                         }
-                        HomePullRefreshIndicator(
-                            state = pullState,
-                            isRefreshing = false,
-                            topPadding = topPad + HomeGridTabRowHeight,
-                            modifier = Modifier.align(Alignment.TopCenter),
-                        )
                     }
                 } else LazyColumn(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .pullToRefresh(
-                            isRefreshing = false,
-                            state = pullState,
-                            onRefresh = { vm.reload() },
+                        .dragPullRefresh(
+                            canScrollBackward = { listState.canScrollBackward },
+                            enabled = true,
+                            refreshing = false,
+                            onProgress = { pullProgress = it },
+                            onTrigger = { vm.reload() },
                         ),
                     contentPadding = PaddingValues(
                         start = 0.dp,
@@ -429,7 +394,7 @@ fun HomePage(
                                         emptyText = "",
                                         errorText = stringResource(Res.string.home_load_timeout),
                                         retryText = stringResource(Res.string.common_retry),
-                                        errorIconRes = Res.drawable.ic_warning,
+                                        errorIcon = MiuixIcons.Symbol.Error1,
                                         onRetry = { vm.loadHome() },
                                     )
                                 }
@@ -471,7 +436,7 @@ fun HomePage(
                                 emptyText = "",
                                 errorText = stringResource(Res.string.common_load_failed_network),
                                 retryText = stringResource(Res.string.common_retry),
-                                errorIconRes = Res.drawable.ic_warning,
+                                errorIcon = MiuixIcons.Symbol.Error1,
                                 onRetry = { vm.retrySort() },
                                 modifier = Modifier
                                     .fillParentMaxWidth()
@@ -501,16 +466,13 @@ fun HomePage(
             }
 
             if (sources.isNotEmpty() && homeLayout == HomeLayout.Horizontal) {
-                HomePullRefreshIndicator(
-                    state = pullState,
-                    isRefreshing = false,
+                DragPullIndicator(
+                    progress = { pullProgress },
                     topPadding = topPad,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
         }
-    }
-    }
 
     if (showSourceSheet) {
         AVBoxBottomSheet(
@@ -582,7 +544,7 @@ fun HomePage(
                             ),
                             errorText = "",
                             retryText = "",
-                            emptyIconRes = Res.drawable.ic_empty_record,
+                            emptyIcon = MiuixIcons.Symbol.NoContent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp),
@@ -650,48 +612,6 @@ fun HomePage(
 
     val menuContext = LocalContext.current
     VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
-}
-
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun HomePullRefreshIndicator(
-    state: PullToRefreshState,
-    isRefreshing: Boolean,
-    topPadding: Dp,
-    modifier: Modifier = Modifier,
-) {
-    PullToRefreshDefaults.IndicatorBox(
-        state = state,
-        isRefreshing = isRefreshing,
-        modifier = modifier
-            .offset(y = topPadding)
-            .size(48.dp),
-        shape = RectangleShape,
-        containerColor = Color.Transparent,
-        elevation = 0.dp,
-    ) {
-        Crossfade(targetState = isRefreshing, animationSpec = motionEffectsSpec<Float>()) { refreshing ->
-            if (refreshing) {
-                CircularProgressIndicator(size = 48.dp)
-            } else {
-                CircularProgressIndicator(
-                    progress = { state.distanceFraction },
-                    size = 48.dp,
-                    modifier = Modifier
-                        .drawWithContent {
-                            val progress = state.distanceFraction
-                            if (progress > 1f) {
-                                rotate(degrees = -(progress - 1f) * 180f) {
-                                    this@drawWithContent.drawContent()
-                                }
-                            } else {
-                                drawContent()
-                            }
-                        },
-                )
-            }
-        }
-    }
 }
 
 private fun handleCardClick(vm: HomeViewModel, video: Movie.Video, context: android.content.Context) {
@@ -769,7 +689,7 @@ private fun PartitionSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        painter = painterResource(Res.drawable.ic_warning),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Error1),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.size(20.dp),
@@ -873,7 +793,7 @@ private fun HomeCapsule(
         )
         if (trailingArrow) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier

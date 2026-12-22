@@ -36,6 +36,8 @@ import com.github.avbox.osc.ui.settings.PlaybackSettingsUi
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 private const val DecodeHard = "硬解码" // i18n: keep
 private const val DecodeSoft = "软解码" // i18n: keep
@@ -61,7 +63,7 @@ fun PlaySettingsScreen(
             )
         },
         navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(
@@ -79,7 +81,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_play_kernel),
-                        leadingIconRes = Res.drawable.ic_play_kernel,
+                        leadingIcon = MiuixIcons.Symbol.Tune,
                         valueText = PlaySettingsPort.playerName(currentPlayType),
                         options = playerTypes.map { PlaySettingsPort.playerName(it) },
                         selectedIndex = playerTypes.indexOf(currentPlayType).coerceAtLeast(0),
@@ -89,7 +91,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_play_render),
-                        leadingIconRes = Res.drawable.ic_play_render,
+                        leadingIcon = MiuixIcons.Symbol.Layers,
                         valueText = PlaySettingsPort.renderName(config.playRender),
                         options = listOf("SurfaceView", "TextureView"),
                         selectedIndex = 1 - config.playRender,
@@ -107,7 +109,7 @@ fun PlaySettingsScreen(
                     )
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_play_scale),
-                        leadingIconRes = Res.drawable.ic_play_scale,
+                        leadingIcon = MiuixIcons.Symbol.FitToScreen,
                         valueText = PlaySettingsPort.scaleName(config.playScale),
                         options = scales.map { it.second },
                         selectedIndex = scales.indexOfFirst { it.first == config.playScale },
@@ -122,7 +124,7 @@ fun PlaySettingsScreen(
                     )
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_play_decode),
-                        leadingIconRes = Res.drawable.ic_play_decode,
+                        leadingIcon = MiuixIcons.Symbol.Processor,
                         valueText = when (codec) {
                             DecodeSoft -> decodeLabels[1]
                             DecodeHard -> decodeLabels[0]
@@ -140,7 +142,7 @@ fun PlaySettingsScreen(
                     val selected = tiers.indexOfFirst { it.name == config.anime4kTier }.coerceAtLeast(0)
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_play_anime4k),
-                        leadingIconRes = Res.drawable.ic_play_anime4k,
+                        leadingIcon = MiuixIcons.Symbol.Ai,
                         valueText = labels[selected],
                         enabled = currentPlayType == 2,
                         options = labels,
@@ -156,7 +158,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_play_kernel_prewarm),
-                        leadingIconRes = Res.drawable.ic_play_prewarm,
+                        leadingIcon = MiuixIcons.Symbol.Rocket,
                         subtitle = stringResource(Res.string.settings_play_kernel_prewarm_subtitle),
                         checked = config.kernelPrewarm,
                         onCheckedChange = { checked ->
@@ -171,7 +173,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_play_tunnel),
-                        leadingIconRes = Res.drawable.ic_play_tunnel,
+                        leadingIcon = MiuixIcons.Symbol.GlobalVpn,
                         checked = config.playTunnel,
                         onCheckedChange = actions.setPlayTunnel,
                     )
@@ -179,7 +181,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_play_prefer_aac),
-                        leadingIconRes = Res.drawable.ic_play_aac,
+                        leadingIcon = MiuixIcons.Symbol.Audio,
                         checked = config.preferAac,
                         onCheckedChange = actions.setPreferAac,
                     )
@@ -192,7 +194,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.preload_next_episode),
-                        leadingIconRes = Res.drawable.ic_preload_next,
+                        leadingIcon = MiuixIcons.Symbol.Next,
                         subtitle = stringResource(Res.string.preload_next_episode_subtitle),
                         checked = config.preloadNextEpisode,
                         onCheckedChange = actions.setPreloadNextEpisode,
@@ -201,7 +203,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.preload_duration),
-                        leadingIconRes = Res.drawable.ic_preload_duration,
+                        leadingIcon = MiuixIcons.Symbol.TimeLapse,
                         value = sliderPreloadDuration.toFloat(),
                         valueText = "${sliderPreloadDuration}s",
                         valueRange = 20f..120f,
@@ -217,7 +219,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.preload_play_cache),
-                        leadingIconRes = Res.drawable.ic_play_cache,
+                        leadingIcon = MiuixIcons.Symbol.Save,
                         subtitle = stringResource(Res.string.preload_play_cache_subtitle),
                         checked = config.playCache,
                         onCheckedChange = actions.setPlayCache,
@@ -226,7 +228,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.preload_cache_size),
-                        leadingIconRes = Res.drawable.ic_cache_size,
+                        leadingIcon = MiuixIcons.Symbol.AppData,
                         value = sliderCacheSize.toFloat(),
                         valueText = if (sliderCacheSize >= 1024) {
                             "%.3f".format(sliderCacheSize / 1024f).trimEnd('0').trimEnd('.') + "GB"

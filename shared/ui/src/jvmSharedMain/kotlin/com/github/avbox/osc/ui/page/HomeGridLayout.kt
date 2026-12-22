@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,10 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.ui.WindowSize
+import com.github.avbox.osc.ui.components.DragPullIndicator
 import com.github.avbox.osc.ui.components.FilterSheet
+import com.github.avbox.osc.ui.components.dragPullRefresh
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.SkeletonBox
@@ -66,7 +65,6 @@ import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -78,6 +76,9 @@ import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 val HomeGridTabRowHeight = 52.dp
 
@@ -97,11 +98,8 @@ private val HomeGridContentTopPadding = 16.dp
 
 private const val HomeGridSkeletonCount = 18
 
-const val HomePullIndicatorTag = "home_pull_indicator"
 
-private val HomeDragPullThreshold = 80.dp
 
-private val HomeDragPullIndicatorSize = 48.dp
 
 fun shouldPrefetchNextPage(
     lastVisibleIndex: Int,
@@ -189,7 +187,7 @@ fun HomeGridLayout(
                 modifier = Modifier
                     .fillMaxSize()
                     .dragPullRefresh(
-                        gridState = tabGridState,
+                        canScrollBackward = { tabGridState.canScrollBackward },
                         enabled = pullEnabled,
                         refreshing = pullRefreshing,
                         onProgress = { pullProgress = it },
@@ -226,7 +224,7 @@ fun HomeGridLayout(
                                     emptyText = "",
                                     errorText = stringResource(Res.string.common_load_failed_network),
                                     retryText = stringResource(Res.string.common_retry),
-                                    errorIconRes = Res.drawable.ic_warning,
+                                    errorIcon = MiuixIcons.Symbol.Error1,
                                     onRetry = onRetrySort,
                                     modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                                 )
@@ -258,7 +256,7 @@ fun HomeGridLayout(
                             emptyText = "",
                             errorText = stringResource(Res.string.common_load_failed_network),
                             retryText = stringResource(Res.string.common_retry),
-                            errorIconRes = Res.drawable.ic_warning,
+                            errorIcon = MiuixIcons.Symbol.Error1,
                             onRetry = { onRetryPartition(tabId) },
                             modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                         )
@@ -311,7 +309,7 @@ fun HomeGridLayout(
             }
         }
         if (pullEnabled && !pullRefreshing) {
-            HomeDragPullIndicator(
+            DragPullIndicator(
                 progress = { pullProgress },
                 topPadding = topPadding + HomeGridTabRowHeight,
                 modifier = Modifier.align(Alignment.TopCenter),
@@ -405,7 +403,7 @@ private fun HomeSortTabRow(
                 cornerRadius = 20.dp,
             ) {
                 Icon(
-                    painter = painterResource(Res.drawable.ic_filter),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
                     contentDescription = stringResource(Res.string.common_filter),
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.size(22.dp),
@@ -427,68 +425,6 @@ private fun Modifier.horizontalWheelScroll(state: LazyListState): Modifier = poi
             state.dispatchRawDelta(delta.y * HomeTabWheelStep.toPx())
             change.consume()
         }
-    }
-}
-
-private fun Modifier.dragPullRefresh(
-    gridState: LazyGridState,
-    enabled: Boolean,
-    refreshing: Boolean,
-    onProgress: (Float) -> Unit,
-    onTrigger: () -> Unit,
-): Modifier {
-    if (!enabled) return this
-    return pointerInput(gridState, enabled, refreshing) {
-        val thresholdPx = HomeDragPullThreshold.toPx()
-        awaitPointerEventScope {
-            while (true) {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                if (refreshing || gridState.canScrollBackward) continue
-                var pulled = 0f
-                var triggered = false
-                while (true) {
-                    val change = awaitPointerEvent(PointerEventPass.Initial)
-                        .changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) {
-                        triggered = pulled >= thresholdPx
-                        break
-                    }
-                    val next = (pulled + change.positionChange().y).coerceAtLeast(0f)
-                    if (next == pulled) continue
-                    pulled = next
-                    onProgress((pulled / thresholdPx).coerceIn(0f, 1f))
-                    change.consume()
-                }
-                onProgress(0f)
-                if (triggered) {
-                    onTrigger()
-                    return@awaitPointerEventScope
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeDragPullIndicator(
-    progress: () -> Float,
-    topPadding: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val fraction = progress().coerceIn(0f, 1f)
-    if (fraction <= 0f) return
-    Box(
-        modifier = modifier
-            .offset(y = topPadding - HomeDragPullIndicatorSize * (1f - fraction))
-            .size(HomeDragPullIndicatorSize)
-            .alpha(fraction)
-            .testTag(HomePullIndicatorTag),
-        contentAlignment = Alignment.Center,
-    ) {
-        CircularProgressIndicator(
-            progress = { fraction },
-            size = HomeDragPullIndicatorSize,
-        )
     }
 }
 

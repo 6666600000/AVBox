@@ -261,7 +261,6 @@ internal fun CapsuleSegmentToggle(
     ) {
         CompositionLocalProvider(
             LocalContentColor provides resolvedContent,
-            androidx.compose.material3.LocalContentColor provides resolvedContent,
         ) {
             Row(
                 modifier = Modifier.padding(contentPadding),

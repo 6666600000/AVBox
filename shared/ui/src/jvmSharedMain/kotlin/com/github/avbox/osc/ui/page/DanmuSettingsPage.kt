@@ -30,6 +30,8 @@ import com.github.avbox.osc.ui.settings.LogVarUiState
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun DanmuSettingsScreen(
@@ -51,7 +53,7 @@ fun DanmuSettingsScreen(
             )
         },
         navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(
@@ -64,7 +66,7 @@ fun DanmuSettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_danmu_switch),
-                        leadingIconRes = Res.drawable.ic_pref_danmu,
+                        leadingIcon = MiuixIcons.Symbol.Messages,
                         checked = danmu.open,
                         onCheckedChange = actions.setOpen,
                     )
@@ -77,7 +79,7 @@ fun DanmuSettingsScreen(
                         } else {
                             stringResource(Res.string.settings_danmu_api_subtitle)
                         },
-                        leadingIconRes = Res.drawable.ic_pref_danmu_api,
+                        leadingIcon = MiuixIcons.Symbol.Link,
                         valueText = stringResource(
                             if (danmu.api.isEmpty()) Res.string.common_not_set else Res.string.common_set,
                         ),
@@ -95,7 +97,7 @@ fun DanmuSettingsScreen(
                             danmu.localVersion,
                             danmu.localEndpoint,
                         ),
-                        leadingIconRes = Res.drawable.ic_pref_danmu_api,
+                        leadingIcon = MiuixIcons.Symbol.Link,
                         checked = danmu.localEnabled,
                         onCheckedChange = actions.setLocalEnabled,
                         valueText = stringResource(
@@ -112,7 +114,7 @@ fun DanmuSettingsScreen(
                     SettingsRow(
                         title = stringResource(Res.string.settings_danmu_local_admin),
                         subtitle = stringResource(Res.string.settings_danmu_local_admin_subtitle),
-                        leadingIconRes = Res.drawable.ic_pref_danmu_api,
+                        leadingIcon = MiuixIcons.Symbol.Link,
                         onClick = actions.openLocalAdmin,
                     )
                 }

@@ -2,8 +2,6 @@ package com.github.avbox.osc.ui.components
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.DraggableState
@@ -19,14 +17,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -47,6 +42,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,25 +50,47 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.github.avbox.osc.ui.platform.playerSheetEndMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.glassSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import top.yukonga.miuix.kmp.window.WindowDialog
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 弹窗/抽屉宿主（Miuix 化第 2 项）。
+ *
+ * BOTTOM / CENTER 改走 Miuix 官方 window 级宿主
+ * [WindowBottomSheet] / [WindowDialog]（0.9.5-rc06）：滑入/缩放动画、
+ * scrim、拖拽关闭、嵌套滚动、预测返回、IME/导航栏 insets 全部由
+ * 官方 [top.yukonga.miuix.kmp.layout.BottomSheetContentLayout] /
+ * DialogContentLayout 承担，本文件不再自研这部分机制。
+ *
+ * 选 window 级而非 Overlay 级的原因：OverlayBottomSheet/OverlayDialog
+ * 必须挂在 Miuix Scaffold 的 MiuixPopupHost 上，而现有调用上下文里有
+ * 无宿主的（播放设置路由、AppUpdater 自建 Dialog 窗口），且页面内
+ * EdgeToEdgeTopBar 的 Scaffold 以 popupHost={} 关闭了宿主、会成为
+ * root Scaffold 把 Overlay 注册吞掉。window 级宿主不依赖 Scaffold，
+ * 在全部现有上下文里机制等价，且天然位于视频 SurfaceView 之上、
+ * 不采样 backdrop（backgroundColor 恒为不透明色）。
+ *
+ * 保留自研的只有两块官方没有的机制：
+ * 1. 单槽互斥宿主 [SheetHostState]：同一时刻只渲染一个请求，外部
+ *    移除/程序关闭先播退场动画再回调，[LocalSheetDismissThen] 的
+ *    「动画后执行」语义靠官方 onDismissFinished 落地。
+ * 2. END 右侧抽屉：官方只有底部抽屉与居中/底附着对话框，没有
+ *    右侧滑入形态，保留最小自研实现（[EndDrawerOverlay]）。
+ */
+
 val LocalSheetSlideFromEnd = staticCompositionLocalOf { false }
 
 @Composable
@@ -114,32 +132,27 @@ fun OverlayRequest(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val resolvedEndMaxWidth = resolveEndMaxWidth(endMaxWidth)
-    val host = LocalSheetHost.current
-    if (host == null) {
-        SheetOverlay(
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            title = title,
-            containerColor = containerColor,
-            isScrollable = isScrollable,
-            headerContent = headerContent,
-            variant = variant,
-            dismissible = dismissible,
-            endMaxWidth = resolvedEndMaxWidth,
-                content = content,
+    // 无上层宿主时（播放设置路由、AppUpdater 窗口）本地建一个单槽
+    // 宿主，关闭动画/回调语义与有宿主时完全一致；window 级官方
+    // 组件不要求 Scaffold 祖先，本地宿主可直接渲染。
+    val parentHost = LocalSheetHost.current
+    val localHost = remember { SheetHostState() }
+    val host = parentHost ?: localHost
+    val id = remember { Any() }
+    SideEffect {
+        host.submit(
+            SheetRequest(
+                id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
+                dismissible, resolvedEndMaxWidth, content,
+            ),
         )
-    } else {
-        val id = remember { Any() }
-        SideEffect {
-            host.submit(
-                SheetRequest(
-                    id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                    dismissible, resolvedEndMaxWidth, content,
-                ),
-            )
-        }
-        DisposableEffect(id) {
-            onDispose { host.clear(id) }
+    }
+    DisposableEffect(id) {
+        onDispose { host.clear(id) }
+    }
+    if (parentHost == null) {
+        CompositionLocalProvider(LocalSheetHost provides host) {
+            SheetHost(host)
         }
     }
 }
@@ -151,7 +164,6 @@ private fun resolveEndMaxWidth(explicit: Dp): Dp = when {
     else -> SheetMaxWidth
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AVBoxOptionSheet(
     onDismissRequest: () -> Unit,
@@ -212,10 +224,10 @@ private const val SheetMaxHeightFraction = 0.9f
 
 private const val SHEET_END_WIDTH_FRACTION = 0.45f
 
-private const val DIALOG_ENTER_SCALE = 0.90f
 private val DialogMinWidth = 280.dp
 private val DialogMaxWidth = 560.dp
 private val DIALOG_HORIZONTAL_MARGIN = 24.dp
+private val DialogCornerRadius = 28.dp
 
 private const val SHEET_DRAG_DISMISS_FRACTION = 0.25f
 private const val SHEET_DRAG_DISMISS_VELOCITY = 1400f
@@ -236,6 +248,16 @@ class SheetRequest(
     val content: @Composable ColumnScope.() -> Unit,
 )
 
+/**
+ * 单槽互斥宿主状态机。同一时刻只保留一个 [request]；关闭分三条路：
+ * - 用户关闭（scrim/返回/拖拽/[LocalSheetDismiss]）：[requestDismiss]
+ *   置 closing 播退场动画，动画结束 [finish] 后才回调 onDismissRequest；
+ * - [LocalSheetDismissThen]：[dismissThen] 动画结束后执行 action，
+ *   不回调 onDismissRequest（action 负责移除调用方，与旧宿主一致）；
+ * - 调用方外部移除：[clear] 先播退场动画再丢弃，不回调。
+ * 不可关闭（dismissible=false）时用户关闭只回调 onDismissRequest
+ * 不关面板，外部移除立即丢弃（旧宿主语义）。
+ */
 @Stable
 class SheetHostState {
     private val panelCollapseState = mutableFloatStateOf(1f)
@@ -246,34 +268,80 @@ class SheetHostState {
     var closing by mutableStateOf(false)
         private set
 
+    private var pendingNotify = false
+    private var pendingAfter: (() -> Unit)? = null
+
     val panelCollapse: State<Float> get() = panelCollapseState
 
     fun submit(newRequest: SheetRequest) {
-        if (request?.id !== newRequest.id) {
-            panelCollapseState.floatValue = 1f
+        val current = request
+        if (current?.id === newRequest.id) {
+            // 同一请求的重组更新：只换内容，不打断正在播的退场动画。
+            request = newRequest
+            return
         }
+        // 新请求顶替旧请求（单槽互斥）：旧退场回调作废，调用方已
+        // 自行处理状态切换，不再补发旧 onDismissRequest。
         request = newRequest
         closing = false
+        pendingNotify = false
+        pendingAfter = null
+        panelCollapseState.floatValue = 1f
     }
 
+    /** 调用方组合移除（外部关闭）。 */
     fun clear(id: Any) {
         val current = request ?: return
         if (current.id !== id) return
+        if (closing) return
         if (current.dismissible) {
             closing = true
+            pendingNotify = false
+            pendingAfter = null
         } else {
-            request = null
-            closing = false
-            panelCollapseState.floatValue = 1f
+            drop()
         }
     }
 
-    fun drop(id: Any) {
-        if (request?.id === id) {
-            request = null
-            closing = false
-            panelCollapseState.floatValue = 1f
+    /** 用户请求关闭：scrim 点击、返回键、手势、LocalSheetDismiss。 */
+    fun requestDismiss(id: Any) {
+        val current = request ?: return
+        if (current.id !== id || closing) return
+        if (!current.dismissible) {
+            current.onDismissRequest()
+            return
         }
+        closing = true
+        pendingNotify = true
+        pendingAfter = null
+    }
+
+    /** 退场动画结束后执行 [action]（LocalSheetDismissThen）。 */
+    fun dismissThen(id: Any, action: () -> Unit) {
+        val current = request ?: return
+        if (current.id !== id || closing) return
+        closing = true
+        pendingNotify = false
+        pendingAfter = action
+    }
+
+    /** 退场动画完成（官方 onDismissFinished / END 抽屉动画结束）。 */
+    fun finish(id: Any) {
+        val current = request ?: return
+        if (current.id !== id) return
+        val notify = pendingNotify
+        val after = pendingAfter
+        drop()
+        if (notify) current.onDismissRequest()
+        after?.invoke()
+    }
+
+    private fun drop() {
+        request = null
+        closing = false
+        pendingNotify = false
+        pendingAfter = null
+        panelCollapseState.floatValue = 1f
     }
 
     internal fun updatePanelCollapse(value: Float) {
@@ -289,23 +357,29 @@ val LocalSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) -> Uni
 
 @Composable
 fun SheetHost(state: SheetHostState) {
-    state.request?.let { req ->
-        key(req.id) {
-            SheetOverlay(
-                onDismissRequest = req.onDismissRequest,
-                modifier = req.modifier,
-                title = req.title,
-                containerColor = req.containerColor,
-                isScrollable = req.isScrollable,
-                headerContent = req.headerContent,
-                variant = req.variant,
-                dismissible = req.dismissible,
-                endMaxWidth = req.endMaxWidth,
-                externallyClosing = state.closing,
-                onPanelCollapse = state::updatePanelCollapse,
-                onClosed = { state.drop(req.id) },
-                content = req.content,
-            )
+    val req = state.request
+    // 背景模糊半径随面板开合渐变：官方宿主不暴露动画进度，
+    // BOTTOM/CENTER 在此以旧面板 spec 同步驱动 panelCollapse；
+    // END 抽屉由其自身 collapse 直接喂入。
+    val blurCollapse = remember { Animatable(1f) }
+    val panelSpec = motionSpatialSpec<Float>()
+    LaunchedEffect(req?.id, req?.variant, state.closing) {
+        if (req == null || req.variant == SheetVariant.END) return@LaunchedEffect
+        blurCollapse.animateTo(if (state.closing) 1f else 0f, panelSpec)
+    }
+    LaunchedEffect(blurCollapse) {
+        snapshotFlow { blurCollapse.value }.collect { value ->
+            if (state.request?.variant != SheetVariant.END) {
+                state.updatePanelCollapse(value)
+            }
+        }
+    }
+    if (req == null) return
+    key(req.id) {
+        when (req.variant) {
+            SheetVariant.BOTTOM -> OfficialBottomSheet(state, req)
+            SheetVariant.CENTER -> OfficialDialog(state, req)
+            SheetVariant.END -> EndDrawerOverlay(state, req)
         }
     }
 }
@@ -327,35 +401,105 @@ fun SheetHostScaffold(content: @Composable () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SheetOverlay(
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    title: String? = null,
-    containerColor: Color? = null,
-    isScrollable: Boolean = true,
-    headerContent: (@Composable () -> Unit)? = null,
-    variant: SheetVariant = SheetVariant.BOTTOM,
-    dismissible: Boolean = true,
-    endMaxWidth: Dp = SheetMaxWidth,
-    externallyClosing: Boolean = false,
-    onPanelCollapse: (Float) -> Unit = {},
-    onClosed: () -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
-) {
+private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
+    val windowHeight = LocalWindowInfo.current.containerDpSize.height
+    WindowBottomSheet(
+        show = !state.closing,
+        // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准，
+        // 与旧宿主一致），再叠 90% 窗高上限。
+        modifier = req.modifier.heightIn(max = windowHeight * SheetMaxHeightFraction),
+        title = req.title,
+        // 恒不透明：弹窗可能叠在播放页 SurfaceView 之上，
+        // 永不采样 backdrop（视频不在录制层内，采样只会得到黑/空）。
+        backgroundColor = req.containerColor ?: MiuixTheme.colorScheme.surfaceContainer,
+        sheetMaxWidth = SheetMaxWidth,
+        onDismissRequest = { state.requestDismiss(req.id) },
+        onDismissFinished = { state.finish(req.id) },
+        // 内容自带边距（存量调用点普遍 16dp），官方 insideMargin
+        // 默认 24dp 会叠加双倍边距，故清零；标题行随之贴边居中。
+        insideMargin = DpSize(0.dp, 0.dp),
+        allowDismiss = req.dismissible,
+    ) {
+        SheetRequestContent(state, req, includeHeader = true)
+    }
+}
+
+@Composable
+private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
+    WindowDialog(
+        show = !state.closing,
+        modifier = Modifier.widthIn(min = DialogMinWidth).then(req.modifier),
+        // 标题/正文/按钮由 AVBoxAlertDialog 内容自绘，官方 title/
+        // summary 槽位不启用，避免与存量内容双份排版。
+        backgroundColor = req.containerColor ?: MiuixTheme.colorScheme.surfaceContainer,
+        onDismissRequest = { state.requestDismiss(req.id) },
+        onDismissFinished = { state.finish(req.id) },
+        outsideMargin = DpSize(DIALOG_HORIZONTAL_MARGIN, DIALOG_HORIZONTAL_MARGIN),
+        insideMargin = DpSize(0.dp, 0.dp),
+        maxWidth = DialogMaxWidth,
+        // 旧宿主恒居中缩放；官方默认小屏底附着滑入。强制居中
+        // 形态保持机制等价，不借宿主迁移改对话框形态。
+        largeScreen = true,
+        cornerRadius = DialogCornerRadius,
+    ) {
+        SheetRequestContent(state, req, includeHeader = false)
+    }
+}
+
+/**
+ * 请求内容包装：喂 LocalSheetDismiss/LocalSheetDismissThen 与
+ * Miuix LocalContentColor，headerContent 固定在滚动区
+ * 之上（旧宿主 header 不随内容滚动），isScrollable 时内容区
+ * 独立纵滚（与旧宿主一致，LazyColumn 调用点均传 false）。
+ */
+@Composable
+private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includeHeader: Boolean) {
+    // WindowDialog 无 allowDismiss 参数：不可关闭时官方预测返回
+    // 手势完成后若 show 保持 true，面板缩放/变暗进度不会复位。
+    // 内容内后注册的 BackHandler 先于官方 NavigationBackHandler
+    // 消费返回，只回调不关面板（旧宿主语义）；真机手势待验证。
+    if (req.variant == SheetVariant.CENTER && !req.dismissible) {
+        PlatformBackHandler { req.onDismissRequest() }
+    }
+    CompositionLocalProvider(
+        LocalSheetDismiss provides { state.requestDismiss(req.id) },
+        LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
+        LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+    ) {
+        Column {
+            if (includeHeader) {
+                req.headerContent?.invoke()
+            }
+            if (req.isScrollable) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    content = req.content,
+                )
+            } else {
+                Column(modifier = Modifier.weight(1f, fill = false), content = req.content)
+            }
+        }
+    }
+}
+
+/**
+ * END 右侧抽屉（官方无此形态，保留的最小自研）：右侧滑入、
+ * 全高、横向拖拽关闭、scrim、返回键、背景模糊进度喂入。
+ * 表面仍走 miuix-glass popup 官方 visuals 的不透明回退。
+ */
+@Composable
+private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
     val scope = rememberCoroutineScope()
     val collapse = remember { Animatable(1f) }
-    val latestOnPanelCollapse by rememberUpdatedState(onPanelCollapse)
+    val latestState by rememberUpdatedState(state)
     LaunchedEffect(Unit) {
-        snapshotFlow { collapse.value }.collect { latestOnPanelCollapse(it) }
+        snapshotFlow { collapse.value }.collect { latestState.updatePanelCollapse(it) }
     }
     var entered by remember { mutableStateOf(false) }
-    var dismissing by remember { mutableStateOf(false) }
-    var plainDismissPending by remember { mutableStateOf(false) }
-    val centered = variant == SheetVariant.CENTER
-    val panelSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-
+    val panelSpec = motionSpatialSpec<Float>()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
@@ -364,95 +508,24 @@ private fun SheetOverlay(
         entered = true
     }
 
-    LaunchedEffect(externallyClosing) {
-        if (!externallyClosing) return@LaunchedEffect
-        collapse.animateTo(1f, panelSpec)
-        onClosed()
-    }
-
-    fun dismissWithAnimation(after: (() -> Unit)? = null) {
-        if (dismissing) return
-        if (!dismissible && after == null) {
-            onDismissRequest()
-            return
-        }
-        dismissing = true
-        plainDismissPending = after == null
+    LaunchedEffect(state.closing) {
+        if (!state.closing) return@LaunchedEffect
         focusManager.clearFocus(force = true)
         keyboard?.hide()
-        scope.launch {
-            collapse.animateTo(1f, panelSpec)
-            if (after == null) {
-                plainDismissPending = false
-                onDismissRequest()
-            } else {
-                after()
-            }
-        }
+        collapse.animateTo(1f, panelSpec)
+        state.finish(req.id)
     }
 
-    DisposableEffect(Unit) {
-        onDispose { if (plainDismissPending) onDismissRequest() }
-    }
+    PlatformBackHandler(enabled = entered) { state.requestDismiss(req.id) }
 
-    PlatformBackHandler(enabled = entered) { dismissWithAnimation() }
-
-    val scrimColor = if (centered) {
-        GlassDialogDefaults.ScrimColor
-    } else {
-        MiuixTheme.colorScheme.windowDimming
-    }
-
-    SheetSurface(
-        collapse = collapse,
-        scrimColor = scrimColor,
-        entered = entered,
-        variant = variant,
-        settleSpec = panelSpec,
-        scope = scope,
-        dismiss = { dismissWithAnimation() },
-        dismissThen = { action -> dismissWithAnimation(action) },
-        modifier = modifier,
-        title = title,
-        containerColor = containerColor,
-        isScrollable = isScrollable,
-        headerContent = headerContent,
-        endMaxWidth = endMaxWidth,
-        content = content,
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SheetSurface(
-    collapse: Animatable<Float, AnimationVector1D>,
-    scrimColor: Color,
-    entered: Boolean,
-    variant: SheetVariant,
-    settleSpec: FiniteAnimationSpec<Float>,
-    scope: CoroutineScope,
-    dismiss: () -> Unit,
-    dismissThen: (action: () -> Unit) -> Unit,
-    modifier: Modifier = Modifier,
-    title: String? = null,
-    containerColor: Color? = null,
-    isScrollable: Boolean = true,
-    headerContent: (@Composable () -> Unit)? = null,
-    endMaxWidth: Dp = SheetMaxWidth,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val centered = variant == SheetVariant.CENTER
-    val fromEnd = variant == SheetVariant.END
-    var panelHeightPx by remember { mutableIntStateOf(0) }
     var panelWidthPx by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val panelMaxHeight = maxHeight * SheetMaxHeightFraction
-        val panelMaxWidth = minOf(endMaxWidth, maxWidth * SHEET_END_WIDTH_FRACTION)
+        val panelMaxWidth = minOf(req.endMaxWidth, maxWidth * SHEET_END_WIDTH_FRACTION)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = (1f - collapse.value).coerceIn(0f, 1f) }
-                .background(scrimColor)
+                .background(MiuixTheme.colorScheme.windowDimming)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -467,146 +540,83 @@ private fun SheetSurface(
                     enabled = entered,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    onClick = { dismiss() },
+                    onClick = { state.requestDismiss(req.id) },
                 ),
         )
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (centered) Modifier.imePadding() else Modifier),
-            contentAlignment = when {
-                centered -> Alignment.Center
-                fromEnd -> Alignment.CenterEnd
-                else -> Alignment.BottomCenter
-            },
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.CenterEnd,
         ) {
-            val sizing = when {
-                centered -> Modifier
-                    .padding(horizontal = DIALOG_HORIZONTAL_MARGIN)
-                    .widthIn(min = DialogMinWidth, max = DialogMaxWidth)
-                    .fillMaxWidth()
-                    .heightIn(max = panelMaxHeight)
-
-                fromEnd -> Modifier
-                    .widthIn(max = panelMaxWidth)
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-
-                else -> Modifier
-                    .widthIn(max = SheetMaxWidth)
-                    .fillMaxWidth()
-                    .heightIn(max = panelMaxHeight)
-            }
             val sheetRadius = 28.dp // Miuix BottomSheetDefaults.cornerRadius
-            val sheetShape = when {
-                centered -> RoundedCornerShape(sheetRadius)
-                fromEnd -> RoundedCornerShape(topStart = sheetRadius, bottomStart = sheetRadius)
-                else -> RoundedCornerShape(topStart = sheetRadius, topEnd = sheetRadius)
-            }
-            val fallbackColor = containerColor ?: MiuixTheme.colorScheme.surfaceContainer
-            // miuix-glass popup 官方 visuals（alpha=1）；弹窗可能叠在
-            // 播放页 SurfaceView 之上，永不采样 backdrop（视频不在
-            // 录制层内，采样只会得到黑/空），走官方不透明回退
-            // surfaceContainer，描边/阴影保留。宿主/拖拽/滑入机制不变。
+            val sheetShape = RoundedCornerShape(topStart = sheetRadius, bottomStart = sheetRadius)
+            val fallbackColor = req.containerColor ?: MiuixTheme.colorScheme.surfaceContainer
+            // miuix-glass popup 官方 visuals（alpha=1）；抽屉叠在
+            // 播放页 SurfaceView 之上，永不采样 backdrop，走官方
+            // 不透明回退 surfaceContainer，描边/阴影保留。
             val glass = glassSurface(
                 backdrop = null,
                 visuals = GlassPopupDefaults.visuals(alpha = 1f, containerColor = fallbackColor),
                 cornerRadius = sheetRadius,
             )(sheetShape)
             Box(
-                modifier = (if (fromEnd) sizing.then(modifier) else Modifier.then(modifier).then(sizing))
+                modifier = Modifier
+                    .widthIn(max = panelMaxWidth)
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .then(req.modifier)
                     .graphicsLayer {
-                        if (centered) {
-                            val progress = (1f - collapse.value).coerceIn(0f, 1f)
-                            val scale = DIALOG_ENTER_SCALE + (1f - DIALOG_ENTER_SCALE) * progress
-                            scaleX = scale
-                            scaleY = scale
-                            alpha = progress
-                        } else if (fromEnd) {
-                            translationX = collapse.value.coerceIn(0f, 1f) * size.width
-                        } else {
-                            translationY = collapse.value.coerceIn(0f, 1f) * size.height
-                        }
+                        translationX = collapse.value.coerceIn(0f, 1f) * size.width
                     }
-                    .onGloballyPositioned {
-                        panelHeightPx = it.size.height
-                        panelWidthPx = it.size.width
-                    }
+                    .onGloballyPositioned { panelWidthPx = it.size.width }
                     .then(glass),
             ) {
                 CompositionLocalProvider(
-                    LocalSheetDismiss provides { dismiss() },
-                    LocalSheetDismissThen provides { action -> dismissThen(action) },
+                    LocalSheetDismiss provides { state.requestDismiss(req.id) },
+                    LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
                     LocalContentColor provides MiuixTheme.colorScheme.onSurface,
-                    androidx.compose.material3.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
-                ) {
-                    Column(
-                        modifier = (if (centered || fromEnd) Modifier else Modifier.imePadding())
-                            .clip(sheetShape),
-                    ) {
-                        if (!centered) {
-                            Column(
-                                modifier = Modifier.draggable(
-                                    state = sheetDragState(
-                                        collapse,
-                                        entered,
-                                        if (fromEnd) panelWidthPx else panelHeightPx,
-                                    ),
-                                    orientation = if (fromEnd) Orientation.Horizontal else Orientation.Vertical,
-                                    onDragStopped = { velocity ->
-                                        val dismiss = collapse.value > SHEET_DRAG_DISMISS_FRACTION ||
-                                                velocity > SHEET_DRAG_DISMISS_VELOCITY
-                                        if (dismiss) {
-                                            dismiss()
-                                        } else {
-                                            scope.launch { collapse.animateTo(0f, settleSpec) }
-                                        }
-                                    },
-                                ),
                             ) {
-                                if (!fromEnd) {
-                                    Box(
-                                        modifier = Modifier.fillMaxWidth().height(24.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(width = 45.dp, height = 4.dp)
-                                                .clip(RoundedCornerShape(2.dp))
-                                                .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f)),
-                                        )
-                                    }
-                                }
-                                headerContent?.let { header ->
-                                    if (fromEnd) {
-                                        Box(modifier = Modifier.padding(top = 16.dp)) { header() }
+                    Column(modifier = Modifier.clip(sheetShape)) {
+                        Column(
+                            modifier = Modifier.draggable(
+                                state = sheetDragState(collapse, entered, panelWidthPx),
+                                orientation = Orientation.Horizontal,
+                                onDragStopped = { velocity ->
+                                    val dismiss = collapse.value > SHEET_DRAG_DISMISS_FRACTION ||
+                                        velocity > SHEET_DRAG_DISMISS_VELOCITY
+                                    if (dismiss) {
+                                        state.requestDismiss(req.id)
                                     } else {
-                                        header()
+                                        scope.launch { collapse.animateTo(0f, panelSpec) }
                                     }
-                                }
-                                title?.let {
-                                    Text(
-                                        text = it,
-                                        style = MiuixTheme.textStyles.title4,
-                                        color = MiuixTheme.colorScheme.onSurface,
-                                        modifier = if (fromEnd) {
-                                            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
-                                        } else {
-                                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                                        },
-                                    )
-                                }
+                                },
+                            ),
+                        ) {
+                            req.headerContent?.let { header ->
+                                Box(modifier = Modifier.padding(top = 16.dp)) { header() }
+                            }
+                            req.title?.let {
+                                Text(
+                                    text = it,
+                                    style = MiuixTheme.textStyles.title4,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 16.dp,
+                                        bottom = 8.dp,
+                                    ),
+                                )
                             }
                         }
-                        if (isScrollable) {
+                        if (req.isScrollable) {
                             Column(
                                 modifier = Modifier
                                     .weight(1f, fill = false)
                                     .verticalScroll(rememberScrollState()),
-                                content = content,
+                                content = req.content,
                             )
                         } else {
-                            Column(modifier = Modifier.weight(1f, fill = false), content = content)
+                            Column(modifier = Modifier.weight(1f, fill = false), content = req.content)
                         }
                     }
                 }
@@ -617,7 +627,7 @@ private fun SheetSurface(
 
 @Composable
 private fun sheetDragState(
-    collapse: Animatable<Float, AnimationVector1D>,
+    collapse: Animatable<Float, *>,
     entered: Boolean,
     panelSpanPx: Int,
 ): DraggableState {

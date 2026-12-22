@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,11 +44,13 @@ import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val CastAvatarSize = 80.dp
 
@@ -80,7 +81,7 @@ internal fun TmdbGenreSection(state: DetailUiState, host: DetailHost, name: Stri
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
-            SectionTitleIcon(painterResource(Res.drawable.ic_detail_genres))
+            SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Tags))
             Text(
                 text = stringResource(Res.string.detail_genres),
                 style = MiuixTheme.textStyles.title4,
@@ -149,7 +150,7 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
-            SectionTitleIcon(painterResource(Res.drawable.ic_detail_actors))
+            SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Contacts))
             Text(
                 text = stringResource(Res.string.detail_cast),
                 style = MiuixTheme.textStyles.title4,
@@ -226,7 +227,6 @@ private fun rememberCastPerson(state: DetailUiState, host: DetailHost, id: Int):
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TmdbCastSheet(
     state: DetailUiState,

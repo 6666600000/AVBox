@@ -11,7 +11,6 @@ kotlin {
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
-        freeCompilerArgs.add("-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
 
     sourceSets {
@@ -28,7 +27,6 @@ kotlin {
             api(compose.runtime)
             api(compose.foundation)
             api(compose.ui)
-            api(compose.material3)
             api(libs.material.color.utilities)
             api(libs.miuix.ui)
             api(libs.miuix.preference)
@@ -36,14 +34,12 @@ kotlin {
             api(libs.miuix.blur)
             api(libs.miuix.icons.symbol)
             api(compose.materialIconsExtended)
-            implementation(libs.compose.material.ripple)
             api(compose.components.resources)
         }
 
         androidMain.dependencies {
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
             implementation(libs.androidx.activity.compose)
-            implementation(libs.androidx.compose.material3)
         }
 
         jvmSharedMain.dependencies {

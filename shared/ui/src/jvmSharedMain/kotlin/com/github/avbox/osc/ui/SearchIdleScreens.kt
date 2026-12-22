@@ -40,6 +40,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -78,7 +80,7 @@ fun SearchIdleContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsIconBadge(Res.drawable.ic_search_history, stringResource(Res.string.search_history))
+                SettingsIconBadge(MiuixIcons.Symbol.Recent, stringResource(Res.string.search_history))
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = stringResource(Res.string.search_history),
@@ -87,7 +89,7 @@ fun SearchIdleContent(
                     modifier = Modifier.weight(1f),
                 )
                 ManageActionIcon(
-                    iconRes = Res.drawable.ic_delete,
+                    icon = MiuixIcons.Symbol.Delete,
                     contentDescription = stringResource(Res.string.search_history_clear),
                     onClick = onClearHistory,
                 )
@@ -164,7 +166,7 @@ fun SearchIdleContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsIconBadge(Res.drawable.ic_hot_search, suggestTitle)
+                SettingsIconBadge(MiuixIcons.Symbol.Promotions, suggestTitle)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = suggestTitle,

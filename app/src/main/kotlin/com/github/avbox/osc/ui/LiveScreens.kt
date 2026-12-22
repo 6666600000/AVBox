@@ -29,9 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
@@ -90,6 +88,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import com.github.avbox.osc.ui.player.PlayerDarkTheme
 import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
@@ -114,7 +115,7 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                 emptyText = stringResource(Res.string.live_empty_channels),
                 errorText = "",
                 retryText = stringResource(Res.string.common_retry),
-                emptyIconRes = Res.drawable.ic_empty_record,
+                emptyIcon = MiuixIcons.Symbol.NoContent,
                 emptyAction = {
                     Button(onClick = actions.page.onRetryLoad) {
                         Text(stringResource(Res.string.common_retry))
@@ -559,7 +560,7 @@ private fun GroupHeaderRow(
         )
         if (locked) {
             Icon(
-                imageVector = Icons.Filled.Lock,
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Lock),
                 contentDescription = stringResource(Res.string.live_need_password),
                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.size(16.dp),
@@ -567,7 +568,7 @@ private fun GroupHeaderRow(
             Spacer(modifier = Modifier.width(6.dp))
         }
         Icon(
-            imageVector = Icons.Filled.ChevronRight,
+            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             modifier = Modifier
@@ -609,7 +610,6 @@ private fun ChannelRow(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun EpgSheet(
     epg: LiveEpgUi,
@@ -698,7 +698,6 @@ private fun EpgSheet(
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsSheet(
     settings: LiveSettingsUi,

@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,8 +68,7 @@ import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -80,6 +77,9 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val EpisodeThumbWidth = 210.dp
 
@@ -103,7 +103,7 @@ internal fun EpisodeRow(
                 .padding(start = 16.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SectionTitleIcon(painterResource(Res.drawable.ic_detail_episodes))
+            SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Playlist))
             Text(
                 text = stringResource(Res.string.detail_episodes),
                 style = MiuixTheme.textStyles.title4,
@@ -113,17 +113,17 @@ internal fun EpisodeRow(
                     .padding(start = 8.dp),
             )
             PillAction(
-                iconRes = if (info.reverseSort) {
-                    Res.drawable.ic_episode_order_asc
+                icon = if (info.reverseSort) {
+                    MiuixIcons.Symbol.Sort1
                 } else {
-                    Res.drawable.ic_episode_reverse
+                    MiuixIcons.Symbol.Sort2
                 },
                 text = stringResource(if (info.reverseSort) Res.string.detail_order_asc else Res.string.detail_order_desc),
                 onClick = { host.onToggleReverse() },
             )
             Spacer(Modifier.width(2.dp))
             PillAction(
-                iconRes = Res.drawable.ic_episode_grid_all,
+                icon = MiuixIcons.Symbol.GridView,
                 text = stringResource(Res.string.common_all),
                 onClick = { host.onEpisodeSheetOpen() },
             )
@@ -350,7 +350,7 @@ private fun EpisodeNameCard(
 }
 
 @Composable
-private fun PillAction(iconRes: DrawableResource, text: String, onClick: () -> Unit) {
+private fun PillAction(icon: VariableSymbol, text: String, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         cornerRadius = 8.dp,
@@ -363,7 +363,7 @@ private fun PillAction(iconRes: DrawableResource, text: String, onClick: () -> U
         insideMargin = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = rememberSymbolPainter(icon),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.size(16.dp),
@@ -377,7 +377,7 @@ private fun PillAction(iconRes: DrawableResource, text: String, onClick: () -> U
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, showQuality: Boolean) {
     if (!state.episodeSheetOpen) return

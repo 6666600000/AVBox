@@ -67,7 +67,6 @@ import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -80,6 +79,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private fun badgeText(name: String, url: String, emptyText: String): String = when {
     name.isNotEmpty() -> name
@@ -108,7 +110,7 @@ fun ConfigManageScreen(
         LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.config_empty_subscribe),
-            emptyIconRes = Res.drawable.ic_empty_record,
+            emptyIcon = MiuixIcons.Symbol.NoContent,
         )
     } else {
         null
@@ -159,7 +161,7 @@ fun ConfigManageScreen(
         },
         navigationIcon = {
             TopBarActionBox(
-                Res.drawable.ic_arrow_left,
+                MiuixIcons.Symbol.Back,
                 stringResource(Res.string.common_back),
                 onClick = { if (state.manageMode) actions.exitManageMode() else onNavigateBack() },
             )
@@ -182,7 +184,7 @@ fun ConfigManageScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_edit,
+                            icon = MiuixIcons.Symbol.Edit,
                             contentDescription = stringResource(Res.string.common_edit),
                             enabled = state.selected.size == 1,
                             onClick = {
@@ -190,7 +192,7 @@ fun ConfigManageScreen(
                             },
                         )
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_delete,
+                            icon = MiuixIcons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete),
                             enabled = state.selected.isNotEmpty(),
                             onClick = {
@@ -208,13 +210,13 @@ fun ConfigManageScreen(
                         if (!isTmdb) {
                             if (canSwitchRepo) {
                                 TopBarActionBox(
-                                    iconRes = Res.drawable.ic_switch_repo,
+                                    icon = MiuixIcons.Symbol.Refresh,
                                     contentDescription = stringResource(Res.string.config_switch_repo),
                                     onClick = { repoSheetOpen = true },
                                 )
                             }
                             TopBarActionBox(
-                                iconRes = Res.drawable.ic_subscribe_add,
+                                icon = MiuixIcons.Symbol.AddCircle,
                                 contentDescription = if (isVod) {
                                     stringResource(Res.string.config_add_subscribe)
                                 } else {
@@ -241,7 +243,7 @@ fun ConfigManageScreen(
                         SegmentOption(
                             label = stringResource(Res.string.common_vod),
                             value = ConfigMode.Vod,
-                            iconPainter = painterResource(Res.drawable.ic_config_vod),
+                            iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Video),
                         ),
                     )
                     if (showLive) {
@@ -249,7 +251,7 @@ fun ConfigManageScreen(
                             SegmentOption(
                                 label = stringResource(Res.string.common_live),
                                 value = ConfigMode.Live,
-                                iconPainter = painterResource(Res.drawable.ic_config_live),
+                                iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Tv),
                             ),
                         )
                     }
@@ -544,7 +546,7 @@ private fun FollowVodCard(
     SettingsCard(position = SettingsCardPosition.SINGLE, modifier = modifier) {
         SettingsSwitchRow(
             title = stringResource(Res.string.live_follow_vod_source),
-            leadingIconRes = Res.drawable.ic_subscribe_source,
+            leadingIcon = MiuixIcons.Symbol.Import,
             subtitle = subtitle,
             subtitleMaxLines = 1,
             checked = checked,
@@ -584,7 +586,7 @@ private fun SubscribeCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RowLeadingIcon(Res.drawable.ic_subscribe_source, enabled = true)
+            RowLeadingIcon(MiuixIcons.Symbol.Import, enabled = true)
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -697,7 +699,7 @@ private fun AddSubscribeDialog(
                     minHeight = 40.dp,
                 ) {
                     Icon(
-                        painter = painterResource(Res.drawable.ic_file_choose),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
                         contentDescription = stringResource(Res.string.config_pick_local),
                         tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp),

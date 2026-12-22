@@ -26,11 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.DrawableResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val EmptyIconContainerSize = 96.dp
 
@@ -58,9 +58,9 @@ fun LoadStateBox(
     retryText: String,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
-    emptyIconRes: DrawableResource? = null,
+    emptyIcon: VariableSymbol? = null,
     emptyAction: (@Composable () -> Unit)? = null,
-    errorIconRes: DrawableResource? = null,
+    errorIcon: VariableSymbol? = null,
     loadingContent: @Composable () -> Unit = { PlatformLoadingIndicator(Modifier.size(64.dp)) },
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -71,7 +71,7 @@ fun LoadStateBox(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                emptyIconRes?.let { EmptyIconBadge(it) }
+                emptyIcon?.let { EmptyIconBadge(it) }
                 StateText(emptyText)
                 emptyAction?.invoke()
             }
@@ -81,7 +81,7 @@ fun LoadStateBox(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                errorIconRes?.let { EmptyIconBadge(it) }
+                errorIcon?.let { EmptyIconBadge(it) }
                 StateText(state.message ?: errorText)
                 if (onRetry != null) {
                     Button(
@@ -97,7 +97,7 @@ fun LoadStateBox(
 }
 
 @Composable
-private fun EmptyIconBadge(iconRes: DrawableResource) {
+private fun EmptyIconBadge(icon: VariableSymbol) {
     val effectsSpec = tween<Float>(durationMillis = 300)
     val appear = remember { Animatable(0f) }
     val rotate = remember { Animatable(0f) }
@@ -126,7 +126,7 @@ private fun EmptyIconBadge(iconRes: DrawableResource) {
                 .background(MiuixTheme.colorScheme.primaryContainer),
         )
         Icon(
-            painter = painterResource(iconRes),
+            painter = rememberSymbolPainter(icon),
             contentDescription = null,
             tint = MiuixTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(EmptyIconSize),

@@ -30,8 +30,10 @@ import com.github.avbox.osc.ui.settings.ThemeSettingsActions
 import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 fun ThemeSettingsScreen(
@@ -51,7 +53,7 @@ fun ThemeSettingsScreen(
             )
         },
         navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(
@@ -130,17 +132,17 @@ private fun ThemeModeRow(currentMode: Int, onModeSelected: (Int) -> Unit) {
                 SegmentOption(
                     label = stringResource(Res.string.theme_mode_auto),
                     value = ThemeMode.FOLLOW_SYSTEM,
-                    iconPainter = painterResource(Res.drawable.ic_brightness_auto),
+                    iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Theme),
                 ),
                 SegmentOption(
                     label = stringResource(Res.string.theme_mode_light),
                     value = ThemeMode.LIGHT,
-                    iconPainter = painterResource(Res.drawable.ic_light_mode),
+                    iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.DisplayBrightness),
                 ),
                 SegmentOption(
                     label = stringResource(Res.string.theme_mode_dark),
                     value = ThemeMode.DARK,
-                    iconPainter = painterResource(Res.drawable.ic_dark_mode),
+                    iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Sleep),
                 ),
             ),
             selectedValue = currentMode,

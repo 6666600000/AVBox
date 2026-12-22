@@ -46,7 +46,6 @@ import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -55,6 +54,9 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val ScheduleIconSize = 16.dp
 
@@ -186,7 +188,7 @@ fun FollowRow(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        painter = painterResource(Res.drawable.ic_follow_update_time),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.size(ScheduleIconSize),

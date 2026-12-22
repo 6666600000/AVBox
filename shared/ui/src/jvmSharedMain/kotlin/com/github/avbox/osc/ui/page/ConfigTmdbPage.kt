@@ -29,6 +29,8 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 private val SectionSpacing = 28.dp
 
@@ -57,11 +59,8 @@ fun ConfigTmdbScreen(
             SettingsCard(SettingsCardPosition.FIRST) {
                 SettingsSwitchRow(
                     title = stringResource(Res.string.tmdb_enable),
-                    leadingIconRes = if (state.enabled) {
-                        Res.drawable.ic_config_tmdb_on
-                    } else {
-                        Res.drawable.ic_config_tmdb_off
-                    },
+                    // 原 on/off 两张 drawable 无对应 Symbol 开关态，统一 Movie，状态由开关本身表达。
+                    leadingIcon = MiuixIcons.Symbol.Movie,
                     checked = state.enabled,
                     onCheckedChange = actions.setEnabled,
                 )
@@ -70,7 +69,7 @@ fun ConfigTmdbScreen(
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_auto_skip),
                     subtitle = stringResource(Res.string.settings_auto_skip_subtitle),
-                    leadingIconRes = Res.drawable.ic_auto_skip,
+                    leadingIcon = MiuixIcons.Symbol.JumpNext,
                     checked = state.autoSkip,
                     onCheckedChange = actions.setAutoSkip,
                 )
@@ -78,7 +77,7 @@ fun ConfigTmdbScreen(
             SettingsCard(SettingsCardPosition.MIDDLE) {
                 SettingsSwitchRow(
                     title = stringResource(Res.string.player_skip_notify),
-                    leadingIconRes = Res.drawable.ic_auto_skip,
+                    leadingIcon = MiuixIcons.Symbol.JumpNext,
                     checked = state.skipNotify,
                     onCheckedChange = actions.setSkipNotify,
                 )
@@ -94,7 +93,7 @@ fun ConfigTmdbScreen(
                     } else {
                         stringResource(Res.string.settings_hls_adblock_subtitle)
                     },
-                    leadingIconRes = Res.drawable.ic_auto_skip,
+                    leadingIcon = MiuixIcons.Symbol.JumpNext,
                     checked = state.hlsAdblock,
                     onCheckedChange = actions.setHlsAdblock,
                 )
@@ -102,7 +101,7 @@ fun ConfigTmdbScreen(
             SettingsCard(SettingsCardPosition.MIDDLE) {
                 SettingsOptionMenuRow(
                     title = stringResource(Res.string.tmdb_poster_style),
-                    leadingIconRes = Res.drawable.ic_config_poster_style,
+                    leadingIcon = MiuixIcons.Symbol.Image,
                     valueText = stringResource(state.posterStyle.labelRes()),
                     options = TmdbPosterStyle.entries.map { stringResource(it.labelRes()) },
                     selectedIndex = state.posterStyle.ordinal,
@@ -112,7 +111,7 @@ fun ConfigTmdbScreen(
             SettingsCard(SettingsCardPosition.LAST) {
                 SettingsOptionMenuRow(
                     title = stringResource(Res.string.detail_style),
-                    leadingIconRes = Res.drawable.ic_config_poster_style,
+                    leadingIcon = MiuixIcons.Symbol.Image,
                     valueText = stringResource(state.detailStyle.labelRes()),
                     options = DetailStyleOption.entries.map { stringResource(it.labelRes()) },
                     selectedIndex = state.detailStyle.ordinal,
@@ -234,7 +233,7 @@ fun TmdbSettingsScreen(
         },
         navigationIcon = {
             TopBarActionBox(
-                Res.drawable.ic_arrow_left,
+                MiuixIcons.Symbol.Back,
                 stringResource(Res.string.common_back),
                 onClick = onNavigateBack,
             )

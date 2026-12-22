@@ -24,10 +24,11 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.Res
-import com.github.avbox.shared.ui.resources.ic_empty_record
 import com.github.avbox.shared.ui.resources.search_no_exact_result
 import com.github.avbox.shared.ui.resources.search_no_result
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun SearchEmptyBox(text: String) {
@@ -36,7 +37,7 @@ fun SearchEmptyBox(text: String) {
         emptyText = text,
         errorText = "",
         retryText = "",
-        emptyIconRes = Res.drawable.ic_empty_record,
+        emptyIcon = MiuixIcons.Symbol.NoContent,
         modifier = Modifier.fillMaxSize(),
     )
 }

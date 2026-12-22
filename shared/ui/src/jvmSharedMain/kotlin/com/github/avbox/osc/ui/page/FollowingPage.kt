@@ -51,6 +51,8 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun FollowingPage(
@@ -95,7 +97,7 @@ fun FollowingPage(
         items.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.following_empty),
-            emptyIconRes = Res.drawable.ic_tab_following,
+            emptyIcon = MiuixIcons.Symbol.Starred,
         )
 
         else -> null
@@ -130,24 +132,24 @@ fun FollowingPage(
                 ) {
                     if (managing) {
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_check,
+                            icon = MiuixIcons.Symbol.Ok,
                             contentDescription = stringResource(Res.string.common_done),
                             onClick = { onExitEdit() },
                         )
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_delete,
+                            icon = MiuixIcons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete_selected),
                             enabled = selected.isNotEmpty(),
                             onClick = { deleteDialog = true },
                         )
                     } else if (items.isNotEmpty()) {
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_edit,
+                            icon = MiuixIcons.Symbol.Edit,
                             contentDescription = stringResource(Res.string.common_edit),
                             onClick = { onEnterEdit(null) },
                         )
                         ManageActionIcon(
-                            iconRes = Res.drawable.ic_delete,
+                            icon = MiuixIcons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.following_clear),
                             onClick = { clearDialog = true },
                         )

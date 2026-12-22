@@ -20,6 +20,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun PreferenceLanguageRow() {
@@ -31,7 +33,7 @@ fun PreferenceLanguageRow() {
     var restarting by remember { mutableStateOf(false) }
     SettingsOptionMenuRow(
         title = stringResource(Res.string.settings_language),
-        leadingIconRes = Res.drawable.ic_pref_language,
+        leadingIcon = MiuixIcons.Symbol.Translate,
         valueText = stringResource(languageLabelRes(current)),
         options = available.map { stringResource(languageLabelRes(it)) },
         selectedIndex = available.indexOf(current),

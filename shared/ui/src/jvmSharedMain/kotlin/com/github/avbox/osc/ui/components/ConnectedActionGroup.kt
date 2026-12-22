@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,12 +18,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 data class ConnectedActionItem(
-    val iconRes: DrawableResource,
+    val icon: VariableSymbol,
     val contentDescription: String,
     val checked: Boolean = false,
     val onClick: () -> Unit,
@@ -67,9 +68,11 @@ fun ConnectedActionGroup(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(item.iconRes),
+                    painter = rememberSymbolPainter(item.icon),
                     contentDescription = item.contentDescription,
                     tint = segmentContent,
+                    // M3 Icon 默认 24dp，换 Miuix Icon 后显式钉住尺寸不变。
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

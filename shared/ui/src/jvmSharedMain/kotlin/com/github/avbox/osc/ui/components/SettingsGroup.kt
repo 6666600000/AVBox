@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,15 +29,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -57,6 +54,9 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val RowLeadingIconSize = 24.dp
 
@@ -145,19 +145,23 @@ fun SettingsGroup(
 
 @Composable
 private fun RowStartAction(
-    iconRes: DrawableResource?,
-    leadingIconRes: DrawableResource?,
+    icon: VariableSymbol?,
+    leadingIcon: VariableSymbol?,
     title: String,
     enabled: Boolean,
     iconContainerColor: Color? = null,
     iconTint: Color? = null,
+    // 无对应 Symbol 的品牌图标（如 GitHub）保留原 drawable，走此槽位。
+    drawableIcon: DrawableResource? = null,
 ): (@Composable () -> Unit)? {
-    if (iconRes == null && leadingIconRes == null) return null
+    if (icon == null && leadingIcon == null && drawableIcon == null) return null
     return {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            leadingIconRes?.let { RowLeadingIcon(it, enabled) }
-            if (iconRes != null) {
-                SettingsIconBadge(iconRes, title, iconContainerColor, iconTint)
+            leadingIcon?.let { RowLeadingIcon(it, enabled) }
+            if (icon != null) {
+                SettingsIconBadge(icon, title, iconContainerColor, iconTint)
+            } else if (drawableIcon != null) {
+                SettingsIconBadge(drawableIcon, title, iconContainerColor, iconTint)
             }
         }
     }
@@ -170,13 +174,65 @@ fun SettingsRow(
     subtitle: String? = null,
     valueText: String? = null,
     enabled: Boolean = true,
-    iconRes: DrawableResource? = null,
-    leadingIconRes: DrawableResource? = null,
+    icon: VariableSymbol? = null,
+    leadingIcon: VariableSymbol? = null,
     iconContainerColor: Color? = null,
     iconTint: Color? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val startAction = RowStartAction(iconRes, leadingIconRes, title, enabled, iconContainerColor, iconTint)
+    SettingsRowImpl(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        valueText = valueText,
+        enabled = enabled,
+        startAction = RowStartAction(icon, leadingIcon, title, enabled, iconContainerColor, iconTint),
+        onClick = onClick,
+    )
+}
+
+/** 品牌图标（无对应 Symbol，如 GitHub）保留原 drawable 的重载；[icon] 必填以免与 Symbol 版歧义。 */
+@Composable
+fun SettingsRow(
+    title: String,
+    icon: DrawableResource,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    valueText: String? = null,
+    enabled: Boolean = true,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    SettingsRowImpl(
+        title = title,
+        modifier = modifier,
+        subtitle = subtitle,
+        valueText = valueText,
+        enabled = enabled,
+        startAction = RowStartAction(
+            icon = null,
+            leadingIcon = null,
+            title = title,
+            enabled = enabled,
+            iconContainerColor = iconContainerColor,
+            iconTint = iconTint,
+            drawableIcon = icon,
+        ),
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun SettingsRowImpl(
+    title: String,
+    modifier: Modifier,
+    subtitle: String?,
+    valueText: String?,
+    enabled: Boolean,
+    startAction: (@Composable () -> Unit)?,
+    onClick: (() -> Unit)?,
+) {
     if (onClick != null) {
         // ArrowPreference 自带 Miuix 箭头；valueText 进 endActions（箭头左侧）。
         ArrowPreference(
@@ -211,10 +267,31 @@ fun SettingsRow(
 
 @Composable
 fun SettingsIconBadge(
-    iconRes: DrawableResource,
+    icon: VariableSymbol,
     contentDescription: String? = null,
     containerColor: Color? = null,
     tint: Color? = null,
+) {
+    SettingsIconBadgeBox(rememberSymbolPainter(icon), contentDescription, containerColor, tint)
+}
+
+/** 品牌图标（无对应 Symbol，如 GitHub）保留原 drawable 的重载。 */
+@Composable
+fun SettingsIconBadge(
+    icon: DrawableResource,
+    contentDescription: String? = null,
+    containerColor: Color? = null,
+    tint: Color? = null,
+) {
+    SettingsIconBadgeBox(painterResource(icon), contentDescription, containerColor, tint)
+}
+
+@Composable
+private fun SettingsIconBadgeBox(
+    painter: Painter,
+    contentDescription: String?,
+    containerColor: Color?,
+    tint: Color?,
 ) {
     Box(
         modifier = Modifier
@@ -224,7 +301,7 @@ fun SettingsIconBadge(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = painter,
             contentDescription = contentDescription,
             tint = tint ?: MiuixTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
@@ -242,14 +319,14 @@ fun SettingsSliderRow(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     valueText: String? = null,
-    leadingIconRes: DrawableResource? = null,
+    leadingIcon: VariableSymbol? = null,
 ) {
     SliderPreference(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
         title = title,
-        startAction = leadingIconRes?.let { res ->
+        startAction = leadingIcon?.let { res ->
             { RowLeadingIcon(res, enabled = true) }
         },
         valueText = valueText,
@@ -284,9 +361,9 @@ fun SettingsSwitchRow(
     subtitleMaxLines: Int = Int.MAX_VALUE,
     valueText: String? = null,
     enabled: Boolean = true,
-    leadingIconRes: DrawableResource? = null,
+    leadingIcon: VariableSymbol? = null,
 ) {
-    val startAction = RowStartAction(null, leadingIconRes, title, enabled)
+    val startAction = RowStartAction(null, leadingIcon, title, enabled)
     if (onCheckedChange != null && subtitleMaxLines == Int.MAX_VALUE) {
         SwitchPreference(
             checked = checked,
@@ -379,9 +456,9 @@ fun SettingsOptionRow(
 }
 
 @Composable
-fun RowLeadingIcon(iconRes: DrawableResource, enabled: Boolean) {
+fun RowLeadingIcon(icon: VariableSymbol, enabled: Boolean) {
     Icon(
-        painter = painterResource(iconRes),
+        painter = rememberSymbolPainter(icon),
         contentDescription = null,
         tint = if (enabled) {
             MiuixTheme.colorScheme.onSurfaceVariantActions
@@ -480,14 +557,14 @@ fun SettingsTextFieldRow(
                 )
                 if (masked) {
                     TextFieldIcon(
-                        imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        symbol = if (revealed) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
                         contentDescription = null,
                         enabled = enabled,
                         onClick = { revealed = !revealed },
                     )
                 } else if (clearable && value.isNotEmpty()) {
                     TextFieldIcon(
-                        imageVector = Icons.Filled.Close,
+                        symbol = MiuixIcons.Symbol.Close1,
                         contentDescription = stringResource(Res.string.common_clear),
                         enabled = enabled,
                         onClick = { onValueChange("") },
@@ -508,13 +585,13 @@ fun SettingsTextFieldRow(
 
 @Composable
 private fun TextFieldIcon(
-    imageVector: ImageVector,
+    symbol: VariableSymbol,
     contentDescription: String?,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Icon(
-        imageVector = imageVector,
+        painter = rememberSymbolPainter(symbol),
         contentDescription = contentDescription,
         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
         modifier = Modifier

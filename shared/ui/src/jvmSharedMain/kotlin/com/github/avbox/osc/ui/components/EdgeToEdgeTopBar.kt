@@ -40,8 +40,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -51,6 +50,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 /** 顶栏行高：与旧 M3 小顶栏容器高一致，topPadding 契约不变。 */
 private val TopBarHeight = 64.dp
@@ -261,7 +261,7 @@ fun TopScrim(
 
 @Composable
 fun TopBarActionBox(
-    iconRes: DrawableResource,
+    icon: VariableSymbol,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -276,7 +276,7 @@ fun TopBarActionBox(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(22.dp),

@@ -1,11 +1,9 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -26,14 +24,13 @@ actual fun SettingsTestButton(
     loading: Boolean,
     enabled: Boolean,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
+    // 按压反馈由 Miuix Button 自带 indication 洗色承担（旧 pressScale 已删）。
     Button(
         onClick = onClick,
-        modifier = modifier.pressScale(interactionSource),
+        modifier = modifier,
         enabled = enabled && !loading,
         colors = ButtonDefaults.buttonColorsPrimary(),
         insideMargin = TestButtonContentPadding,
-        interactionSource = interactionSource,
     ) {
         if (loading) {
             CircularProgressIndicator(

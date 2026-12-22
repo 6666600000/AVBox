@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
-import org.jetbrains.compose.resources.DrawableResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 
 @Immutable
 data class LoadStateOverlayData(
     val state: LoadState,
     val emptyText: String = "",
-    val emptyIconRes: DrawableResource? = null,
+    val emptyIcon: VariableSymbol? = null,
 ) {
     val contentKey: Any
         get() = when (val s = state) {
@@ -45,7 +45,7 @@ fun LoadStateOverlay(
                 emptyText = current.emptyText,
                 errorText = "",
                 retryText = "",
-                emptyIconRes = current.emptyIconRes,
+                emptyIcon = current.emptyIcon,
                 modifier = Modifier.fillMaxSize(),
             )
         }

@@ -114,8 +114,14 @@ fun Modifier.glassSurface(
     fallbackColor: Color,
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
+    shadow: Boolean = true,
 ): Modifier {
     // pressEffect 参数保留只为签名兼容；按压反馈由调用方
-    // clickable 的 indication 与 pressScale 承担。
-    return miuixGlassBar(shape.toGlassShape(), fallbackColor, sampleBackdrop = sampleBackdrop)
+    // clickable 的 Miuix indication 按压洗色承担。
+    return miuixGlassBar(
+        shape.toGlassShape(),
+        fallbackColor,
+        shadow = shadow,
+        sampleBackdrop = sampleBackdrop,
+    )
 }

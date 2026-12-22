@@ -10,7 +10,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,12 +37,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +62,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,7 +83,6 @@ import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
-import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -95,7 +90,6 @@ import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
-import com.github.avbox.osc.ui.components.pressScale
 import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.components.rememberHeroImageSizes
 import com.github.avbox.osc.ui.components.tmdbUrlOf
@@ -110,15 +104,12 @@ import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
-import com.github.avbox.osc.ui.player.PLAYER_PRESS_SCALE
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
-import com.github.avbox.osc.ui.theme.customScheme
+import com.github.avbox.osc.ui.theme.rememberSeedColors
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.github.avbox.osc.ui.theme.PaletteStyle
 import java.util.Locale
 import kotlin.random.Random
@@ -126,8 +117,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -139,6 +129,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private const val HERO_ROLL_INTERVAL_MS = 5000L
 
@@ -172,6 +165,20 @@ private val HeroContentTopPadding = 10.dp
 private val HeroContentBottomPadding = 4.dp
 
 private val HeroLogoBottomPadding = 16.dp
+
+/** B2 面板上拉重叠海报的距离 / 面板顶圆角。 */
+internal val DetailPanelOverlap = 24.dp
+
+internal val DetailPanelRadius = 28.dp
+
+/** 上拉 [overlap] 并等量扣减测量高度：视觉重叠上方内容且不留空档。 */
+internal fun Modifier.pullUpOverlap(overlap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val overlapPx = overlap.roundToPx()
+    layout(placeable.width, (placeable.height - overlapPx).coerceAtLeast(0)) {
+        placeable.place(0, -overlapPx)
+    }
+}
 
 private val HeroPlayButtonHeight = 52.dp
 
@@ -230,11 +237,10 @@ internal fun DetailHero(
 ) {
     val scope = rememberCoroutineScope()
     val playProgress = LocalDetailPlayProgress.current
-    val heroGlassActive by remember {
-        derivedStateOf { playProgress() <= DetailHeroImageRetireProgress }
-    }
-    val glassBackdrop = rememberLayerBackdrop(backgroundColor = Color.Black)
-    val circleColor = DetailTopBarFallbackColor
+    // 顶栏/面板玻璃采样页级 PosterBackdrop 录制层（DetailScreen
+    // 注入 LocalGlassBackdrop）；不在此录制海报层——海报的 DstIn
+    // 渐隐离屏层会让录制结果为黑，顶栏控件成黑块。
+    val circleColor = detailTopBarFallbackColor()
     val detail = rememberTmdbDetail(state, host, title, altTitle, year)
     val doubanRating = ratingBadgeText(note)?.takeIf { it.toFloatOrNull() != null }
     val ratingText = detail?.rating
@@ -346,7 +352,7 @@ internal fun DetailHero(
                         )
                     },
             ) {
-                Box(modifier = Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     DetailHeroPoster(
                         state = state,
                         host = host,
@@ -366,13 +372,11 @@ internal fun DetailHero(
                     )
                 }
             }
-            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop.takeIf { heroGlassActive }) {
-                DetailHeroTopActions(
-                    onBack = onBack,
-                    fallbackColor = circleColor,
-                    sourceCapsule = sourceCapsule,
-                )
-            }
+            DetailHeroTopActions(
+                onBack = onBack,
+                fallbackColor = circleColor,
+                sourceCapsule = sourceCapsule,
+            )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -380,7 +384,7 @@ internal fun DetailHero(
                     .padding(
                         start = HeroContentHorizontalPadding,
                         end = HeroContentHorizontalPadding,
-                        bottom = HeroLogoBottomPadding,
+                        bottom = HeroLogoBottomPadding + DetailPanelOverlap,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -395,9 +399,11 @@ internal fun DetailHero(
                 )
             }
         }
+        // B2 玻璃信息面板：上拉重叠海报渐隐尾部，圆角顶 + 把手；
+        // 选集/演员/分类在 DetailContent 以同材料分段续接。
         DetailHeroInfoBlock(
             ratingText = ratingText,
-                    doubanRating = doubanRating,
+            doubanRating = doubanRating,
             metaTail = metaTail,
             descriptionText = descriptionText,
             descriptionExpanded = descriptionExpanded,
@@ -410,12 +416,19 @@ internal fun DetailHero(
             captionColor = captionColor,
             info = state.info,
             onLineClick = host::onFlagClick,
-            modifier = Modifier.padding(
-                start = HeroContentHorizontalPadding,
-                end = HeroContentHorizontalPadding,
-                top = HeroContentTopPadding,
-                bottom = HeroContentBottomPadding,
-            ),
+            panel = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .pullUpOverlap(DetailPanelOverlap)
+                .detailGlassPanel(
+                    RoundedCornerShape(topStart = DetailPanelRadius, topEnd = DetailPanelRadius),
+                )
+                .padding(
+                    start = HeroContentHorizontalPadding,
+                    end = HeroContentHorizontalPadding,
+                    top = HeroContentTopPadding,
+                    bottom = HeroContentBottomPadding,
+                ),
         )
     }
 }
@@ -436,7 +449,7 @@ private fun DetailHeroTopActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TopBarActionBox(
-            iconRes = Res.drawable.ic_arrow_left,
+            icon = MiuixIcons.Symbol.Back,
             contentDescription = stringResource(Res.string.common_back),
             onClick = onBack,
             tint = actionTint,
@@ -466,14 +479,14 @@ private fun DetailHeroInfoBlock(
     info: VodInfo?,
     onLineClick: (String) -> Unit,
     flat: Boolean = false,
+    panel: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
     val darkTheme = LocalThemeConfig.current.isDark(isSystemDarkTheme()) || flat
     val heroSeed = LocalDetailSeed.current ?: MiuixTheme.colorScheme.primary.toArgb()
-    val expressiveScheme = remember(heroSeed, darkTheme) {
-        customScheme(heroSeed, darkTheme, PaletteStyle.Expressive)
-    }
+    // 海报种子色走 Miuix Monet（Expressive），只喂下方显式角色色。
+    val expressiveScheme = rememberSeedColors(heroSeed, darkTheme, PaletteStyle.Expressive)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -481,6 +494,16 @@ private fun DetailHeroInfoBlock(
             .clipToBounds(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (panel) {
+            // B2 面板把手
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 10.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(captionColor.copy(alpha = 0.25f)),
+            )
+        }
         if (ratingText != null || doubanRating != null || metaTail.isNotEmpty()) {
             DetailHeroRatingLine(
                 rating = ratingText,
@@ -496,47 +519,65 @@ private fun DetailHeroInfoBlock(
                 onToggle = onToggleDescription,
                 color = captionColor,
                 flat = flat,
+                collapsedLines = if (panel) 2 else HeroDescriptionCollapsedLines,
             )
         }
-        val playInteraction = remember { MutableInteractionSource() }
-        val routeShape = CircleShape
-        val collectShape = CircleShape
         val hasLines = !info?.seriesFlags.isNullOrEmpty()
         val noLineText = stringResource(Res.string.detail_line_empty)
+        // 面板内圆钮与全站统一：白卡底 + 主文字色（深色自动反转），
+        // 不再用海报种子色；flat 保留种子色方案。
+        val circleContainer = if (panel) {
+            MiuixTheme.colorScheme.surfaceContainer
+        } else {
+            expressiveScheme.secondary
+        }
+        val circleTint = if (panel) {
+            MiuixTheme.colorScheme.onSurface
+        } else {
+            expressiveScheme.onSecondary
+        }
         Row(
-            modifier = Modifier.padding(top = HeroActionSpacing),
+            modifier = Modifier
+                .padding(top = HeroActionSpacing)
+                .then(if (panel) Modifier.fillMaxWidth() else Modifier),
             horizontalArrangement = Arrangement.spacedBy(HeroPlayRowSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            HeroCircleButton(
-                iconRes = Res.drawable.ic_detail_line,
-                contentDescription = stringResource(Res.string.detail_line),
-                tint = expressiveScheme.onSecondary,
-                shape = routeShape,
-                onClick = {
-                    if (hasLines) {
-                        lineSheetOpen = true
-                    } else {
-                        PlatformToast.show(noLineText)
-                    }
-                },
-                containerColor = expressiveScheme.secondary,
-            )
+            if (!panel) {
+                HeroCircleButton(
+                    icon = MiuixIcons.Symbol.ConnectionSpeed,
+                    contentDescription = stringResource(Res.string.detail_line),
+                    tint = circleTint,
+                    shape = CircleShape,
+                    onClick = {
+                        if (hasLines) {
+                            lineSheetOpen = true
+                        } else {
+                            PlatformToast.show(noLineText)
+                        }
+                    },
+                    containerColor = circleContainer,
+                )
+            }
             Button(
                 onClick = onPlay,
                 modifier = Modifier
-                    .widthIn(min = HeroPlayButtonMinWidth)
-                    .height(HeroPlayButtonHeight)
-                    .pressScale(playInteraction, PLAYER_PRESS_SCALE),
+                    .then(
+                        if (panel) {
+                            Modifier.weight(1f)
+                        } else {
+                            Modifier.widthIn(min = HeroPlayButtonMinWidth)
+                        },
+                    )
+                    .height(HeroPlayButtonHeight),
                 cornerRadius = HeroPlayButtonHeight / 2,
                 minWidth = HeroPlayButtonMinWidth,
                 minHeight = HeroPlayButtonHeight,
                 colors = ButtonDefaults.buttonColorsPrimary(),
                 insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
-                interactionSource = playInteraction,
             ) {
                 Image(
-                    painter = painterResource(Res.drawable.player_ic_play),
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
                     modifier = Modifier.size(26.dp),
@@ -550,30 +591,56 @@ private fun DetailHeroInfoBlock(
                 )
             }
             HeroCircleButton(
-                iconRes = if (collected) Res.drawable.ic_tab_collect_filled else Res.drawable.ic_tab_collect,
+                icon = if (collected) MiuixIcons.Symbol.BookmarkSelected else MiuixIcons.Symbol.Bookmark,
                 contentDescription = stringResource(
                     if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                 ),
-                tint = if (collected) {
-                    expressiveScheme.onSecondaryContainer
-                } else {
-                    expressiveScheme.onSecondary
+                tint = when {
+                    panel && collected -> MiuixTheme.colorScheme.primary
+                    panel -> circleTint
+                    collected -> expressiveScheme.onSecondaryContainer
+                    else -> expressiveScheme.onSecondary
                 },
-                shape = collectShape,
+                shape = CircleShape,
                 onClick = onCollect,
-                containerColor = if (collected) {
-                    expressiveScheme.secondaryContainer
-                } else {
-                    expressiveScheme.secondary
+                containerColor = when {
+                    panel -> circleContainer
+                    collected -> expressiveScheme.secondaryContainer
+                    else -> expressiveScheme.secondary
                 },
             )
+            if (panel) {
+                HeroCircleButton(
+                    icon = MiuixIcons.Symbol.ConnectionSpeed,
+                    contentDescription = stringResource(Res.string.detail_line),
+                    tint = circleTint,
+                    shape = CircleShape,
+                    onClick = {
+                        if (hasLines) {
+                            lineSheetOpen = true
+                        } else {
+                            PlatformToast.show(noLineText)
+                        }
+                    },
+                    containerColor = circleContainer,
+                )
+            }
         }
         DetailActionRow(
             onCast = onCast,
             onFollow = onFollow,
             modifier = Modifier.padding(top = HeroButtonRowSpacing, bottom = 10.dp),
-            containerColor = expressiveScheme.tertiary,
-            contentColor = expressiveScheme.onTertiary,
+            containerColor = if (panel) {
+                MiuixTheme.colorScheme.surfaceContainer
+            } else {
+                expressiveScheme.secondaryVariant
+            },
+            contentColor = if (panel) {
+                MiuixTheme.colorScheme.onSurface
+            } else {
+                expressiveScheme.onSecondaryVariant
+            },
+            fullWidth = panel,
         )
     }
     val lineInfo = info
@@ -588,27 +655,26 @@ private fun DetailHeroInfoBlock(
 
 @Composable
 private fun HeroCircleButton(
-    iconRes: DrawableResource,
+    icon: VariableSymbol,
     contentDescription: String,
     tint: Color,
     shape: Shape,
     onClick: () -> Unit,
     containerColor: Color = MiuixTheme.colorScheme.secondary,
 ) {
-    val interaction = remember { MutableInteractionSource() }
+    // 按压反馈由 Miuix IconButton 自带 indication 洗色承担（旧 pressScale 已删）。
     IconButton(
         onClick = onClick,
         modifier = Modifier
             .size(HeroRouteButtonSize)
-            .clip(shape)
-            .pressScale(interaction, PLAYER_PRESS_SCALE),
+            .clip(shape),
         backgroundColor = containerColor,
         cornerRadius = HeroRouteButtonSize / 2,
         minWidth = HeroRouteButtonSize,
         minHeight = HeroRouteButtonSize,
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier.size(24.dp),
@@ -706,18 +772,19 @@ internal fun DetailActionRow(
     modifier: Modifier = Modifier,
     containerColor: Color = MiuixTheme.colorScheme.secondaryVariant,
     contentColor: Color = MiuixTheme.colorScheme.onSecondaryVariant,
+    fullWidth: Boolean = false,
 ) {
     val actions = buildList {
         add(
             ConnectedActionItem(
-                iconRes = Res.drawable.ic_detail_cast,
+                icon = MiuixIcons.Symbol.ScreenCasting,
                 contentDescription = stringResource(Res.string.common_cast),
                 onClick = onCast,
             ),
         )
         add(
             ConnectedActionItem(
-                iconRes = Res.drawable.ic_tab_following,
+                icon = MiuixIcons.Symbol.Starred,
                 contentDescription = stringResource(Res.string.tab_following),
                 onClick = onFollow,
             ),
@@ -725,8 +792,13 @@ internal fun DetailActionRow(
     }
     Card(
         modifier = modifier
-            .widthIn(max = DetailActionGroupMaxWidth)
-            .fillMaxWidth(0.5f)
+            .then(
+                if (fullWidth) {
+                    Modifier.fillMaxWidth()
+                } else {
+                    Modifier.widthIn(max = DetailActionGroupMaxWidth).fillMaxWidth(0.5f)
+                },
+            )
             .height(50.dp),
         cornerRadius = 25.dp,
         colors = CardDefaults.defaultColors(
@@ -756,7 +828,7 @@ internal fun DetailActionRow(
                     minHeight = 50.dp,
                 ) {
                     Icon(
-                        painter = painterResource(item.iconRes),
+                        painter = rememberSymbolPainter(item.icon),
                         contentDescription = item.contentDescription,
                         tint = contentColor,
                     )
@@ -887,6 +959,7 @@ private fun DetailHeroDescription(
     onToggle: () -> Unit,
     color: Color,
     flat: Boolean,
+    collapsedLines: Int = HeroDescriptionCollapsedLines,
 ) {
     Text(
         text = text,
@@ -894,7 +967,7 @@ private fun DetailHeroDescription(
         fontWeight = FontWeight.Medium,
         color = color.copy(alpha = HeroDescriptionAlpha),
         textAlign = if (flat) TextAlign.Center else TextAlign.Start,
-        maxLines = if (expanded) Int.MAX_VALUE else HeroDescriptionCollapsedLines,
+        maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth(if (flat) HeroFlatDescriptionWidthFraction else 1f)
@@ -1041,7 +1114,6 @@ fun DetailHeroPoster(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailHeroPosterLoading(modifier: Modifier = Modifier) {
     Box(

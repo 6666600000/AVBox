@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,7 +66,8 @@ import com.github.avbox.osc.ui.components.motionSlowSpatialSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
-import com.github.avbox.osc.ui.theme.customScheme
+import com.github.avbox.osc.ui.theme.rememberSeedColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -86,7 +85,6 @@ private const val ContentSlideRatio = 0.2f
 // 只是把 hero 的标题 logo / 渐变平滑溶出来；起飞方向不淡入（实体交接，见 alpha 分支）。
 private const val MorphPosterFadeIn = DetailHeroImageRetireProgress
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val menuContext = LocalContext.current
@@ -189,11 +187,12 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val themeConfig = LocalThemeConfig.current
     val darkTheme = themeConfig.isDark(isSystemDarkTheme()) || flatHero || style2
     val schemeSeed = backdropSeedArgb ?: if (flatHero || style2) themeConfig.seedArgb else null
-    val colorScheme = schemeSeed?.let { argb ->
-        remember(argb, darkTheme) {
-            customScheme(argb, darkTheme, themeConfig.style)
-        }
-    } ?: MaterialTheme.colorScheme
+    // 海报种子色走 Miuix Monet，只喂页底/录制底/海报渐隐 surface，
+    // 不整页换色（样式二自有配色与全站 HyperOS 色板不变）。
+    val seedColors = schemeSeed?.let { argb ->
+        rememberSeedColors(argb, darkTheme, themeConfig.style)
+    }
+    val surfaceColor = seedColors?.surface ?: MiuixTheme.colorScheme.surface
 
     val uiState = detailUiState(vm)
     val morphImage = backdropSource.ifEmpty { uiState.info?.pic.orEmpty() }
@@ -370,20 +369,22 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         }
     }
 
-    // 宿主录制（miuix）：只录 DetailFlatBackdrop 背景层，DetailPage
-    // 的顶栏/操作组在录制层之外采样真实模糊；播放容器是兄弟节点、
-    // 不在注入子树内，视频 SurfaceView 永不被采样。非 flatHero
-    // （含样式二）无录制层，注入 null 维持不透明形态、样式二不变。
-    val pageBackdrop = key(colorScheme.surface) {
-        rememberLayerBackdrop(backgroundColor = colorScheme.surface)
+    // 宿主录制（miuix）：只录背景层（flatHero 的 DetailFlatBackdrop、
+    // 样式一的 PosterBackdrop 模糊海报），DetailPage 的顶栏/源胶囊/
+    // 玻璃信息面板在录制层之外采样真实模糊，与全站玻璃统一；播放
+    // 容器是兄弟节点、不在注入子树内，视频 SurfaceView 永不被采样。
+    // 样式二不注入，维持其自有配色不变。此前样式一在 DetailHero 内
+    // 录制海报层，海报的 DstIn 渐隐离屏层使录制结果为黑，顶栏两
+    // 控件成黑块——录制必须在页级背景层做。
+    val pageBackdrop = key(surfaceColor) {
+        rememberLayerBackdrop(backgroundColor = surfaceColor)
     }
-    MaterialTheme(colorScheme = colorScheme) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .onSizeChanged { slideWidthPx = it.width.toFloat() }
-                .background(MaterialTheme.colorScheme.surface),
-        ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onSizeChanged { slideWidthPx = it.width.toFloat() }
+            .background(surfaceColor),
+    ) {
             if (flatHero) {
                 DetailFlatBackdrop(
                     state = uiState,
@@ -401,6 +402,8 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
             } else {
                 PosterBackdrop(
                     pic = backdropSource,
+                    modifier = Modifier.layerBackdrop(pageBackdrop),
+                    scrimColor = surfaceColor,
                     onImage = { image ->
                         scope.launch {
                             val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
@@ -426,7 +429,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     ),
             ) {
                 CompositionLocalProvider(
-                    LocalGlassBackdrop provides if (flatHero) pageBackdrop else null,
+                    LocalGlassBackdrop provides if (style2) null else pageBackdrop,
                     LocalDetailPlayProgress provides morphProgress,
                     LocalDetailHeroImage provides morphImage,
                 ) {
@@ -529,7 +532,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
 
         EpisodeSheet(uiState, host, slideFromEnd = fullBox && isLandscapeNow, showQuality = full)
         VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
-    }
 }
 
 private data class DpRect(

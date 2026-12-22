@@ -124,11 +124,15 @@ internal fun DetailContent(
         tmdbSheetOpen = true
     }
 
-    val style2 = state.detailStyleCode == 1 && !flatHeroLayout(
+    val flat = flatHeroLayout(
         platformSmallestWidthDp(),
         screenWidthDp(),
         screenHeightDp(),
     )
+    val style2 = state.detailStyleCode == 1 && !flat
+    // B2 玻璃面板：样式一竖屏时选集/演员/分类以同材料玻璃分段
+    // 续接 Hero 信息面板；flat（平板横屏）与样式二保持原样。
+    val panel = !style2 && !flat
     val progress = LocalDetailPlayProgress.current
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var inlineHeightPx by remember { mutableIntStateOf(0) }
@@ -284,7 +288,9 @@ internal fun DetailContent(
                 if (style2) {
                     DetailStyle2Episodes(state, host, info, episodes, playIndex, currentFlag)
                 } else {
-                    EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
+                    DetailPanelSegment(panel) {
+                        EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
+                    }
                 }
             }
         }
@@ -293,13 +299,35 @@ internal fun DetailContent(
             if (style2) {
                 DetailStyle2Cast(state, host, info.name, info.en, info.year)
             } else {
-                TmdbCastSection(state, host, info.name, info.en, info.year)
+                DetailPanelSegment(panel) {
+                    TmdbCastSection(state, host, info.name, info.en, info.year)
+                }
             }
         }
 
         if (!style2) {
             item(key = "tmdb_genres") {
-                TmdbGenreSection(state, host, info.name, info.en, info.year)
+                DetailPanelSegment(panel) {
+                    TmdbGenreSection(state, host, info.name, info.en, info.year)
+                }
+            }
+        }
+
+        if (panel) {
+            // 面板收尾段：底圆角 + 留白，面板不贴屏幕底边结束。
+            item(key = "panel_footer") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pullUpOverlap(2.dp)
+                        .height(28.dp)
+                        .detailGlassPanel(
+                            RoundedCornerShape(
+                                bottomStart = DetailPanelRadius,
+                                bottomEnd = DetailPanelRadius,
+                            ),
+                        ),
+                )
             }
         }
     }
@@ -449,5 +477,26 @@ private fun DetailInlineHeader(
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
+    }
+}
+
+/**
+ * B2 面板分段容器：[panel] 时以同材料玻璃面承接 Hero 信息面板，
+ * 2dp 上拉重叠盖住相邻分段的描边接缝；非面板直接渲染内容。
+ * 内容为空（如无演员数据）时分段高度为 0，不留空玻璃条。
+ */
+@Composable
+private fun DetailPanelSegment(panel: Boolean, content: @Composable () -> Unit) {
+    if (!panel) {
+        content()
+        return
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pullUpOverlap(2.dp)
+            .detailGlassPanel(RoundedCornerShape(0.dp)),
+    ) {
+        content()
     }
 }

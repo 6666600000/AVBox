@@ -31,8 +31,10 @@ import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val SourceCardShapeLeft = RoundedCornerShape(
     topStart = 16.dp,
@@ -85,12 +87,12 @@ fun SearchSettingsSheet(
                         SegmentOption(
                             label = stringResource(Res.string.search_layout_horizontal),
                             value = HomeLayout.Horizontal,
-                            iconPainter = painterResource(Res.drawable.ic_layout_horizontal),
+                            iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.HorizontalSplit),
                         ),
                         SegmentOption(
                             label = stringResource(Res.string.search_layout_vertical),
                             value = HomeLayout.Vertical,
-                            iconPainter = painterResource(Res.drawable.ic_layout_vertical),
+                            iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.VerticalSplit),
                         ),
                     ),
                     selectedValue = homeLayout,

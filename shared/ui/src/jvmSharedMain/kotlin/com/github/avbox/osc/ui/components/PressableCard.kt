@@ -9,12 +9,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Surface
-
-private const val PressableCardPressScale = 0.97f
+import androidx.compose.foundation.LocalIndication
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -28,14 +28,17 @@ fun PressableCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier.pressScale(interactionSource, PressableCardPressScale),
+        modifier = modifier,
         shape = shape,
         color = Color.Transparent,
     ) {
         Box(
-            modifier = Modifier.combinedClickable(
+            modifier = Modifier.clip(shape).combinedClickable(
                 interactionSource = interactionSource,
-                indication = null,
+                // 按压洗色：MiuixTheme 提供的 LocalIndication（官方
+                // MiuixIndication，rememberMiuixIndication 为 internal），
+                // 替代旧 pressScale 缩放。
+                indication = LocalIndication.current,
                 enabled = enabled,
                 onLongClick = onLongClick,
                 onClick = onClick,

@@ -25,8 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import top.yukonga.miuix.kmp.basic.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -68,7 +67,7 @@ import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.vectorResource
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -80,15 +79,17 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
-private enum class AppTab(val labelRes: StringResource, val icon: DrawableResource) {
-    HOME(Res.string.tab_home, Res.drawable.ic_tab_home),
-    RECORDS(Res.string.tab_records, Res.drawable.ic_tab_records),
-    FOLLOWING(Res.string.tab_following, Res.drawable.ic_tab_following),
-    SETTINGS(Res.string.tab_mine, Res.drawable.ic_tab_mine),
+private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
+    HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen),
+    RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks),
+    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred),
+    SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile),
 }
 
 @Composable
@@ -199,7 +200,7 @@ private fun MainContent() {
     // 避免主题切换后录制层仍涂旧色（OneDown 同款教训）。
     // 不向 pager 注入 LocalGlassBackdrop：内容内的玻璃面维持
     // 不透明回退、不自采样；各页顶栏由 AppTopBarScaffold 自行录制。
-    val glassBackdropBgColor = MaterialTheme.colorScheme.surface
+    val glassBackdropBgColor = MiuixTheme.colorScheme.surface
     val glassBackdrop = key(glassBackdropBgColor) {
         rememberLayerBackdrop(backgroundColor = glassBackdropBgColor)
     }
@@ -228,7 +229,10 @@ private fun MainContent() {
         visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index], if (tab == AppTab.RECORDS) 1.18f else 1f) }
     }
     val liveActionLabel = stringResource(Res.string.common_live)
-    val liveActionItem = remember(liveActionLabel) { GlassTabItem(Res.drawable.ic_live_fab, liveActionLabel) }
+    val liveActionItem = remember(liveActionLabel) { GlassTabItem(MiuixIcons.Symbol.Tv, liveActionLabel) }
+    // NavigationBar/RailItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
+    val tabIconVectors = remember { AppTab.entries.associateWith { it.icon.toImageVector() } }
+    val liveIconVector = remember(liveActionItem) { liveActionItem.icon.toImageVector() }
     val openLive: () -> Unit = remember(context) {
         { context.startActivity(Intent(context, LivePlayActivity::class.java)) }
     }
@@ -239,16 +243,18 @@ private fun MainContent() {
         Box(modifier = Modifier.fillMaxSize()) {
             OverlayBlurBox(panelCollapse = sheetHost.panelCollapse) {
                 Scaffold(
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = MiuixTheme.colorScheme.surface,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    // 不接管弹窗宿主：SheetHost 为唯一宿主（同 AppTopBarScaffold）。
+                    popupHost = {},
                     bottomBar = {
                         if (surfaceNavVisible && !railMode) {
                             // 窄屏实色底栏（系统不支持模糊时）：Miuix basic
                             // NavigationBar，替代 MD3 ShortNavigationBar。
                             // IconWithSelectedLabel 与旧形态一致（仅选中
                             // 项显标签）；直播 action 槽位永不选中、标签
-                            // 不显（语义树保留名称）。图标经
-                            // vectorResource 取原 tab 字形（ImageVector），
+                            // 不显（语义树保留名称）。图标为 Miuix Symbol
+                            // 静态化的 ImageVector（tabIconVectors 缓存），
                             // 同宽屏 NavigationRail 接线；底色取 miuix
                             // surfaceContainerHigh，无分隔线，导航栏
                             // inset 由组件默认处理（同旧组件）。
@@ -262,14 +268,14 @@ private fun MainContent() {
                                         NavigationBarItem(
                                             selected = false,
                                             onClick = openLive,
-                                            icon = vectorResource(liveActionItem.iconRes),
+                                            icon = liveIconVector,
                                             label = liveActionItem.label,
                                         )
                                     }
                                     NavigationBarItem(
                                         selected = pagerState.targetPage == index,
                                         onClick = { selectTab(index) },
-                                        icon = vectorResource(tab.icon),
+                                        icon = tabIconVectors.getValue(tab),
                                         label = stringResource(tab.labelRes),
                                     )
                                 }
@@ -317,7 +323,7 @@ private fun MainContent() {
                 if (blurSupported) {
                     val homeHorizontal = homeLayout == HomeLayout.Horizontal
                     if (navAxis == NavAxis.Horizontal && !homeHorizontal) {
-                        val scrimColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+                        val scrimColor = MiuixTheme.colorScheme.surface.copy(alpha = 0.9f)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -358,7 +364,7 @@ private fun MainContent() {
                     // 宽屏实色轨（系统不支持模糊时）：Miuix basic NavigationRail
                     // 形态，替代 MD3 NavigationRail。非展开态（图标+标签），
                     // minWidth 锁 NavMetrics 预留宽度，布局契约不变；
-                    // 图标经 vectorResource 取原 tab 字形（ImageVector），
+                    // 图标为 Miuix Symbol 静态化的 ImageVector（tabIconVectors 缓存），
                     // 直播 action 槽位与选中语义原样保留。insets 由父级
                     // windowInsetsPadding 处理，故关默认 insets padding。
                     NavigationRail(
@@ -366,7 +372,7 @@ private fun MainContent() {
                             .align(Alignment.CenterStart)
                             .fillMaxHeight()
                             .windowInsetsPadding(WindowInsets.systemBars),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
                         showDivider = false,
                         defaultWindowInsetsPadding = false,
                         minWidth = NavMetrics.SURFACE_RAIL_WIDTH_DP.dp,
@@ -376,14 +382,14 @@ private fun MainContent() {
                                 NavigationRailItem(
                                     selected = false,
                                     onClick = openLive,
-                                    icon = vectorResource(liveActionItem.iconRes),
+                                    icon = liveIconVector,
                                     label = liveActionItem.label,
                                 )
                             }
                             NavigationRailItem(
                                 selected = pagerState.currentPage == index,
                                 onClick = { selectTab(index) },
-                                icon = vectorResource(tab.icon),
+                                icon = tabIconVectors.getValue(tab),
                                 label = stringResource(tab.labelRes),
                             )
                         }

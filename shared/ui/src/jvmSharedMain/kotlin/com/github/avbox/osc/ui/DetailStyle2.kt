@@ -29,9 +29,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.ui.text.TextStyle
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +80,24 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 internal val DetailStyle2Bg = Color(0xFF2E2010)
+
+/**
+ * 样式二自有字阶：数值逐项复刻旧 AVBoxTypography（M3 Typography
+ * 已删）——titleLarge 18/26 Medium、headlineSmall 24/32 Medium、
+ * titleMedium 16/24 Medium、bodyLarge 16/24、bodyMedium 14/20、
+ * bodySmall 12/16、labelMedium 13/18 Medium；titleSmall/labelLarge
+ * 旧走 M3 默认 14/20 Medium、字距 0.1sp。视觉不许变，故不换
+ * Miuix textStyles，只换 Text/Icon 组件本体。
+ */
+private val Style2TitleLarge = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium)
+private val Style2HeadlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium)
+private val Style2TitleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+private val Style2TitleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
+private val Style2BodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp)
+private val Style2BodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+private val Style2BodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp)
+private val Style2LabelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp)
+private val Style2LabelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
 
 
 private data class Style2SheetColors(
@@ -283,7 +301,7 @@ internal fun DetailStyle2Header(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = meta,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = Style2TitleMedium,
                         fontSize = 13.sp,
                         color = Color.White,
                         maxLines = 1,
@@ -304,7 +322,7 @@ internal fun DetailStyle2Header(
         if (!descriptionText.isNullOrEmpty()) {
             Text(
                 text = descriptionText,
-                style = MaterialTheme.typography.bodyLarge,
+                style = Style2BodyLarge,
                 fontSize = 13.5.sp,
                 lineHeight = 22.sp,
                 letterSpacing = 0.8.sp,
@@ -412,7 +430,7 @@ private fun DetailStyle2PlayRow(
             Spacer(Modifier.width(7.dp))
             Text(
                 text = stringResource(Res.string.detail_play_now),
-                style = MaterialTheme.typography.titleMedium,
+                style = Style2TitleMedium,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF14181F),
@@ -528,7 +546,7 @@ internal fun DetailStyle2TmdbMatchSheet(
         ) {
             Text(
                 text = stringResource(Res.string.detail_tmdb_manual_match),
-                style = MaterialTheme.typography.headlineSmall,
+                style = Style2HeadlineSmall,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.title,
@@ -543,7 +561,7 @@ internal fun DetailStyle2TmdbMatchSheet(
             ) {
                 Text(
                     text = stringResource(Res.string.common_done),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = Style2TitleMedium,
                     fontSize = 16.sp,
                     color = colors.doneText,
                 )
@@ -596,7 +614,7 @@ internal fun DetailStyle2TmdbMatchSheet(
             ) {
                 Text(
                     text = stringResource(Res.string.common_search),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = Style2TitleMedium,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.chipSelectedText,
@@ -606,7 +624,7 @@ internal fun DetailStyle2TmdbMatchSheet(
         if (manual.manual) {
             Text(
                 text = stringResource(Res.string.detail_tmdb_manual_clear),
-                style = MaterialTheme.typography.titleMedium,
+                style = Style2TitleMedium,
                 fontSize = 15.sp,
                 color = colors.doneText,
                 modifier = Modifier
@@ -628,7 +646,7 @@ internal fun DetailStyle2TmdbMatchSheet(
         if (statusText != null) {
             Text(
                 text = statusText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = Style2BodyMedium,
                 fontSize = 14.sp,
                 color = colors.subtitle,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
@@ -691,7 +709,7 @@ internal fun DetailStyle2TmdbMatchSheet(
                     ) {
                         Text(
                             text = hit.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = Style2TitleMedium,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.title,
@@ -773,7 +791,7 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.titleMedium,
+            style = Style2TitleMedium,
             fontSize = 13.sp,
             color = Color.White,
             maxLines = 1,
@@ -830,7 +848,7 @@ private fun DetailStyle2SourceSheet(
         ) {
             Text(
                 text = stringResource(Res.string.detail_available_sources),
-                style = MaterialTheme.typography.headlineSmall,
+                style = Style2HeadlineSmall,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.title,
@@ -845,7 +863,7 @@ private fun DetailStyle2SourceSheet(
             ) {
                 Text(
                     text = stringResource(Res.string.common_done),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = Style2TitleMedium,
                     fontSize = 16.sp,
                     color = colors.doneText,
                 )
@@ -887,7 +905,7 @@ private fun DetailStyle2SourceSheet(
                         Res.string.detail_no_other_sources
                     },
                 ),
-                style = MaterialTheme.typography.bodyMedium,
+                style = Style2BodyMedium,
                 fontSize = 13.sp,
                 color = colors.subtitle,
                 modifier = Modifier.padding(start = 20.dp, top = 14.dp),
@@ -930,7 +948,7 @@ private fun DetailStyle2SourceSheet(
                         )
                         Text(
                             text = entry.name,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = Style2LabelMedium,
                             fontSize = 12.sp,
                             color = Color.White,
                             maxLines = 1,
@@ -945,7 +963,7 @@ private fun DetailStyle2SourceSheet(
                         if (note.isNotEmpty() && !isRatingNote(note)) {
                             Text(
                                 text = note,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = Style2LabelMedium,
                                 fontSize = 13.sp,
                                 color = Color.White,
                                 maxLines = 1,
@@ -964,7 +982,7 @@ private fun DetailStyle2SourceSheet(
                     }
                     Text(
                         text = entry.title ?: info.name.orEmpty(),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = Style2TitleSmall,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.title,
@@ -978,7 +996,7 @@ private fun DetailStyle2SourceSheet(
                     if (current) {
                         Text(
                             text = stringResource(Res.string.detail_current_resource),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = Style2BodySmall,
                             fontSize = 13.sp,
                             color = colors.subtitle,
                             modifier = Modifier.padding(top = 3.dp),
@@ -1004,7 +1022,7 @@ private fun Style2FilterChip(text: String, selected: Boolean, onClick: () -> Uni
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
+            style = Style2TitleMedium,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) colors.chipSelectedText else colors.chipText,
@@ -1059,7 +1077,7 @@ private fun DetailStyle2EpisodeSheet(
         ) {
             Text(
                 text = stringResource(Res.string.detail_all_episodes_count, episodes.size),
-                style = MaterialTheme.typography.headlineSmall,
+                style = Style2HeadlineSmall,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.title,
@@ -1074,7 +1092,7 @@ private fun DetailStyle2EpisodeSheet(
             ) {
                 Text(
                     text = stringResource(Res.string.common_done),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = Style2TitleMedium,
                     fontSize = 16.sp,
                     color = colors.doneText,
                 )
@@ -1103,7 +1121,7 @@ private fun DetailStyle2EpisodeSheet(
                     ) {
                         Text(
                             text = flag,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = Style2TitleMedium,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (selected) Color(0xFF1A1E28) else colors.chipText,
@@ -1423,7 +1441,7 @@ internal fun DetailStyle2Episodes(
                     ) {
                         Text(
                             text = flag,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = Style2TitleMedium,
                             fontSize = 14.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             color = if (selected) Color.White else Color.White.copy(alpha = 0.62f),
@@ -1449,7 +1467,7 @@ internal fun DetailStyle2Episodes(
         ) {
             Text(
                 text = stringResource(Res.string.detail_episodes_count, episodes.size),
-                style = MaterialTheme.typography.titleLarge,
+                style = Style2TitleLarge,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
@@ -1496,7 +1514,7 @@ internal fun DetailStyle2Episodes(
                     Text(
                         text = shownRange?.let { "${it.first + 1}-${it.second}" }
                             ?: "1-${episodes.size}",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = Style2TitleMedium,
                         fontSize = 11.sp,
                         color = Color.White,
                     )
@@ -1590,7 +1608,7 @@ internal fun DetailStyle2Episodes(
                         )
                         Text(
                             text = number.toString(),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = Style2LabelLarge,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -1603,7 +1621,7 @@ internal fun DetailStyle2Episodes(
                         )
                         Text(
                             text = epTitle,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = Style2TitleSmall,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
@@ -1617,7 +1635,7 @@ internal fun DetailStyle2Episodes(
                     }
                     Text(
                         text = String.format(Locale.US, "%02d", number),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = Style2TitleMedium,
                         fontSize = 14.sp,
                         color = Color.White.copy(alpha = 0.75f),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -1680,7 +1698,7 @@ internal fun DetailStyle2Cast(
     ) {
         Text(
             text = stringResource(Res.string.detail_cast_count, detail.cast.size),
-            style = MaterialTheme.typography.titleLarge,
+            style = Style2TitleLarge,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -1714,7 +1732,7 @@ internal fun DetailStyle2Cast(
                     )
                     Text(
                         text = member.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = Style2TitleMedium,
                         fontSize = 12.sp,
                         color = Color.White,
                         maxLines = 1,
@@ -1727,7 +1745,7 @@ internal fun DetailStyle2Cast(
                     if (member.character.isNotBlank()) {
                         Text(
                             text = stringResource(Res.string.detail_character, member.character),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = Style2BodyMedium,
                             fontSize = 11.sp,
                             color = Color.White.copy(alpha = 0.60f),
                             maxLines = 1,

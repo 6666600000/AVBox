@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.background
@@ -25,10 +23,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.DropdownMenu
+import com.github.avbox.osc.ui.components.AnchoredMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,7 +39,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -66,8 +60,7 @@ import com.github.avbox.osc.ui.theme.ContinuousMenuContainer
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -77,6 +70,9 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 fun LayoutSwitchAction(
@@ -92,18 +88,17 @@ fun LayoutSwitchAction(
             cornerRadius = 15.dp,
         ) {
             Icon(
-                painter = painterResource(Res.drawable.ic_more_vert),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
                 contentDescription = stringResource(Res.string.search_result_layout),
                 tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp),
             )
         }
-        DropdownMenu(
+        AnchoredMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = ContinuousMenuContainer,
             containerColor = MiuixTheme.colorScheme.surfaceContainer,
-            shadowElevation = 4.dp,
         ) {
             Column(
                 modifier = Modifier
@@ -112,7 +107,7 @@ fun LayoutSwitchAction(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 LayoutSwitchCard(
-                    iconRes = Res.drawable.ic_layout_horizontal,
+                    icon = MiuixIcons.Symbol.HorizontalSplit,
                     label = stringResource(Res.string.search_result_layout_horizontal),
                     selected = selected == SearchLayout.Horizontal,
                     onClick = {
@@ -121,7 +116,7 @@ fun LayoutSwitchAction(
                     },
                 )
                 LayoutSwitchCard(
-                    iconRes = Res.drawable.ic_layout_vertical,
+                    icon = MiuixIcons.Symbol.VerticalSplit,
                     label = stringResource(Res.string.search_result_layout_vertical),
                     selected = selected == SearchLayout.Vertical,
                     onClick = {
@@ -136,7 +131,7 @@ fun LayoutSwitchAction(
 
 @Composable
 fun LayoutSwitchCard(
-    iconRes: DrawableResource,
+    icon: VariableSymbol,
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -156,7 +151,7 @@ fun LayoutSwitchCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(iconRes),
+                painter = rememberSymbolPainter(icon),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp),
@@ -172,7 +167,7 @@ fun LayoutSwitchCard(
             )
             if (selected) {
                 Icon(
-                    imageVector = Icons.Filled.Check,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
@@ -242,7 +237,7 @@ fun RailResults(
                     name = stringResource(Res.string.common_all),
                     selected = selectedSource == null,
                     onClick = { onSelectSource(null) },
-                    iconRes = Res.drawable.ic_apps,
+                    icon = MiuixIcons.Symbol.GridView,
                 )
             }
             itemsIndexed(visibleSites, key = { index, _ -> railKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
@@ -354,7 +349,7 @@ private fun RailSiteFilterField(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(Res.drawable.ic_filter_alt),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.SimilarFilter),
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.size(18.dp),
@@ -391,7 +386,7 @@ private fun RailSiteFilterField(
             )
             if (query.isNotEmpty()) {
                 Icon(
-                    imageVector = Icons.Filled.Close,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
                     contentDescription = stringResource(Res.string.common_clear),
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier
@@ -411,7 +406,7 @@ fun SearchRailItem(
     name: String,
     selected: Boolean,
     onClick: () -> Unit,
-    iconRes: DrawableResource? = null,
+    icon: VariableSymbol? = null,
     modifier: Modifier = Modifier,
 ) {
     val contentColor = if (selected) {
@@ -437,9 +432,9 @@ fun SearchRailItem(
             modifier = Modifier.padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (iconRes != null) {
+            if (icon != null) {
                 Icon(
-                    painter = painterResource(iconRes),
+                    painter = rememberSymbolPainter(icon),
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(16.dp),

@@ -1,21 +1,18 @@
 package com.github.avbox.osc.ui.theme
 
-import androidx.compose.material.ripple.RippleAlpha
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-val LocalGlobalColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
-
 val LocalThemeConfig = staticCompositionLocalOf { DefaultThemeConfig }
 
+/**
+ * 全站主题：只有 MiuixTheme 一层（M3 MaterialTheme/MotionScheme/
+ * LocalRippleConfiguration 兼容层已删）。按压反馈由 Miuix 组件
+ * 自带 indication（MiuixIndication 按压洗色）承担，动效走
+ * GlassMotion folme 弹簧（见 components/MotionSpecs）。
+ */
 @Composable
 fun AVBoxTheme(
     config: ThemeConfig = LocalThemeConfig.current,
@@ -30,34 +27,9 @@ fun AVBoxTheme(
     }
 
     MiuixTheme(controller = controller) {
-        // M3 只作兼容层：色板由 Miuix Colors 派生（见 MiuixBridge）。
-        val miuixColors = MiuixTheme.colorScheme
-        val derived = miuixColors.toMaterialColorScheme(darkTheme)
-        val colorScheme = if (darkTheme && config.pureBlack) derived.toPureBlack() else derived
         CompositionLocalProvider(
-            LocalRippleConfiguration provides rememberRippleConfiguration(),
-            LocalGlobalColorScheme provides colorScheme,
             LocalThemeConfig provides config,
-        ) {
-            MaterialTheme(
-                colorScheme = colorScheme,
-                motionScheme = MotionScheme.expressive(),
-                typography = AVBoxTypography,
-                content = content,
-            )
-        }
+            content = content,
+        )
     }
-}
-
-@Suppress("DEPRECATION")
-@Composable
-private fun rememberRippleConfiguration(): RippleConfiguration = remember {
-    RippleConfiguration(
-        rippleAlpha = RippleAlpha(
-            hoveredAlpha = 2f * 0.08f,
-            focusedAlpha = 2f * 0.10f,
-            pressedAlpha = 2f * 0.10f,
-            draggedAlpha = 2f * 0.16f,
-        ),
-    )
 }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -72,29 +71,27 @@ fun AVBoxAlertDialog(
                     }
                 }
             }
+            // 注：旧 M3 ProvideTextStyle(title3/body1) 对 Miuix Text 无效
+            // （其默认 textStyles.main，不读 LocalTextStyle），删之不改渲染。
             title?.let {
                 ProvideDialogContentColor(colors.onSurface) {
-                    ProvideTextStyle(MiuixTheme.textStyles.title3) {
-                        Box(
-                            modifier = Modifier
-                                .padding(bottom = 16.dp)
-                                .align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
-                        ) {
-                            it()
-                        }
+                    Box(
+                        modifier = Modifier
+                            .padding(bottom = 16.dp)
+                            .align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally),
+                    ) {
+                        it()
                     }
                 }
             }
             text?.let {
                 ProvideDialogContentColor(colors.onSurfaceVariantSummary) {
-                    ProvideTextStyle(MiuixTheme.textStyles.body1) {
-                        Box(
-                            modifier = Modifier
-                                .padding(bottom = 24.dp)
-                                .align(Alignment.Start),
-                        ) {
-                            it()
-                        }
+                    Box(
+                        modifier = Modifier
+                            .padding(bottom = 24.dp)
+                            .align(Alignment.Start),
+                    ) {
+                        it()
                     }
                 }
             }
@@ -110,12 +107,11 @@ fun AVBoxAlertDialog(
     }
 }
 
-/** 同时喂 Miuix 与 M3 的 LocalContentColor，未换完的槽位内容颜色一致。 */
+/** 喂 Miuix LocalContentColor，槽位内容颜色一致。 */
 @Composable
 private fun ProvideDialogContentColor(color: Color, content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalContentColor provides color,
-        androidx.compose.material3.LocalContentColor provides color,
         content = content,
     )
 }

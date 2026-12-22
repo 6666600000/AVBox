@@ -57,6 +57,8 @@ import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Stable
 data class SettingsPageUi(
@@ -141,7 +143,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_config_manage),
                         subtitle = stringResource(Res.string.settings_config_manage_subtitle),
-                        iconRes = Res.drawable.ic_settings_api,
+                        icon = MiuixIcons.Symbol.Link,
                         iconContainerColor = blue.container,
                         iconTint = blue.tint,
                         onClick = actions.openConfigManage,
@@ -151,7 +153,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_theme),
                         subtitle = stringResource(Res.string.settings_theme_subtitle),
-                        iconRes = Res.drawable.ic_settings_theme,
+                        icon = MiuixIcons.Symbol.Theme,
                         iconContainerColor = purple.container,
                         iconTint = purple.tint,
                         onClick = actions.openTheme,
@@ -164,7 +166,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_play_subtitle),
-                        iconRes = Res.drawable.ic_settings_play,
+                        icon = MiuixIcons.Symbol.Play,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                         onClick = actions.openPlaySettings,
@@ -180,7 +182,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_preference_title),
                         subtitle = stringResource(Res.string.settings_preference_subtitle),
-                        iconRes = Res.drawable.ic_settings_preference,
+                        icon = MiuixIcons.Symbol.AppSettings,
                         iconContainerColor = orange.container,
                         iconTint = orange.tint,
                         onClick = actions.openPreference,
@@ -191,7 +193,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_tmdb_title),
                             subtitle = stringResource(Res.string.settings_tmdb_subtitle),
-                            iconRes = Res.drawable.ic_config_tmdb,
+                            icon = MiuixIcons.Symbol.Movie,
                         iconContainerColor = pink.container,
                         iconTint = pink.tint,
                             onClick = openTmdb,
@@ -206,7 +208,7 @@ fun SettingsPage(
                         SettingsOptionMenuRow(
                             title = stringResource(Res.string.settings_default_page),
                             subtitle = stringResource(Res.string.settings_default_page_subtitle),
-                            iconRes = Res.drawable.ic_settings_start,
+                            icon = MiuixIcons.Symbol.HomeScreen,
                         iconContainerColor = cyan.container,
                         iconTint = cyan.tint,
                             valueText = stringResource(
@@ -228,7 +230,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_danmu_title),
                             subtitle = stringResource(Res.string.settings_danmu_subtitle),
-                            iconRes = Res.drawable.ic_pref_danmu,
+                            icon = MiuixIcons.Symbol.Messages,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                             onClick = openDanmu,
@@ -245,7 +247,7 @@ fun SettingsPage(
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_history_limit),
                         subtitle = stringResource(Res.string.settings_history_limit_subtitle),
-                        iconRes = Res.drawable.ic_settings_history,
+                        icon = MiuixIcons.Symbol.Recent,
                         iconContainerColor = indigo.container,
                         iconTint = indigo.tint,
                         valueText = ui.historyLimitLabel,
@@ -259,7 +261,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_clear_cache),
                         subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
-                        iconRes = Res.drawable.ic_delete,
+                        icon = MiuixIcons.Symbol.Delete,
                         iconContainerColor = red.container,
                         iconTint = red.tint,
                         valueText = ui.cacheSizeText,
@@ -298,7 +300,7 @@ fun SettingsPage(
                     SettingsOptionMenuRow(
                         title = "DOH",
                         subtitle = stringResource(Res.string.settings_doh_subtitle),
-                        iconRes = Res.drawable.ic_settings_doh,
+                        icon = MiuixIcons.Symbol.Wlan,
                         iconContainerColor = blue.container,
                         iconTint = blue.tint,
                         valueText = ui.dohOptions.getOrNull(ui.dohIndex) ?: stringResource(Res.string.common_off),
@@ -311,7 +313,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_about),
                         subtitle = stringResource(Res.string.settings_about_subtitle),
-                        iconRes = Res.drawable.ic_settings_about,
+                        icon = MiuixIcons.Symbol.Info,
                         iconContainerColor = grey.container,
                         iconTint = grey.tint,
                         onClick = { aboutSheet = true },
@@ -323,7 +325,7 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_check_update),
                         subtitle = stringResource(Res.string.settings_check_update_subtitle),
                         valueText = PlaySettingsPort.versionText(),
-                        iconRes = Res.drawable.ic_auto_skip,
+                        icon = MiuixIcons.Symbol.SystemUpdate,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                         onClick = { PlaySettingsPort.checkUpdate() },
@@ -336,7 +338,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_github),
                         subtitle = stringResource(Res.string.settings_github_subtitle),
-                        iconRes = Res.drawable.ic_settings_github,
+                        icon = Res.drawable.ic_settings_github,
                         iconContainerColor = purple.container,
                         iconTint = purple.tint,
                         onClick = actions.openGithub,
@@ -348,7 +350,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_logs_title),
                             subtitle = stringResource(Res.string.settings_logs_subtitle),
-                            iconRes = Res.drawable.ic_tab_log,
+                            icon = MiuixIcons.Symbol.Log1,
                         iconContainerColor = amber.container,
                         iconTint = amber.tint,
                             onClick = openLogs,
