@@ -48,7 +48,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             Text(
                 text = skipDataText(state),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                fontSize = playerTextSize(PlayerDims.TS_18),
+                style = playerTextStyle(PlayerDims.TS_18),
                 modifier = Modifier.padding(
                     horizontal = playerDim(PlayerDims.VS_30),
                     vertical = playerDim(PlayerDims.VS_5),
@@ -58,7 +58,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             Text(
                 text = stringResource(Res.string.player_skip_manual),
                 color = MiuixTheme.colorScheme.onSurface,
-                fontSize = playerTextSize(PlayerDims.TS_20),
+                style = playerTextStyle(PlayerDims.TS_20),
                 modifier = Modifier.padding(horizontal = playerDim(PlayerDims.VS_30)),
             )
             Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
@@ -83,7 +83,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             Text(
                 text = stringResource(Res.string.player_skip_manual_hint),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                fontSize = playerTextSize(PlayerDims.TS_18),
+                style = playerTextStyle(PlayerDims.TS_18),
                 modifier = Modifier.padding(
                     horizontal = playerDim(PlayerDims.VS_30),
                     vertical = playerDim(PlayerDims.VS_5),
@@ -121,7 +121,7 @@ private fun SkipSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boo
         Text(
             text = label,
             color = MiuixTheme.colorScheme.onSurface,
-            fontSize = playerTextSize(PlayerDims.TS_18),
+            style = playerTextStyle(PlayerDims.TS_18),
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -144,7 +144,7 @@ private fun SkipManualRow(
         Text(
             text = label,
             color = MiuixTheme.colorScheme.onSurface,
-            fontSize = playerTextSize(PlayerDims.TS_20),
+            style = playerTextStyle(PlayerDims.TS_20),
             modifier = Modifier.width(playerDim(130f)),
         )
         SheetInput(

@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -182,16 +181,21 @@ private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(CastItemWidth),
     ) {
-        AsyncImage(
-            model = TmdbImages.profileUrl(member.profilePath),
-            contentDescription = member.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(CastAvatarSize)
-                .clip(appBadgeShape())
-                .clickable(onClick = onClick)
-                .background(detailCardColor()),
-        )
+        Surface(
+            onClick = onClick,
+            shape = appBadgeShape(),
+            color = detailCardColor(),
+            modifier = Modifier.size(CastAvatarSize),
+        ) {
+            AsyncImage(
+                model = TmdbImages.profileUrl(member.profilePath),
+                contentDescription = member.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(CastAvatarSize)
+                    .clip(appBadgeShape()),
+            )
+        }
         Text(
             text = member.name,
             style = MiuixTheme.textStyles.footnote1,

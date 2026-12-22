@@ -54,7 +54,7 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     val landscape = screenOrientationLandscape()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val baseStyle = MiuixTheme.textStyles.body2
+    val baseStyle = MiuixTheme.textStyles.footnote1
     val leftLabels = state.infoOsdLeft.map { it.first }
     val rightLabels = state.infoOsdRight.map { it.first }
     val leftLabelWidth = remember(measurer, density, lineSize, baseStyle, leftLabels) {
@@ -177,6 +177,7 @@ private fun OsdLabel(text: String, size: TextUnit, modifier: Modifier = Modifier
         text = text,
         modifier = modifier,
         color = Color.White.copy(alpha = OSD_LABEL_ALPHA),
+        style = MiuixTheme.textStyles.footnote1,
         fontSize = size,
         maxLines = 1,
     )
@@ -188,6 +189,7 @@ private fun OsdValue(text: String, size: TextUnit, modifier: Modifier = Modifier
         text = text,
         modifier = modifier,
         color = Color.White,
+        style = MiuixTheme.textStyles.footnote1,
         fontSize = size,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,

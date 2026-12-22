@@ -46,15 +46,17 @@ fun WeekdayChip(
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(12.dp),
-            color = if (selected) colors.primary else colors.surfaceContainerHigh,
-            contentColor = if (selected) colors.onPrimary else colors.onSurface,
-            border = if (todayOutline) BorderStroke(1.dp, colors.primary) else null,
+            // 官方 primary 选中语言（DropdownDefaults 选中：容器不变、
+            // 文字/指示 primary），不做 primary 蓝填充；选中描边 primary。
+            color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
+            contentColor = if (selected) colors.primary else colors.onSurface,
+            border = if (selected || todayOutline) BorderStroke(1.dp, colors.primary) else null,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
                 text = label,
                 style = MiuixTheme.textStyles.body2,
-                color = if (selected) colors.onPrimary else colors.onSurface,
+                color = if (selected) colors.primary else colors.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 modifier = Modifier

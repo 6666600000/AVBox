@@ -68,9 +68,9 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 32.dp, bottom = 12.dp),
-            cornerRadius = 28.dp,
-            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 12.dp),
+            cornerRadius = CardDefaults.CornerRadius,
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -81,7 +81,7 @@ fun SearchIdleContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsIconBadge(MiuixIcons.Symbol.Recent, stringResource(Res.string.search_history))
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(Res.string.search_history),
                     style = MiuixTheme.textStyles.headline2,
@@ -149,9 +149,9 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            cornerRadius = 28.dp,
-            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            cornerRadius = CardDefaults.CornerRadius,
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -167,7 +167,7 @@ fun SearchIdleContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsIconBadge(MiuixIcons.Symbol.Promotions, suggestTitle)
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = suggestTitle,
                     style = MiuixTheme.textStyles.headline2,

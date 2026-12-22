@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
@@ -120,7 +119,8 @@ fun SettingsPage(
                 .verticalScroll(listState)
                 .padding(horizontal = 16.dp)
                 .padding(start = navStart, bottom = 8.dp + navBottom),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            // 组距与各设置子页统一 28dp（子页 Spacer(28dp)）。
+            verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Spacer(Modifier.height(topPad - 20.dp))
 
@@ -410,8 +410,9 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
     val contentColor = scheme.onSurface
     Card(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 24.dp,
-        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        // 官方 Card 圆角 16dp；内边距取 BasicComponent InsideMargin 16dp。
+        cornerRadius = CardDefaults.CornerRadius,
+        insideMargin = PaddingValues(16.dp),
         // HyperOS 白卡（深色 #1C1C1E），与 SettingsCard 默认卡面同角色，不再用浅蓝 primaryContainer。
         colors = CardDefaults.defaultColors(
             color = scheme.surfaceContainer,
@@ -434,7 +435,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
                     )
                 }
             }
-            Spacer(Modifier.width(20.dp))
+            Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "OneBox",
@@ -463,7 +464,7 @@ private fun VersionPill(versionText: String) {
             .clip(VersionPillShape)
             // HyperOS 版本横条为白卡上的灰色内嵌条（浅色 #F2F2F2，深色相应灰）。
             .background(scheme.surfaceContainerHigh)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -475,7 +476,6 @@ private fun VersionPill(versionText: String) {
         Text(
             text = versionText,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.Medium,
             color = contentColor,
         )
     }

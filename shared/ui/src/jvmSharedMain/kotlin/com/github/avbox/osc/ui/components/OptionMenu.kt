@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -46,9 +47,12 @@ fun AVBoxOptionMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 锚定宿主用自有 AnchoredMenu（替代 M3 DropdownMenu）；表面按
-    // miuix-glass popup 官方值：圆角 24dp、最小宽 200dp、无 backdrop
-    // 时 surfaceContainer 不透明（alpha=1）。
+    // 锚定宿主用自有 AnchoredMenu（替代 M3 DropdownMenu）；形态按
+    // miuix-glass popup 官方值（GlassPopupDefaults）：圆角 24dp、
+    // 最小宽 200dp、项高 44dp、项内边距 20/10dp、分隔线内缩 20dp
+    // 厚 0.5dp、选中勾 16dp；选中为官方 primary 语言（DropdownDefaults
+    // 选中容器与未选中同 surfaceContainer、文字/勾 primary），
+    // 不做 primaryContainer 蓝填充卡。
     AnchoredMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -57,12 +61,21 @@ fun AVBoxOptionMenu(
         containerColor = MiuixTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier
-                .widthIn(min = GlassPopupDefaults.MinWidth)
-                .padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.widthIn(
+                min = GlassPopupDefaults.MinWidth,
+                max = GlassPopupDefaults.MaxWidth,
+            ),
         ) {
             options.forEachIndexed { index, option ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(
+                            horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
+                        ),
+                        thickness = GlassPopupDefaults.DividerThickness,
+                        color = MiuixTheme.colorScheme.dividerLine,
+                    )
+                }
                 OptionMenuCard(
                     label = option,
                     selected = index == selectedIndex,
@@ -116,28 +129,30 @@ private fun OptionMenuCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(GlassPopupDefaults.ItemPressRadius),
-        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        color = colors.surfaceContainer,
+        contentColor = if (selected) colors.primary else colors.onSurfaceContainer,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = GlassPopupDefaults.ItemPaddingHorizontal - GlassPopupDefaults.ItemPressInset,
-                vertical = GlassPopupDefaults.ItemPaddingVertical,
-            ),
+            modifier = Modifier
+                .heightIn(min = GlassPopupDefaults.ItemMinHeight)
+                .padding(
+                    horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
+                    vertical = GlassPopupDefaults.ItemPaddingVertical,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label,
                 style = MiuixTheme.textStyles.main,
-                fontWeight = FontWeight.Medium,
-                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                fontWeight = FontWeight.Normal,
+                color = if (selected) colors.primary else colors.onSurfaceContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (selected) {
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Icon(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                     contentDescription = null,

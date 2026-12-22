@@ -292,7 +292,11 @@ private fun MainContent() {
                                 } else {
                                     Modifier
                                 }
-                            ),
+                            )
+                            // 同 EdgeToEdgeTopBar：当前画布色画进录制层
+                            // 内部，深→浅切换时不依赖录制层捕获的旧
+                            // backgroundColor，避免整页底残留纯黑。
+                            .background(glassBackdropBgColor),
                     ) {
                         HorizontalPager(
                             state = pagerState,

@@ -115,6 +115,23 @@ class SheetHostStateTest {
     }
 
     @Test
+    fun latePanelCollapseAfterFinish_doesNotRestoreBlur() {
+        val state = SheetHostState()
+        val id = Any()
+        state.submit(request(id))
+        state.updatePanelCollapse(0f)
+        assertEquals(0f, state.panelCollapse.value, 0f)
+
+        state.requestDismiss(id)
+        state.finish(id)
+        assertEquals(1f, state.panelCollapse.value, 0f)
+
+        // snapshotFlow 迟到值不得在请求 drop 后把模糊写回来。
+        state.updatePanelCollapse(0.2f)
+        assertEquals(1f, state.panelCollapse.value, 0f)
+    }
+
+    @Test
     fun submitNewId_replacesSingleSlotAndResetsClosing() {
         val state = SheetHostState()
         val first = Any()

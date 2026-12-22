@@ -272,7 +272,6 @@ fun RecordsPage(
                 selectedValue = mode,
                 onOptionSelected = { mode = it },
                 style = SegmentStyle.Track,
-                containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                 pressMorph = true,
                 modifier = Modifier
                     .fillMaxWidth()

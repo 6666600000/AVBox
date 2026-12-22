@@ -123,12 +123,12 @@ fun SearchListResults(
                     )
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.7f))
+                            .clip(RoundedCornerShape(50))
+                            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
                             .clickable {
                                 onOpenAll(result.videos, result.sourceName)
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(

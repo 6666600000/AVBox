@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.github.avbox.osc.player.effect.PictureEffectUnavailableReason
 import com.github.avbox.osc.player.effect.PicturePreset
@@ -41,8 +40,7 @@ fun PictureParams(state: PictureParamsState) {
             Text(
                 text = stringResource(hintRes),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                fontSize = playerTextSize(PlayerDims.TS_18),
-                fontWeight = FontWeight.Medium,
+                style = playerTextStyle(PlayerDims.TS_18),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -99,8 +97,7 @@ fun PictureParams(state: PictureParamsState) {
             Text(
                 text = stringResource(Res.string.player_anime4k_unavailable),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                fontSize = playerTextSize(PlayerDims.TS_18),
-                fontWeight = FontWeight.Medium,
+                style = playerTextStyle(PlayerDims.TS_18),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,11 +53,8 @@ fun AVBoxAlertDialog(
         isScrollable = true,
         dismissible = dismissible,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(DialogContentPadding),
-        ) {
+        // 宿主 insideMargin 已是官方 24dp，内容不再自带边距。
+        Column(modifier = Modifier.fillMaxWidth()) {
             icon?.let {
                 ProvideDialogContentColor(colors.primary) {
                     Box(
@@ -115,5 +111,3 @@ private fun ProvideDialogContentColor(color: Color, content: @Composable () -> U
         content = content,
     )
 }
-
-private val DialogContentPadding = PaddingValues(24.dp)

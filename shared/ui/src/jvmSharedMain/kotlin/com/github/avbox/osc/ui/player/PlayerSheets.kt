@@ -8,10 +8,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -45,8 +47,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +55,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.glassPanel
@@ -206,8 +211,7 @@ fun SheetTitle(text: String) {
     Text(
         text = text,
         color = MiuixTheme.colorScheme.onSurface,
-        fontSize = playerTextSize(PlayerDims.TS_26),
-        fontWeight = FontWeight.Medium,
+        style = playerTextStyle(PlayerDims.TS_26),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
@@ -227,6 +231,10 @@ fun SheetButton(
     iconRes: DrawableResource? = null,
     onPressChange: ((Boolean) -> Unit)? = null,
 ) {
+    // 官方 Miuix Button：按压洗色/语义由组件承担；选中态沿用
+    // primaryContainer + onPrimaryContainer（与详情可选卡/chip 同语言），
+    // 未选中 surfaceContainerHighest + onSurface。高度/圆角保持播放
+    // 面板原尺寸（VS_40 缩放高、16dp 圆角），字阶 body2 Normal。
     val container = if (selected) {
         MiuixTheme.colorScheme.primaryContainer
     } else {
@@ -237,41 +245,40 @@ fun SheetButton(
     } else {
         MiuixTheme.colorScheme.onSurface
     }
-    val rowModifier = modifier
-        .background(container, ItemShape)
-        .pointerInput(onClick, onPressChange) {
-            detectTapGestures(
-                onTap = { onClick() },
-                onPress = press@{
-                    val change = onPressChange ?: return@press
-                    change(true)
-                    tryAwaitRelease()
-                    change(false)
-                },
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    LaunchedEffect(pressed) { onPressChange?.invoke(pressed) }
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .semantics { this.selected = selected }
+            .height(playerDim(PlayerDims.VS_40)),
+        cornerRadius = 16.dp,
+        minWidth = 0.dp,
+        minHeight = 0.dp,
+        colors = ButtonDefaults.buttonColors(
+            color = container,
+            contentColor = contentColor,
+        ),
+        insideMargin = PaddingValues(horizontal = contentPadding, vertical = 0.dp),
+        interactionSource = interactionSource,
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
             )
+            Spacer(Modifier.width(playerDim(PlayerDims.VS_8)))
         }
-        .padding(horizontal = contentPadding)
-        .height(playerDim(PlayerDims.VS_40))
-    Box(modifier = rowModifier, contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (iconRes != null) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
-                )
-                Spacer(Modifier.width(playerDim(PlayerDims.VS_8)))
-            }
-            Text(
-                text = text,
-                color = contentColor,
-                fontSize = playerTextSize(PlayerDims.TS_20),
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            text = text,
+            color = contentColor,
+            style = playerTextStyle(PlayerDims.TS_20),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -285,25 +292,20 @@ fun SheetTextAction(
     padding: Dp? = null,
     fontSizeMm: Float = PlayerDims.TS_20,
 ) {
-    Box(
-        modifier = modifier.pointerInput(onClick) {
-            detectTapGestures(onTap = { onClick() })
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = MiuixTheme.colorScheme.primary,
-            fontSize = playerTextSize(fontSizeMm),
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(
-                horizontal = padding ?: playerDim(PlayerDims.VS_10),
-                vertical = playerDim(PlayerDims.VS_10),
-            ),
-        )
-    }
+    // 官方 TextButton（primary 文字色），字阶随播放缩放。
+    TextButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        minWidth = 0.dp,
+        minHeight = 0.dp,
+        colors = ButtonDefaults.textButtonColorsPrimary(),
+        insideMargin = PaddingValues(
+            horizontal = padding ?: playerDim(PlayerDims.VS_10),
+            vertical = playerDim(PlayerDims.VS_10),
+        ),
+        textStyle = playerTextStyle(fontSizeMm),
+    )
 }
 
 @Composable
@@ -362,8 +364,7 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
         Text(
             text = label,
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-            fontSize = playerTextSize(PlayerDims.TS_20),
-            fontWeight = FontWeight.Medium,
+            style = playerTextStyle(PlayerDims.TS_20),
             textAlign = TextAlign.End,
             modifier = Modifier.width(playerDim(PlayerDims.VS_120)),
         )
@@ -408,8 +409,7 @@ fun SheetStepper(
         Text(
             text = valueText,
             color = MiuixTheme.colorScheme.onSurface,
-            fontSize = playerTextSize(PlayerDims.TS_20),
-            fontWeight = FontWeight.Medium,
+            style = playerTextStyle(PlayerDims.TS_20),
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
@@ -444,11 +444,8 @@ fun SheetInput(
         HoistedBasicTextField(
             value = value,
             onValueChange = onValueChange,
-            textStyle = TextStyle(
-                color = MiuixTheme.colorScheme.onSurface,
-                fontSize = playerTextSize(PlayerDims.TS_26),
-                fontWeight = FontWeight.Medium,
-            ),
+            textStyle = playerTextStyle(PlayerDims.TS_26)
+                .copy(color = MiuixTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             onKeyboardAction = onSubmit,
@@ -461,8 +458,7 @@ fun SheetInput(
                         Text(
                             text = hint,
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            fontSize = playerTextSize(PlayerDims.TS_26),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_26),
                             maxLines = 1,
                         )
                     }

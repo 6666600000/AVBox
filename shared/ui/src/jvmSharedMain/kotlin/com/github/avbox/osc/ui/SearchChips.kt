@@ -84,7 +84,7 @@ internal fun MiuixFilterChip(
             text = label,
             style = MiuixTheme.textStyles.body2,
             fontSize = labelFontSize ?: TextUnit.Unspecified,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,

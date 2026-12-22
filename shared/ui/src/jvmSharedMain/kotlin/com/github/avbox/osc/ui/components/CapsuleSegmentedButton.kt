@@ -1,8 +1,5 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
@@ -51,10 +47,11 @@ private val ConnectedContentPadding = PaddingValues(horizontal = 16.dp, vertical
 
 /**
  * Miuix 分段选择：TabRow 只有纯文本且强制 fillMaxWidth，承载不了图标/徽标/不等宽/横滚，
- * 故用 Miuix Surface + TabRow 官方圆角（12dp）与色板角色复刻三样式，签名与回调不变。
- * 官方 TabRow 形态：轨道 surfaceContainerHigh 灰、选中 surfaceContainer 白卡
- * （深色为卡面色）+ onSurfaceContainer 黑字（深色白字），未选中灰字；
- * 无轨道的 Connected/Separated 未选中段同取轨道灰，保证选中白卡可辨。
+ * 故用 Miuix Surface 复刻三样式，签名与回调不变；颜色直取官方
+ * [TabRowDefaults.tabRowColors]（0.9.5-rc06 默认：轨道 surface、
+ * 未选中 onSurfaceVariantSummary、选中 surfaceContainer 白卡 +
+ * onBackground 黑字，深色随色板角色），圆角 TabRowCornerRadius。
+ * 无轨道的 Connected/Separated 未选中段同取官方轨道色 surface。
  */
 @Composable
 fun <T> CapsuleSegmentedButton(
@@ -69,8 +66,9 @@ fun <T> CapsuleSegmentedButton(
     enabled: Boolean = true,
 ) {
     val selectedIndex = options.indexOfFirst { it.value == selectedValue }.coerceAtLeast(0)
+    val tabColors = TabRowDefaults.tabRowColors()
     val container = if (containerColor == Color.Unspecified) {
-        MiuixTheme.colorScheme.surfaceContainerHigh
+        tabColors.backgroundColor
     } else {
         containerColor
     }
@@ -183,32 +181,28 @@ internal fun CapsuleSegmentToggle(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
-        label = "capsuleScale",
-    )
+    // 官方按压反馈为 MiuixIndication 洗色（Surface 内置），不做缩放。
 
     val colors = MiuixTheme.colorScheme
+    val tabColors = TabRowDefaults.tabRowColors()
     val uncheckedContainer = when {
         containerColor != Color.Unspecified -> containerColor
         style == SegmentStyle.Track -> Color.Transparent
-        else -> colors.surfaceContainerHigh
+        else -> tabColors.backgroundColor
     }
     val resolvedContainer = if (checked) {
-        checkedContainerColor ?: colors.surfaceContainer
+        checkedContainerColor ?: tabColors.selectedBackgroundColor
     } else {
         uncheckedContainer
     }
     val uncheckedContent = if (contentColor != Color.Unspecified) {
         contentColor
     } else {
-        colors.onSurfaceVariantSummary
+        tabColors.contentColor
     }
     val resolvedContent = when {
         !enabled -> colors.disabledOnSecondaryVariant
-        checked -> checkedContentColor ?: colors.onSurfaceContainer
+        checked -> checkedContentColor ?: tabColors.selectedContentColor
         else -> uncheckedContent
     }
 
@@ -252,7 +246,6 @@ internal fun CapsuleSegmentToggle(
                 this.role = role
                 this.selected = checked
             }
-            .scale(scale),
         enabled = enabled,
         shape = shape,
         color = resolvedContainer,
@@ -285,7 +278,7 @@ private fun <T> SegmentContent(option: SegmentOption<T>, checked: Boolean, badge
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = option.label,
-            fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = FontWeight.Normal,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
         )

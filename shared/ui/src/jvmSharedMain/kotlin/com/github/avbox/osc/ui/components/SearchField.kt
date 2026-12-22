@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
@@ -78,6 +79,7 @@ fun SearchField(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                 contentDescription = null,
                 tint = colors.onSurfaceVariantActions,
+                modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             HoistedBasicTextField(
@@ -92,7 +94,7 @@ fun SearchField(
                 onKeyboardAction = onSearch,
                 decorator = TextFieldDecorator { inner ->
                     Box(
-                        modifier = Modifier.height(40.dp),
+                        modifier = Modifier.height(SearchBarDefaults.InputFieldMinHeight),
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (query.isEmpty()) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
@@ -39,7 +40,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +66,8 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
+import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
@@ -138,7 +140,7 @@ fun LayoutSwitchCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 18.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -147,21 +149,29 @@ fun LayoutSwitchCard(
         onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // 选中态官方语言（RadioButtonPreference）：标题/图标 primary + 对勾 primary。
             Icon(
                 painter = rememberSymbolPainter(icon),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurface,
+                tint = if (selected) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.onSurface
+                },
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = label,
                 style = MiuixTheme.textStyles.body2,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = if (selected) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.onSurface
+                },
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -179,7 +189,6 @@ fun LayoutSwitchCard(
 
 internal val SearchRailWidth = 140.dp
 
-private val SearchRailFilterHeight = 44.dp
 
 @Composable
 fun RailResults(
@@ -330,12 +339,15 @@ private fun RailSiteFilterField(
     val focusManager = LocalFocusManager.current
     var fieldFocused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
+    // 官方 SearchBar InputField 形态：CircleShape 胶囊、最小高度
+    // SearchBarDefaults.InputFieldMinHeight(45dp)、底 surfaceContainerHigh、
+    // 前置 Search 图标 20dp；rail 窄宽（140dp）内边距较官方 16/8 收紧。
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(SearchRailFilterHeight),
-        shape = RoundedCornerShape(16.dp),
-        color = MiuixTheme.colorScheme.surfaceContainer,
+            .height(SearchBarDefaults.InputFieldMinHeight),
+        shape = CircleShape,
+        color = MiuixTheme.colorScheme.surfaceContainerHigh,
         contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
     ) {
         Box(
@@ -345,14 +357,14 @@ private fun RailSiteFilterField(
             contentAlignment = Alignment.CenterStart,
         ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.SimilarFilter),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                modifier = Modifier.size(18.dp),
+                tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+                modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
             HoistedBasicTextField(
@@ -374,7 +386,6 @@ private fun RailSiteFilterField(
                             Text(
                                 text = stringResource(Res.string.search_site_filter_hint),
                                 style = MiuixTheme.textStyles.body2,
-                                fontWeight = FontWeight.Medium,
                                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -385,15 +396,10 @@ private fun RailSiteFilterField(
                 },
             )
             if (query.isNotEmpty()) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                // 官方搜索清除钮（20dp 灰圆叉）。
+                SearchClearButton(
+                    onClick = { onQueryChange("") },
                     contentDescription = stringResource(Res.string.common_clear),
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable { onQueryChange("") }
-                        .padding(2.dp)
-                        .size(16.dp),
                 )
             }
         }
@@ -416,7 +422,7 @@ fun SearchRailItem(
     }
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = if (selected) {
                 MiuixTheme.colorScheme.primaryContainer
@@ -429,7 +435,7 @@ fun SearchRailItem(
         onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
@@ -444,7 +450,6 @@ fun SearchRailItem(
             Text(
                 text = name,
                 style = MiuixTheme.textStyles.body2,
-                fontWeight = FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -494,7 +499,7 @@ fun SearchResultRow(
             ) {
                 Text(
                     text = video.name ?: "",
-                    style = MiuixTheme.textStyles.subtitle,
+                    style = MiuixTheme.textStyles.headline2,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

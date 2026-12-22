@@ -47,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -238,7 +237,7 @@ private fun EpisodeCard(
     val title = episode?.name?.takeIf { it.isNotBlank() } ?: name
     Card(
         modifier = Modifier.width(EpisodeThumbWidth),
-        cornerRadius = 12.dp,
+        cornerRadius = 16.dp,
         colors = CardDefaults.defaultColors(
             color = Color.Transparent,
             contentColor = MiuixTheme.colorScheme.onSurface,
@@ -250,11 +249,11 @@ private fun EpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(16.dp))
                 .background(detailCardColor())
                 .then(
                     if (selected) {
-                        Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, RoundedCornerShape(16.dp))
                     } else {
                         Modifier
                     },
@@ -291,7 +290,6 @@ private fun EpisodeCard(
         Text(
             text = title,
             style = MiuixTheme.textStyles.body2,
-            fontWeight = FontWeight.Medium,
             color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 4,
@@ -311,23 +309,23 @@ private fun EpisodeNameCard(
     maxWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
     Card(
         modifier = modifier
             .defaultMinSize(minHeight = DetailItemHeight)
-            .widthIn(min = DetailItemMinWidth, max = maxWidth)
-            .then(
-                if (selected) {
-                    Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, shape)
-                } else {
-                    Modifier
-                },
-            ),
+            .widthIn(min = DetailItemMinWidth, max = maxWidth),
         cornerRadius = 16.dp,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         colors = CardDefaults.defaultColors(
-            color = detailCardColor(),
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            color = if (selected) {
+                MiuixTheme.colorScheme.primaryContainer
+            } else {
+                detailCardColor()
+            },
+            contentColor = if (selected) {
+                MiuixTheme.colorScheme.onPrimaryContainer
+            } else {
+                MiuixTheme.colorScheme.onSurfaceContainer
+            },
         ),
         showIndication = true,
         onClick = onClick,
@@ -335,9 +333,8 @@ private fun EpisodeNameCard(
         Text(
             text = name,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.Medium,
             color = if (selected) {
-                MiuixTheme.colorScheme.primary
+                MiuixTheme.colorScheme.onPrimaryContainer
             } else {
                 MiuixTheme.colorScheme.onSurface
             },
@@ -495,7 +492,9 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                     .fillMaxWidth()
                     .weight(1f)
                 BoxWithConstraints(modifier = gridModifier) {
-                    val fontSizeDp = with(LocalDensity.current) { EpisodeLabelFontSize.toDp().value }
+                    val fontSizeDp = with(LocalDensity.current) {
+                        MiuixTheme.textStyles.body2.fontSize.toDp().value
+                    }
                     val columnCount = episodeGridColumns(
                         maxWidthDp = maxWidth.value,
                         fontSizeDp = fontSizeDp,
@@ -545,7 +544,6 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                                     cornerRadius = 12.dp,
                                     minHeight = 40.dp,
                                     centerLabel = true,
-                                    labelFontSize = EpisodeLabelFontSize,
                                 )
                             }
                         }

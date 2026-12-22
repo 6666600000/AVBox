@@ -154,8 +154,7 @@ private fun RowScope.PlayerActionIconButton(
             Text(
                 text = textLabel,
                 color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_20),
-                fontWeight = FontWeight.Medium,
+                style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 modifier = Modifier.playerPressEffect(onTap = onClick, onLongClick = onLongClick),
             )
@@ -288,9 +287,8 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 Text(
                                     text = titleLine,
                                     color = Color.White,
-                                    fontSize = playerTextSize(PlayerDims.TS_26),
+                                    style = playerTextStyle(PlayerDims.TS_26).copy(fontWeight = FontWeight.Medium),
                                     lineHeight = playerTextSize(TopBarTitleLineHeight),
-                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
@@ -313,9 +311,8 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                     Text(
                                         text = sizeLine,
                                         color = Color.White.copy(alpha = 0.72f),
-                                        fontSize = playerTextSize(PlayerDims.TS_18),
+                                        style = playerTextStyle(PlayerDims.TS_18).copy(fontWeight = FontWeight.Medium),
                                         lineHeight = playerTextSize(TopBarMetaLineHeight),
-                                        fontWeight = FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier
@@ -351,9 +348,8 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 Text(
                                     text = "${state.batteryPercent}%",
                                     color = Color.White,
-                                    fontSize = playerTextSize(PlayerDims.TS_18),
+                                    style = playerTextStyle(PlayerDims.TS_18).copy(fontWeight = FontWeight.Medium),
                                     lineHeight = playerTextSize(TopBarMetaLineHeight),
-                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                 )
                                 Image(
@@ -367,9 +363,8 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                             Text(
                                 text = state.sysTime,
                                 color = Color.White,
-                                fontSize = playerTextSize(PlayerDims.TS_18),
+                                style = playerTextStyle(PlayerDims.TS_18).copy(fontWeight = FontWeight.Medium),
                                 lineHeight = playerTextSize(TopBarMetaLineHeight),
-                                fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                             )
                         }

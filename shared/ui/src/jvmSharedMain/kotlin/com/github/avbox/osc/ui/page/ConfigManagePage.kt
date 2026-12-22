@@ -258,7 +258,6 @@ fun ConfigManageScreen(
                 },
                 selectedValue = mode,
                 onOptionSelected = { rawMode = it },
-                containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
@@ -571,7 +570,7 @@ private fun SubscribeCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = 28.dp,
+        cornerRadius = 16.dp,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,

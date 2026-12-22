@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
@@ -27,12 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,6 +75,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -118,7 +113,10 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                 emptyIcon = MiuixIcons.Symbol.NoContent,
                 emptyAction = {
                     Button(onClick = actions.page.onRetryLoad) {
-                        Text(stringResource(Res.string.common_retry))
+                        Text(
+                            text = stringResource(Res.string.common_retry),
+                            style = MiuixTheme.textStyles.button,
+                        )
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -317,7 +315,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 cornerRadius = 20.dp,
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                     contentDescription = stringResource(Res.string.live_exit_fullscreen),
                     tint = Color.White,
                 )
@@ -333,7 +331,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
         PlayerCornerButton(
             icon = {
                 Icon(
-                    Icons.Filled.Event,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
                     contentDescription = stringResource(Res.string.live_epg),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),
@@ -344,7 +342,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
         PlayerCornerButton(
             icon = {
                 Icon(
-                    Icons.Filled.Settings,
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Settings),
                     contentDescription = stringResource(Res.string.live_settings),
                     tint = Color.White,
                     modifier = Modifier.size(20.dp),
@@ -357,12 +355,15 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
 
 @Composable
 private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
-    Box(
+    IconButton(
+        onClick = onClick,
         modifier = Modifier
             .size(34.dp)
-            .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
+        backgroundColor = Color.Transparent,
+        cornerRadius = 17.dp,
+        minWidth = 34.dp,
+        minHeight = 34.dp,
     ) { icon() }
 }
 
@@ -387,7 +388,9 @@ private fun TimeshiftBar(
             cornerRadius = 20.dp,
         ) {
             Icon(
-                imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                painter = rememberSymbolPainter(
+                    if (paused) MiuixIcons.Symbol.Play else MiuixIcons.Symbol.Pause,
+                ),
                 contentDescription = stringResource(Res.string.player_play_pause),
                 tint = Color.White,
             )
@@ -545,10 +548,15 @@ private fun GroupHeaderRow(
     locked: Boolean,
     onToggle: () -> Unit,
 ) {
+    Surface(
+        onClick = onToggle,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RectangleShape,
+        color = Color.Transparent,
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onToggle)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -576,6 +584,7 @@ private fun GroupHeaderRow(
                 .rotate(if (expanded) 90f else 0f),
         )
     }
+    }
 }
 
 @Composable
@@ -585,12 +594,16 @@ private fun ChannelRow(
     onSelect: () -> Unit,
 ) {
     val channel = row.channel ?: return
+    Surface(
+        onClick = onSelect,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RectangleShape,
+        color = if (selected) MiuixTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (selected) MiuixTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
-            .clickable(onClick = onSelect)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -601,12 +614,12 @@ private fun ChannelRow(
         )
         Text(
             text = channel.channelName ?: "",
-            style = MiuixTheme.textStyles.subtitle,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            style = MiuixTheme.textStyles.body2,
             color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
     }
 }
 
@@ -651,12 +664,16 @@ private fun EpgSheet(
                 val clickable = item.startdateTime != null && !now.before(item.startdateTime) &&
                         (canCatchup || (item.enddateTime != null && !now.after(item.enddateTime)))
                 val selected = index == epg.lookBackIndex
+                Surface(
+                    onClick = { if (onRowClicked(index)) dismissAnimated() },
+                    enabled = clickable,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RectangleShape,
+                    color = Color.Transparent,
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = clickable) {
-                            if (onRowClicked(index)) dismissAnimated()
-                        }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -669,7 +686,6 @@ private fun EpgSheet(
                     Text(
                         text = item.title.orEmpty(),
                         style = MiuixTheme.textStyles.body2,
-                        fontWeight = if (selected || isNow) FontWeight.Medium else FontWeight.Normal,
                         color = when {
                             selected -> MiuixTheme.colorScheme.primary
                             isNow -> MiuixTheme.colorScheme.onSurface
@@ -692,6 +708,7 @@ private fun EpgSheet(
                             color = MiuixTheme.colorScheme.primary,
                         )
                     }
+                }
                 }
             }
         }

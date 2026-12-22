@@ -30,9 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.SourceSubtitle
@@ -113,9 +111,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         Text(
                             text = sizeText,
                             color = MiuixTheme.colorScheme.onSurface,
-                            style = MiuixTheme.textStyles.headline2.copy(lineHeight = TextUnit.Unspecified),
-                            fontSize = playerTextSize(PlayerDims.TS_26),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_26),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .weight(1f)
@@ -191,9 +187,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         Text(
                             text = stringResource(Res.string.subtitle_position_value, posText),
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
-                            fontSize = playerTextSize(PlayerDims.TS_20),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_20),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -204,9 +198,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Text(
                         text = stringResource(if (exo) Res.string.subtitle_delay_exo_hint else Res.string.subtitle_delay_hint),
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                        style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
-                        fontSize = playerTextSize(PlayerDims.TS_20),
-                        fontWeight = FontWeight.Medium,
+                        style = playerTextStyle(PlayerDims.TS_20),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -225,9 +217,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         Text(
                             text = delayText,
                             color = MiuixTheme.colorScheme.onSurface,
-                            style = MiuixTheme.textStyles.headline2.copy(lineHeight = TextUnit.Unspecified),
-                            fontSize = playerTextSize(PlayerDims.TS_26),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_26),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .weight(1f)

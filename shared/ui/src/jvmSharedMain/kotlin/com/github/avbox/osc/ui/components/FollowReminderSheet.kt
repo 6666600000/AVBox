@@ -67,7 +67,7 @@ fun FollowReminderSheet(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(vertical = 12.dp),
         ) {
             WeekdayRes.forEachIndexed { index, nameRes ->
                 WeekdayChip(
@@ -90,7 +90,7 @@ fun FollowReminderSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(vertical = 12.dp),
         ) {
             Surface(
                 onClick = { timeMenuOpen = true },
@@ -146,7 +146,7 @@ fun FollowReminderSheet(
             color = MiuixTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp),
+                .padding(top = 12.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -174,7 +174,7 @@ fun FollowReminderSheet(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+                .padding(top = 16.dp, bottom = 24.dp),
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
             Text(stringResource(Res.string.follow_save_settings))
@@ -190,14 +190,14 @@ private fun ReminderSectionTitle(titleRes: StringResource) {
         color = MiuixTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp),
+            .padding(top = 16.dp),
     )
 }
 
 @Composable
 private fun ReminderGroupDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+        modifier = Modifier.padding(vertical = 6.dp),
         thickness = 1.dp,
         color = MiuixTheme.colorScheme.dividerLine,
     )

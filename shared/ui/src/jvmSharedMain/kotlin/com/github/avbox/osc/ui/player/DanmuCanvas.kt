@@ -342,6 +342,7 @@ private class DanmuTextLayouts(
             style = TextStyle(
                 fontSize = with(density) { fontPx(item).toSp() },
                 fontFamily = FontFamily.SansSerif,
+                // 弹幕叠字：Medium 保视频画面上可读性（描边同理），不收 Normal。
                 fontWeight = FontWeight.Medium,
                 fontSynthesis = FontSynthesis.None,
                 color = Color.White,

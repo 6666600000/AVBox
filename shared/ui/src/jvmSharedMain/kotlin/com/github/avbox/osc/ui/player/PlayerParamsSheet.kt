@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.ParamsSheetState
 import com.github.avbox.osc.player.state.ParamsTab
@@ -36,6 +33,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -187,16 +185,14 @@ fun ParamsGroupHeader(
         Text(
             text = stringResource(labelRes),
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-            fontSize = playerTextSize(PlayerDims.TS_22),
-            fontWeight = FontWeight.Medium,
+            style = playerTextStyle(PlayerDims.TS_22),
             modifier = Modifier.weight(1f),
         )
         valueText?.let {
             Text(
                 text = it,
                 color = MiuixTheme.colorScheme.onSurface,
-                fontSize = playerTextSize(PlayerDims.TS_22),
-                fontWeight = FontWeight.Medium,
+                style = playerTextStyle(PlayerDims.TS_22),
             )
         }
     }
@@ -206,7 +202,10 @@ fun ParamsGroupHeader(
 @Composable
 fun ParamsGroupDivider() {
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
-    Box(Modifier.fillMaxWidth().height(playerDim(PlayerDims.VS_2)).background(MiuixTheme.colorScheme.dividerLine))
+    HorizontalDivider(
+        thickness = playerDim(PlayerDims.VS_2),
+        color = MiuixTheme.colorScheme.dividerLine,
+    )
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
 }
 

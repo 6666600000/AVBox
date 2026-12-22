@@ -50,7 +50,9 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.ui.text.TextStyle
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -187,8 +189,8 @@ fun PlayerOverlay(
                                 },
                             ),
                             color = Color.White,
-                            fontSize = playerTextSize(PlayerDims.TS_24),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_24)
+                                .copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
                             modifier = Modifier.padding(
                                 horizontal = playerDim(PlayerDims.VS_30),
@@ -199,7 +201,8 @@ fun PlayerOverlay(
                     Text(
                         text = "×",
                         color = Color.White,
-                        fontSize = playerTextSize(PlayerDims.TS_30),
+                        style = playerTextStyle(PlayerDims.TS_30)
+                            .copy(fontWeight = FontWeight.Medium),
                         maxLines = 1,
                         modifier = Modifier.playerPressEffect(onTap = { dismissedSkipKey = dismissKey }),
                     )
@@ -324,6 +327,28 @@ fun playerDim(mm: Float): Dp {
     return with(LocalDensity.current) { pxInt.toFloat().toDp() }
 }
 
+/**
+ * 播放文字字阶：以 Miuix 官方 textStyles 角色为基（TS_18→footnote1、
+ * TS_20→body2、TS_22→headline2、TS_24→headline1、TS_26→title4、
+ * TS_30→title3，均为官方 Normal），字号仍按 1280 设计宽缩放
+ * （playerTextSize），与 playerDim 缩放的控件尺寸保持比例——
+ * 直接套固定 sp 字阶会与缩放后的按钮/面板脱节。面板内文字用此
+ * Normal 形态；直接叠在视频画面上的叠字（顶/底栏、提示胶囊、
+ * 跳过胶囊、弹幕）另行 copy(FontWeight.Medium) 保可读性。
+ */
+@Composable
+fun playerTextStyle(mm: Float): TextStyle {
+    val role = when {
+        mm >= PlayerDims.TS_30 -> MiuixTheme.textStyles.title3
+        mm >= PlayerDims.TS_26 -> MiuixTheme.textStyles.title4
+        mm >= PlayerDims.TS_24 -> MiuixTheme.textStyles.headline1
+        mm >= PlayerDims.TS_22 -> MiuixTheme.textStyles.headline2
+        mm >= PlayerDims.TS_20 -> MiuixTheme.textStyles.body2
+        else -> MiuixTheme.textStyles.footnote1
+    }
+    return role.copy(fontSize = playerTextSize(mm))
+}
+
 @Composable
 fun playerTextSize(mm: Float): TextUnit {
     val px = mm * playerMmScale()
@@ -365,10 +390,9 @@ fun PlayerMenuButton(
     Text(
         text = text,
         color = textColor,
-        fontSize = playerTextSize(textSizeMm),
+        style = playerTextStyle(textSizeMm).copy(fontWeight = FontWeight.Medium),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        fontWeight = if (pressed) FontWeight.SemiBold else FontWeight.Medium,
         modifier = buttonModifier,
     )
 }

@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -43,7 +44,7 @@ fun FilterSheet(
         val dismissAnimated = LocalSheetDismiss.current
         var accepted by remember { mutableStateOf(false) }
         val colors = MiuixTheme.colorScheme
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             sort.filters.forEach { filter ->
                 Text(
                     text = filter.name ?: "",
@@ -71,13 +72,16 @@ fun FilterSheet(
                                 this.selected = selected
                             },
                             shape = RoundedCornerShape(ButtonDefaults.CornerRadius),
-                            color = if (selected) colors.primary else colors.surfaceContainerHigh,
-                            contentColor = if (selected) colors.onPrimary else colors.onSurface,
+                            // 官方 primary 选中语言：白卡 + primary 字/描边，
+                            // 不做 primaryContainer 蓝填充。
+                            color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
+                            contentColor = if (selected) colors.primary else colors.onSurface,
+                            border = if (selected) BorderStroke(1.dp, colors.primary) else null,
                         ) {
                             Text(
                                 text = valueName,
                                 style = MiuixTheme.textStyles.body2,
-                                color = if (selected) colors.onPrimary else colors.onSurface,
+                                color = if (selected) colors.primary else colors.onSurface,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
                         }

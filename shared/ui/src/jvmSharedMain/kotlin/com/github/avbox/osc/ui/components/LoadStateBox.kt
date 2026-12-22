@@ -123,12 +123,12 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
                     alpha = fade.value
                 }
                 .clip(RoundedCornerShape(28.dp))
-                .background(MiuixTheme.colorScheme.primaryContainer),
+                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
         )
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.onPrimaryContainer,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
             modifier = Modifier.size(EmptyIconSize),
         )
     }
@@ -139,7 +139,7 @@ private fun StateText(text: String) {
     Text(
         text = text,
         style = MiuixTheme.textStyles.body1,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
 }

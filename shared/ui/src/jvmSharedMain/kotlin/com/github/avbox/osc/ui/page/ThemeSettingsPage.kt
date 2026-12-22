@@ -109,8 +109,9 @@ private fun ThemeCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                // 官方 BasicComponent 行几何：最小行高 56dp、InsideMargin 16dp。
+                .heightIn(min = 56.dp)
+                .padding(16.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             content()

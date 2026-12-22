@@ -144,7 +144,7 @@ fun PlayerSlideHint(state: PlayerUiState) {
             Text(
                 text = state.slideHintText,
                 color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_30),
+                style = playerTextStyle(PlayerDims.TS_30),
             )
         }
     }
@@ -166,7 +166,7 @@ fun PlayerSeekHint(state: PlayerUiState) {
             Text(
                 text = state.seekHintText,
                 color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_30),
+                style = playerTextStyle(PlayerDims.TS_30),
             )
         }
     }
@@ -189,7 +189,7 @@ fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVis
             Text(
                 text = state.netSpeedTopRight,
                 color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_20),
+                style = playerTextStyle(PlayerDims.TS_20),
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(y = playerDim(PlayerDims.VS_50) / 2 + playerDim(PlayerDims.VS_10)),
@@ -215,7 +215,7 @@ fun PlayerNetSpeedCenter(state: PlayerUiState) {
         Text(
             text = state.netSpeedCenter,
             color = Color.White,
-            fontSize = playerTextSize(PlayerDims.TS_20),
+            style = playerTextStyle(PlayerDims.TS_20),
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = playerDim(PlayerDims.VS_40)),
@@ -297,8 +297,8 @@ fun PlayerSpeedBoostHint(state: PlayerUiState) {
             Text(
                 text = "%.1f X".format(state.speedBoostValue),
                 color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_26),
-                fontWeight = FontWeight.Medium,
+                style = playerTextStyle(PlayerDims.TS_26)
+                    .copy(fontWeight = FontWeight.Medium),
             )
         }
     }

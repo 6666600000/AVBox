@@ -223,7 +223,14 @@ fun AppTopBarScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(backdrop),
+                    .layerBackdrop(backdrop)
+                    // 画布色必须画进录制层内部：layerBackdrop 的
+                    // backgroundColor 是录制层底色，主题切换时若只靠
+                    // 它/Scaffold 底色，录制层可能继续呈现旧主题的
+                    // 黑底（深→浅后卡片白、页面底纯黑）。background
+                    // 放在 layerBackdrop 之后即位于录制内容内，随
+                    // containerColor 重组即时重绘当前画布色。
+                    .background(containerColor),
             ) {
                 content(
                     topPadding,

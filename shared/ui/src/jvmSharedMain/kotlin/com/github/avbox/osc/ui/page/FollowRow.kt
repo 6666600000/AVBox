@@ -62,7 +62,7 @@ private val ScheduleIconSize = 16.dp
 
 private val ScheduleTextIndent = 22.dp
 
-private val FollowCardCorner = 22.dp
+private val FollowCardCorner = 16.dp
 
 private val FollowPosterCorner = 12.dp
 

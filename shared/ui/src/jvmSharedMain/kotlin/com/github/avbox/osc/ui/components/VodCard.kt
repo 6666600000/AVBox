@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.bean.Movie
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -79,8 +78,6 @@ fun VodCard(
                 Text(
                     text = video.name ?: "",
                     style = MiuixTheme.textStyles.title4,
-                    fontSize = 16.sp,
-                    lineHeight = 22.sp,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -96,7 +93,6 @@ fun VodCard(
                     Text(
                         text = meta,
                         style = MiuixTheme.textStyles.body2,
-                        fontSize = 12.sp,
                         color = Color.White.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

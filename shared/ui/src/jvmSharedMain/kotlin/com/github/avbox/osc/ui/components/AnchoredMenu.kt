@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
@@ -24,12 +25,14 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 
 /**
  * 锚定菜单宿主（自有等价，替代 M3 DropdownMenu）：foundation
- * Popup 锚定在调用点 Box 下方、左对齐，窗口内夹紧、放不下时
- * 翻到锚点上方；表面/阴影/纵向 8dp 内边距与旧 DropdownMenu
- * 一致，入场用 GlassMotion popupEnter 弹簧缩放+淡入。
+ * Popup 锚定在调用点 Box 下方、左对齐，按 miuix-glass popup
+ * 官方 SafeMargin（12dp）在窗口内夹紧、放不下时翻到锚点上方；
+ * 纵向内边距取官方 ContentPaddingVertical（8dp），入场用
+ * GlassMotion popupEnter 弹簧缩放+淡入。
  */
 @Composable
 fun AnchoredMenu(
@@ -45,8 +48,11 @@ fun AnchoredMenu(
     LaunchedEffect(Unit) {
         progress.animateTo(1f, GlassMotion.popupEnter())
     }
+    val safeMarginPx = with(LocalDensity.current) {
+        GlassPopupDefaults.SafeMargin.roundToPx()
+    }
     Popup(
-        popupPositionProvider = AnchoredMenuPositionProvider,
+        popupPositionProvider = AnchoredMenuPositionProvider(safeMarginPx),
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true),
     ) {
@@ -66,7 +72,7 @@ fun AnchoredMenu(
                 modifier = Modifier
                     .heightIn(max = 560.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = GlassPopupDefaults.ContentPaddingVertical),
             ) {
                 content()
             }
@@ -74,21 +80,24 @@ fun AnchoredMenu(
     }
 }
 
-private object AnchoredMenuPositionProvider : PopupPositionProvider {
+private class AnchoredMenuPositionProvider(
+    private val safeMarginPx: Int,
+) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val x = anchorBounds.left
-            .coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
+        val maxX = maxOf(safeMarginPx, windowSize.width - popupContentSize.width - safeMarginPx)
+        val x = anchorBounds.left.coerceIn(minOf(safeMarginPx, maxX), maxX)
         val below = anchorBounds.bottom
         val above = anchorBounds.top - popupContentSize.height
+        val maxY = maxOf(safeMarginPx, windowSize.height - popupContentSize.height - safeMarginPx)
         val y = when {
-            below + popupContentSize.height <= windowSize.height -> below
-            above >= 0 -> above
-            else -> maxOf(0, windowSize.height - popupContentSize.height)
+            below + popupContentSize.height <= windowSize.height - safeMarginPx -> below
+            above >= safeMarginPx -> above
+            else -> maxY
         }
         return IntOffset(x, y)
     }

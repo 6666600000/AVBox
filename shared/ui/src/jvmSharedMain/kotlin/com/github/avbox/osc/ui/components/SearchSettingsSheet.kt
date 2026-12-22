@@ -80,7 +80,7 @@ fun SearchSettingsSheet(
                     text = stringResource(Res.string.search_home_poster),
                     style = MiuixTheme.textStyles.headline1,
                     color = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 CapsuleSegmentedButton(
                     options = listOf(
@@ -98,18 +98,17 @@ fun SearchSettingsSheet(
                     selectedValue = homeLayout,
                     onOptionSelected = onHomeLayoutChange,
                     style = SegmentStyle.Separated,
-                    containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                     pressMorph = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                        .padding(top = 8.dp, bottom = 4.dp),
                 )
             }
         } else {
             null
         },
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             SettingsGroup(title = null) {
                 SettingsCard(
                     position = SettingsCardPosition.SINGLE,
@@ -225,8 +224,7 @@ private fun SourceCard(
             Text(
                 text = name,
                 style = MiuixTheme.textStyles.body2.copy(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                 ),
                 color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,

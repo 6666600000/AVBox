@@ -239,7 +239,7 @@ fun HistoryRow(
     }
 }
 
-private val HistoryCardCorner = 22.dp
+private val HistoryCardCorner = 16.dp
 
 private val HistoryPosterCorner = 12.dp
 

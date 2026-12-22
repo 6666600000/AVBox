@@ -52,13 +52,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.github.avbox.osc.ui.platform.playerSheetEndMaxWidth
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
+import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.glassSurface
 import top.yukonga.miuix.kmp.theme.LocalContentColor
@@ -183,7 +185,7 @@ fun AVBoxOptionSheet(
         var accepted by remember { mutableStateOf(false) }
         SettingsGroup(
             title = null,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            modifier = Modifier.padding(bottom = 16.dp),
         ) {
             options.forEachIndexed { index, option ->
                 SettingsCard(
@@ -225,9 +227,9 @@ private const val SheetMaxHeightFraction = 0.9f
 private const val SHEET_END_WIDTH_FRACTION = 0.45f
 
 private val DialogMinWidth = 280.dp
+// 官方 DialogDefaults.MaxWidth=420dp；存量宽对话框（更新说明等）
+// 按 560dp 设计，保留并在此标注与官方的取舍。
 private val DialogMaxWidth = 560.dp
-private val DIALOG_HORIZONTAL_MARGIN = 24.dp
-private val DialogCornerRadius = 28.dp
 
 private const val SHEET_DRAG_DISMISS_FRACTION = 0.25f
 private const val SHEET_DRAG_DISMISS_VELOCITY = 1400f
@@ -345,6 +347,10 @@ class SheetHostState {
     }
 
     internal fun updatePanelCollapse(value: Float) {
+        // 负向断言：请求已 drop 后，snapshotFlow 里迟到的动画值
+        // 不得把 panelCollapse 从 1 写回 <1，否则面板已消失但
+        // OverlayBlurBox 整页模糊残留（首页两按钮 bug）。
+        if (request == null) return
         panelCollapseState.floatValue = value.coerceIn(0f, 1f)
     }
 }
@@ -364,12 +370,18 @@ fun SheetHost(state: SheetHostState) {
     val blurCollapse = remember { Animatable(1f) }
     val panelSpec = motionSpatialSpec<Float>()
     LaunchedEffect(req?.id, req?.variant, state.closing) {
-        if (req == null || req.variant == SheetVariant.END) return@LaunchedEffect
+        if (req == null || req.variant == SheetVariant.END) {
+            // 无请求/END 自驱时把 BOTTOM/CENTER 的模糊动画值复位，
+            // 避免下一次打开先收到上一轮残留的 <1 迟到值。
+            if (blurCollapse.value != 1f) blurCollapse.snapTo(1f)
+            return@LaunchedEffect
+        }
         blurCollapse.animateTo(if (state.closing) 1f else 0f, panelSpec)
     }
     LaunchedEffect(blurCollapse) {
         snapshotFlow { blurCollapse.value }.collect { value ->
-            if (state.request?.variant != SheetVariant.END) {
+            val current = state.request
+            if (current != null && current.variant != SheetVariant.END) {
                 state.updatePanelCollapse(value)
             }
         }
@@ -401,11 +413,41 @@ fun SheetHostScaffold(content: @Composable () -> Unit) {
     }
 }
 
+/**
+ * 官方 WindowBottomSheet/WindowDialog 的正常用法是常驻组合、
+ * show 由 false→true 触发入场；本宿主是请求出现才挂载，若首帧
+ * 直接 show=true，官方内部 visible/slide 状态可能停在未入场态，
+ * 表现为只有宿主背景模糊、面板不出现。故挂载首帧先 show=false，
+ * 下一帧再置 true，复刻官方示例的开关时序。
+ *
+ * 同时给退场加看门狗：closing 后若官方 onDismissFinished 迟迟
+ * 不回调（入场未完成就关闭等），900ms 后强制 finish，避免请求
+ * 与 panelCollapse 永久残留、整页模糊不恢复。正常退场远快于此，
+ * finish 先到会移除组合并取消看门狗。
+ */
+@Composable
+private fun rememberOfficialSheetShow(state: SheetHostState, req: SheetRequest): Boolean {
+    var entered by remember(req.id) { mutableStateOf(false) }
+    LaunchedEffect(req.id) { entered = true }
+    LaunchedEffect(state.closing, entered) {
+        if (!state.closing) return@LaunchedEffect
+        if (!entered) {
+            state.finish(req.id)
+            return@LaunchedEffect
+        }
+        delay(900L)
+        if (state.request?.id === req.id && state.closing) {
+            state.finish(req.id)
+        }
+    }
+    return entered && !state.closing
+}
+
 @Composable
 private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
     val windowHeight = LocalWindowInfo.current.containerDpSize.height
     WindowBottomSheet(
-        show = !state.closing,
+        show = rememberOfficialSheetShow(state, req),
         // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准，
         // 与旧宿主一致），再叠 90% 窗高上限。
         modifier = req.modifier.heightIn(max = windowHeight * SheetMaxHeightFraction),
@@ -413,12 +455,13 @@ private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
         // 恒不透明：弹窗可能叠在播放页 SurfaceView 之上，
         // 永不采样 backdrop（视频不在录制层内，采样只会得到黑/空）。
         backgroundColor = req.containerColor ?: MiuixTheme.colorScheme.surfaceContainer,
-        sheetMaxWidth = SheetMaxWidth,
+        sheetMaxWidth = BottomSheetDefaults.maxWidth,
         onDismissRequest = { state.requestDismiss(req.id) },
         onDismissFinished = { state.finish(req.id) },
-        // 内容自带边距（存量调用点普遍 16dp），官方 insideMargin
-        // 默认 24dp 会叠加双倍边距，故清零；标题行随之贴边居中。
-        insideMargin = DpSize(0.dp, 0.dp),
+        // 官方宿主边距：insideMargin 默认 DpSize(24.dp, 0.dp)，
+        // 内容不再自带横向边距（存量调用点同步去 16/20dp）。
+        insideMargin = BottomSheetDefaults.insideMargin,
+        outsideMargin = BottomSheetDefaults.outsideMargin,
         allowDismiss = req.dismissible,
     ) {
         SheetRequestContent(state, req, includeHeader = true)
@@ -428,20 +471,22 @@ private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
 @Composable
 private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
     WindowDialog(
-        show = !state.closing,
+        show = rememberOfficialSheetShow(state, req),
         modifier = Modifier.widthIn(min = DialogMinWidth).then(req.modifier),
         // 标题/正文/按钮由 AVBoxAlertDialog 内容自绘，官方 title/
         // summary 槽位不启用，避免与存量内容双份排版。
         backgroundColor = req.containerColor ?: MiuixTheme.colorScheme.surfaceContainer,
         onDismissRequest = { state.requestDismiss(req.id) },
         onDismissFinished = { state.finish(req.id) },
-        outsideMargin = DpSize(DIALOG_HORIZONTAL_MARGIN, DIALOG_HORIZONTAL_MARGIN),
-        insideMargin = DpSize(0.dp, 0.dp),
+        // 官方宿主边距：insideMargin DpSize(24.dp, 24.dp)、
+        // outsideMargin DpSize(12.dp, 12.dp)，内容不再自带边距。
+        outsideMargin = DialogDefaults.outsideMargin,
+        insideMargin = DialogDefaults.insideMargin,
         maxWidth = DialogMaxWidth,
         // 旧宿主恒居中缩放；官方默认小屏底附着滑入。强制居中
         // 形态保持机制等价，不借宿主迁移改对话框形态。
         largeScreen = true,
-        cornerRadius = DialogCornerRadius,
+        cornerRadius = DialogDefaults.CornerRadius,
     ) {
         SheetRequestContent(state, req, includeHeader = false)
     }
@@ -547,7 +592,7 @@ private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.CenterEnd,
         ) {
-            val sheetRadius = 28.dp // Miuix BottomSheetDefaults.cornerRadius
+            val sheetRadius = BottomSheetDefaults.cornerRadius
             val sheetShape = RoundedCornerShape(topStart = sheetRadius, bottomStart = sheetRadius)
             val fallbackColor = req.containerColor ?: MiuixTheme.colorScheme.surfaceContainer
             // miuix-glass popup 官方 visuals（alpha=1）；抽屉叠在
@@ -600,8 +645,8 @@ private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
                                     style = MiuixTheme.textStyles.title4,
                                     color = MiuixTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(
-                                        start = 16.dp,
-                                        end = 16.dp,
+                                        start = 24.dp,
+                                        end = 24.dp,
                                         top = 16.dp,
                                         bottom = 8.dp,
                                     ),

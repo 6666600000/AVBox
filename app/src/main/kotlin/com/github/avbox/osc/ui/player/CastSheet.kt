@@ -26,9 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
@@ -182,9 +180,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                 Text(
                     text = stringResource(Res.string.cast_hint),
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
-                    fontSize = playerTextSize(PlayerDims.TS_18),
-                    fontWeight = FontWeight.Medium,
+                    style = playerTextStyle(PlayerDims.TS_18),
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -210,9 +206,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                         Text(
                             text = stringResource(Res.string.cast_permission_hint),
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
-                            fontSize = playerTextSize(PlayerDims.TS_20),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_20),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.align(Alignment.Center),
                         )
@@ -226,18 +220,14 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                             Text(
                                 text = stringResource(Res.string.cast_searching),
                                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                                style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
-                                fontSize = playerTextSize(PlayerDims.TS_20),
-                                fontWeight = FontWeight.Medium,
+                                style = playerTextStyle(PlayerDims.TS_20),
                             )
                         }
                     } else if (deviceList.isEmpty() && searchFinished) {
                         Text(
                             text = stringResource(Res.string.cast_no_device),
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
-                            fontSize = playerTextSize(PlayerDims.TS_20),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_20),
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }

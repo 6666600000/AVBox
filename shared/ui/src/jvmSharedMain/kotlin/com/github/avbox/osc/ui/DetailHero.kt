@@ -70,7 +70,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.Image
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -499,7 +498,7 @@ private fun DetailHeroInfoBlock(
             Box(
                 modifier = Modifier
                     .padding(bottom = 10.dp)
-                    .size(width = 36.dp, height = 4.dp)
+                    .size(width = 45.dp, height = 4.dp) // Miuix BottomSheet 官方把手 45x4
                     .clip(RoundedCornerShape(2.dp))
                     .background(captionColor.copy(alpha = 0.25f)),
             )
@@ -585,8 +584,7 @@ private fun DetailHeroInfoBlock(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(Res.string.common_play),
-                    style = MiuixTheme.textStyles.headline2,
-                    fontWeight = FontWeight.Medium,
+                    style = MiuixTheme.textStyles.button,
                     color = MiuixTheme.colorScheme.onPrimary,
                 )
             }
@@ -739,8 +737,7 @@ private fun LineSwitchSheet(
                     ) {
                         Text(
                             text = name,
-                            style = MiuixTheme.textStyles.subtitle,
-                            fontWeight = FontWeight.Medium,
+                            style = MiuixTheme.textStyles.body2,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -915,7 +912,6 @@ private fun DetailHeroRatingLine(
             Text(
                 text = tail,
                 style = MiuixTheme.textStyles.headline2,
-                fontWeight = FontWeight.Medium,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -937,15 +933,13 @@ internal fun RatingBadge(label: String, badgeColor: Color, value: String, color:
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 10.sp,
+                style = MiuixTheme.textStyles.footnote2,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 12.sp,
             )
         }
         Text(
             text = value,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.Medium,
             color = color,
             modifier = Modifier.padding(start = 6.dp),
         )
@@ -964,7 +958,6 @@ private fun DetailHeroDescription(
     Text(
         text = text,
         style = MiuixTheme.textStyles.body2,
-        fontWeight = FontWeight.Medium,
         color = color.copy(alpha = HeroDescriptionAlpha),
         textAlign = if (flat) TextAlign.Center else TextAlign.Start,
         maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,

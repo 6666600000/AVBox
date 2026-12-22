@@ -115,8 +115,7 @@ fun PlayerBottomBar(
                         Text(
                             text = state.netSpeedTopRight,
                             color = Color.White,
-                            fontSize = playerTextSize(PlayerDims.TS_20),
-                            fontWeight = FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
                         )
                     }
@@ -165,8 +164,7 @@ fun PlayerBottomBar(
                 Text(
                     text = stringForTime(state.duration),
                     color = Color.White,
-                    fontSize = playerTextSize(PlayerDims.TS_20),
-                    fontWeight = FontWeight.Medium,
+                    style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     modifier = Modifier.widthIn(min = 48.dp),
                 )
@@ -175,8 +173,7 @@ fun PlayerBottomBar(
                 Text(
                     text = stringForTime(state.seekPreviewOrPosition) + " / " + stringForTime(state.duration),
                     color = Color.White,
-                    fontSize = playerTextSize(PlayerDims.TS_20),
-                    fontWeight = FontWeight.Medium,
+                    style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     modifier = Modifier.padding(start = playerDim(PlayerDims.VS_10)),
                 )
@@ -201,7 +198,7 @@ fun PlayerBottomBar(
                 Text(
                     text = stringResource(Res.string.player_menu_parse),
                     color = Color.White,
-                    fontSize = playerTextSize(PlayerDims.TS_20),
+                    style = playerTextStyle(PlayerDims.TS_20),
                     maxLines = 1,
                     modifier = Modifier.padding(end = playerDim(PlayerDims.VS_10)),
                 )
@@ -215,7 +212,7 @@ fun PlayerBottomBar(
                         PlayerMenuButton(
                             item.name.orEmpty(),
                             onClick = { actions.onParseSelected(index) },
-                            textColor = if (item.isDefault) Color(0xFF02F8E1) else Color.White,
+                            textColor = if (item.isDefault) rememberPlayerDarkColors().primary else Color.White,
                             textSizeMm = PlayerDims.TS_20,
                         )
                     }
@@ -343,8 +340,7 @@ private fun TransportButton(
             Text(
                 text = textLabel,
                 color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_20),
-                fontWeight = FontWeight.Medium,
+                style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 modifier = Modifier.playerPressEffect(onTap = onClick),
             )
@@ -404,8 +400,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                         Text(
                             text = speedLabel(option),
                             color = if (selected) darkColors.primary else darkColors.onSurface,
-                            fontSize = playerTextSize(PlayerDims.TS_20),
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            style = playerTextStyle(PlayerDims.TS_20),
                             maxLines = 1,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -423,8 +418,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
         Text(
             text = speedLabel(state.playbackSpeed),
             color = Color.White,
-            fontSize = playerTextSize(PlayerDims.TS_20),
-            fontWeight = FontWeight.Medium,
+            style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             modifier = Modifier.playerPressEffect(onTap = { open = !open }),
         )
@@ -462,8 +456,7 @@ private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier)
     Text(
         text = stringForTime(state.seekPreviewOrPosition),
         color = Color.White,
-        fontSize = playerTextSize(PlayerDims.TS_20),
-        fontWeight = FontWeight.Medium,
+        style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
         maxLines = 1,
         textAlign = TextAlign.End,
         modifier = modifier.widthIn(min = 48.dp),

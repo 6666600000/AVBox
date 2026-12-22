@@ -103,6 +103,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -234,7 +235,6 @@ fun HomePage(
                         Text(
                             text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
                             style = MiuixTheme.textStyles.body2,
-                            fontWeight = FontWeight.Medium,
                             color = MiuixTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -510,7 +510,11 @@ fun HomePage(
                 hint = stringResource(Res.string.home_site_search_hint),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    // 与搜索页统一官方 SearchBar InputField 规格：
+                    // 胶囊形（SearchField 内 CircleShape 等价 50%）、
+                    // 最小高度 SearchBarDefaults.InputFieldMinHeight(45dp)。
+                    .height(SearchBarDefaults.InputFieldMinHeight),
                 trailing = if (subscribeOptions.isEmpty()) {
                     null
                 } else {
@@ -771,7 +775,7 @@ private fun HomeCapsule(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     trailingArrow: Boolean = false,
-    fontWeight: FontWeight = FontWeight.Medium,
+    fontWeight: FontWeight = FontWeight.Normal,
 ) {
     Row(
         modifier = modifier
