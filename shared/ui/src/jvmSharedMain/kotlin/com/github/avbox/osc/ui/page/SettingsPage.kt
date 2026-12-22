@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -38,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +56,6 @@ import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Stable
@@ -107,7 +107,8 @@ fun SettingsPage(
         titleContent = {
             Text(
                 text = stringResource(Res.string.tab_mine),
-                style = MiuixTheme.textStyles.title3,
+                style = MiuixTheme.textStyles.title2,
+                fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },
@@ -118,34 +119,54 @@ fun SettingsPage(
                 .verticalScroll(listState)
                 .padding(horizontal = 16.dp)
                 .padding(start = navStart, bottom = 8.dp + navBottom),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Spacer(Modifier.height(topPad - 20.dp))
 
             AppInfoHeaderCard(versionName = ui.versionName, appIcon = ui.appIcon)
 
-            SettingsGroup(title = null) {
+            val blue = settingsIconColors(0xFFDCE9FF, 0xFF2563EB, 0xFF1E3A5F, 0xFF7FB0FF)
+            val purple = settingsIconColors(0xFFE9E2FF, 0xFF7C4DFF, 0xFF352A5E, 0xFFB79CFF)
+            val green = settingsIconColors(0xFFD9F2E3, 0xFF0E9F6E, 0xFF173D2C, 0xFF5ED6A5)
+            val orange = settingsIconColors(0xFFFFE8D1, 0xFFF97316, 0xFF4A2E17, 0xFFFFB26B)
+            val pink = settingsIconColors(0xFFFFE0EA, 0xFFEC4899, 0xFF4A2436, 0xFFFF8FB8)
+            val cyan = settingsIconColors(0xFFD6F0FA, 0xFF0891B2, 0xFF173F4D, 0xFF5CC8E6)
+            val indigo = settingsIconColors(0xFFE0E4FF, 0xFF4F46E5, 0xFF2A2E5E, 0xFFA5B4FC)
+            val red = settingsIconColors(0xFFFFE1DE, 0xFFDC2626, 0xFF4D2422, 0xFFFF9D94)
+            val amber = settingsIconColors(0xFFFFF0CC, 0xFFD97706, 0xFF4A3814, 0xFFFFC95C)
+            val grey = settingsIconColors(0xFFE6E8EC, 0xFF4B5563, 0xFF33373D, 0xFFB6BCC6)
+
+            SettingsGroup(title = stringResource(Res.string.settings_group_subscription_appearance)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_config_manage),
                         subtitle = stringResource(Res.string.settings_config_manage_subtitle),
                         iconRes = Res.drawable.ic_settings_api,
+                        iconContainerColor = blue.container,
+                        iconTint = blue.tint,
                         onClick = actions.openConfigManage,
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(SettingsCardPosition.LAST) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_theme),
                         subtitle = stringResource(Res.string.settings_theme_subtitle),
                         iconRes = Res.drawable.ic_settings_theme,
+                        iconContainerColor = purple.container,
+                        iconTint = purple.tint,
                         onClick = actions.openTheme,
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+            }
+
+            SettingsGroup(title = stringResource(Res.string.settings_group_playback_content)) {
+                SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_play_subtitle),
                         iconRes = Res.drawable.ic_settings_play,
+                        iconContainerColor = green.container,
+                        iconTint = green.tint,
                         onClick = actions.openPlaySettings,
                     )
                 }
@@ -160,6 +181,8 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_preference_title),
                         subtitle = stringResource(Res.string.settings_preference_subtitle),
                         iconRes = Res.drawable.ic_settings_preference,
+                        iconContainerColor = orange.container,
+                        iconTint = orange.tint,
                         onClick = actions.openPreference,
                     )
                 }
@@ -169,19 +192,23 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_tmdb_title),
                             subtitle = stringResource(Res.string.settings_tmdb_subtitle),
                             iconRes = Res.drawable.ic_config_tmdb,
+                        iconContainerColor = pink.container,
+                        iconTint = pink.tint,
                             onClick = openTmdb,
                         )
                     }
                 }
             }
 
-            SettingsGroup(title = null) {
+            SettingsGroup(title = stringResource(Res.string.settings_group_other)) {
                 if (showLive) {
                     SettingsCard(SettingsCardPosition.FIRST) {
                         SettingsOptionMenuRow(
                             title = stringResource(Res.string.settings_default_page),
                             subtitle = stringResource(Res.string.settings_default_page_subtitle),
                             iconRes = Res.drawable.ic_settings_start,
+                        iconContainerColor = cyan.container,
+                        iconTint = cyan.tint,
                             valueText = stringResource(
                                 if (ui.defaultLoadLive) Res.string.common_live else Res.string.common_vod,
                             ),
@@ -195,11 +222,15 @@ fun SettingsPage(
                     }
                 }
                 actions.openDanmu?.let { openDanmu ->
-                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsCard(
+                        if (showLive) SettingsCardPosition.MIDDLE else SettingsCardPosition.FIRST,
+                    ) {
                         SettingsRow(
                             title = stringResource(Res.string.settings_danmu_title),
                             subtitle = stringResource(Res.string.settings_danmu_subtitle),
                             iconRes = Res.drawable.ic_pref_danmu,
+                        iconContainerColor = green.container,
+                        iconTint = green.tint,
                             onClick = openDanmu,
                         )
                     }
@@ -215,6 +246,8 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_history_limit),
                         subtitle = stringResource(Res.string.settings_history_limit_subtitle),
                         iconRes = Res.drawable.ic_settings_history,
+                        iconContainerColor = indigo.container,
+                        iconTint = indigo.tint,
                         valueText = ui.historyLimitLabel,
                         options = ui.historyLimitOptions,
                         selectedIndex = ui.historyNumIndex,
@@ -227,6 +260,8 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_clear_cache),
                         subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
                         iconRes = Res.drawable.ic_delete,
+                        iconContainerColor = red.container,
+                        iconTint = red.tint,
                         valueText = ui.cacheSizeText,
                         onClick = { showClearCacheDialog = true },
                     )
@@ -259,25 +294,26 @@ fun SettingsPage(
                         )
                     }
                 }
-                SettingsCard(SettingsCardPosition.LAST) {
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsOptionMenuRow(
                         title = "DOH",
                         subtitle = stringResource(Res.string.settings_doh_subtitle),
                         iconRes = Res.drawable.ic_settings_doh,
+                        iconContainerColor = blue.container,
+                        iconTint = blue.tint,
                         valueText = ui.dohOptions.getOrNull(ui.dohIndex) ?: stringResource(Res.string.common_off),
                         options = ui.dohOptions,
                         selectedIndex = ui.dohIndex,
                         onSelect = actions.setDohIndex,
                     )
                 }
-            }
-
-            SettingsGroup(title = null) {
-                SettingsCard(SettingsCardPosition.FIRST) {
+                SettingsCard(SettingsCardPosition.MIDDLE) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_about),
                         subtitle = stringResource(Res.string.settings_about_subtitle),
                         iconRes = Res.drawable.ic_settings_about,
+                        iconContainerColor = grey.container,
+                        iconTint = grey.tint,
                         onClick = { aboutSheet = true },
                     )
                 }
@@ -288,6 +324,8 @@ fun SettingsPage(
                         subtitle = stringResource(Res.string.settings_check_update_subtitle),
                         valueText = PlaySettingsPort.versionText(),
                         iconRes = Res.drawable.ic_auto_skip,
+                        iconContainerColor = green.container,
+                        iconTint = green.tint,
                         onClick = { PlaySettingsPort.checkUpdate() },
                     )
                 }
@@ -299,6 +337,8 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_github),
                         subtitle = stringResource(Res.string.settings_github_subtitle),
                         iconRes = Res.drawable.ic_settings_github,
+                        iconContainerColor = purple.container,
+                        iconTint = purple.tint,
                         onClick = actions.openGithub,
                     )
                 }
@@ -309,6 +349,8 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_logs_title),
                             subtitle = stringResource(Res.string.settings_logs_subtitle),
                             iconRes = Res.drawable.ic_tab_log,
+                        iconContainerColor = amber.container,
+                        iconTint = amber.tint,
                             onClick = openLogs,
                         )
                     }
@@ -354,7 +396,7 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
 
 private const val AboutSheetHeightFraction = 0.6f
 
-private val VersionPillShape = RoundedCornerShape(16.dp)
+private val VersionPillShape = RoundedCornerShape(50)
 
 private val AppBadgeSize = 76.dp
 
@@ -366,7 +408,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
     val contentColor = scheme.onPrimaryContainer
     Card(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = CardDefaults.CornerRadius,
+        cornerRadius = 24.dp,
         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         colors = CardDefaults.defaultColors(
             color = scheme.primaryContainer,
@@ -378,8 +420,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
             Box(
                 modifier = Modifier
                     .size(AppBadgeSize)
-                    .clip(appBadgeShape())
-                    .background(scheme.surfaceContainerHigh),
+                    .clip(appBadgeShape()),
                 contentAlignment = Alignment.Center,
             ) {
                 if (appIcon != null) {
@@ -419,28 +460,39 @@ private fun VersionPill(versionText: String) {
             .fillMaxWidth()
             .clip(VersionPillShape)
             .background(scheme.surfaceContainerHigh)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(Res.drawable.ic_play_decode),
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(28.dp),
+        Text(
+            text = stringResource(Res.string.settings_app_version),
+            style = MiuixTheme.textStyles.body1,
+            color = contentColor.copy(alpha = 0.75f),
         )
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(
-                text = stringResource(Res.string.settings_app_version),
-                style = MiuixTheme.textStyles.body1,
-                color = contentColor.copy(alpha = 0.75f),
-            )
-            Text(
-                text = versionText,
-                style = MiuixTheme.textStyles.headline2,
-                color = contentColor,
-            )
-        }
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = versionText,
+            style = MiuixTheme.textStyles.headline2,
+            fontWeight = FontWeight.Bold,
+            color = contentColor,
+        )
+    }
+}
+
+private data class SettingsIconColors(val container: Color, val tint: Color)
+
+/** 方案 A 彩色图标底：浅色用淡底深字，深色用暗底亮字，随主题背景明度切换。 */
+@Composable
+private fun settingsIconColors(
+    lightContainer: Long,
+    lightTint: Long,
+    darkContainer: Long,
+    darkTint: Long,
+): SettingsIconColors {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    return if (isDark) {
+        SettingsIconColors(Color(darkContainer), Color(darkTint))
+    } else {
+        SettingsIconColors(Color(lightContainer), Color(lightTint))
     }
 }
 

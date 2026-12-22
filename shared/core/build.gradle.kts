@@ -7,7 +7,6 @@ plugins {
 kotlin {
     jvmToolchain(21)
     androidTarget()
-    jvm()
 
     sourceSets {
         val jvmSharedMain by creating {
@@ -17,9 +16,7 @@ kotlin {
             dependsOn(commonTest.get())
         }
         androidMain.get().dependsOn(jvmSharedMain)
-        jvmMain.get().dependsOn(jvmSharedMain)
         androidUnitTest.get().dependsOn(jvmSharedTest)
-        jvmTest.get().dependsOn(jvmSharedTest)
 
         jvmSharedMain.dependencies {
             api(libs.gson)
@@ -64,7 +61,5 @@ ksp {
 }
 
 dependencies {
-    add("jvmTestImplementation", libs.org.json)
-    add("kspJvm", libs.androidx.room.compiler)
     add("kspAndroid", libs.androidx.room.compiler)
 }

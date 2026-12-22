@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -51,6 +51,10 @@ private val FullscreenTopPadding = 12.dp
 private val TopBarSysInfoMinHeight = 16.dp
 
 private val TopBarBatteryIconSize = 16.dp
+
+private const val TopBarTitleLineHeight = 34f
+
+private const val TopBarMetaLineHeight = 24f
 
 val TopBarActionSize = 42.dp
 
@@ -171,6 +175,14 @@ const val TOP_BAR_ROOT_TAG = "playerTopBarRoot"
 
 const val TOP_BAR_BACK_TAG = "playerTopBarBack"
 
+const val TOP_BAR_TITLE_TAG = "playerTopBarTitle"
+
+const val TOP_BAR_META_TAG = "playerTopBarMeta"
+
+const val TOP_BAR_ACTIONS_TAG = "playerTopBarActions"
+
+const val TOP_BAR_SYS_INFO_TAG = "playerTopBarSysInfo"
+
 @Composable
 fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean = true) {
     val showActionsInTopBar = screenOrientationLandscape()
@@ -195,6 +207,20 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
     } else {
         with(density) { (topInsetPx - barTopPx).coerceIn(0f, topInsetPx.toFloat()).toDp() }
     }
+    val titleLineHeight = playerDim(TopBarTitleLineHeight * density.fontScale)
+    val metaLineHeight = playerDim(TopBarMetaLineHeight * density.fontScale)
+    val actionBoxHeight = playerDim(PlayerDims.VS_60)
+    val sysInfoTextHeight = if (state.batteryPercent in 0..100 || state.sysTime.isNotBlank()) {
+        playerDim(22f * density.fontScale)
+    } else {
+        0.dp
+    }
+    val sysInfoBatteryHeight = if (state.batteryPercent in 0..100) batteryIconSize else 0.dp
+    val sysInfoHeight = maxOf(TopBarSysInfoMinHeight, sysInfoTextHeight, sysInfoBatteryHeight)
+    // 右侧仍保留「图标行 + 系统信息行」的原始布局高度，只用 offset 把两行中心
+    // 分别对到标题行与分辨率行，避免顶栏总高度和图标触控区发生变化。
+    val actionOffsetY = titleLineHeight / 2 - actionBoxHeight / 2
+    val sysInfoOffsetY = titleLineHeight + metaLineHeight / 2 - actionBoxHeight - sysInfoHeight / 2
     Box(
         Modifier
             .fillMaxWidth()
@@ -244,9 +270,16 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                             )
                         }
                         Column(
-                            modifier = Modifier.padding(start = playerDim(PlayerDims.VS_10)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = playerDim(PlayerDims.VS_10)),
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(titleLineHeight),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
                                 val titleLine = when {
                                     state.title.isBlank() -> state.episodeLabel
                                     state.episodeLabel.isBlank() -> state.title
@@ -256,27 +289,40 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                     text = titleLine,
                                     color = Color.White,
                                     fontSize = playerTextSize(PlayerDims.TS_26),
+                                    lineHeight = playerTextSize(TopBarTitleLineHeight),
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag(TOP_BAR_TITLE_TAG),
                                 )
                             }
-                            val sizeLine = if (state.videoQuality.isBlank()) {
-                                state.videoSize
-                            } else {
-                                state.videoSize + " · " + state.videoQuality
-                            }
-                            if (sizeLine.isNotBlank()) {
-                                Text(
-                                    text = sizeLine,
-                                    color = Color.White.copy(alpha = 0.72f),
-                                    fontSize = playerTextSize(PlayerDims.TS_18),
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(metaLineHeight),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                val sizeLine = if (state.videoQuality.isBlank()) {
+                                    state.videoSize
+                                } else {
+                                    state.videoSize + " · " + state.videoQuality
+                                }
+                                if (sizeLine.isNotBlank()) {
+                                    Text(
+                                        text = sizeLine,
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontSize = playerTextSize(PlayerDims.TS_18),
+                                        lineHeight = playerTextSize(TopBarMetaLineHeight),
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag(TOP_BAR_META_TAG),
+                                    )
+                                }
                             }
                         }
                     }
@@ -285,15 +331,28 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                 }
                 if (rightVisible) {
                     Column(horizontalAlignment = Alignment.End) {
+                        if (showActionsInTopBar) {
+                            PlayerActionIcons(
+                                actions = actions,
+                                modifier = Modifier
+                                    .offset(y = actionOffsetY)
+                                    .testTag(TOP_BAR_ACTIONS_TAG),
+                                showCast = showCast,
+                            )
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.heightIn(min = TopBarSysInfoMinHeight),
+                            modifier = Modifier
+                                .offset(y = if (showActionsInTopBar) sysInfoOffsetY else 0.dp)
+                                .height(sysInfoHeight)
+                                .testTag(TOP_BAR_SYS_INFO_TAG),
                         ) {
                             if (state.batteryPercent in 0..100) {
                                 Text(
                                     text = "${state.batteryPercent}%",
                                     color = Color.White,
                                     fontSize = playerTextSize(PlayerDims.TS_18),
+                                    lineHeight = playerTextSize(TopBarMetaLineHeight),
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                 )
@@ -309,12 +368,10 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 text = state.sysTime,
                                 color = Color.White,
                                 fontSize = playerTextSize(PlayerDims.TS_18),
+                                lineHeight = playerTextSize(TopBarMetaLineHeight),
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                             )
-                        }
-                        if (showActionsInTopBar) {
-                            PlayerActionIcons(actions = actions, showCast = showCast)
                         }
                     }
                 }

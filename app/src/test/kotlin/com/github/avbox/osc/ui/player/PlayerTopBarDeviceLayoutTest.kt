@@ -66,6 +66,8 @@ private fun stateWithTopBar(): PlayerUiState = PlayerUiState().apply {
     updateTitle("兰香如故 1")
     updateVideoSize("1920 X 1080")
     updateVideoQuality("1080P")
+    updateBatteryPercent(65)
+    updateSysTime("15:37")
 }
 
 @RunWith(AndroidJUnit4::class)
@@ -95,6 +97,18 @@ class PlayerTopBarDeviceLayoutTest {
         assertTrue(
             "返回键必须贴顶, 实际中心=$backCenter 屏高=${screen.height}",
             backCenter <= screen.height * 0.15f,
+        )
+        val title = rule.onNodeWithTag(TOP_BAR_TITLE_TAG).fetchSemanticsNode().boundsInRoot
+        val meta = rule.onNodeWithTag(TOP_BAR_META_TAG).fetchSemanticsNode().boundsInRoot
+        val actions = rule.onNodeWithTag(TOP_BAR_ACTIONS_TAG).fetchSemanticsNode().boundsInRoot
+        val sysInfo = rule.onNodeWithTag(TOP_BAR_SYS_INFO_TAG).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "右侧图标必须与标题同中心线, 图标中心=${actions.center.y} 标题中心=${title.center.y}",
+            kotlin.math.abs(actions.center.y - title.center.y) <= 2f,
+        )
+        assertTrue(
+            "时间/电量必须与分辨率行同中心线, 系统信息中心=${sysInfo.center.y} 分辨率中心=${meta.center.y}",
+            kotlin.math.abs(sysInfo.center.y - meta.center.y) <= 2f,
         )
     }
 }

@@ -3,23 +3,21 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val TestButtonContentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 actual fun SettingsTestButton(
     text: String,
@@ -33,19 +31,18 @@ actual fun SettingsTestButton(
         onClick = onClick,
         modifier = modifier.pressScale(interactionSource),
         enabled = enabled && !loading,
-        shapes = PressMorphButtonShapes,
-        contentPadding = TestButtonContentPadding,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
+        colors = ButtonDefaults.buttonColorsPrimary(),
+        insideMargin = TestButtonContentPadding,
         interactionSource = interactionSource,
     ) {
         if (loading) {
             CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
+                size = 16.dp,
                 strokeWidth = 2.dp,
-                color = LocalContentColor.current,
+                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = MiuixTheme.colorScheme.onPrimary,
+                    backgroundColor = Color.Transparent,
+                ),
             )
             Spacer(Modifier.width(8.dp))
         }

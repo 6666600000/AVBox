@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +30,8 @@ import com.github.avbox.osc.ui.platform.screenWidthDp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.cardContainer
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val MockupScaleBase = 480.dp
 
@@ -146,16 +145,16 @@ private fun PhoneMockupBody(
     frame: DpSize,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val cardColor = scheme.cardContainer
-    val ghostColor = scheme.onSurfaceVariant.copy(alpha = 0.5f)
+    val scheme = MiuixTheme.colorScheme
+    val cardColor = scheme.surfaceContainerHighest
+    val ghostColor = scheme.onSurfaceContainerVariant.copy(alpha = 0.5f)
     Surface(
         modifier = modifier
             .width(frame.width)
             .height(frame.height),
         shape = MockupShape,
         color = scheme.surfaceContainer,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        border = BorderStroke(1.dp, scheme.dividerLine),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -260,7 +259,7 @@ private fun PhoneMockupBody(
                     .height(NavHeight)
                     .shadow(NavShadow, CircleShape)
                     .background(scheme.surfaceContainerHigh, CircleShape)
-                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+                    .border(1.dp, scheme.dividerLine.copy(alpha = 0.5f), CircleShape)
                     .padding(horizontal = NavInnerPadding),
                 horizontalArrangement = Arrangement.spacedBy(NavSlotGap),
                 verticalAlignment = Alignment.CenterVertically,

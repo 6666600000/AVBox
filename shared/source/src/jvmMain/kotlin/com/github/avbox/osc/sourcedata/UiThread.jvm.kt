@@ -1,5 +1,1 @@
-package com.github.avbox.osc.sourcedata
-
-import java.awt.EventQueue
-
-internal actual fun isUiThread(): Boolean = EventQueue.isDispatchThread()
+// removed: desktop module deleted (snapshot neutralization placeholder)

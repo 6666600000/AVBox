@@ -35,9 +35,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,7 +55,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LiveChannelGroup
@@ -82,17 +78,19 @@ import java.util.Date
 import kotlin.math.max
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import com.github.avbox.osc.ui.player.PlayerDarkTheme
 import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
     val background = if (state.frame.isFullBox) Color.Black else MiuixTheme.colorScheme.surfaceContainer
@@ -162,10 +160,12 @@ private fun LivePasswordDialog(
         title = { Text(stringResource(Res.string.live_password_title)) },
         text = {
             val dismissThen = LocalSheetDismissThen.current
-            OutlinedTextField(
+            TextField(
                 value = password,
                 onValueChange = { password = it },
-                placeholder = { Text(stringResource(Res.string.live_password_hint)) },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(Res.string.live_password_hint),
+                useLabelAsPlaceholder = true,
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
@@ -277,7 +277,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 Text(
                     text = state.player.resolutionText,
                     color = Color.White,
-                    fontSize = 12.sp,
+                    style = MiuixTheme.textStyles.footnote2,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
@@ -291,7 +291,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 Text(
                     text = hint,
                     color = Color.White,
-                    fontSize = 14.sp,
+                    style = MiuixTheme.textStyles.body2,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
@@ -311,6 +311,9 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
             IconButton(
                 onClick = actions.player.onExitFullscreen,
                 modifier = Modifier.align(Alignment.TopStart),
+                minWidth = 40.dp,
+                minHeight = 40.dp,
+                cornerRadius = 20.dp,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -376,7 +379,12 @@ private fun TimeshiftBar(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onTogglePlay) {
+        IconButton(
+            onClick = onTogglePlay,
+            minWidth = 40.dp,
+            minHeight = 40.dp,
+            cornerRadius = 20.dp,
+        ) {
             Icon(
                 imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                 contentDescription = stringResource(Res.string.player_play_pause),
@@ -398,7 +406,7 @@ private fun TimeshiftBar(
         Text(
             text = LiveEpgParser.durationToString(timeshift.position) + " / " + LiveEpgParser.durationToString(timeshift.duration),
             color = Color.White,
-            fontSize = 12.sp,
+            style = MiuixTheme.textStyles.footnote2,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -420,7 +428,7 @@ private fun ChannelInfoSection(
             ) {
                 Text(
                     text = info.num.toString(),
-                    fontSize = 12.sp,
+                    style = MiuixTheme.textStyles.footnote2,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -437,19 +445,19 @@ private fun ChannelInfoSection(
                 modifier = Modifier.weight(1f),
             )
             if (timeshift.isBackState) {
-                Text(text = stringResource(Res.string.live_replaying), fontSize = 12.sp, color = MiuixTheme.colorScheme.onTertiaryContainer)
+                Text(text = stringResource(Res.string.live_replaying), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onTertiaryContainer)
             } else {
-                Text(text = stringResource(Res.string.live_on_air), fontSize = 12.sp, color = MiuixTheme.colorScheme.primary)
+                Text(text = stringResource(Res.string.live_on_air), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.primary)
             }
             if (info.sourceText.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = info.sourceText, fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                Text(text = info.sourceText, style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = info.currentEpgTime + "  " + info.currentEpgTitle,
-            fontSize = 13.sp,
+            style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -457,7 +465,7 @@ private fun ChannelInfoSection(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = info.nextEpgTime + "  " + info.nextEpgTitle,
-            fontSize = 13.sp,
+            style = MiuixTheme.textStyles.footnote1,
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -469,7 +477,7 @@ private fun ChannelInfoSection(
             if (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty()) parts.add(overlay.netSpeedText)
             Text(
                 text = parts.joinToString("  "),
-                fontSize = 12.sp,
+                style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             )
         }
@@ -587,13 +595,13 @@ private fun ChannelRow(
     ) {
         Text(
             text = channel.channelNum.toString(),
-            fontSize = 12.sp,
+            style = MiuixTheme.textStyles.footnote2,
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             modifier = Modifier.width(36.dp),
         )
         Text(
             text = channel.channelName ?: "",
-            fontSize = 15.sp,
+            style = MiuixTheme.textStyles.subtitle,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -655,13 +663,13 @@ private fun EpgSheet(
                 ) {
                     Text(
                         text = item.start + "-" + item.end,
-                        fontSize = 13.sp,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = item.title.orEmpty(),
-                        fontSize = 14.sp,
+                        style = MiuixTheme.textStyles.body2,
                         fontWeight = if (selected || isNow) FontWeight.Bold else FontWeight.Normal,
                         color = when {
                             selected -> MiuixTheme.colorScheme.primary
@@ -676,12 +684,12 @@ private fun EpgSheet(
                     when {
                         selected -> Text(
                             text = stringResource(Res.string.live_replaying),
-                            fontSize = 12.sp,
+                            style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.primary,
                         )
                         isNow -> Text(
                             text = stringResource(Res.string.live_now_playing),
-                            fontSize = 12.sp,
+                            style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.primary,
                         )
                     }

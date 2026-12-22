@@ -3,7 +3,7 @@
 
 口径（与 skill 文档一致）：
 - 判定域 = `app/src/main`、`app/src/python`、`shared/<mod>/src/<*Main>/`；
-  测试源集（test / androidTest / androidUnitTest / commonTest / jvmTest / jvmSharedTest）
+  测试源集（test / androidTest / androidUnitTest / commonTest / jvmSharedTest）
   与 vendored 目录（libs/、quickjs/、pyramid/）不在判定域。
 - `code_projection`：注释与字符串字面量整体替换为空格，保留行号与列位。
 - `string_literals`：按出现顺序产出 (行号, 原始字面量内容, 引号形态)；
@@ -21,9 +21,7 @@ TEST_SRC_DIRS = {
     "androidTest",
     "androidUnitTest",
     "commonTest",
-    "jvmTest",
     "jvmSharedTest",
-    "desktopTest",
 }
 SKIP_DIR_NAMES = {"build", ".gradle", ".git", ".kotlin", "node_modules"}
 

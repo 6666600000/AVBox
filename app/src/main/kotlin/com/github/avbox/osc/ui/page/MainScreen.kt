@@ -25,13 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +42,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -77,10 +71,16 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.vectorResource
+import top.yukonga.miuix.kmp.basic.NavigationBar
+import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
+import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -110,19 +110,21 @@ private fun BootErrorDialog(msg: String) {
     AVBoxAlertDialog(
         onDismissRequest = {},
         dismissible = false,
-        title = { Text(stringResource(Res.string.config_load_failed)) },
-        text = { Text(msg) },
+        title = { Text(text = stringResource(Res.string.config_load_failed)) },
+        text = { Text(text = msg) },
         confirmButton = {
             val dismissThen = LocalSheetDismissThen.current
-            TextButton(onClick = { dismissThen { AppBootstrap.retry() } }) {
-                Text(stringResource(Res.string.common_retry))
-            }
+            TextButton(
+                text = stringResource(Res.string.common_retry),
+                onClick = { dismissThen { AppBootstrap.retry() } },
+            )
         },
         dismissButton = {
             val dismissThen = LocalSheetDismissThen.current
-            TextButton(onClick = { dismissThen { AppBootstrap.continueOffline() } }) {
-                Text(stringResource(Res.string.common_cancel))
-            }
+            TextButton(
+                text = stringResource(Res.string.common_cancel),
+                onClick = { dismissThen { AppBootstrap.continueOffline() } },
+            )
         },
     )
 }
@@ -248,38 +250,34 @@ private fun MainContent() {
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (surfaceNavVisible && !railMode) {
-                            ShortNavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            // 窄屏实色底栏（玻璃关时）：Miuix basic
+                            // NavigationBar，替代 MD3 ShortNavigationBar。
+                            // IconWithSelectedLabel 与旧形态一致（仅选中
+                            // 项显标签）；直播 action 槽位永不选中、标签
+                            // 不显（语义树保留名称）。图标经
+                            // vectorResource 取原 tab 字形（ImageVector），
+                            // 同宽屏 NavigationRail 接线；底色取 miuix
+                            // surfaceContainerHigh，无分隔线，导航栏
+                            // inset 由组件默认处理（同旧组件）。
+                            NavigationBar(
+                                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                showDivider = false,
+                                mode = NavigationBarDisplayMode.IconWithSelectedLabel,
                             ) {
                                 visibleTabs.forEachIndexed { index, tab ->
                                     if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
-                                        ShortNavigationBarItem(
+                                        NavigationBarItem(
                                             selected = false,
                                             onClick = openLive,
-                                            icon = {
-                                                Icon(
-                                                    painterResource(liveActionItem.iconRes),
-                                                    contentDescription = null,
-                                                )
-                                            },
-                                            label = null,
+                                            icon = vectorResource(liveActionItem.iconRes),
+                                            label = liveActionItem.label,
                                         )
                                     }
-                                    val selected = pagerState.targetPage == index
-                                    ShortNavigationBarItem(
-                                        selected = selected,
+                                    NavigationBarItem(
+                                        selected = pagerState.targetPage == index,
                                         onClick = { selectTab(index) },
-                                        icon = {
-                                            Icon(
-                                                painterResource(tab.icon),
-                                                contentDescription = stringResource(tab.labelRes),
-                                            )
-                                        },
-                                        label = if (selected) {
-                                            { Text(stringResource(tab.labelRes)) }
-                                        } else {
-                                            null
-                                        },
+                                        icon = vectorResource(tab.icon),
+                                        label = stringResource(tab.labelRes),
                                     )
                                 }
                             }

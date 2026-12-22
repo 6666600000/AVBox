@@ -147,13 +147,15 @@ private fun RowStartAction(
     leadingIconRes: DrawableResource?,
     title: String,
     enabled: Boolean,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
 ): (@Composable () -> Unit)? {
     if (iconRes == null && leadingIconRes == null) return null
     return {
         Row(verticalAlignment = Alignment.CenterVertically) {
             leadingIconRes?.let { RowLeadingIcon(it, enabled) }
             if (iconRes != null) {
-                SettingsIconBadge(iconRes, title)
+                SettingsIconBadge(iconRes, title, iconContainerColor, iconTint)
             }
         }
     }
@@ -168,9 +170,11 @@ fun SettingsRow(
     enabled: Boolean = true,
     iconRes: DrawableResource? = null,
     leadingIconRes: DrawableResource? = null,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val startAction = RowStartAction(iconRes, leadingIconRes, title, enabled)
+    val startAction = RowStartAction(iconRes, leadingIconRes, title, enabled, iconContainerColor, iconTint)
     if (onClick != null) {
         // ArrowPreference 自带 Miuix 箭头；valueText 进 endActions（箭头左侧）。
         ArrowPreference(
@@ -204,18 +208,23 @@ fun SettingsRow(
 }
 
 @Composable
-fun SettingsIconBadge(iconRes: DrawableResource, contentDescription: String? = null) {
+fun SettingsIconBadge(
+    iconRes: DrawableResource,
+    contentDescription: String? = null,
+    containerColor: Color? = null,
+    tint: Color? = null,
+) {
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(MiuixTheme.colorScheme.primaryContainer),
+            .background(containerColor ?: MiuixTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = MiuixTheme.colorScheme.onPrimaryContainer,
+            tint = tint ?: MiuixTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
         )
     }

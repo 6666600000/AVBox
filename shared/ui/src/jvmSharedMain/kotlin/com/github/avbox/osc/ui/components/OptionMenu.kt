@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -160,6 +161,8 @@ fun SettingsOptionMenuRow(
     valueText: String? = null,
     iconRes: DrawableResource? = null,
     leadingIconRes: DrawableResource? = null,
+    iconContainerColor: Color? = null,
+    iconTint: Color? = null,
     enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -171,6 +174,8 @@ fun SettingsOptionMenuRow(
             enabled = enabled,
             iconRes = iconRes,
             leadingIconRes = leadingIconRes,
+            iconContainerColor = iconContainerColor,
+            iconTint = iconTint,
             onClick = if (enabled) ({ expanded = true }) else null,
         )
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {

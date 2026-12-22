@@ -1,5 +1,1 @@
-package com.kyant.backdrop
-
-actual fun isRenderEffectSupported(): Boolean = true
-
-actual fun isRuntimeShaderSupported(): Boolean = true
+// removed: desktop module deleted (snapshot neutralization placeholder)

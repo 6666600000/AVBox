@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,6 +37,8 @@ import com.github.avbox.osc.ui.page.openVodCardOrDetail
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val SuggestDebounceMs = 120L
 
@@ -122,14 +122,14 @@ fun SearchScreen(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
+                    .glassTopBarSurface(CircleShape, MiuixTheme.colorScheme.surfaceContainer)
                     .clickable { onClose() },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_arrow_left),
                     contentDescription = stringResource(Res.string.common_back),
-                    tint = MaterialTheme.colorScheme.onSurface,
+                    tint = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.size(22.dp),
                 )
             }

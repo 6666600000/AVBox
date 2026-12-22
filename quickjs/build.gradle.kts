@@ -6,14 +6,12 @@ plugins {
 kotlin {
     jvmToolchain(21)
     androidTarget()
-    jvm()
 
     sourceSets {
         val jvmSharedMain by creating {
             dependsOn(commonMain.get())
         }
         androidMain.get().dependsOn(jvmSharedMain)
-        jvmMain.get().dependsOn(jvmSharedMain)
 
         jvmSharedMain.dependencies {
             api(libs.quickjs.wrapper.java)

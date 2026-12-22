@@ -8,9 +8,23 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.bean.LogVarRuntime
+import com.github.avbox.osc.ui.theme.AVBoxTheme
 import java.io.File
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * LogVar 管理页（Miuix 全统一）：只包 Miuix 顶栏壳，
+ * WebView 本体与错误页逻辑原样不动。
+ */
 class LogVarAdminActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -41,7 +55,24 @@ class LogVarAdminActivity : ComponentActivity() {
                 )
             }
         }
-        setContentView(webView)
+        setContent {
+            AVBoxTheme {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MiuixTheme.colorScheme.surfaceContainer)
+                        .navigationBarsPadding(),
+                ) {
+                    DanmuTopBar(title = "LogVar", onBack = { finish() })
+                    AndroidView(
+                        factory = { webView },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                    )
+                }
+            }
+        }
         webView.loadUrl(LogVarRuntime.ENDPOINT)
     }
 }

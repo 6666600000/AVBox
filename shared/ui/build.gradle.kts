@@ -8,7 +8,6 @@ plugins {
 kotlin {
     jvmToolchain(21)
     androidTarget()
-    jvm()
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -23,9 +22,7 @@ kotlin {
             dependsOn(commonTest.get())
         }
         androidMain.get().dependsOn(jvmSharedMain)
-        jvmMain.get().dependsOn(jvmSharedMain)
         androidUnitTest.get().dependsOn(jvmSharedTest)
-        jvmTest.get().dependsOn(jvmSharedTest)
 
         commonMain.dependencies {
             api(compose.runtime)
@@ -59,9 +56,6 @@ kotlin {
             implementation(libs.okhttp)
         }
 
-        jvmMain.dependencies {
-            implementation(libs.jetbrains.compose.material3)
-        }
 
         jvmSharedTest.dependencies {
             implementation(libs.junit)

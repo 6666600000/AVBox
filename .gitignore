@@ -125,5 +125,3 @@ logs/
 .deepseek/
 .iso_forensics/
 
-# 桌面端 CPython 运行时与 site-packages（由 tools/prepare-python.ps1 准备，不入库）
-desktop/runtime/

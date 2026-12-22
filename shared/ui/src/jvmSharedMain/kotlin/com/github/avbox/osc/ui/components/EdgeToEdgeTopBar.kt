@@ -1,40 +1,60 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import com.github.avbox.osc.ui.theme.LocalGlassConfig
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import kotlin.math.roundToInt
+
+/** 顶栏行高：与旧 M3 小顶栏容器高一致，topPadding 契约不变。 */
+private val TopBarHeight = 64.dp
 
 /**
  * 边到边顶栏脚手架（feat/miuix）：宿主用 miuix
@@ -46,8 +66,22 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 语义与 TopScrim 不变；TopScrim 在录制层之外叠加，不被采样。
  * backgroundColor 被 rememberLayerBackdrop 捕获后不再更新，
  * 故以 containerColor 为 key 重建（OneDown 主题切换同款教训）。
+ *
+ * 顶栏本体自组而非 miuix TopAppBar：miuix 0.9.5-rc06 的
+ * TopAppBar/SmallTopAppBar 标题槽是 String，承载不了现有
+ * titleContent（首页订阅胶囊、搜索框、桌面胶囊等复合控件），
+ * bottomContent 又会叠加一整行高度。故宿主换 miuix Scaffold +
+ * MiuixScrollBehavior，栏体用 miuix Surface 自组等价行：
+ * 几何复刻旧 M3 小顶栏（行高 64dp；无导航图标标题始于
+ * 16dp、有则导航图标始于 16dp 且标题在其后 4dp、actions
+ * 右距 16dp、标题槽横向 4dp 内边距），透明底色、状态栏
+ * inset 与 topBarStartInset 语义不变。collapseEnabled 时
+ * MiuixScrollBehavior 驱动 heightOffset 整栏折叠隐藏
+ * （旧 M3 exitUntilCollapsed 对小顶栏即整栏折叠），栏高与
+ * Scaffold 给出的 topPadding 同步收缩、内容居中裁剪；
+ * 关闭时不接 nestedScroll，栏体 pinned。栏面拖拽折叠与
+ * 空白处点击消费同 miuix TopAppBarLayout 行为。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBarScaffold(
     titleContent: @Composable () -> Unit,
@@ -60,45 +94,129 @@ fun AppTopBarScaffold(
     topScrimEnabled: Boolean = true,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(topPadding: Dp, bottomPadding: Dp) -> Unit,
 ) {
+    val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = if (collapseEnabled) {
-        TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+        MiuixScrollBehavior(state = topAppBarState)
     } else {
-        TopAppBarDefaults.pinnedScrollBehavior()
+        null
+    }
+    if (!collapseEnabled) {
+        SideEffect {
+            if (topAppBarState.heightOffset != 0f) topAppBarState.heightOffset = 0f
+        }
     }
     val glassEnabled = LocalGlassConfig.current.controlsEnabled
     val backdrop = key(containerColor) {
         rememberLayerBackdrop(backgroundColor = containerColor)
     }
+    val scope = rememberCoroutineScope()
+    val dragState = rememberDraggableState { delta ->
+        topAppBarState.heightOffset += delta
+    }
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = if (scrollBehavior != null) {
+            modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+        } else {
+            modifier
+        },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = containerColor,
+        // 不接管弹窗宿主：保持既有 SheetHost/弹窗管线为唯一宿主。
+        popupHost = {},
         topBar = {
           CompositionLocalProvider(
             LocalGlassBackdrop provides if (glassEnabled) backdrop else null,
           ) {
-            TopAppBar(
+            Surface(
                 modifier = Modifier
                     .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
-                    .padding(start = topBarStartInset),
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                ),
-                title = titleContent,
-                navigationIcon = {
+                    .padding(start = topBarStartInset)
+                    .then(
+                        if (collapseEnabled) {
+                            Modifier.draggable(
+                                state = dragState,
+                                orientation = Orientation.Vertical,
+                                onDragStopped = { velocity ->
+                                    val limit = topAppBarState.heightOffsetLimit
+                                    val target = if (
+                                        velocity > 500f ||
+                                        (velocity > -500f && topAppBarState.collapsedFraction < 0.5f)
+                                    ) {
+                                        0f
+                                    } else {
+                                        limit
+                                    }
+                                    scope.launch {
+                                        animate(
+                                            initialValue = topAppBarState.heightOffset,
+                                            targetValue = target,
+                                            animationSpec = spring(stiffness = 2500f),
+                                        ) { value, _ ->
+                                            topAppBarState.heightOffset = value
+                                        }
+                                    }
+                                },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .pointerInput(Unit) {
+                        detectTapGestures { /* 消费空白处点击，同 miuix TopAppBarLayout */ }
+                    },
+                color = Color.Transparent,
+                contentColor = MiuixTheme.colorScheme.onSurface,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .layout { measurable, constraints ->
+                            val minHeightPx = TopBarHeight.roundToPx()
+                            val placeable = measurable.measure(
+                                constraints.copy(
+                                    minHeight = minHeightPx,
+                                    maxHeight = Constraints.Infinity,
+                                ),
+                            )
+                            val offsetPx = if (collapseEnabled) {
+                                topAppBarState.heightOffset.roundToInt()
+                                    .coerceIn(-placeable.height, 0)
+                            } else {
+                                0
+                            }
+                            layout(placeable.width, placeable.height + offsetPx) {
+                                placeable.placeRelative(0, offsetPx / 2)
+                            }
+                        }
+                        .onSizeChanged { size ->
+                            val limit = -size.height.toFloat()
+                            if (topAppBarState.heightOffsetLimit != limit) {
+                                topAppBarState.heightOffsetLimit = limit
+                            }
+                        }
+                        .clipToBounds(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (navigationIcon != null) {
-                        Box(modifier = Modifier.padding(start = 12.dp)) { navigationIcon() }
+                        Box(modifier = Modifier.padding(start = 16.dp)) { navigationIcon() }
+                    } else {
+                        Spacer(modifier = Modifier.width(12.dp))
                     }
-                },
-                actions = {
-                    Row(modifier = Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp),
+                    ) {
+                        titleContent()
+                    }
+                    Row(
+                        modifier = Modifier.padding(end = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         actions()
                     }
-                },
-                scrollBehavior = scrollBehavior,
-            )
+                }
+            }
           }
         },
     ) { padding ->

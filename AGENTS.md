@@ -75,7 +75,7 @@
 `_graph.py` 为包依赖图底座）：
 
 ```bash
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :shared:core:testDebugUnitTest :shared:core:jvmTest :shared:source:testDebugUnitTest :shared:ui:testDebugUnitTest :shared:ui:jvmTest :desktop:test   # 判读 BUILD SUCCESSFUL + 七处任务用例 0 失败（jvmTest 两处漏了等于 jvm actual 没编译过）
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :shared:core:testDebugUnitTest :shared:source:testDebugUnitTest :shared:ui:testDebugUnitTest   # 判读 BUILD SUCCESSFUL + 四处任务用例 0 失败（桌面端已删，共享模块只剩 android target）
 python .tools/ui_layer_gate.py      # Composable 穿透（根含 shared/ui/src/）；基线只减不增（数字见 .tools/ui_layer_baseline.json）
 python .tools/null_assert_gate.py   # 裸 !!；判定域已归零，新增即 FAIL
 python .tools/udf_gate.py           # 单向数据流 8 条规则（r3 含 Store 属性直写）
@@ -86,8 +86,8 @@ python .tools/pkg_cycles.py         # 包循环（只看 import）；基线只�
 python .tools/scc_full.py           # 包循环（import ∪ FQN）；与 pkg_cycles 不一致时以本工具为准
 ```
 
-**判定域 = `app/src/main`、`app/src/python`、`shared/<mod>/src/<*Main>`；desktop 端不在判定域** ——
-桌面端的 UI 文案与外层依赖不被上述门禁覆盖，需要覆盖时另立桌面口径，不要在移动端口径里开例外。
+**判定域 = `app/src/main`、`app/src/python`、`shared/<mod>/src/<*Main>`** ——
+桌面端已于 2026-12-22 整模块删除，共享模块只剩 android target（`jvmSharedMain` 为 android 依赖的共享源集，名存实为移动端）。
 包循环基线按 2026-11-21 实测首冻（packages=57 / mutual=4 / clusters=6 / cyclic=15 / largest=3；
 `scc_full` 另多 2 条 FQN 边）；判定只看 `cyclic`、`largest` 与「有无新互导对」，不看环簇个数
 （大环拆成两个小环时环簇会变多，但那是改进）；`skill/review/refactor-plan-20261025.md`

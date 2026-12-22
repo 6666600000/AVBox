@@ -6,7 +6,6 @@ plugins {
 kotlin {
     jvmToolchain(21)
     androidTarget()
-    jvm()
 
     sourceSets {
         val jvmSharedMain by creating {
@@ -16,9 +15,7 @@ kotlin {
             dependsOn(commonTest.get())
         }
         androidMain.get().dependsOn(jvmSharedMain)
-        jvmMain.get().dependsOn(jvmSharedMain)
         androidUnitTest.get().dependsOn(jvmSharedTest)
-        jvmTest.get().dependsOn(jvmSharedTest)
 
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
@@ -62,6 +59,3 @@ configurations.configureEach {
     exclude(group = "xpp3", module = "xpp3_min")
 }
 
-dependencies {
-    add("jvmTestImplementation", libs.org.json)
-}

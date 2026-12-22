@@ -11,7 +11,6 @@ plugins {
 kotlin {
     jvmToolchain(21)
     androidTarget()
-    jvm()
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
