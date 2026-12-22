@@ -4,6 +4,8 @@
 
 ## 本版内容
 
+- **隔离探针版**：启动崩溃捕获（堆栈落盘并全屏显示，可复制）；主题关 Monet 改 System/Light/Dark、导航玻璃关，MiuixTheme 保留。装后若仍崩，请截图/复制崩溃页全文发回定案。
+
 - **修复打开闪退**：Compose Multiplatform 1.13.0-beta02 升到 1.13.0 正式版（与 OneDown / Miuix 0.9.5-rc06 对齐），jetbrains material3 同步升正式版；Kotlin 2.4.21 升到 2.5.0（与 OneDown 对齐），KSP 2.3.13 升到 2.3.14（Kotlin 2.5 验证版，避开 2.3.13 缺陷版）；Chaquopy 17.2.0 保持不变（官方支持 AGP 9.5.x，当前 AGP 9.5.1 / minSdk 24 在支持范围内）。
 
 - **全面接入 Miuix 0.9.5-rc06**（与 OneDown 同版本）：主题真源换 Miuix（种子 Monet / 系统动态 Monet / 深浅 / 纯黑语义保留），M3 色板只作兼容层由 Miuix 色板派生。

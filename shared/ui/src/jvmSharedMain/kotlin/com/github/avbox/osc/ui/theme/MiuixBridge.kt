@@ -25,11 +25,11 @@ import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 @Composable
 fun rememberMiuixController(config: ThemeConfig): ThemeController {
     val mode = when (config.mode) {
-        ThemeMode.LIGHT -> ColorSchemeMode.MonetLight
-        ThemeMode.DARK -> ColorSchemeMode.MonetDark
-        else -> ColorSchemeMode.MonetSystem
+        ThemeMode.LIGHT -> ColorSchemeMode.Light
+        ThemeMode.DARK -> ColorSchemeMode.Dark
+        else -> ColorSchemeMode.System
     }
-    val keyColor = if (config.source == ThemeSource.CUSTOM) Color(config.seedArgb) else null
+    val keyColor: Color? = null // 探针：关 Monet
     val style = config.style.toMiuixPaletteStyle()
     return remember(mode, keyColor, style) {
         ThemeController(
