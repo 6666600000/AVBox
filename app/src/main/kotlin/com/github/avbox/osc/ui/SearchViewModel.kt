@@ -77,7 +77,7 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
 
     private fun filterExact(videos: List<Movie.Video>): List<Movie.Video> =
         videos.filter {
-            !_exactMatch.value || SearchSettings.isExactMatch(it.name, _searchedTitle.value)
+            !_exactMatch.value || SearchSettings.isPreciseMatch(it.name, _searchedTitle.value)
         }
     private val _sitesEmpty = MutableStateFlow(false)
     val sitesEmpty = _sitesEmpty.asStateFlow()

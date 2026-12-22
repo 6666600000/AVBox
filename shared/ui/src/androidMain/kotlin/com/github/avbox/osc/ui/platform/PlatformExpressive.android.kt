@@ -1,28 +1,3 @@
 package com.github.avbox.osc.ui.platform
 
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import com.github.avbox.osc.ui.theme.continuousRoundedRectangle
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-
-@Composable
-actual fun PlatformLoadingIndicator(modifier: Modifier) {
-    CircularProgressIndicator(modifier = modifier)
-}
-
-@Composable
-actual fun PlatformLinearProgress(modifier: Modifier) {
-    LinearProgressIndicator(modifier = modifier)
-}
-
-/** 原 M3 Expressive Cookie7 退役：连续圆角全圆形态。 */
-@Composable
-actual fun cookieCornerShape(): Shape = continuousRoundedRectangle(CornerSize(50))
-
-/** 原 M3 Expressive Cookie12 退役：HyperOS 式连续圆角（squircle）徽标/头像形态。 */
-@Composable
-actual fun appBadgeShape(): Shape = continuousRoundedRectangle(CornerSize(28))
-
+// 已删除（死代码清理）；snapshot 推送无法删文件，占位中和。

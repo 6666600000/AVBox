@@ -50,7 +50,7 @@ import com.github.avbox.osc.ui.components.PressableCard
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.page.SearchSourceResult
-import com.github.avbox.osc.ui.platform.PlatformLinearProgress
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
@@ -154,14 +154,14 @@ internal val SearchRailWidth = 160.dp
  * 「初忆 | 4KMP」形态，rail/结果卡标签里每行重复同一
  * 前缀只会把短名截断。全部命中站点共享同一非空前缀时
  * 展示去前缀短名（同搜索设置分组短名口径，分隔符
- * 「|」/「｜」）；混合订阅（前缀不一）保留全名，避免
+ * 「|」/「｜」/「丨」）；混合订阅（前缀不一）保留全名，避免
  * 不同订阅的同名站点无法区分。仅展示层，筛选/跳转仍
  * 用全名。
  */
 internal fun commonSitePrefix(names: List<String>): String? {
     if (names.isEmpty()) return null
     val prefixes = names.map { name ->
-        val sep = name.indexOfFirst { it == '|' || it == '｜' }
+        val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
         if (sep > 0 && name.substring(sep + 1).isNotBlank()) {
             name.substring(0, sep).trim().takeIf { it.isNotEmpty() }
         } else {
@@ -174,7 +174,7 @@ internal fun commonSitePrefix(names: List<String>): String? {
 
 internal fun displaySiteName(name: String, commonPrefix: String?): String {
     if (commonPrefix == null) return name
-    val sep = name.indexOfFirst { it == '|' || it == '｜' }
+    val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
     if (sep <= 0 || name.substring(0, sep).trim() != commonPrefix) return name
     return name.substring(sep + 1).trim().ifEmpty { name }
 }
@@ -293,7 +293,7 @@ fun RailResults(
             ) {
                 if (running) {
                     item(key = "rail_progress") {
-                        PlatformLinearProgress(
+                        LinearProgressIndicator(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp),

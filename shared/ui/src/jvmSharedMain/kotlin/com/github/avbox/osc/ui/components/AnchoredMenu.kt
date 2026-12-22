@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,9 +39,10 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
  * GlassPopup 必须挂在页面根 Box（官方文档：place it in the page's
  * root BoxScope，避免被锚点容器裁剪），而存量调用点都在触发控件的
  * 小 Box 里。故本文件只在调用点留一个 1dp 锚点标记采集
- * boundsInWindow，把请求注册到根级 [SheetHostState] 的单槽菜单
- * 宿主，由 SheetHost 在根 Box 渲染 GlassPopup（与底抽屉/对话框
- * 同宿主、菜单在其上层，抽屉内菜单亦然）。无 SheetHost 的上下文
+ * boundsInWindow，把请求注册到根级 [SheetHostState] 的菜单栈
+ * 宿主，由 SheetHost 在根 Box 按栈序渲染 GlassPopup（与底抽屉/
+ * 对话框同宿主、菜单在其上层，抽屉内菜单亦然；菜单内再开
+ * 菜单叠在父菜单之上、不顶替，关上层后下层仍在）。无 SheetHost 的上下文
  * （预览/独立窗口）退到全屏 Popup 窗口内渲染同一 GlassPopup，
  * backdrop 恒 null（跨窗口采样坐标不可靠，走官方不透明回退）。
  *
@@ -172,7 +174,7 @@ private object MenuPopupPositionProvider : PopupPositionProvider {
     ): IntOffset = IntOffset.Zero
 }
 
-/** 根级单槽菜单请求（由 [SheetHostState] 持有、SheetHost 渲染）。 */
+/** 根级菜单栈请求（由 [SheetHostState] 持有、SheetHost 按栈序渲染）。 */
 class MenuRequest(
     val id: Any,
     val show: Boolean,
@@ -192,11 +194,12 @@ class MenuRequest(
  * dismiss 层承担。
  */
 @Composable
-fun BoxScope.GlassMenuOverlay(request: MenuRequest) {
+fun BoxScope.GlassMenuOverlay(request: MenuRequest, backEnabled: Boolean = request.show) {
     // 菜单在抽屉/对话框之上时返回先关菜单：本层后注册的
     // BackHandler 先于宿主面板的返回处理消费（与 GlassPopup
     // 自带预测返回重复触发亦幂等，调用方只置 expanded=false）。
-    PlatformBackHandler(enabled = request.show) { request.onDismissRequest() }
+    // 菜单栈内只栈顶展开层启用（SheetHost 判定），底层不抢。
+    PlatformBackHandler(enabled = backEnabled && request.show) { request.onDismissRequest() }
     val boxScope = this
     val popup: @Composable () -> Unit = {
         with(boxScope) {
@@ -225,19 +228,29 @@ fun BoxScope.GlassMenuOverlay(request: MenuRequest) {
     }
 }
 
-/** 单槽菜单宿主状态：同一时刻只渲染一个菜单请求。 */
+/** 菜单栈宿主状态（同弹窗栈语义）：后开叠上、嵌套不顶替父层。 */
 @Stable
 class MenuHostState {
-    var request by mutableStateOf<MenuRequest?>(null)
-        private set
+    private val requestsState = mutableStateListOf<MenuRequest>()
+
+    /** 当前栈（底→顶）；组合期读取可订阅增删。 */
+    val requests: List<MenuRequest> get() = requestsState
+
+    /** 栈顶请求（兼容旧单槽读法；无请求为 null）。 */
+    val request: MenuRequest? get() = requestsState.lastOrNull()
 
     fun submit(newRequest: MenuRequest) {
-        // 同一请求的重组更新直接替换（内容/锚点/开关同步）；
-        // 新请求顶替旧请求（外点关闭保证旧菜单先关，单槽互斥）。
-        request = newRequest
+        val index = requestsState.indexOfFirst { it.id === newRequest.id }
+        if (index >= 0) {
+            // 同一请求的重组更新原地替换（内容/锚点/开关同步），
+            // 不改变栈序（底层菜单重组不得翻到栈顶）。
+            requestsState[index] = newRequest
+        } else {
+            requestsState.add(newRequest)
+        }
     }
 
     fun clear(id: Any) {
-        if (request?.id === id) request = null
+        requestsState.removeAll { it.id === id }
     }
 }

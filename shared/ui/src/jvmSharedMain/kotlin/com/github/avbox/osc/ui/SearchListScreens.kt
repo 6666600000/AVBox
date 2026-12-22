@@ -32,7 +32,7 @@ import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.page.SearchSourceResult
-import com.github.avbox.osc.ui.platform.PlatformLinearProgress
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
@@ -75,7 +75,7 @@ fun SearchListResults(
                 Column {
                     val chipRowState = rememberLazyListState()
                     if (running) {
-                        PlatformLinearProgress(
+                        LinearProgressIndicator(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 12.dp),

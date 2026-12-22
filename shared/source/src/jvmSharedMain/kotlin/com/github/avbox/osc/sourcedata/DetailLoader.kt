@@ -60,11 +60,21 @@ class DetailLoader(
 
     fun invalidate(sourceKey: String?, urlid: String) {
         val route = routeOf(sourceKey, urlid)
-        detailCache.invalidate(DetailMemoryCache.key(route.key, route.id))
         val bean = SourceRegistry.get().source(route.key)
-        if (bean != null) snapshotCache.invalidate(SnapshotKeys.detail(bean, route.id))
+        if (bean != null) {
+            detailCache.invalidate(snapshotKey(bean, route.id))
+            snapshotCache.invalidate(snapshotKey(bean, route.id))
+        } else {
+            detailCache.invalidate(DetailMemoryCache.key(route.key, route.id))
+        }
     }
 
+    /**
+     * 内存缓存与磁盘快照共用同一键：订阅 cid + 源配置指纹
+     * （type/key/api/jar/ext/header）+ id。换订阅/源配置变更后
+     * 旧内存条目自然失配，不再同 key 同 id 命中旧订阅详情
+     * （此前内存键仅 sourceKey|id、TTL 60s 窗口内串源）。
+     */
     private fun snapshotKey(bean: SourceBean, id: String): String = SnapshotKeys.detail(bean, id)
 
     /** 快照占位投递；解析出内容才算命中，坏快照失效后按无快照走。 */
@@ -99,7 +109,7 @@ class DetailLoader(
 
     private fun storeFresh(bean: SourceBean, id: String, body: String, parsed: AbsXml?) {
         val video = parsed?.movie?.videoList?.firstOrNull() ?: return
-        detailCache.put(DetailMemoryCache.key(bean.key, id), body)
+        detailCache.put(snapshotKey(bean, id), body)
         // 快照判据收紧：无播放线路的 body 不落盘，避免把问题保留到 TTL。
         if (!snapshotEligible(bean)) return
         if (video.urlBean?.infoList.isNullOrEmpty()) return
@@ -129,7 +139,7 @@ class DetailLoader(
     }
 
     private suspend fun detailFromSpider(sourceBean: SourceBean, id: String, fallback: Boolean, requestToken: Int?) {
-        val cacheKey = DetailMemoryCache.key(sourceBean.key, id)
+        val cacheKey = snapshotKey(sourceBean, id)
         val cached = detailCache.get(cacheKey)
         if (cached != null) {
             AppLog.i("echo-detail-cache-hit key=" + sourceBean.key + " id=" + id + " from=spider len=" + cached.length)
@@ -162,7 +172,7 @@ class DetailLoader(
 
     private suspend fun detailFromApi(sourceBean: SourceBean, id: String, fallback: Boolean, requestToken: Int?) {
         val type = sourceBean.type
-        val cacheKey = DetailMemoryCache.key(sourceBean.key, id)
+        val cacheKey = snapshotKey(sourceBean, id)
         val cached = detailCache.get(cacheKey)
         if (cached != null) {
             AppLog.i("echo-detail-cache-hit key=" + sourceBean.key + " id=" + id + " type=" + type

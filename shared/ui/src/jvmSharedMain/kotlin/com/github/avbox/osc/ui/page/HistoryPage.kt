@@ -32,7 +32,6 @@ import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.VodKeys
 import com.github.avbox.shared.ui.resources.*

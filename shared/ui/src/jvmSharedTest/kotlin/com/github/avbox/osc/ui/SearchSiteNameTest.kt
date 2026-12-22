@@ -13,6 +13,9 @@ class SearchSiteNameTest {
         assertEquals("4KMP", displaySiteName("初忆 | 4KMP", prefix))
         assertEquals("网盘聚合", displaySiteName("初忆 | 网盘聚合", prefix))
         assertEquals("咕噜4K", displaySiteName("初忆｜咕噜4K", prefix))
+        // 订阅配置常用「丨」(U+4E28) 作分隔，与「|」同口径。
+        assertEquals("初忆", commonSitePrefix(listOf("初忆丨4KMP", "初忆丨河豚4K")))
+        assertEquals("4KMP", displaySiteName("初忆丨4KMP", "初忆"))
     }
 
     @Test

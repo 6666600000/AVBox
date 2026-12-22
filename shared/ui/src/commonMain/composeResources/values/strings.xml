@@ -323,7 +323,8 @@
     <string name="search_exact_summary">只显示与搜索词同名的结果</string>
     <string name="search_sites">搜索站点</string>
     <string name="search_sites_none_hint">未选择站点，将搜不到结果</string>
-    <string name="search_sites_selected_hint">已选 %1$d/%2$d，全选即搜索全部站点</string>
+    <string name="search_sites_selected_hint">已选 %1$d/%2$d</string>
+    <string name="search_sites_group_selected">%1$s · 已选 %2$d/%3$d</string>
     <string name="search_sites_empty">暂无可用站点</string>
     <string name="search_sites_filter_empty">无匹配站点</string>
 

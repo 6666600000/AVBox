@@ -1,6 +1,10 @@
 package com.github.avbox.osc.ui.player
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import com.github.avbox.osc.ui.components.LocalSheetDismiss
+import com.github.avbox.osc.ui.components.LocalSheetDismissThen
+import com.github.avbox.osc.ui.components.OverlayRequest
+import com.github.avbox.osc.ui.components.SheetVariant
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -49,7 +53,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.layout.DialogDefaults
@@ -58,14 +61,18 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
 
-// 弹窗面板：官方 GlassDialog 全默认形态——largeScreen 不传
-// （官方按窗口尺寸判定：手机竖/横屏均为底部贴附档，大屏才
-// 居中）、maxWidth/outsideMargin/containerColor 不传走官方
-// 默认，insideMargin 显式取官方 DialogDefaults.insideMargin
-// （24dp），各面板内容不再自带 VS_30 横距/边缘纵距以免双叠；
-// 标题走官方 title 槽（title4 Medium 居中 + 底部 12dp）。
-// backdrop 恒 null（视频 SurfaceView 采样不到，永不采样），
-// 走官方不透明回退。键盘避让保留（imePadding + 官方 insets）。
+// 弹窗面板：并入统一弹窗宿主（OverlayRequest CENTER，官方
+// GlassDialog 全默认形态）——largeScreen 不传（官方按窗口尺寸
+// 判定：手机竖/横屏均为底部贴附档，大屏才居中）、maxWidth/
+// outsideMargin/containerColor/insideMargin 全官方默认，各面板
+// 内容不再自带 VS_30 横距/边缘纵距以免双叠；标题走官方 title
+// 槽（title4 Medium 居中 + 底部 12dp）。backdrop 恒 null（视频
+// SurfaceView 采样不到，永不采样），走官方不透明回退；恒深色
+// 经 themeWrapper 包住整个官方面板（材质/底色与内容同主题）。
+// 挂载首帧 show=false 下一帧 true 的官方时序与 900ms 退场
+// 看门狗由统一宿主承担（防 1.4.120 整页模糊/面板不出现复现，
+// 勿删），不再自持第二套状态机；多面板同时打开按栈序叠放。
+// 键盘避让保留（imePadding + 官方 insets）。
 
 val LocalPlayerSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
@@ -75,64 +82,43 @@ val LocalPlayerSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) 
 fun PlayerDialog(
     onDismiss: () -> Unit,
     title: String? = null,
+    // 长内容面板（弹幕/跳过设置）传 true：宿主内容区
+    // weight(fill=false) 封顶 + 纵滚。官方 GlassDialog
+    // 小屏档无高度封顶、无自带滚动（DialogContentLayout
+    // 仅大屏档 heightIn 2/3 窗高），横屏总高超屏时
+    // 顶部行会被裁且无从滚动；自带定高/内滚的面板
+    // （弹幕搜索/选集）保持 false 防嵌套滚动。
+    isScrollable: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    var entered by remember { mutableStateOf(false) }
-    var closing by remember { mutableStateOf(false) }
-    var finished by remember { mutableStateOf(false) }
-    var pendingAfter by remember { mutableStateOf<(() -> Unit)?>(null) }
-
-    // 官方 Glass Overlay 挂载首帧 show=false、下一帧 true，
-    // 复刻官方示例开关时序（同 SheetHost 防只有 Scrim 无面板）。
-    LaunchedEffect(Unit) { entered = true }
-
-    fun finish() {
-        if (finished) return
-        finished = true
-        // 回调顺序同旧宿主：dismissThen 先执行 action 再 onDismiss；
-        // 普通关闭只 onDismiss。均在退场动画完成后触发。
-        pendingAfter?.invoke()
-        pendingAfter = null
-        onDismiss()
-    }
-
-    // 退场看门狗：onDismissFinished 迟迟不回调时强制收尾，
-    // 避免请求残留（同 SheetHost 900ms 口径）。
-    LaunchedEffect(closing) {
-        if (!closing) return@LaunchedEffect
-        delay(900L)
-        finish()
-    }
-
-    val dismissAnimated: () -> Unit = {
-        if (!closing) closing = true
-    }
-    val dismissThen: (() -> Unit) -> Unit = { action ->
-        if (!closing) {
-            pendingAfter = action
-            closing = true
-        }
-    }
-
-    PlatformBackHandler(enabled = !closing) { dismissAnimated() }
-
-    PlayerDarkTheme {
-        GlassDialog(
-                onDismissRequest = { dismissAnimated() },
-                show = entered && !closing,
-                backdrop = null,
-                modifier = Modifier.imePadding(),
-                renderInRootScaffold = true,
-                title = title,
-                insideMargin = DialogDefaults.insideMargin,
-                onDismissFinished = { finish() },
-            ) {
-            CompositionLocalProvider(
-                LocalPlayerSheetDismiss provides dismissAnimated,
-                LocalPlayerSheetDismissThen provides dismissThen,
-                content = content,
-            )
-        }
+    OverlayRequest(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.imePadding(),
+        variant = SheetVariant.CENTER,
+        dialogTitle = title,
+        isScrollable = isScrollable,
+        // 永不采样视频：不捕获页级 backdrop，官方不透明回退。
+        solidContainer = true,
+        themeWrapper = { panel -> PlayerDarkTheme { panel() } },
+    ) {
+        val dismissAnimated = LocalSheetDismiss.current
+        val sheetDismissThen = LocalSheetDismissThen.current
+        // 返回先关面板（同旧 PlayerDialog 显式 BackHandler；
+        // 退场中 requestDismiss 幂等，不重复回调）。
+        PlatformBackHandler { dismissAnimated() }
+        CompositionLocalProvider(
+            LocalPlayerSheetDismiss provides dismissAnimated,
+            // 回调顺序同旧宿主：退场动画后先 action 再 onDismiss
+            // （统一宿主 dismissThen 本身不回调 onDismissRequest，
+            // 此处补上，调用方靠 onDismiss 移除面板状态）。
+            LocalPlayerSheetDismissThen provides { action: () -> Unit ->
+                sheetDismissThen {
+                    action()
+                    onDismiss()
+                }
+            },
+            content = content,
+        )
     }
 }
 

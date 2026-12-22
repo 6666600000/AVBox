@@ -85,8 +85,9 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
  * 之上，嵌套对话框/抽屉内菜单不顶替父层，旧单槽互斥已
  * 退役），外部移除/程序关闭先播退场动画再回调，
  * [LocalSheetDismissThen] 的「动画后执行」语义靠官方
- * onDismissFinished 落地。菜单仍单槽（MenuHostState，见
- * AnchoredMenu），经官方 PopupLayout 注册根 popupStates，
+ * onDismissFinished 落地。菜单同为栈（MenuHostState，见
+ * AnchoredMenu：后开叠上、同 id 原地更新不翻序），经官方
+ * PopupLayout 注册根 popupStates，
  * 由 MiuixPopupHost 排在 dialogStates 之后渲染，恒在
  * 抽屉/对话框之上，且其不可见消费层挡住下层点击穿透。
  * 原 END 右侧抽屉自研已停用：播放选集/参数等一律走官方
@@ -143,6 +144,10 @@ fun OverlayRequest(
     // 纯色容器（见 AVBoxBottomSheet）：backdrop 置空走官方
     // 不透明纯色回退，不采样页级录制。
     solidContainer: Boolean = false,
+    // 主题包装（同 MenuRequest.themeWrapper）：宿主渲染位在
+    // 发起子树之外，材质/描边/底色须与内容同主题求值——
+    // PlayerDialog 传 PlayerDarkTheme 恒深色，不跟随应用主题。
+    themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 无上层 SheetHost 时（播放设置路由、AppUpdater 窗口）本地
@@ -168,7 +173,7 @@ fun OverlayRequest(
             SheetRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
                 dismissible, capturedBackdrop, dialogTitle, dialogSummary,
-                footerContent, content, capturedBlurSuppression,
+                footerContent, content, capturedBlurSuppression, themeWrapper,
             ),
         )
     }
@@ -256,6 +261,8 @@ class SheetRequest(
     val content: @Composable ColumnScope.() -> Unit,
     /** 发起点捕获的模糊抑制状态；内容子树在注入范围外渲染，须随请求带入。 */
     val blurSuppression: OverlayBlurSuppressionState? = null,
+    /** 主题包装：包住整个官方面板渲染（材质/底色与内容同主题）。 */
+    val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 )
 
 /**
@@ -269,7 +276,9 @@ class SheetRequest(
  *   [finish] 后才回调 onDismissRequest；
  * - [LocalSheetDismissThen]：[dismissThen] 动画结束后执行
  *   action，不回调 onDismissRequest（action 负责移除调用方，
- *   与旧宿主一致）；
+ *   与旧宿主一致）；退场中再来的 action 入队、[finish] 时
+ *   按序全执行，不静默丢弃（连点选集/确认的收尾回调）；
+ *   条目已移除（退场已完成）时立即执行——「动画后」已满足；
  * - 调用方外部移除：[clear] 先播退场动画再丢弃，不回调。
  * 不可关闭（dismissible=false）时用户关闭只回调
  * onDismissRequest 不关面板，外部移除立即丢弃（旧宿主语义）。
@@ -278,7 +287,7 @@ class SheetRequest(
  */
 @Stable
 class SheetHostState {
-    /** 根级单槽菜单宿主（AnchoredMenu 注册、SheetHost 渲染）。 */
+    /** 根级菜单栈宿主（AnchoredMenu 注册、SheetHost 渲染）。 */
     val menuHost = MenuHostState()
 
     fun submitMenu(request: MenuRequest) = menuHost.submit(request)
@@ -295,7 +304,7 @@ class SheetHostState {
             private set
 
         internal var pendingNotify = false
-        internal var pendingAfter: (() -> Unit)? = null
+        internal val pendingAfter = mutableListOf<() -> Unit>()
 
         internal fun update(newRequest: SheetRequest) {
             request = newRequest
@@ -304,7 +313,7 @@ class SheetHostState {
         internal fun beginClosing(notify: Boolean, after: (() -> Unit)?) {
             closing = true
             pendingNotify = notify
-            pendingAfter = after
+            if (after != null) pendingAfter.add(after)
         }
     }
 
@@ -337,7 +346,14 @@ class SheetHostState {
         if (entry.request.dismissible) {
             entry.beginClosing(notify = false, after = null)
         } else {
+            // 不可关闭条目立即丢弃：已排队的回调不得随之丢失，
+            // 先摘除再按 finish 顺序补发（notify 在前、action 在后）。
+            val notify = entry.pendingNotify
+            val after = entry.pendingAfter.toList()
+            val dismissed = entry.request
             drop(entry)
+            if (notify) dismissed.onDismissRequest()
+            after.forEach { it() }
         }
     }
 
@@ -354,8 +370,20 @@ class SheetHostState {
 
     /** 退场动画结束后执行 [action]（LocalSheetDismissThen）。 */
     fun dismissThen(id: Any, action: () -> Unit) {
-        val entry = entry(id) ?: return
-        if (entry.closing) return
+        val entry = entry(id)
+        if (entry == null) {
+            // 条目已移除=退场已完成，「动画后」已满足，立即执行
+            // 而非静默丢弃（迟到连点的收尾回调）。
+            action()
+            return
+        }
+        if (entry.closing) {
+            // 退场中（用户关闭/外部移除/先行 dismissThen）再来的
+            // action 入队，finish 时按序执行，不丢弃；notify
+            // 口径维持先行关闭方式不变。
+            entry.pendingAfter.add(action)
+            return
+        }
         entry.beginClosing(notify = false, after = action)
     }
 
@@ -363,11 +391,11 @@ class SheetHostState {
     fun finish(id: Any) {
         val entry = entry(id) ?: return
         val notify = entry.pendingNotify
-        val after = entry.pendingAfter
+        val after = entry.pendingAfter.toList()
         val dismissed = entry.request
         drop(entry)
         if (notify) dismissed.onDismissRequest()
-        after?.invoke()
+        after.forEach { it() }
     }
 
     private fun entry(id: Any): Entry? =
@@ -387,8 +415,8 @@ val LocalSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) -> Uni
 @Composable
 fun SheetHost(state: SheetHostState) {
     val entries = state.entries
-    val menuRequest = state.menuHost.request
-    if (entries.isEmpty() && menuRequest == null) return
+    val menuRequests = state.menuHost.requests
+    if (entries.isEmpty() && menuRequests.isEmpty()) return
     // 本 Box 只做注册点：抽屉/对话框/菜单的实际渲染全在根
     // Scaffold 的 MiuixPopupHost（renderInRootScaffold=true），
     // 栈序由官方 dialogStates 注册顺序决定，菜单经 popupStates
@@ -396,15 +424,23 @@ fun SheetHost(state: SheetHostState) {
     Box(modifier = Modifier.fillMaxSize()) {
         entries.forEach { entry ->
             key(entry.request.id) {
-                when (entry.request.variant) {
-                    SheetVariant.BOTTOM -> OfficialBottomSheet(state, entry)
-                    SheetVariant.CENTER -> OfficialDialog(state, entry)
+                // themeWrapper 包住整个官方面板：材质/描边/底色
+                // 在包装主题内求值，与内容同主题（PlayerDialog
+                // 恒深色）；普通请求为 null 跟随应用主题。
+                val wrapper = entry.request.themeWrapper
+                if (wrapper != null) {
+                    wrapper { SheetEntry(state, entry) }
+                } else {
+                    SheetEntry(state, entry)
                 }
             }
         }
-        if (menuRequest != null) {
+        // 菜单栈按提交顺序注册（后开在上）；返回键只归栈内
+        // 最上层仍展开的菜单，底层菜单不抢先消费。
+        val topShownMenu = menuRequests.indexOfLast { it.show }
+        menuRequests.forEachIndexed { index, menuRequest ->
             key(menuRequest.id) {
-                MenuPopupHostLayer(menuRequest)
+                MenuPopupHostLayer(menuRequest, backEnabled = index == topShownMenu)
             }
         }
     }
@@ -424,7 +460,15 @@ fun SheetHost(state: SheetHostState) {
  * （退场播完）后本层随之卸载。
  */
 @Composable
-private fun MenuPopupHostLayer(request: MenuRequest) {
+private fun SheetEntry(state: SheetHostState, entry: SheetHostState.Entry) {
+    when (entry.request.variant) {
+        SheetVariant.BOTTOM -> OfficialBottomSheet(state, entry)
+        SheetVariant.CENTER -> OfficialDialog(state, entry)
+    }
+}
+
+@Composable
+private fun MenuPopupHostLayer(request: MenuRequest, backEnabled: Boolean) {
     val visible = remember(request.id) { mutableStateOf(true) }
     MiuixPopupUtils.PopupLayout(
         visible = visible,
@@ -435,7 +479,7 @@ private fun MenuPopupHostLayer(request: MenuRequest) {
         renderInRootScaffold = true,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            GlassMenuOverlay(request)
+            GlassMenuOverlay(request, backEnabled = backEnabled)
         }
     }
 }

@@ -2,6 +2,7 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -15,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
@@ -36,13 +36,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * 主搜索传 [onCancel] 时按官方仓库 example
  * `component/SearchBarSection.kt`（v0.9.5-rc06）组装官方
- * [SearchBar]：InputField 聚焦展开、outsideEndAction 显示
- * primary「取消」、系统返回先收起展开态；展开内容由搜索页
- * 顶栏下方的主体区承载（历史/热搜/建议/结果），故 SearchBar
- * 自身 content 槽留空。insideMargin 归零：左右间距已由顶栏
- * 宿主的 TitleControlSpacing/ActionIconPadding 承担，再叠
- * 官方默认 12dp 会双重内距。取消字号取 example 的 17sp，
- * 字重按全站 HyperOS 上限 Medium（example 为 Bold）。
+ * [SearchBar]，且整组位于页面内容区、不入顶栏槽：
+ * InputField 聚焦展开、outsideEndAction 显示 primary
+ * 「取消」（example 同款 end 12dp）、系统返回先收起展开态
+ * （官方 NavigationBackHandler，expanded 时才启用）；
+ * 展开内容（历史/热搜/建议空闲页）由 SearchBar 自身
+ * [content] 槽承接，收起后结果区在 SearchBar 下方呈现。
+ * insideMargin 用官方默认（SearchBarDefaults.InsideMargin
+ * 12dp 横向），不再归零迁就顶栏宿主间距。取消字号取
+ * example 的 17sp，字重按全站 HyperOS 上限 Medium
+ * （example 为 Bold）。内容区内 LocalGlassBackdrop 为
+ * null（录制层内不自采样），玻璃面走不透明回退
+ * surfaceContainerHigh，同官方 InputField 默认面色。
  *
  * 不传 [onCancel] 的复用方（首页订阅抽屉内筛选）保持裸
  * InputField：抽屉内不应让 SearchBar 的返回处理截获系统
@@ -66,6 +71,7 @@ fun SearchField(
     expanded: Boolean? = null,
     onExpandedChange: ((Boolean) -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
     var internalExpanded by remember { mutableStateOf(false) }
@@ -104,12 +110,11 @@ fun SearchField(
             },
             onExpandedChange = updateExpanded,
             modifier = modifier,
-            insideMargin = DpSize.Zero,
             expanded = isExpanded,
             outsideEndAction = {
                 Text(
                     modifier = Modifier
-                        .padding(start = 12.dp)
+                        .padding(end = 12.dp)
                         .clickable(
                             interactionSource = null,
                             indication = null,
@@ -122,8 +127,7 @@ fun SearchField(
                 )
             },
         ) {
-            // 展开内容在顶栏下方主体区（SearchScreen 的
-            // 历史/热搜/建议/结果），不在顶栏槽内再展开一层。
+            content()
         }
     }
 }

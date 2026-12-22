@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LogVarRuntime
@@ -22,10 +21,8 @@ import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
 import java.io.File
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * LogVar 管理页（Miuix 全统一）：官方顶栏脚手架（同日志页
@@ -64,16 +61,12 @@ class LogVarAdminActivity : ComponentActivity() {
         }
         setContent {
             DanmuThemeHost {
+                // 纯文本标题迁官方 largeTitle（同日志页/设置子页）：
+                // GlassTopAppBar expandable 大标题，滚动折叠
+                // title3；不再自组 title3 小标题行。WebView 顶距
+                // 随 topPad（展开栏高），不压栏。
                 AppTopBarScaffold(
-                    titleContent = {
-                        Text(
-                            text = stringResource(Res.string.settings_danmu_local_admin),
-                            style = MiuixTheme.textStyles.title3,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
-                    },
+                    largeTitle = stringResource(Res.string.settings_danmu_local_admin),
                     navigationIcon = {
                         TopBarActionBox(
                             MiuixIcons.Symbol.Back,
@@ -81,7 +74,6 @@ class LogVarAdminActivity : ComponentActivity() {
                             onClick = { finish() },
                         )
                     },
-                    collapseEnabled = false,
                 ) { topPad, _ ->
                     AndroidView(
                         factory = { webView },

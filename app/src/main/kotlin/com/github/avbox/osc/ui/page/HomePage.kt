@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -191,19 +192,34 @@ fun HomePage(
         label = "homeBackdrop",
     )
 
+        // 复合顶栏走官方 GlassTopAppBar 紧凑单行：标题槽是
+        // String 承载不了订阅源胶囊，胶囊入官方 navigationIcon
+        // 槽（TopAppBarLayout 全宽测量不截断）、More/搜索入
+        // actions 槽，largeTitle 空串无标题；不入 bottomContent
+        // 次行（会把单行栏撑成两行、内容整体下移）。横版 Hero
+        // 海报压顶关官方渐变带（topBandEnabled=false），竖版开。
         AppTopBarScaffold(
             collapseEnabled = false,
             topBarStartInset = navStart,
-            topScrimEnabled = homeLayout != HomeLayout.Horizontal,
+            topBandEnabled = homeLayout != HomeLayout.Horizontal,
             containerColor = backdropContainer,
-            titleContent = {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            navigationIcon = {
+                BoxWithConstraints {
                     Row(
                         modifier = Modifier
                             .widthIn(
+                                // navigationIcon 槽量到整栏宽，胶囊
+                                // 上限须自限：扣左右官方内缩
+                                // HorizontalPadding×2、actions 双钮
+                                // ButtonSize×2 + 钮距 8dp、胶囊与
+                                // actions 最小间距，避免窄屏压钮。
                                 max = minOf(
                                     HomeSourceCapsuleMaxWidth,
-                                    maxWidth - HomeTopBarControlSpacing,
+                                    (maxWidth -
+                                        GlassTopAppBarDefaults.HorizontalPadding * 2 -
+                                        GlassTopAppBarDefaults.ButtonSize * 2 -
+                                        8.dp - HomeTopBarControlSpacing)
+                                        .coerceAtLeast(0.dp),
                                 ),
                             )
                             // 源胶囊含 logo+文字无法换 GlassIconButton，
@@ -742,8 +758,11 @@ private fun HomeCapsule(
     trailingArrow: Boolean = false,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    // 分类底全改胶囊：圆角 = 标称高一半（40/2=20dp，同
-    // MiuixChip capsule 档）；首页压 Hero 背景保留玻璃面与
+    // 分类底全改胶囊：本行高恒 40dp（heightIn min 40 +
+    // 纵距 8×2 内含 body2/20dp 图标），圆角 20dp 即真
+    // 胶囊（MiuixChip 实际高约 46–50dp，胶囊档另取足量
+    // 半径，见 MiuixChipCapsuleCornerRadius）；首页压
+    // Hero 背景保留玻璃面与
     // 尾箭头，故不走 MiuixChip 本体。
     Row(
         modifier = modifier

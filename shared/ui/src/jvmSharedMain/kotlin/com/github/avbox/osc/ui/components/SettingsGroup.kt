@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -32,14 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -51,7 +46,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -61,6 +55,7 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -68,7 +63,6 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -101,9 +95,6 @@ private val IconBadgeSize = 40.dp
 private val IconBadgeGlyphSize = 24.dp
 
 private val IconBadgeRadius = 12.dp
-
-// 官方 TextFieldDefaults.CornerRadius / InsideMargin(16,16)。
-private val TextFieldShape = RoundedCornerShape(TextFieldDefaults.CornerRadius)
 
 private val TextFieldIconSize = 20.dp
 
@@ -176,9 +167,15 @@ fun SettingsCard(
         // 组外：SINGLE 自带官方 Card；FIRST/MIDDLE/LAST 是懒列表
         // 分组段（官方 example groupedCardItems 形态）：首段只圆上
         // 两角、末段只圆下两角、中间直角、无行间隙无分隔线。position 不再被吞（订阅源逐行独立卡根因）。
-        val container = color ?: MiuixTheme.colorScheme.surfaceContainer
+        // glass 段位（懒列表分组拼卡在玻璃抽屉内）：面色/
+        // 圆角走官方 GlassCardDefaults，与单卡 GlassCard 同档。
+        val container = color ?: if (glass) {
+            GlassCardDefaults.color()
+        } else {
+            MiuixTheme.colorScheme.surfaceContainer
+        }
         if (shape == null && position != SettingsCardPosition.SINGLE) {
-            val r = CardDefaults.CornerRadius
+            val r = if (glass) GlassCardDefaults.CornerRadius else CardDefaults.CornerRadius
             // 官方 example CardSegment 接缝：非末段底边外延 2px
             // 同色，避免 0.5x 降采样 RenderNode 光栅化 AA 黑缝。
             val seamBleed = if (position != SettingsCardPosition.LAST && container.alpha == 1f) {
@@ -776,149 +773,64 @@ fun SettingsTextFieldRow(
     var focused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, focused)
     Column(modifier = modifier.fillMaxWidth()) {
-        if (!masked) {
-            // 官方 Miuix TextField(state)：label 为浮动标签
-            // （useLabelAsPlaceholder=false，有值时上浮缩小，
-            // example TextFieldSection "With title" 同款），不再
-            // 外置标题行 + 占位标签双层。提示语无官方槽位，
-            // 落 supporting text（见下）。清除钮走官方
-            // trailingIcon 槽；圆角/InsideMargin/聚焦边框全默认。
-            TextField(
-                state = rememberHoistedTextFieldState(value, onValueChange),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { focused = it.isFocused },
-                label = label,
-                enabled = enabled,
-                lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
-                trailingIcon = if (clearable && value.isNotEmpty()) {
-                    {
-                        TextFieldIcon(
-                            symbol = MiuixIcons.Symbol.Close1,
-                            contentDescription = stringResource(Res.string.common_clear),
-                            enabled = enabled,
-                            onClick = { onValueChange("") },
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
-        } else {
-            // 安全输入：官方文档指定 BasicSecureTextField，不要
-            // 普通 TextField 加遮罩代替；表面按官方 TextField
-            // chrome 复刻（圆角 16/InsideMargin 16/聚焦 2dp 边框/
-            // secondaryContainer 底/浮动标签 17→10、上浮
-            // InsideMargin.height/2、输入区下移同量）。
-            // 清除钮与显隐钮并列 trailing：旧实现掩码分支吞掉
-            // clearable，TMDB API Key 清除钮根本不渲染（失效根因）。
-            val floating = value.isNotEmpty()
-            Surface(
-                shape = TextFieldShape,
-                color = MiuixTheme.colorScheme.secondaryContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        width = 2.dp,
-                        color = if (focused) {
-                            MiuixTheme.colorScheme.primary
-                        } else {
-                            Color.Transparent
-                        },
-                        shape = TextFieldShape,
-                    ),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = TextFieldDefaults.InsideMargin.width,
-                            end = 10.dp,
-                            top = TextFieldDefaults.InsideMargin.height,
-                            bottom = TextFieldDefaults.InsideMargin.height,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(
-                            text = label,
-                            fontSize = TextFieldLabelNormalSize.value.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onSecondaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .layout { measurable, constraints ->
-                                    // 浮动标签不占布局高（同官方
-                                    // DecorationBox 标签与输入同格叠放）。
-                                    val placeable = measurable.measure(constraints)
-                                    layout(placeable.width, 0) {
-                                        placeable.placeRelative(0, -placeable.height / 2)
-                                    }
-                                }
-                                .graphicsLayer {
-                                    val scale = if (floating) {
-                                        TextFieldLabelFloatingSize.value /
-                                            TextFieldLabelNormalSize.value
-                                    } else {
-                                        1f
-                                    }
-                                    scaleX = scale
-                                    scaleY = scale
-                                    transformOrigin = TransformOrigin(0f, 0f)
-                                    translationY = if (floating) {
-                                        -TextFieldDefaults.InsideMargin.height.toPx() / 2f
-                                    } else {
-                                        0f
-                                    }
-                                },
-                        )
-                        HoistedBasicTextField(
-                            value = value,
-                            onValueChange = onValueChange,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    top = if (floating) {
-                                        TextFieldDefaults.InsideMargin.height / 2
-                                    } else {
-                                        0.dp
-                                    },
-                                )
-                                .onFocusChanged { focused = it.isFocused },
-                            enabled = enabled,
-                            textStyle = MiuixTheme.textStyles.main.copy(
-                                color = if (enabled) {
-                                    MiuixTheme.colorScheme.onSurface
+        // 官方 Miuix TextField(state) 一体：label 浮动标签
+        // （useLabelAsPlaceholder=false，example TextFieldSection
+        // "With title" 同款）；掩码走官方 outputTransformation
+        // （同长圆点替换，选区/光标映射不变），显隐切换即
+        // 摘挂 transformation，不再自复刻 TextField chrome
+        // （旧 Surface+边框+浮动标签手绘退役）。清除/显隐钮
+        // 并列官方 trailingIcon 槽；圆角/InsideMargin/聚焦
+        // 边框全官方默认。提示语无官方槽位，落 supporting
+        // text（见下）。
+        TextField(
+            state = rememberHoistedTextFieldState(value, onValueChange),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focused = it.isFocused },
+            label = label,
+            enabled = enabled,
+            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+            keyboardOptions = if (masked) {
+                androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                )
+            } else {
+                androidx.compose.foundation.text.KeyboardOptions.Default
+            },
+            outputTransformation = if (masked && !revealed) {
+                MaskOutputTransformation
+            } else {
+                null
+            },
+            trailingIcon = if ((clearable && value.isNotEmpty()) || masked) {
+                {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (clearable && value.isNotEmpty()) {
+                            TextFieldIcon(
+                                symbol = MiuixIcons.Symbol.Close1,
+                                contentDescription = stringResource(Res.string.common_clear),
+                                enabled = enabled,
+                                onClick = { onValueChange("") },
+                            )
+                        }
+                        if (masked) {
+                            TextFieldIcon(
+                                symbol = if (revealed) {
+                                    MiuixIcons.Symbol.Hide
                                 } else {
-                                    MiuixTheme.colorScheme.disabledOnSurface
+                                    MiuixIcons.Symbol.Show
                                 },
-                            ),
-                            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                            masked = true,
-                            revealSecret = revealed,
-                        )
+                                contentDescription = null,
+                                enabled = enabled,
+                                onClick = { revealed = !revealed },
+                            )
+                        }
                     }
-                    if (clearable && value.isNotEmpty()) {
-                        TextFieldIcon(
-                            symbol = MiuixIcons.Symbol.Close1,
-                            contentDescription = stringResource(Res.string.common_clear),
-                            enabled = enabled,
-                            onClick = { onValueChange("") },
-                        )
-                    }
-                    TextFieldIcon(
-                        symbol = if (revealed) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
-                        contentDescription = null,
-                        enabled = enabled,
-                        onClick = { revealed = !revealed },
-                    )
                 }
-            }
-        }
+            } else {
+                null
+            },
+        )
         // supporting text：错误优先于提示（官方无此槽位，字阶/色
         // 取 body2 + error/onSurfaceVariantSummary 同摘要档）。
         val supporting = errorText ?: placeholder
@@ -937,11 +849,12 @@ fun SettingsTextFieldRow(
     }
 }
 
-// 官方 TextFieldDefaults 内部档：LabelFontSizeNormal 17 /
-// LabelFontSizeFloating 10（internal 不可引，数值照源码）。
-private val TextFieldLabelNormalSize = 17.dp
-
-private val TextFieldLabelFloatingSize = 10.dp
+// 掩码 outputTransformation：等长圆点替换显示文本，
+// 真值/选区/光标位置映射不变（官方 TextField 掩码接法）。
+private val MaskOutputTransformation =
+    androidx.compose.foundation.text.input.OutputTransformation {
+        if (length > 0) replace(0, length, "\u2022".repeat(length))
+    }
 
 @Composable
 private fun TextFieldIcon(

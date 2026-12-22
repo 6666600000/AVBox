@@ -32,6 +32,9 @@ fun WeekdayChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badgeCount: Int = 0,
+    // 等宽窄格（追更 8 格/提醒 7 格）传 true 走
+    // MiuixChip 紧凑档，防窄屏星期文字截断。
+    compact: Boolean = false,
 ) {
     // 官方 BadgedBox 定位（徽章探出锚点右上），Text 裸传吃
     // Badge 内部合并字阶（example BadgeSection 同款）。
@@ -54,6 +57,7 @@ fun WeekdayChip(
             selected = selected,
             onClick = onClick,
             modifier = Modifier.fillMaxWidth(),
+            compact = compact,
         )
     }
 }

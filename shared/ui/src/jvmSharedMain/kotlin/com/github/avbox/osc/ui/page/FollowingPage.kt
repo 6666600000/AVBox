@@ -329,6 +329,7 @@ private fun WeekdayFilterBar(
             selected = selectedDay == null,
             onClick = { onSelectDay(null) },
             modifier = Modifier.weight(1f),
+            compact = true,
         )
         labels.forEachIndexed { index, label ->
             WeekdayChip(
@@ -337,6 +338,7 @@ private fun WeekdayFilterBar(
                 badgeCount = counts[index] ?: 0,
                 onClick = { onSelectDay(index) },
                 modifier = Modifier.weight(1f),
+                compact = true,
             )
         }
     }

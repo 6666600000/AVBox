@@ -323,7 +323,8 @@
     <string name="search_exact_summary">Only show results with the exact title</string>
     <string name="search_sites">Search sites</string>
     <string name="search_sites_none_hint">No sites selected — searches will return nothing</string>
-    <string name="search_sites_selected_hint">Selected %1$d/%2$d. Select all to search every site</string>
+    <string name="search_sites_selected_hint">Selected %1$d/%2$d</string>
+    <string name="search_sites_group_selected">%1$s · Selected %2$d/%3$d</string>
     <string name="search_sites_empty">No sites available</string>
     <string name="search_sites_filter_empty">No matching sites</string>
 

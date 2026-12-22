@@ -42,6 +42,9 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
     PlayerDialog(
         onDismiss = onDismiss,
         title = stringResource(Res.string.danmu_settings),
+        // 横屏总高（标题+内距+重置行+7 行）超常见横屏高，
+        // 宿主封顶纵滚，防上下行被裁。
+        isScrollable = true,
     ) {
         val dismissThen = LocalPlayerSheetDismissThen.current
         SheetPanel(width = playerDim(PlayerDims.VS_520)) {

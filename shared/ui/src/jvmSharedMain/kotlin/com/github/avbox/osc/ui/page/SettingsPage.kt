@@ -1,8 +1,7 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -14,14 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.rememberScrollState
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -53,6 +48,7 @@ import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.shared.ui.resources.*
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -405,23 +401,17 @@ private fun AboutPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(topPad + 12.dp))
-            Box(
+            // 真图标：与桌面图标同源（.icon/onebox_icon.png
+            // 解码入 composeResources），88dp 盒 + 24dp
+            // squircle 裁切同 example AboutPage logo 位；
+            // Play 字形占位退役。
+            Image(
+                painter = painterResource(Res.drawable.onebox_icon),
+                contentDescription = null,
                 modifier = Modifier
                     .size(88.dp)
-                    .squircleClip(24.dp)
-                    .background(MiuixTheme.colorScheme.surfaceContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = rememberSymbolPainter(
-                        MiuixIcons.Symbol.Play,
-                        weight = SymbolWeights.Max,
-                    ),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp),
-                )
-            }
+                    .squircleClip(24.dp),
+            )
             Text(
                 text = "OneBox",
                 modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
@@ -449,7 +439,8 @@ private fun AboutPage(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            SettingsGroup(title = null) {
+            // 关于页卡走官方 GlassCard（example AboutPage 同款）。
+            SettingsGroup(title = null, glass = true) {
                 SettingsCard(SettingsCardPosition.SINGLE) {
                     SettingsRow(
                         title = stringResource(Res.string.settings_github),
@@ -460,14 +451,10 @@ private fun AboutPage(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Card(
+            GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp),
-                cornerRadius = CardDefaults.CornerRadius,
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                ),
                 insideMargin = PaddingValues(16.dp),
             ) {
                 Text(

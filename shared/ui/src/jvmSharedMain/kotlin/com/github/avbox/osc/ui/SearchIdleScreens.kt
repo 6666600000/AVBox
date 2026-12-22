@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -29,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
@@ -55,7 +52,6 @@ fun SearchIdleContent(
     hotSearch: List<String>,
     suggest: List<String>,
     query: String,
-    topPad: Dp,
     incognito: Boolean,
     onSearch: (String) -> Unit,
     onClearHistory: () -> Unit,
@@ -73,11 +69,13 @@ fun SearchIdleContent(
             .verticalScroll(rememberScrollState())
             .clearFocusOnDrag(focusManager),
     ) {
-        Spacer(Modifier.height(topPad - 20.dp))
+        // 空闲页由官方 SearchBar content 槽（展开态）或其
+        // 下方结果区（收起态）承接，顶距只剩与搜索框的
+        // 12dp 间距，不再叠顶栏 topPad 几何。
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 32.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             cornerRadius = CardDefaults.CornerRadius,
             insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(

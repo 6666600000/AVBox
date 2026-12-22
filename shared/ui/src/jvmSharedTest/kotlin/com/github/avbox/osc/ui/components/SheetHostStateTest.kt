@@ -1,6 +1,8 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -204,5 +206,78 @@ class SheetHostStateTest {
         state.finish(first)
         assertEquals(1, state.entries.size)
         assertSame(second, state.request?.id)
+    }
+
+    @Test
+    fun dismissThenWhileClosing_queuesActionInsteadOfDropping() {
+        val state = SheetHostState()
+        var notified = 0
+        val acted = mutableListOf<Int>()
+        val id = Any()
+        state.submit(request(id) { notified++ })
+
+        // 先行用户关闭进入退场，连点的 dismissThen 不得丢弃。
+        state.requestDismiss(id)
+        state.dismissThen(id) { acted.add(1) }
+        state.dismissThen(id) { acted.add(2) }
+        assertEquals(emptyList<Int>(), acted)
+
+        state.finish(id)
+        assertEquals(1, notified)
+        assertEquals(listOf(1, 2), acted)
+    }
+
+    @Test
+    fun dismissThenAfterFinish_runsImmediately() {
+        val state = SheetHostState()
+        var acted = 0
+        val id = Any()
+        state.submit(request(id))
+        state.dismissThen(id) { acted++ }
+        state.finish(id)
+        assertEquals(1, acted)
+
+        // 条目已移除=退场已完成，迟到 action 立即执行不丢弃。
+        state.dismissThen(id) { acted++ }
+        assertEquals(2, acted)
+    }
+
+    private fun menu(id: Any) = MenuRequest(
+        id = id,
+        show = true,
+        onDismissRequest = {},
+        anchorBounds = Rect.Zero,
+        backdrop = null,
+        sizing = GlassPopupSizing(),
+        content = {},
+    )
+
+    @Test
+    fun menuStack_stacksAndClearsIndependently() {
+        val state = SheetHostState()
+        val first = Any()
+        val second = Any()
+        val parent = menu(first)
+        state.submitMenu(parent)
+        val nested = menu(second)
+        state.submitMenu(nested)
+
+        // 菜单内再开菜单叠在父层之上，不顶替（旧单槽互斥退役）。
+        assertEquals(2, state.menuHost.requests.size)
+        assertSame(parent, state.menuHost.requests[0])
+        assertSame(nested, state.menuHost.request)
+
+        // 底层重组更新原地替换、不翻到栈顶。
+        val updatedParent = menu(first)
+        state.submitMenu(updatedParent)
+        assertSame(updatedParent, state.menuHost.requests[0])
+        assertSame(nested, state.menuHost.request)
+
+        // 关上层后下层仍在；迟到 clear 不影响栈内其他层。
+        state.clearMenu(second)
+        assertEquals(1, state.menuHost.requests.size)
+        assertSame(updatedParent, state.menuHost.request)
+        state.clearMenu(second)
+        assertEquals(1, state.menuHost.requests.size)
     }
 }

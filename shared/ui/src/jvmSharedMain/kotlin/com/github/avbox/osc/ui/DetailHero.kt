@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -92,10 +91,9 @@ import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.components.rememberHeroImageSizes
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import com.github.avbox.osc.ui.platform.PlatformStartedEffect
 import com.github.avbox.osc.ui.platform.PlatformToast
-import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
@@ -903,7 +901,9 @@ private fun LineSwitchSheet(
                 start = 16.dp,
                 end = 16.dp,
                 top = 4.dp,
-                bottom = navigationBarInsetsIgnoringVisibility().asPaddingValues().calculateBottomPadding() + 16.dp,
+                // 底距 16dp 内容档；导航栏 inset 由宿主官方
+                // defaultWindowInsetsPadding 承担，不再双叠。
+                bottom = 16.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1254,7 +1254,7 @@ private fun DetailHeroPosterLoading(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        PlatformLoadingIndicator()
+        CircularProgressIndicator()
     }
 }
 

@@ -83,6 +83,7 @@ fun FollowReminderSheet(
                         }
                     },
                     modifier = Modifier.weight(1f),
+                    compact = true,
                 )
             }
         }

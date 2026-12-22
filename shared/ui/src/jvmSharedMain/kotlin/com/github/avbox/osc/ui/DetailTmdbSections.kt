@@ -45,7 +45,7 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.mouseDragScroll
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -289,7 +289,7 @@ private fun TmdbCastItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(if (immersive) ImmersiveCastItemWidth else CastItemWidth),
     ) {
-        // 演员头像官方圆形（不再 squircle appBadgeShape）。
+        // 演员头像官方圆形。
         Surface(
             onClick = onClick,
             shape = CircleShape,
@@ -398,9 +398,9 @@ private fun TmdbCastSheet(
         headerContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                // 与正文列同几何：宿主 insideMargin 12 之外
-                // 再留 12，头像列与简介列左缘对齐（原量测）。
-                modifier = Modifier.padding(horizontal = 12.dp),
+                // 文字列统一 28：宿主 insideMargin 12 + 内容 16，
+                // 与选集/线路抽屉同几何（原 12+12=24 退役）。
+                modifier = Modifier.padding(horizontal = 16.dp),
             ) {
                 AsyncImage(
                     model = TmdbImages.profileUrl(
@@ -439,7 +439,8 @@ private fun TmdbCastSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                // 同上文字列 28；底距 16 内容档，导航 inset 宿主承担不双叠。
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             if (personState is CastPersonState.Loading) {
                 Box(
@@ -448,7 +449,7 @@ private fun TmdbCastSheet(
                         .padding(top = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlatformLoadingIndicator()
+                    CircularProgressIndicator()
                 }
             } else {
                 val biography = person?.biography.orEmpty()

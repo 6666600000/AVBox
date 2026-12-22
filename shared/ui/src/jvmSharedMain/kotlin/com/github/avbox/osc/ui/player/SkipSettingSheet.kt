@@ -28,6 +28,9 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
     PlayerDialog(
         onDismiss = onDismiss,
         title = stringResource(Res.string.player_skip_setting),
+        // 横屏总高临界超屏（手动行+键盘避让叠加更甚），
+        // 宿主封顶纵滚，防上下行被裁。
+        isScrollable = true,
     ) {
         SheetPanel(width = playerDim(460f)) {
             var autoSkip by remember { mutableStateOf(state.introSkip.enabled) }

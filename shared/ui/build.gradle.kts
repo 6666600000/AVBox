@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.library)
@@ -87,3 +89,11 @@ configurations.configureEach {
     exclude(group = "xmlpull", module = "xmlpull")
     exclude(group = "xpp3", module = "xpp3_min")
 }
+
+// onebox_icon.png 是二进制，snapshot 推送不了；与 app 模块同口径，
+// 配置期从 .icon/onebox_icon.png.b64 解码入 composeResources。
+val oneboxIconRes = layout.projectDirectory.file("src/commonMain/composeResources/drawable/onebox_icon.png").asFile
+oneboxIconRes.parentFile.mkdirs()
+oneboxIconRes.writeBytes(
+    Base64.getMimeDecoder().decode(rootProject.file(".icon/onebox_icon.png.b64").readText())
+)

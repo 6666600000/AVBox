@@ -30,7 +30,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
@@ -162,6 +164,25 @@ private fun MainContent(bootErrorMsg: String?) {
         }
     }
     val pagerState = rememberPagerState(pageCount = { visibleTabs.size })
+
+    // 导航自定义隐藏页后 pager 钳制：visibleTabs 缩减时页下标
+    // 与 tab 身份脱钩（停在追更页关记录、停在我的页关任一页
+    // 都会错位/超界，选中态与实际页不一致）。按身份对齐：
+    // 当前 tab 仍可见则滚到其新下标；当前 tab 本身被隐藏则
+    // 下标钳制到新范围末页。无动画直达，避免隐藏瞬间滑页。
+    var previousVisibleTabs by remember { mutableStateOf<List<AppTab>?>(null) }
+    LaunchedEffect(visibleTabs) {
+        val previous = previousVisibleTabs
+        previousVisibleTabs = visibleTabs
+        if (previous == null || previous == visibleTabs) return@LaunchedEffect
+        val currentTab = previous.getOrNull(pagerState.currentPage)
+        val target = currentTab?.let { visibleTabs.indexOf(it) }
+            ?.takeIf { it >= 0 }
+            ?: pagerState.currentPage.coerceIn(0, visibleTabs.lastIndex)
+        if (target != pagerState.currentPage) {
+            pagerState.scrollToPage(target)
+        }
+    }
 
     LaunchedEffect(Unit) {
         if (homeViewModel.defaultLiveLaunched) return@LaunchedEffect

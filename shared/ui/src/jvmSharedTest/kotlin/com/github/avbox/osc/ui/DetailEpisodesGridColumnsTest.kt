@@ -65,8 +65,8 @@ class DetailEpisodesGridColumnsTest {
     fun fourColumnCell_keepsSlackForFontMetrics() {
         val contentWidth = 360f - EpisodeGridSidePadding.value * 2
         val cellWidth = (contentWidth - EpisodeGridSpacing.value * 3) / 4
-        val textBudget = cellWidth - ChipHorizontalPaddingDp
-        val widestAllowedName = cellWidth - ChipHorizontalPaddingDp - ChipTextSlackDp
+        val textBudget = cellWidth - ChipHorizontalPaddingPerSideDp
+        val widestAllowedName = cellWidth - ChipHorizontalPaddingPerSideDp * 2
         assertEquals(60f, textBudget, 0.01f)
         assertTrue(textBudget >= widestAllowedName * FontMetricsTolerance)
     }
@@ -78,8 +78,8 @@ class DetailEpisodesGridColumnsTest {
         assertEquals(3, columns)
         val contentWidth = 320f - EpisodeGridSidePadding.value * 2
         val cellWidth = (contentWidth - EpisodeGridSpacing.value * (columns - 1)) / columns
-        val textBudget = cellWidth - ChipHorizontalPaddingDp
-        val widestAllowedName = cellWidth - ChipHorizontalPaddingDp - ChipTextSlackDp
+        val textBudget = cellWidth - ChipHorizontalPaddingPerSideDp
+        val widestAllowedName = cellWidth - ChipHorizontalPaddingPerSideDp * 2
         assertTrue(textBudget >= widestAllowedName * FontMetricsTolerance)
     }
 }

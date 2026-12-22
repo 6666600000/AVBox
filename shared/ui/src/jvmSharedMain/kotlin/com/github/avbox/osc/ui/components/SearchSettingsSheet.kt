@@ -59,7 +59,7 @@ fun SearchSettingsSheet(
     var query by remember { mutableStateOf("") }
     var filterExpanded by remember { mutableStateOf(false) }
 
-    // 前缀分组：名称含「 | 」/「｜」时拆组名与短名，
+    // 前缀分组：名称含「|」/「｜」/「丨」时拆组名与短名（订阅配置常用「丨」作分隔，漏了它分组与去前缀全失效、行内全名换行），
     // 无分隔符归入无题组；过滤同时匹配全名与 key。
     val groups = remember(sources, query) {
         val q = query.trim()
@@ -71,7 +71,7 @@ fun SearchSettingsSheet(
             }
             .groupBy { source ->
                 val name = source.name.orEmpty()
-                val sep = name.indexOfFirst { it == '|' || it == '｜' }
+                val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
                 if (sep > 0) name.substring(0, sep).trim() else ""
             }
     }
@@ -96,9 +96,11 @@ fun SearchSettingsSheet(
                     insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
                 )
                 // 官方 TabRowWithContour 直接落在纯色画布上，
-                // 不再套外层白卡：默认轨道色 surface 与画布同色
-                // 融为一体，选中片 surfaceContainer 白片浮起
-                // （仓库 tabRowColors 默认）；纯文本无图标。
+                // 不再套外层白卡。默认轨道色 surface 与画布同色
+                // 融为一体，未选中项看不清（2026-12-23 实机），
+                // 轨道改官方 tabRowColors 的 surfaceContainerHighest
+                // 灰面（同播放器参数分段先例），选中片
+                // surfaceContainer 白片浮起；纯文本无图标。
                 TabRowWithContour(
                     tabs = listOf(
                         stringResource(Res.string.search_layout_horizontal),
@@ -113,6 +115,10 @@ fun SearchSettingsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 12.dp),
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor =
+                            MiuixTheme.colorScheme.surfaceContainerHighest,
+                    ),
                     // 分段全改胶囊圆角（半径 = 官方高度一半）。
                     cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
                 )
@@ -208,7 +214,12 @@ fun SearchSettingsSheet(
                             it.key.orEmpty() in selected
                         }
                         SmallTitle(
-                            text = "$prefix · $groupSelected/${groupSources.size}",
+                            text = stringResource(
+                                Res.string.search_sites_group_selected,
+                                prefix,
+                                groupSelected,
+                                groupSources.size,
+                            ),
                             insideMargin = PaddingValues(
                                 horizontal = 0.dp,
                                 vertical = 8.dp,
@@ -232,7 +243,7 @@ fun SearchSettingsSheet(
                                         val fullName = source.name
                                             ?.takeIf { it.isNotEmpty() } ?: key
                                         val sepIndex = fullName.indexOfFirst {
-                                            it == '|' || it == '｜'
+                                            it == '|' || it == '｜' || it == '丨'
                                         }
                                         val shortName = if (
                                             prefix.isEmpty() || sepIndex < 0

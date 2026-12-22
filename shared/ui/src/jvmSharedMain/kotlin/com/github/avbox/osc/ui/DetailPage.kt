@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -46,7 +46,7 @@ fun DetailPage(
                 modifier = Modifier.fillMaxSize(),
                 loadingContent = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        PlatformLoadingIndicator()
+                        CircularProgressIndicator()
                         if (loadingText != null) {
                             Spacer(Modifier.height(16.dp))
                             Text(

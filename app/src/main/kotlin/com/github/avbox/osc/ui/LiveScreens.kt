@@ -87,9 +87,9 @@ import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 
 @Composable
@@ -340,7 +340,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
                     contentDescription = stringResource(Res.string.live_epg),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             },
             onClick = actions.onEpgSheetOpen,
@@ -351,7 +351,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Settings),
                     contentDescription = stringResource(Res.string.live_settings),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             },
             onClick = actions.onSettingsSheetOpen,
@@ -361,15 +361,14 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
 
 @Composable
 private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
-    IconButton(
+    // 官方 GlassIconButton 一体（玻璃面/描边/阴影/按压），
+    // 直径官方 ButtonSize 44dp、字形 28dp（example 玻璃
+    // 顶栏钮同档）；视频之上 backdrop=null 不采样
+    // SurfaceView，fill 走播放器深色面保白字可读。
+    GlassIconButton(
         onClick = onClick,
-        modifier = Modifier
-            .size(40.dp)
-            .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
-        backgroundColor = Color.Transparent,
-        cornerRadius = 20.dp,
-        minWidth = 40.dp,
-        minHeight = 40.dp,
+        size = GlassTopAppBarDefaults.ButtonSize,
+        fill = rememberPlayerDarkColors().surfaceContainer,
     ) { icon() }
 }
 
@@ -523,25 +522,50 @@ private fun ChannelListSection(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = navBarInset + 24.dp),
     ) {
-        itemsIndexed(channelList.rows, key = { index, _ -> rowKeys.getOrElse(index) { "__idx_$index" } }) { _, row ->
-            val channel = row.channel
-            if (channel == null) {
-                val group = row.group ?: return@itemsIndexed
-                GroupHeaderRow(
-                    group = group,
-                    expanded = channelList.expandedGroups.contains(group.groupIndex),
-                    locked = channelList.lockedGroups.contains(group.groupIndex),
-                    onToggle = { onToggleGroup(group.groupIndex) },
-                )
-            } else {
-                val group = row.group
-                ChannelRow(
-                    row = row,
-                    selected = group != null &&
-                        group.groupIndex == channelList.playingGroupIndex &&
-                        channel.channelIndex == channelList.playingChannelIndex,
-                    onSelect = { onSelectChannel(group?.groupIndex ?: 0, row.channelPos) },
-                )
+        itemsIndexed(channelList.rows, key = { index, _ -> rowKeys.getOrElse(index) { "__idx_$index" } }) { index, row ->
+            // 分组卡：同组行以 SettingsCard 段位拼一张官方
+            // Card（example groupedCardItems 形态，首段圆上
+            // 角、末段圆下角、无行间隙），不再每行独立嵌套卡。
+            val rows = channelList.rows
+            val prevSameGroup = index > 0 &&
+                rows[index - 1].group?.groupIndex == row.group?.groupIndex
+            val nextSameGroup = index < rows.lastIndex &&
+                rows[index + 1].group?.groupIndex == row.group?.groupIndex
+            val position = when {
+                !prevSameGroup && !nextSameGroup -> SettingsCardPosition.SINGLE
+                !prevSameGroup -> SettingsCardPosition.FIRST
+                !nextSameGroup -> SettingsCardPosition.LAST
+                else -> SettingsCardPosition.MIDDLE
+            }
+            Column {
+                SettingsCard(
+                    position = position,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                ) {
+                    val channel = row.channel
+                    if (channel == null) {
+                        val group = row.group
+                        if (group != null) {
+                            GroupHeaderRow(
+                                group = group,
+                                expanded = channelList.expandedGroups.contains(group.groupIndex),
+                                locked = channelList.lockedGroups.contains(group.groupIndex),
+                                onToggle = { onToggleGroup(group.groupIndex) },
+                            )
+                        }
+                    } else {
+                        val group = row.group
+                        ChannelRow(
+                            row = row,
+                            selected = group != null &&
+                                group.groupIndex == channelList.playingGroupIndex &&
+                                channel.channelIndex == channelList.playingChannelIndex,
+                            isLastInGroup = !nextSameGroup,
+                            onSelect = { onSelectChannel(group?.groupIndex ?: 0, row.channelPos) },
+                        )
+                    }
+                }
+                if (!nextSameGroup) Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
@@ -556,8 +580,8 @@ private fun GroupHeaderRow(
 ) {
     // 官方 BasicComponent 本体（56dp 行高/16dp 内距/官方洗色）。
     BasicComponent(
-        // 与频道卡文字列对齐：卡边距 12 + 行内距 16 = 28。
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        // 分组卡内行：卡边距 12 + 行内距 16 = 文字列 28。
+        modifier = Modifier.fillMaxWidth(),
         onClick = onToggle,
         endActions = {
             if (locked) {
@@ -592,58 +616,56 @@ private fun GroupHeaderRow(
 private fun ChannelRow(
     row: LiveListRow,
     selected: Boolean,
+    isLastInGroup: Boolean,
     onSelect: () -> Unit,
 ) {
     val channel = row.channel ?: return
-    // 选中语言（官方 TabRow 语言；chip 已改官方 Button
-    // Primary，不再同此）：选中
-    // surfaceContainer + onBackground Bold、无描边，未选中
-    // 透明同几何不跳动；官方 Card squircle + BasicComponent
-    // 行（Contour 8dp 圆角档）。
-    Card(
+    // 分组卡内官方 BasicComponent 行；选中语言：整行
+    // secondaryContainer 底 + onBackground Medium（字重
+    // 上限 Medium，旧 Bold 退役），未选中透明同几何不
+    // 跳动。末行选中底按组卡下圆角裁切不溢出。
+    val selectedShape = RoundedCornerShape(
+        bottomStart = if (isLastInGroup) CardDefaults.CornerRadius else 0.dp,
+        bottomEnd = if (isLastInGroup) CardDefaults.CornerRadius else 0.dp,
+    )
+    BasicComponent(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp),
-        cornerRadius = TabRowDefaults.TabRowWithContourCornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = if (selected) {
-                MiuixTheme.colorScheme.surfaceContainer
-            } else {
-                Color.Transparent
-            },
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-        ),
-        showIndication = true,
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(selectedShape)
+                        .background(MiuixTheme.colorScheme.secondaryContainer)
+                } else {
+                    Modifier
+                },
+            ),
         onClick = onSelect,
-    ) {
-        BasicComponent(
-            modifier = Modifier.fillMaxWidth(),
-            startAction = {
-                Text(
-                    text = channel.channelNum.toString(),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = if (selected) {
-                        MiuixTheme.colorScheme.onBackground
-                    } else {
-                        MiuixTheme.colorScheme.onSurfaceContainerVariant
-                    },
-                    modifier = Modifier.width(36.dp),
-                )
-            },
-        ) {
+        startAction = {
             Text(
-                text = channel.channelName ?: "",
-                style = MiuixTheme.textStyles.body2,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                text = channel.channelNum.toString(),
+                style = MiuixTheme.textStyles.footnote2,
                 color = if (selected) {
                     MiuixTheme.colorScheme.onBackground
                 } else {
-                    MiuixTheme.colorScheme.onSurfaceContainer
+                    MiuixTheme.colorScheme.onSurfaceContainerVariant
                 },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(36.dp),
             )
-        }
+        },
+    ) {
+        Text(
+            text = channel.channelName ?: "",
+            style = MiuixTheme.textStyles.body2,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            color = if (selected) {
+                MiuixTheme.colorScheme.onBackground
+            } else {
+                MiuixTheme.colorScheme.onSurfaceContainer
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -689,6 +711,20 @@ private fun EpgSheet(
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             itemsIndexed(epgList) { index, item ->
+                // EPG 分组卡：段位拼一张官方 GlassCard 面
+                // （GlassCardDefaults 色 + 段位圆角），行本体
+                // 官方 BasicComponent；文字列 = 宿主 12 + 行
+                // 内距 16 = 28。
+                val position = when {
+                    epgList.size == 1 -> SettingsCardPosition.SINGLE
+                    index == 0 -> SettingsCardPosition.FIRST
+                    index == epgList.lastIndex -> SettingsCardPosition.LAST
+                    else -> SettingsCardPosition.MIDDLE
+                }
+                SettingsCard(
+                    position = position,
+                    glass = true,
+                ) {
                 val isNow = item.startdateTime != null && item.enddateTime != null &&
                         !now.before(item.startdateTime) && !now.after(item.enddateTime)
                 val clickable = item.startdateTime != null && !now.before(item.startdateTime) &&
@@ -747,6 +783,7 @@ private fun EpgSheet(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
                 }
             }
         }

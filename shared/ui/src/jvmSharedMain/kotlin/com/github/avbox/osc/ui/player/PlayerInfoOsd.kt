@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -35,10 +34,8 @@ import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.semantics
 
-private const val OSD_LABEL_ALPHA = 0.6f
 private const val OSD_VALUE_MAX_LINES = 3
 private val OSD_SAFE_INSET = 40.dp
 
@@ -46,7 +43,8 @@ private val OSD_SAFE_INSET = 40.dp
 fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidth: Dp) {
     val visible = state.infoOsdVisible
     val edge = playerEdgePadding()
-    val corner = playerDim(PlayerDims.VS_8)
+    // 圆角取播放器面板档 VS_12，四角一致（原顶角直角贴边退役）。
+    val corner = playerDim(PlayerDims.VS_12)
     val padH = playerDim(PlayerDims.VS_12)
     val padV = playerDim(PlayerDims.VS_10)
     val gap = playerDim(PlayerDims.VS_5)
@@ -65,8 +63,10 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     val rightLabelWidth = remember(measurer, density, lineSize, baseStyle, rightLabels) {
         with(density) { labelWidthPx(rightLabels, measurer, baseStyle, lineSize).toDp() }
     }
-    val safeStart = if (landscape) OSD_SAFE_INSET else 0.dp
-    val safeTop = if (landscape) 0.dp else OSD_SAFE_INSET
+    // 外边距 padH/padV 使四角圆角完整露出；安全内缩相应扣减，
+    // 文字列总位移与旧贴边形态一致。
+    val safeStart = if (landscape) (OSD_SAFE_INSET - padH).coerceAtLeast(0.dp) else 0.dp
+    val safeTop = if (landscape) 0.dp else (OSD_SAFE_INSET - padV).coerceAtLeast(0.dp)
     val contentLimit = (maxWidth - edge - safeStart - padH).coerceAtLeast(0.dp)
     val groupLimit = if (landscape) {
         ((contentLimit - columnGap).coerceAtLeast(0.dp) / 2f)
@@ -86,30 +86,18 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     PlayerDarkTheme {
     Column(
         modifier = Modifier
-            .padding(end = edge)
-            .widthIn(max = maxWidth - edge)
+            .padding(start = padH, top = padV, end = edge)
+            .widthIn(max = maxWidth - edge - padH)
             .glassPanel(
                 backdrop = null,
-                shape = GlassShape(
-                    topStart = 0.dp,
-                    topEnd = 0.dp,
-                    bottomEnd = corner,
-                    bottomStart = corner,
-                ),
+                shape = GlassShape(corner),
                 style = GlassDefaults.Style,
                 alpha = 1f,
                 material = GlassDialogDefaults.material(),
                 stroke = GlassDialogDefaults.stroke(),
                 shading = false,
                 fallback = Modifier
-                    .clip(
-                        GlassShape(
-                            topStart = 0.dp,
-                            topEnd = 0.dp,
-                            bottomEnd = corner,
-                            bottomStart = corner,
-                        )
-                    )
+                    .clip(GlassShape(corner))
                     .background(rememberPlayerDarkColors().surfaceContainer),
             )
             .then(tapModifier)
@@ -155,11 +143,10 @@ private fun OsdGroup(
     val valueLimit = (groupLimit - labelWidth - labelGap).coerceAtLeast(0.dp)
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         lines.forEach { line ->
-            // 官方 BasicComponent 行高档 56dp + 合并语义（标签+值一读）。
+            // OSD 为只读信息面非可点行：不套 BasicComponent 56dp
+            // 行高，行高随字阶、行距 gap 收密度；合并语义保留。
             Row(
-                modifier = Modifier
-                    .heightIn(min = 56.dp)
-                    .semantics(mergeDescendants = true) {},
+                modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OsdLabel(line.first, size, Modifier.width(labelWidth))
@@ -180,9 +167,7 @@ private fun OsdFooterLine(
 ) {
     val valueLimit = (contentLimit - labelWidth - labelGap).coerceAtLeast(0.dp)
     Row(
-        modifier = Modifier
-            .heightIn(min = 56.dp)
-            .semantics(mergeDescendants = true) {},
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         OsdLabel(line.first, size, Modifier.width(labelWidth))
@@ -196,7 +181,8 @@ private fun OsdLabel(text: String, size: TextUnit, modifier: Modifier = Modifier
     Text(
         text = text,
         modifier = modifier,
-        color = Color.White.copy(alpha = OSD_LABEL_ALPHA),
+        // 标签色走官方摘要色（PlayerDarkTheme 内恒深色档），不再自定 alpha。
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         style = MiuixTheme.textStyles.footnote1,
         fontSize = size,
         maxLines = 1,
@@ -208,7 +194,7 @@ private fun OsdValue(text: String, size: TextUnit, modifier: Modifier = Modifier
     Text(
         text = text,
         modifier = modifier,
-        color = Color.White,
+        color = MiuixTheme.colorScheme.onBackground,
         style = MiuixTheme.textStyles.footnote1,
         fontSize = size,
         maxLines = maxLines,

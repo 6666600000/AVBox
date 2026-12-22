@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -69,7 +69,7 @@ fun LoadStateBox(
     emptyIcon: VariableSymbol? = null,
     emptyAction: (@Composable () -> Unit)? = null,
     errorIcon: VariableSymbol? = null,
-    loadingContent: @Composable () -> Unit = { PlatformLoadingIndicator() },
+    loadingContent: @Composable () -> Unit = { CircularProgressIndicator() },
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         when (state) {

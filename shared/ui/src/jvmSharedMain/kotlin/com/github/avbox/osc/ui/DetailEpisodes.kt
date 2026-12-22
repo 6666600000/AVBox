@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
@@ -65,9 +64,9 @@ import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.components.miuixChipHeightDp
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.PlatformToast
-import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.util.EpisodeMatcher
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
@@ -957,15 +956,23 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                 upperBound = columnUpperBound,
             )
             val episodeKeys = remember(episodes) { episodes.uniqueLazyKeys { it.name.orEmpty() } }
-            val gridBottomPadding = navigationBarInsetsIgnoringVisibility()
-                .asPaddingValues().calculateBottomPadding() + EpisodeGridSidePadding
-            // 网格内容高封顶：一页行数 × chip 高（官方最小
-            // 触控高 40dp 与字阶行高取大）+ 行距 + 底距；
-            // 集少时抽屉随之收拢，集多时仍由 0.9 上限截断
-            // 后网格内滚动。量测口径同原网格（边距/行距不变）。
+            // 底距只留内容档 16dp：宿主 GlassBottomSheet
+            // defaultWindowInsetsPadding 已加导航栏 inset，
+            // 此处再加即双叠（M3 去重）。
+            val gridBottomPadding = EpisodeGridSidePadding
+            // 网格内容高封顶：一页行数 × chip 实际高 + 行距
+            // + 底距；集少时抽屉随之收拢，集多时仍由 0.9
+            // 上限截断后网格内滚动。chip 实际高走
+            // miuixChipHeightDp 统一口径（官方 InsideMargin
+            // 纵距 + button 字阶行高上界，约 50.7dp），不再
+            // 按标称最小高 40dp 少估 6–10dp/行裁末行；列数
+            // 估算的 body2 字号口径存量不变，不在此批调整。
             val pageRows = ((minOf(episodes.size, groupCount) + columnCount - 1) / columnCount)
                 .coerceAtLeast(1)
-            val chipHeight = maxOf(40f, fontSizeDp * 1.5f + 16f).dp
+            val buttonFontSizeDp = with(LocalDensity.current) {
+                MiuixTheme.textStyles.button.fontSize.toDp().value
+            }
+            val chipHeight = miuixChipHeightDp(buttonFontSizeDp).dp
             val gridContentHeight = chipHeight * pageRows +
                 EpisodeGridSpacing * (pageRows - 1) + gridBottomPadding
             HorizontalPager(
@@ -1024,9 +1031,10 @@ internal val EpisodeGridSidePadding = 16.dp
 
 internal val EpisodeGridSpacing = 8.dp
 
-internal const val ChipHorizontalPaddingDp = 16f
-
-internal const val ChipTextSlackDp = 16f
+// chip 横内距单侧（官方 ButtonDefaults.InsideMargin
+// 横距 16dp），总横距 = 单侧 ×2；旧口径靠 16+16 slack
+// 凑齐总宽，口径脆弱，此处写明单侧语义，数值不变。
+internal const val ChipHorizontalPaddingPerSideDp = 16f
 
 private const val AsciiCharWidthUnits = 0.6
 
@@ -1042,7 +1050,7 @@ internal fun episodeGridColumns(
     if (upperBound <= 1) return 1
     val contentWidth = maxWidthDp - EpisodeGridSidePadding.value * 2
     val minCellWidth =
-        fontSizeDp * maxNameUnits.coerceAtLeast(1f) + ChipHorizontalPaddingDp + ChipTextSlackDp
+        fontSizeDp * maxNameUnits.coerceAtLeast(1f) + ChipHorizontalPaddingPerSideDp * 2
     var columns = 1
     while (columns < upperBound) {
         val next = columns + 1
