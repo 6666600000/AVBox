@@ -1,7 +1,1 @@
-package com.github.avbox.osc.ui.theme
-
-import androidx.compose.material3.ColorScheme
-import androidx.compose.runtime.Composable
-
-@Composable
-expect fun platformColorScheme(dark: Boolean, enabled: Boolean): ColorScheme?
+// 已删除（M3 兼容层清理）：快照推送无法删文件，留空占位中和。
