@@ -20,9 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,7 +45,11 @@ import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val CastAvatarSize = 80.dp
 
@@ -83,8 +83,8 @@ internal fun TmdbGenreSection(state: DetailUiState, host: DetailHost, name: Stri
             SectionTitleIcon(painterResource(Res.drawable.ic_detail_genres))
             Text(
                 text = stringResource(Res.string.detail_genres),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title4,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
@@ -112,8 +112,8 @@ private fun TmdbGenreChip(label: String) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
@@ -152,8 +152,8 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
             SectionTitleIcon(painterResource(Res.drawable.ic_detail_actors))
             Text(
                 text = stringResource(Res.string.detail_cast),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title4,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 8.dp),
             )
         }
@@ -193,8 +193,8 @@ private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit) {
         )
         Text(
             text = member.name,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -262,8 +262,8 @@ private fun TmdbCastSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = person?.name?.takeIf { it.isNotBlank() } ?: member.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.title4,
+                        color = MiuixTheme.colorScheme.onSurface,
                     )
                     val meta = listOfNotNull(
                         person?.birthday?.takeIf { it.isNotBlank() },
@@ -272,8 +272,8 @@ private fun TmdbCastSheet(
                     if (meta.isNotEmpty()) {
                         Text(
                             text = meta,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
@@ -294,8 +294,8 @@ private fun TmdbCastSheet(
                 if (biography.isNotBlank()) {
                     Text(
                         text = biography,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)

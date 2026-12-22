@@ -36,12 +36,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -120,6 +116,11 @@ import com.github.avbox.shared.ui.resources.*
 import com.kyant.capsule.ContinuousCapsule
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import com.github.avbox.osc.ui.components.miuixGlassBar
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
 
@@ -309,7 +310,7 @@ fun HomePage(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        ContainedLoadingIndicator(Modifier.size(64.dp))
+                        CircularProgressIndicator(size = 64.dp)
                     }
                 }
                 sources.isEmpty() -> LoadStateBox(
@@ -319,7 +320,7 @@ fun HomePage(
                     retryText = "",
                     emptyIconRes = Res.drawable.ic_empty_record,
                     emptyAction = {
-                        FilledTonalButton(onClick = { ConfigManageActivity.start(context) }) {
+                        Button(onClick = { ConfigManageActivity.start(context) }) {
                             Text(stringResource(Res.string.config_add_subscribe))
                         }
                     },
@@ -658,12 +659,12 @@ fun HomePullRefreshIndicator(
     ) {
         Crossfade(targetState = isRefreshing, animationSpec = motionEffectsSpec<Float>()) { refreshing ->
             if (refreshing) {
-                ContainedLoadingIndicator(modifier = Modifier.size(48.dp))
+                CircularProgressIndicator(size = 48.dp)
             } else {
-                ContainedLoadingIndicator(
+                CircularProgressIndicator(
                     progress = { state.distanceFraction },
+                    size = 48.dp,
                     modifier = Modifier
-                        .size(48.dp)
                         .drawWithContent {
                             val progress = state.distanceFraction
                             if (progress > 1f) {
@@ -767,9 +768,10 @@ private fun PartitionSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { onRetry?.invoke() }) {
-                        Text(text = stringResource(Res.string.common_retry))
-                    }
+                    TextButton(
+                        text = stringResource(Res.string.common_retry),
+                        onClick = { onRetry?.invoke() },
+                    )
                 }
             }
 
@@ -840,8 +842,11 @@ private fun HomeCapsule(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+            .miuixGlassBar(
+                cornerRadius = 999.dp,
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadow = false,
+            )
             .clickable(onClick = onClick)
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,

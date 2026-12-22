@@ -12,13 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -85,7 +84,10 @@ fun LoadStateBox(
                 errorIconRes?.let { EmptyIconBadge(it) }
                 StateText(state.message ?: errorText)
                 if (onRetry != null) {
-                    FilledTonalButton(onClick = onRetry) {
+                    Button(
+                        onClick = onRetry,
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
                         Text(text = retryText)
                     }
                 }
@@ -94,10 +96,9 @@ fun LoadStateBox(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyIconBadge(iconRes: DrawableResource) {
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val effectsSpec = tween<Float>(durationMillis = 300)
     val appear = remember { Animatable(0f) }
     val rotate = remember { Animatable(0f) }
     val fade = remember { Animatable(0f) }
@@ -121,13 +122,13 @@ private fun EmptyIconBadge(iconRes: DrawableResource) {
                     rotationZ = EmptyIconEnterRotationDeg * rotate.value
                     alpha = fade.value
                 }
-                .clip(MaterialShapes.Clover4Leaf.toShape())
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .clip(RoundedCornerShape(28.dp))
+                .background(MiuixTheme.colorScheme.primaryContainer),
         )
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            tint = MiuixTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(EmptyIconSize),
         )
     }
@@ -137,8 +138,8 @@ private fun EmptyIconBadge(iconRes: DrawableResource) {
 private fun StateText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MiuixTheme.textStyles.body1,
         fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
 }

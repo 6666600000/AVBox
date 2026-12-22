@@ -15,10 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,17 +23,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.ContinuousMenuContainer
-import com.github.avbox.osc.ui.theme.ContinuousMenuItem
-import com.github.avbox.osc.ui.theme.LocalGlobalColorScheme
 import com.github.avbox.shared.ui.resources.*
-
-private val OptionMenuMinWidth = 156.dp
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val OptionMenuIconSize = 22.dp
 
@@ -50,18 +46,19 @@ fun AVBoxOptionMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = LocalGlobalColorScheme.current ?: MaterialTheme.colorScheme
+    // 锚定/滚动宿主保留 DropdownMenu；表面按 miuix-glass popup 官方值：
+    // 圆角 24dp、最小宽 200dp、无 backdrop 时 surfaceContainer 不透明（alpha=1）。
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        shape = ContinuousMenuContainer,
-        containerColor = scheme.surfaceContainer,
+        shape = RoundedCornerShape(GlassPopupDefaults.CornerRadius),
+        containerColor = MiuixTheme.colorScheme.surfaceContainer,
         shadowElevation = 4.dp,
     ) {
         Column(
             modifier = Modifier
-                .widthIn(min = OptionMenuMinWidth)
+                .widthIn(min = GlassPopupDefaults.MinWidth)
                 .padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -89,7 +86,7 @@ fun AVBoxOptionMenuAction(
         Icon(
             painter = painterResource(Res.drawable.ic_more_vert),
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
                 .clickable { expanded = true }
@@ -115,22 +112,26 @@ private fun OptionMenuCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val scheme = LocalGlobalColorScheme.current ?: MaterialTheme.colorScheme
+    val colors = MiuixTheme.colorScheme
     Surface(
         onClick = onClick,
-        shape = ContinuousMenuItem,
-        color = scheme.surfaceBright,
+        shape = RoundedCornerShape(GlassPopupDefaults.ItemPressRadius),
+        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(
+                horizontal = GlassPopupDefaults.ItemPaddingHorizontal - GlassPopupDefaults.ItemPressInset,
+                vertical = GlassPopupDefaults.ItemPaddingVertical,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.main,
                 fontWeight = FontWeight.Medium,
-                color = scheme.onSurface,
+                color = if (selected) colors.onPrimaryContainer else colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -140,8 +141,8 @@ private fun OptionMenuCard(
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = scheme.primary,
-                    modifier = Modifier.size(18.dp),
+                    tint = colors.primary,
+                    modifier = Modifier.size(GlassPopupDefaults.ItemTickSize),
                 )
             }
         }

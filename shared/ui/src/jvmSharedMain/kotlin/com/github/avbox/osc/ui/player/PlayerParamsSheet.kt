@@ -11,12 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,6 +36,9 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun PlayerParamsSheet(
@@ -51,12 +51,15 @@ fun PlayerParamsSheet(
     slideFromEnd: Boolean,
     onDismiss: () -> Unit,
 ) {
+    // 参数弹窗恒深色：容器取深色 surfaceContainer，内容包
+    // PlayerDarkTheme（bottom sheet 本体在 components 一侧）。
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         slideFromEnd = slideFromEnd,
         title = stringResource(Res.string.player_menu_more),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = rememberPlayerDarkColors().surfaceContainer,
     ) {
+        PlayerDarkTheme {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -84,7 +87,7 @@ fun PlayerParamsSheet(
                     onOptionSelected = onTabSelected,
                     modifier = Modifier.fillMaxWidth(),
                     style = SegmentStyle.Separated,
-                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                    containerColor = MiuixTheme.colorScheme.surfaceContainerHighest,
                     pressMorph = true,
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
@@ -93,6 +96,7 @@ fun PlayerParamsSheet(
                 ParamsTab.Playback -> PlaybackParams(sheet, decodeChoice, osdVisible, onToggleOsd, onDismiss)
                 ParamsTab.Picture -> sheet.picture?.let { PictureParams(it) }
             }
+        }
         }
     }
 }
@@ -175,14 +179,14 @@ fun ParamsGroupHeader(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
             )
             Spacer(Modifier.width(playerDim(PlayerDims.VS_10)))
         }
         Text(
             text = stringResource(labelRes),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             fontSize = playerTextSize(PlayerDims.TS_22),
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f),
@@ -190,7 +194,7 @@ fun ParamsGroupHeader(
         valueText?.let {
             Text(
                 text = it,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 fontSize = playerTextSize(PlayerDims.TS_22),
                 fontWeight = FontWeight.Medium,
             )
@@ -202,7 +206,7 @@ fun ParamsGroupHeader(
 @Composable
 fun ParamsGroupDivider() {
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Box(Modifier.fillMaxWidth().height(playerDim(PlayerDims.VS_2)).background(MiuixTheme.colorScheme.dividerLine))
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
 }
 
@@ -215,13 +219,12 @@ private fun ParamsSliderGroup(
     var index by remember(choice) { mutableFloatStateOf(choice.selected.toFloat()) }
     val stop = index.roundToInt().coerceIn(choice.options.indices)
     ParamsGroupHeader(labelRes, iconRes, choice.options[stop])
-    val sliderSteps = choice.options.size - 2
-    val sliderRange = 0f..(choice.options.size - 1).toFloat()
-    val sliderState = remember(sliderSteps, sliderRange) { SliderState(index, sliderSteps, sliderRange) }
-    sliderState.value = index
+    val sliderSteps = (choice.options.size - 2).coerceAtLeast(0)
     Slider(
-        state = sliderState,
+        value = index,
         onValueChange = { index = it },
+        valueRange = 0f..(choice.options.size - 1).toFloat(),
+        steps = sliderSteps,
         onValueChangeFinished = { choice.onSelect(index.roundToInt().coerceIn(choice.options.indices)) },
         modifier = Modifier.fillMaxWidth(),
     )

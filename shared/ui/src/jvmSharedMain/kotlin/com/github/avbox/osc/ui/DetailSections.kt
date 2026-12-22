@@ -1,7 +1,5 @@
 package com.github.avbox.osc.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -11,9 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,30 +16,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxOptionMenu
 import com.github.avbox.osc.ui.components.glassTopBarSurface
+import com.github.avbox.osc.ui.platform.htmlToPlainText
 import com.github.avbox.osc.ui.platform.isBlurSupported
 import com.github.avbox.osc.ui.theme.LocalGlassConfig
-import com.github.avbox.osc.ui.platform.htmlToPlainText
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun SectionTitleIcon(painter: Painter) {
     Icon(
         painter = painter,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurface,
+        tint = MiuixTheme.colorScheme.onSurface,
         modifier = Modifier.size(22.dp),
     )
 }
@@ -54,44 +49,19 @@ internal fun SectionTitleIcon(imageVector: ImageVector) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurface,
+        tint = MiuixTheme.colorScheme.onSurface,
         modifier = Modifier.size(22.dp),
     )
 }
 
 @Composable
 internal fun detailCardColor(): Color =
-    MaterialTheme.colorScheme.surfaceContainer
+    MiuixTheme.colorScheme.surfaceContainer
 
 internal val DetailItemHeight = 70.dp
 internal val DetailItemMinWidth = 160.dp
 
-private const val DetailGlassGlossAlpha = 0.06f
-private const val DetailGlassHighlightTopAlpha = 0.35f
-private const val DetailGlassHighlightBottomAlpha = 0.06f
-
 internal val DetailTopBarFallbackColor: Color = Color.Black.copy(alpha = 0.38f)
-
-@Composable
-internal fun Modifier.detailGlass(shape: Shape): Modifier = this
-    .clip(shape)
-    .background(detailCardColor())
-    .background(
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = DetailGlassGlossAlpha),
-            0.45f to Color.Transparent,
-        ),
-    )
-    .border(
-        width = 1.dp,
-        brush = Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = DetailGlassHighlightTopAlpha),
-                Color.White.copy(alpha = DetailGlassHighlightBottomAlpha),
-            ),
-        ),
-        shape = shape,
-    )
 
 @Composable
 internal fun DetailSourceCapsule(
@@ -112,8 +82,8 @@ internal fun DetailSourceCapsule(
         }
     }
     val glassActive = LocalGlassConfig.current.controlsEnabled && isBlurSupported()
-    val contentColor = if (glassActive) MaterialTheme.colorScheme.onSurface else Color.White
-    val iconColor = if (glassActive) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.85f)
+    val contentColor = if (glassActive) MiuixTheme.colorScheme.onSurface else Color.White
+    val iconColor = if (glassActive) MiuixTheme.colorScheme.onSurfaceContainerVariant else Color.White.copy(alpha = 0.85f)
     val label = currentSourceName
         ?: if (sourcesSearching) {
             stringResource(Res.string.detail_finding_source)
@@ -135,7 +105,7 @@ internal fun DetailSourceCapsule(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MiuixTheme.textStyles.body2,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

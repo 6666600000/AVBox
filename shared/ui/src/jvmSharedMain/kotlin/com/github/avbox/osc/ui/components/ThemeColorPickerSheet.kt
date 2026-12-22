@@ -15,12 +15,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,12 +37,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -70,15 +69,14 @@ fun ThemeColorPickerSheet(
 
             Text(
                 text = stringResource(Res.string.theme_brightness_value, (hsv[2] * 100f).toInt()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-            val brightnessState = remember { SliderState(hsv[2], 0, 0f..1f) }
-            brightnessState.value = hsv[2]
             Slider(
-                state = brightnessState,
+                value = hsv[2],
                 onValueChange = { v -> hsv = floatArrayOf(hsv[0], hsv[1], v) },
                 modifier = Modifier.fillMaxWidth(),
+                valueRange = 0f..1f,
             )
             Spacer(Modifier.height(12.dp))
 
@@ -89,20 +87,26 @@ fun ThemeColorPickerSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = {
-                    if (!accepted) {
-                        accepted = true
-                        dismissAnimated()
-                    }
-                }) { Text(stringResource(Res.string.common_cancel)) }
+                TextButton(
+                    text = stringResource(Res.string.common_cancel),
+                    onClick = {
+                        if (!accepted) {
+                            accepted = true
+                            dismissAnimated()
+                        }
+                    },
+                )
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = {
-                    if (!accepted) {
-                        accepted = true
-                        onConfirm(currentColor)
-                        dismissAnimated()
-                    }
-                }) { Text(stringResource(Res.string.common_confirm)) }
+                Button(
+                    onClick = {
+                        if (!accepted) {
+                            accepted = true
+                            onConfirm(currentColor)
+                            dismissAnimated()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) { Text(stringResource(Res.string.common_confirm)) }
             }
         }
     }
@@ -123,12 +127,12 @@ private fun ColorCompareRow(initialColor: Int, currentColor: Int) {
 @Composable
 private fun ColorPreviewColumn(label: String, color: Int) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.bodySmall)
+        Text(label, style = MiuixTheme.textStyles.body2)
         Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(Color(color), MaterialTheme.shapes.small),
+                .background(Color(color), RoundedCornerShape(12.dp)),
         )
     }
 }

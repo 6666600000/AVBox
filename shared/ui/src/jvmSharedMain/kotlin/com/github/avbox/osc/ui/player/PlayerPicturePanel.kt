@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +25,9 @@ import com.github.avbox.shared.ui.resources.*
 import java.util.Locale
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -41,7 +40,7 @@ fun PictureParams(state: PictureParamsState) {
         state.unavailableReason.hintRes()?.let { hintRes ->
             Text(
                 text = stringResource(hintRes),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 fontSize = playerTextSize(PlayerDims.TS_18),
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
@@ -99,7 +98,7 @@ fun PictureParams(state: PictureParamsState) {
             Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
             Text(
                 text = stringResource(Res.string.player_anime4k_unavailable),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 fontSize = playerTextSize(PlayerDims.TS_18),
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
@@ -207,11 +206,10 @@ private fun PictureSlider(
     onValueChange: (Float) -> Unit,
 ) {
     ParamsGroupHeader(labelRes, valueText = String.format(Locale.US, format, value))
-    val sliderState = remember(range) { SliderState(value, 0, range) }
-    sliderState.value = value
     Slider(
-        state = sliderState,
+        value = value,
         onValueChange = onValueChange,
+        valueRange = range,
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))

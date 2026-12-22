@@ -1,10 +1,16 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,24 +39,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
-import com.github.avbox.osc.ui.components.motionEffectsSpec
-import com.github.avbox.osc.ui.components.motionSpatialSpec
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -66,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -92,43 +81,40 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
-import com.github.avbox.osc.ui.platform.PlatformMorphButton
-import com.github.avbox.osc.ui.platform.PlatformStartedEffect
-import com.github.avbox.osc.ui.platform.PlatformToast
-import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
-import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
-import com.github.avbox.osc.ui.platform.screenHeightDp
-import com.github.avbox.osc.ui.platform.screenOrientationLandscape
-import com.github.avbox.osc.ui.platform.screenWidthDp
-import com.github.avbox.osc.ui.player.PLAYER_PRESS_SCALE
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
-import com.github.avbox.osc.ui.components.ConnectedActionGroup
 import com.github.avbox.osc.ui.components.ConnectedActionItem
 import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
 import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
-import com.github.avbox.osc.ui.components.glassSurface
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
-import com.github.avbox.osc.ui.platform.isBlurSupported
-import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.isRatingNote
-import com.github.avbox.osc.ui.components.ratingBadgeText
+import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.pressScale
+import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.components.rememberHeroImageSizes
-import com.github.avbox.osc.ui.components.heroPosterSize
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
+import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
+import com.github.avbox.osc.ui.platform.PlatformStartedEffect
+import com.github.avbox.osc.ui.platform.PlatformToast
+import com.github.avbox.osc.ui.platform.isBlurSupported
 import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
+import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
+import com.github.avbox.osc.ui.platform.screenHeightDp
+import com.github.avbox.osc.ui.platform.screenOrientationLandscape
+import com.github.avbox.osc.ui.platform.screenWidthDp
+import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
+import com.github.avbox.osc.ui.player.PLAYER_PRESS_SCALE
+import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
-import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
@@ -144,6 +130,16 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val HERO_ROLL_INTERVAL_MS = 5000L
 
@@ -189,12 +185,6 @@ private val DetailActionGroupMaxWidth = 320.dp
 private val HeroButtonRowSpacing = 16.dp
 
 private val HeroRouteButtonSize = 52.dp
-
-@Composable
-private fun heroRouteButtonShape(): Shape = MaterialShapes.Cookie4Sided.toShape()
-
-@Composable
-private fun heroCollectButtonShape(): Shape = MaterialShapes.Sunny.toShape()
 
 private val HeroPlayRowSpacing = 12.dp
 
@@ -441,7 +431,7 @@ private fun DetailHeroTopActions(
     topInset: Dp = 0.dp,
     sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val actionTint = if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) MaterialTheme.colorScheme.onSurface else Color.White
+    val actionTint = if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) MiuixTheme.colorScheme.onSurface else Color.White
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -485,7 +475,7 @@ private fun DetailHeroInfoBlock(
 ) {
     var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
     val darkTheme = LocalThemeConfig.current.isDark(isSystemDarkTheme()) || flat
-    val heroSeed = LocalDetailSeed.current ?: MaterialTheme.colorScheme.primary.toArgb()
+    val heroSeed = LocalDetailSeed.current ?: MiuixTheme.colorScheme.primary.toArgb()
     val expressiveScheme = remember(heroSeed, darkTheme) {
         customScheme(heroSeed, darkTheme, PaletteStyle.Expressive)
     }
@@ -537,33 +527,31 @@ private fun DetailHeroInfoBlock(
                 },
                 containerColor = expressiveScheme.secondary,
             )
-            Row(
+            Button(
+                onClick = onPlay,
                 modifier = Modifier
                     .widthIn(min = HeroPlayButtonMinWidth)
                     .height(HeroPlayButtonHeight)
-                    .pressScale(playInteraction, PLAYER_PRESS_SCALE)
-                    .glassSurface(CircleShape, MaterialTheme.colorScheme.primary)
-                    .clickable(
-                        interactionSource = playInteraction,
-                        indication = LocalIndication.current,
-                        onClick = onPlay,
-                    )
-                    .padding(horizontal = 28.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                    .pressScale(playInteraction, PLAYER_PRESS_SCALE),
+                cornerRadius = HeroPlayButtonHeight / 2,
+                minWidth = HeroPlayButtonMinWidth,
+                minHeight = HeroPlayButtonHeight,
+                colors = ButtonDefaults.buttonColorsPrimary(),
+                insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                interactionSource = playInteraction,
             ) {
                 Image(
                     painter = painterResource(Res.drawable.player_ic_play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(heroGlassContentColor(MaterialTheme.colorScheme.onPrimary)),
+                    colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
                     modifier = Modifier.size(26.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(Res.string.common_play),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MiuixTheme.textStyles.headline2,
                     fontWeight = FontWeight.Medium,
-                    color = heroGlassContentColor(MaterialTheme.colorScheme.onPrimary),
+                    color = MiuixTheme.colorScheme.onPrimary,
                 )
             }
             HeroCircleButton(
@@ -611,25 +599,24 @@ private fun HeroCircleButton(
     tint: Color,
     shape: Shape,
     onClick: () -> Unit,
-    containerColor: Color = MaterialTheme.colorScheme.secondary,
+    containerColor: Color = MiuixTheme.colorScheme.secondary,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    Box(
+    IconButton(
+        onClick = onClick,
         modifier = Modifier
             .size(HeroRouteButtonSize)
-            .pressScale(interaction, PLAYER_PRESS_SCALE)
-            .glassSurface(shape, containerColor)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                onClick = onClick,
-            ),
-        contentAlignment = Alignment.Center,
+            .clip(shape)
+            .pressScale(interaction, PLAYER_PRESS_SCALE),
+        backgroundColor = containerColor,
+        cornerRadius = HeroRouteButtonSize / 2,
+        minWidth = HeroRouteButtonSize,
+        minHeight = HeroRouteButtonSize,
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = heroGlassContentColor(tint),
+            tint = tint,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -676,44 +663,39 @@ private fun LineSwitchSheet(
                 key = { index, _ -> lineKeys.getOrElse(index) { "__idx_$index" } },
             ) { _, flag ->
                 val name = flag.name.orEmpty()
-                FilterChip(
+                MiuixSelectableCard(
                     selected = name == current,
                     onClick = {
                         onSelect(name)
                         dismissAnimated()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 2.dp, vertical = 8.dp),
-                        ) {
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(
-                                    Res.string.detail_line_video_count,
-                                    info.seriesMap?.get(name)?.size ?: 0,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocalContentColor.current.copy(alpha = LineSheetCountAlpha),
-                                maxLines = 1,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
-                        }
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = MaterialTheme.colorScheme.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                    ),
-                    border = null,
-                )
+                    cornerRadius = 16.dp,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = name,
+                            style = MiuixTheme.textStyles.subtitle,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(
+                                Res.string.detail_line_video_count,
+                                info.seriesMap?.get(name)?.size ?: 0,
+                            ),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = LocalContentColor.current.copy(alpha = LineSheetCountAlpha),
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -731,8 +713,8 @@ internal fun DetailActionRow(
     onCast: () -> Unit,
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.tertiary,
-    contentColor: Color = MaterialTheme.colorScheme.onTertiary,
+    containerColor: Color = MiuixTheme.colorScheme.secondaryVariant,
+    contentColor: Color = MiuixTheme.colorScheme.onSecondaryVariant,
 ) {
     val showMusicCast = LocalDetailMusicCast.current
     if (!showMusicCast) {
@@ -774,35 +756,44 @@ internal fun DetailActionRow(
             ),
         )
     }
-    Row(
+    Card(
         modifier = modifier
             .widthIn(max = DetailActionGroupMaxWidth)
             .fillMaxWidth(0.5f)
-            .height(50.dp)
-            .glassSurface(CircleShape, containerColor),
-        verticalAlignment = Alignment.CenterVertically,
+            .height(50.dp),
+        cornerRadius = 25.dp,
+        colors = CardDefaults.defaultColors(
+            color = containerColor,
+            contentColor = contentColor,
+        ),
     ) {
-        actions.forEachIndexed { index, item ->
-            if (index > 0) {
-                Box(
-                    Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .background(heroGlassContentColor(contentColor).copy(alpha = 0.25f)),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable { item.onClick() },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(item.iconRes),
-                    contentDescription = item.contentDescription,
-                    tint = heroGlassContentColor(contentColor),
-                )
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEachIndexed { index, item ->
+                if (index > 0) {
+                    VerticalDivider(
+                        modifier = Modifier.height(28.dp),
+                        thickness = 1.dp,
+                        color = contentColor.copy(alpha = 0.25f),
+                    )
+                }
+                IconButton(
+                    onClick = item.onClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    cornerRadius = 25.dp,
+                    minWidth = 0.dp,
+                    minHeight = 50.dp,
+                ) {
+                    Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = item.contentDescription,
+                        tint = contentColor,
+                    )
+                }
             }
         }
     }
@@ -850,7 +841,7 @@ internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: Stri
 private fun DetailHeroTitleText(title: String, color: Color) {
     Text(
         text = title,
-        style = MaterialTheme.typography.headlineSmall,
+        style = MiuixTheme.textStyles.title2,
         fontWeight = FontWeight(800),
         color = color,
         textAlign = TextAlign.Center,
@@ -884,7 +875,7 @@ private fun DetailHeroRatingLine(
         if (tail.isNotEmpty()) {
             Text(
                 text = tail,
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.headline2,
                 fontWeight = FontWeight.Medium,
                 color = color,
                 maxLines = 1,
@@ -914,7 +905,7 @@ internal fun RatingBadge(label: String, badgeColor: Color, value: String, color:
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.headline2,
             fontWeight = FontWeight.SemiBold,
             color = color,
             modifier = Modifier.padding(start = 6.dp),
@@ -932,7 +923,7 @@ private fun DetailHeroDescription(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MiuixTheme.textStyles.body2,
         fontWeight = FontWeight.Medium,
         color = color.copy(alpha = HeroDescriptionAlpha),
         textAlign = if (flat) TextAlign.Center else TextAlign.Start,
@@ -1108,10 +1099,3 @@ private fun heroUrls(images: List<String>?, source: HeroImageSource, sizes: Hero
         tmdbUrlOf(it, if (source == HeroImageSource.BACKDROP) sizes.backdrop else sizes.poster)
     }
 
-@Composable
-private fun heroGlassContentColor(fallback: Color): Color =
-    if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        fallback
-    }

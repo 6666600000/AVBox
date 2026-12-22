@@ -1,11 +1,11 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,11 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -39,18 +34,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.ui.components.VodPoster
-import com.github.avbox.osc.ui.theme.cardContainer
+import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.util.TimeAgoUnit
 import com.github.avbox.osc.util.timeAgoValueOf
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 const val PROGRESS_ENTER_DURATION_MS = 600
 
@@ -69,15 +69,20 @@ fun HistoryRow(
     onLongClick: () -> Unit,
 ) {
     var progressEntered by rememberSaveable { mutableStateOf(false) }
-    Surface(
+    Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(HistoryCardCorner),
-        color = MaterialTheme.colorScheme.cardContainer,
+        cornerRadius = HistoryCardCorner,
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer,
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        ),
+        showIndication = true,
+        onClick = onClick,
+        onLongPress = onLongClick,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(HistoryCardCorner))
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
@@ -123,8 +128,8 @@ fun HistoryRow(
                 val watchedLabel = playedPercent?.let { stringResource(Res.string.history_see_percent, it) }
                 Text(
                     text = item.name ?: "",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -132,8 +137,8 @@ fun HistoryRow(
                     text = listOf(episodeLabel, watchedLabel.orEmpty())
                         .filter { it.isNotEmpty() }
                         .joinToString(HistoryMetaSeparator),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -146,13 +151,13 @@ fun HistoryRow(
                     (item.playIndex + 1).coerceIn(1, total).toFloat() / total
                 }
                 val barProgress = playedPercent?.let { it / 100f } ?: episodeFraction ?: 0f
-                val barColor = MaterialTheme.colorScheme.primary
+                val barColor = MiuixTheme.colorScheme.primary
                 val progressAnim = remember {
                     Animatable(if (progressEntered) barProgress else 0f)
                 }
                 LaunchedEffect(barProgress) {
                     val spec = if (progressEntered) {
-                        ProgressIndicatorDefaults.ProgressAnimationSpec
+                        tween(durationMillis = 250, easing = FastOutSlowInEasing)
                     } else {
                         tween(PROGRESS_ENTER_DURATION_MS)
                     }
@@ -163,11 +168,12 @@ fun HistoryRow(
                     LinearProgressIndicator(
                         progress = { progressAnim.value },
                         modifier = Modifier
-                            .weight(1f)
-                            .height(5.dp),
-                        color = barColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        drawStopIndicator = {},
+                            .weight(1f),
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = barColor,
+                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                        ),
+                        height = 5.dp,
                     )
                     if (eps != null) {
                         Spacer(modifier = Modifier.width(8.dp))
@@ -177,14 +183,14 @@ fun HistoryRow(
                                 (item.playIndex + 1).coerceIn(1, eps),
                                 eps,
                             ),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MiuixTheme.textStyles.footnote2,
                             color = barColor,
                         )
                     } else if (playedPercent != null) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(Res.string.history_watched_percent, (barProgress * 100).roundToInt()),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MiuixTheme.textStyles.footnote2,
                             color = barColor,
                         )
                     }
@@ -201,11 +207,11 @@ fun HistoryRow(
                 if (metaText.isNotEmpty()) {
                     Text(
                         text = metaText,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.footnote2,
                         color = if (item.sourceUnavailable) {
-                            MaterialTheme.colorScheme.error
+                            MiuixTheme.colorScheme.error
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MiuixTheme.colorScheme.onSurfaceContainerVariant
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -217,13 +223,13 @@ fun HistoryRow(
                 modifier = Modifier
                     .size(HistoryPlayBadgeSize)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MiuixTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     painter = painterResource(Res.drawable.player_ic_play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                    colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
                     modifier = Modifier.size(HistoryPlayIconSize),
                 )
             }

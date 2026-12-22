@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,8 +27,15 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.ui.draw.clip
 
-private const val OSD_BG_ALPHA = 0.82f
 private const val OSD_LABEL_ALPHA = 0.6f
 private const val OSD_VALUE_MAX_LINES = 3
 private val OSD_SAFE_INSET = 40.dp
@@ -50,7 +54,7 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     val landscape = screenOrientationLandscape()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val baseStyle = LocalTextStyle.current
+    val baseStyle = MiuixTheme.textStyles.body2
     val leftLabels = state.infoOsdLeft.map { it.first }
     val rightLabels = state.infoOsdRight.map { it.first }
     val leftLabelWidth = remember(measurer, density, lineSize, baseStyle, leftLabels) {
@@ -77,9 +81,29 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
             .align(Alignment.TopStart)
             .padding(end = edge)
             .widthIn(max = maxWidth - edge)
-            .background(
-                Color.Black.copy(alpha = OSD_BG_ALPHA),
-                RoundedCornerShape(bottomStart = corner, bottomEnd = corner),
+            .glassPanel(
+                backdrop = null,
+                shape = GlassShape(
+                    topStart = 0.dp,
+                    topEnd = 0.dp,
+                    bottomEnd = corner,
+                    bottomStart = corner,
+                ),
+                style = GlassDefaults.style(isDark = true),
+                alpha = 1f,
+                material = GlassMaterials.dialogGlass(isDark = true),
+                stroke = GlassEdgeStrokes.MiddleDark,
+                shading = false,
+                fallback = Modifier
+                    .clip(
+                        GlassShape(
+                            topStart = 0.dp,
+                            topEnd = 0.dp,
+                            bottomEnd = corner,
+                            bottomStart = corner,
+                        )
+                    )
+                    .background(rememberPlayerDarkColors().surfaceContainer),
             )
             .then(tapModifier)
             .padding(start = safeStart, end = padH, top = safeTop, bottom = padV),

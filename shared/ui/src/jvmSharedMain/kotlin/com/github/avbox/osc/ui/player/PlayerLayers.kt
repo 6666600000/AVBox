@@ -14,12 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
@@ -44,16 +38,36 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.ui.draw.clip
 
-private val PillShape = RoundedCornerShape(50)
 private const val NET_SPEED_CENTER_DELAY_MS = 300L
 
 @Composable
 private fun HintPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    val darkColors = rememberPlayerDarkColors()
     Row(
         modifier
-            .shadow(4.dp, PillShape)
-            .background(Color.Black.copy(alpha = OVERLAY_PILL_ALPHA), PillShape)
+            .glassPanel(
+                backdrop = null,
+                shape = GlassShape(999.dp),
+                style = GlassDefaults.style(isDark = true),
+                alpha = 1f,
+                material = GlassMaterials.puredThinGlass(isDark = true),
+                stroke = GlassEdgeStrokes.MiddleDark,
+                shading = false,
+                fallback = Modifier
+                    .clip(GlassShape(999.dp))
+                    .background(darkColors.surfaceContainer),
+            )
             .padding(horizontal = playerDim(PlayerDims.VS_20), vertical = playerDim(PlayerDims.VS_5)),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -84,10 +98,12 @@ fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (state.tipLoading) {
-                ContainedLoadingIndicator(
-                    modifier = if (indicatorSize == null) Modifier else Modifier.size(indicatorSize),
-                    containerColor = Color.White.copy(alpha = 0.2f),
-                    indicatorColor = Color.White,
+                CircularProgressIndicator(
+                    size = indicatorSize ?: 48.dp,
+                    colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                        foregroundColor = Color.White,
+                        backgroundColor = Color.White.copy(alpha = 0.2f),
+                    ),
                 )
             } else {
                 Icon(
@@ -101,7 +117,7 @@ fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
                 Spacer(Modifier.height(if (scaled) playerDim(PlayerDims.VS_20) else 12.dp))
                 Text(
                     text = state.tipMsg,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MiuixTheme.textStyles.body2,
                     fontSize = if (scaled) playerTextSize(PlayerDims.TS_26) else TextUnit.Unspecified,
                     color = Color.White,
                     textAlign = TextAlign.Center,
@@ -161,11 +177,13 @@ fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVis
     if (!visible) return
     Box(Modifier.fillMaxSize()) {
         CircularProgressIndicator(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(playerDim(PlayerDims.VS_50)),
-            color = Color.White,
+            modifier = Modifier.align(Alignment.Center),
+            size = playerDim(PlayerDims.VS_50),
             strokeWidth = playerDim(PlayerDims.VS_5),
+            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                foregroundColor = Color.White,
+                backgroundColor = Color.White.copy(alpha = 0.2f),
+            ),
         )
         if (state.netSpeedTopRight.isNotBlank()) {
             Text(

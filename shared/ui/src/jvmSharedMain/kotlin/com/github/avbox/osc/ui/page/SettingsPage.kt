@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -35,12 +38,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
@@ -106,8 +107,8 @@ fun SettingsPage(
         titleContent = {
             Text(
                 text = stringResource(Res.string.tab_mine),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title3,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
     ) { topPad, _ ->
@@ -236,21 +237,24 @@ fun SettingsPage(
                             title = { Text(stringResource(Res.string.settings_clear_cache)) },
                             text = { Text(stringResource(Res.string.settings_clear_cache_confirm_text)) },
                             dismissButton = {
-                                TextButton(onClick = { showClearCacheDialog = false }) {
-                                    Text(stringResource(Res.string.common_cancel))
-                                }
+                                TextButton(
+                                    text = stringResource(Res.string.common_cancel),
+                                    onClick = { showClearCacheDialog = false },
+                                )
                             },
                             confirmButton = {
-                                TextButton(onClick = {
-                                    showClearCacheDialog = false
-                                    dismissThen {
-                                        actions.clearCache {
-                                            PlatformToast.show(cacheClearedText, true)
+                                TextButton(
+                                    text = stringResource(Res.string.common_confirm),
+                                    onClick = {
+                                        showClearCacheDialog = false
+                                        dismissThen {
+                                            actions.clearCache {
+                                                PlatformToast.show(cacheClearedText, true)
+                                            }
                                         }
-                                    }
-                                }) {
-                                    Text(stringResource(Res.string.common_confirm))
-                                }
+                                    },
+                                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                                )
                             },
                         )
                     }
@@ -334,14 +338,14 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
             if (versionName.isNotEmpty()) {
                 Text(
                     text = stringResource(Res.string.settings_about_version, versionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
             }
             Text(
                 text = stringResource(Res.string.settings_about_disclaimer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.body1,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -350,9 +354,7 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
 
 private const val AboutSheetHeightFraction = 0.6f
 
-private val HeaderCardShape = RoundedCornerShape(32.dp)
-
-private val VersionPillShape = RoundedCornerShape(24.dp)
+private val VersionPillShape = RoundedCornerShape(16.dp)
 
 private val AppBadgeSize = 76.dp
 
@@ -360,22 +362,24 @@ private const val AppIconGlyphScale = 1.26f
 
 @Composable
 private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = MiuixTheme.colorScheme
     val contentColor = scheme.onPrimaryContainer
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(HeaderCardShape)
-            .background(scheme.primaryContainer)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = CardDefaults.CornerRadius,
+        insideMargin = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        colors = CardDefaults.defaultColors(
+            color = scheme.primaryContainer,
+            contentColor = contentColor,
+        ),
     ) {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
                     .size(AppBadgeSize)
                     .clip(appBadgeShape())
-                    .background(scheme.surfaceBright),
+                    .background(scheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 if (appIcon != null) {
@@ -390,31 +394,31 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "OneBox",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontSize = 24.sp,
+                    style = MiuixTheme.textStyles.title2,
                     fontWeight = FontWeight.Bold,
                     color = contentColor,
                 )
                 Text(
                     text = stringResource(Res.string.settings_app_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MiuixTheme.textStyles.body1,
                     color = contentColor.copy(alpha = 0.75f),
                 )
             }
         }
         VersionPill(versionText = versionName.ifEmpty { "-" })
+      }
     }
 }
 
 @Composable
 private fun VersionPill(versionText: String) {
-    val scheme = MaterialTheme.colorScheme
+    val scheme = MiuixTheme.colorScheme
     val contentColor = scheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(VersionPillShape)
-            .background(scheme.surfaceContainerLow)
+            .background(scheme.surfaceContainerHigh)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -428,19 +432,19 @@ private fun VersionPill(versionText: String) {
         Column {
             Text(
                 text = stringResource(Res.string.settings_app_version),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body1,
                 color = contentColor.copy(alpha = 0.75f),
             )
             Text(
                 text = versionText,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 16.sp,
+                style = MiuixTheme.textStyles.headline2,
                 color = contentColor,
             )
         }
     }
 }
 
+@Suppress("DEPRECATION")
 @Composable
 fun TextEditDialog(
     title: String,
@@ -453,19 +457,22 @@ fun TextEditDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
+            TextField(
                 value = text,
                 onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                placeholder = { Text(stringResource(Res.string.dialog_api_url_hint)) },
+                label = stringResource(Res.string.dialog_api_url_hint),
+                useLabelAsPlaceholder = true,
             )
         },
         confirmButton = {
             val dismissThen = LocalSheetDismissThen.current
-            TextButton(onClick = { dismissThen { onConfirm(text.trim()) } }) {
-                Text(stringResource(Res.string.common_confirm))
-            }
+            TextButton(
+                text = stringResource(Res.string.common_confirm),
+                onClick = { dismissThen { onConfirm(text.trim()) } },
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
         },
     )
 }

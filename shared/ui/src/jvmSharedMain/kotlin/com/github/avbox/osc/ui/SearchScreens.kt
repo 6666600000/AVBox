@@ -29,11 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,26 +52,31 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
-import com.github.avbox.osc.util.SearchLayout
+import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.components.ClearFocusOnImeDismiss
 import com.github.avbox.osc.ui.components.HoistedBasicTextField
 import com.github.avbox.osc.ui.components.PressableCard
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
-import com.github.avbox.osc.ui.components.glassSurface
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
-import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.osc.ui.platform.PlatformLinearProgress
 import com.github.avbox.osc.ui.theme.ContinuousMenuContainer
-import com.github.avbox.osc.ui.theme.ContinuousMenuItem
-import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.osc.ui.uniqueLazyKeys
+import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun LayoutSwitchAction(
@@ -85,21 +85,24 @@ fun LayoutSwitchAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Icon(
-            painter = painterResource(Res.drawable.ic_more_vert),
-            contentDescription = stringResource(Res.string.search_result_layout),
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .clickable { expanded = true }
-                .padding(4.dp)
-                .size(22.dp),
-        )
+        IconButton(
+            onClick = { expanded = true },
+            minWidth = 30.dp,
+            minHeight = 30.dp,
+            cornerRadius = 15.dp,
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_more_vert),
+                contentDescription = stringResource(Res.string.search_result_layout),
+                tint = MiuixTheme.colorScheme.onSurface,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = ContinuousMenuContainer,
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MiuixTheme.colorScheme.surfaceContainer,
             shadowElevation = 4.dp,
         ) {
             Column(
@@ -138,11 +141,15 @@ fun LayoutSwitchCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        shape = ContinuousMenuItem,
-        color = MaterialTheme.colorScheme.surfaceBright,
+    Card(
         modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 18.dp,
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer,
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        ),
+        showIndication = true,
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -151,15 +158,15 @@ fun LayoutSwitchCard(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -167,7 +174,7 @@ fun LayoutSwitchCard(
                 Icon(
                     imageVector = Icons.Filled.Check,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -253,7 +260,7 @@ fun RailResults(
         }
         VerticalDivider(
             modifier = Modifier.padding(top = topPad + 8.dp, bottom = 12.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+            color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f),
         )
         BoxWithConstraints(
             modifier = Modifier
@@ -305,8 +312,8 @@ fun RailResults(
                     item(key = "rail_empty") {
                         Text(
                             text = stringResource(Res.string.search_site_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -328,15 +335,20 @@ private fun RailSiteFilterField(
     val focusManager = LocalFocusManager.current
     var fieldFocused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    Box(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(SearchRailFilterHeight)
-            .glassSurface(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.cardContainer, pressEffect = false)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { focusRequester.requestFocus() },
-        contentAlignment = Alignment.CenterStart,
+            .height(SearchRailFilterHeight),
+        shape = RoundedCornerShape(16.dp),
+        color = MiuixTheme.colorScheme.surfaceContainer,
+        contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { focusRequester.requestFocus() },
+            contentAlignment = Alignment.CenterStart,
+        ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -344,7 +356,7 @@ private fun RailSiteFilterField(
             Icon(
                 painter = painterResource(Res.drawable.ic_filter_alt),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -355,10 +367,10 @@ private fun RailSiteFilterField(
                     .weight(1f)
                     .focusRequester(focusRequester)
                     .onFocusChanged { fieldFocused = it.isFocused },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
+                textStyle = MiuixTheme.textStyles.body2.copy(
+                    color = MiuixTheme.colorScheme.onSurface,
                 ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 onKeyboardAction = { focusManager.clearFocus() },
                 decorator = TextFieldDecorator { inner ->
@@ -366,9 +378,9 @@ private fun RailSiteFilterField(
                         if (query.isEmpty()) {
                             Text(
                                 text = stringResource(Res.string.search_site_filter_hint),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MiuixTheme.textStyles.body2,
                                 fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -381,7 +393,7 @@ private fun RailSiteFilterField(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(Res.string.common_clear),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable { onQueryChange("") }
@@ -389,6 +401,7 @@ private fun RailSiteFilterField(
                         .size(16.dp),
                 )
             }
+        }
         }
     }
 }
@@ -402,15 +415,23 @@ fun SearchRailItem(
     modifier: Modifier = Modifier,
 ) {
     val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MiuixTheme.colorScheme.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onSurface
+        MiuixTheme.colorScheme.onSurface
     }
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceBright,
+    Card(
         modifier = modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        colors = CardDefaults.defaultColors(
+            color = if (selected) {
+                MiuixTheme.colorScheme.primaryContainer
+            } else {
+                MiuixTheme.colorScheme.surfaceContainer
+            },
+            contentColor = contentColor,
+        ),
+        showIndication = true,
+        onClick = onClick,
     ) {
         Row(
             modifier = Modifier.padding(start = 10.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -427,7 +448,7 @@ fun SearchRailItem(
             }
             Text(
                 text = name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
                 fontWeight = FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
@@ -455,7 +476,7 @@ fun SearchResultRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .background(MaterialTheme.colorScheme.cardContainer),
+                .background(MiuixTheme.colorScheme.surfaceContainer),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VodPoster(
@@ -478,8 +499,8 @@ fun SearchResultRow(
             ) {
                 Text(
                     text = video.name ?: "",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.subtitle,
+                    color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -487,8 +508,8 @@ fun SearchResultRow(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = video.note.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -499,8 +520,8 @@ fun SearchResultRow(
                     if (meta.isNotEmpty()) {
                         Text(
                             text = meta,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -512,14 +533,14 @@ fun SearchResultRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = siteName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                                .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.7f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }

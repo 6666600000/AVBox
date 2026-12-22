@@ -8,23 +8,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.MovieSort
-import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilterSheet(
     sort: MovieSort.SortData,
@@ -38,12 +42,13 @@ fun FilterSheet(
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         var accepted by remember { mutableStateOf(false) }
+        val colors = MiuixTheme.colorScheme
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             sort.filters.forEach { filter ->
                 Text(
                     text = filter.name ?: "",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline1,
+                    color = colors.onSurface,
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
                 FlowRow(
@@ -52,22 +57,30 @@ fun FilterSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     filter.values.orEmpty().forEach { (valueKey, valueName) ->
-                        FilterChip(
-                            selected = selection[filter.key.orEmpty()] == valueKey,
+                        val selected = selection[filter.key.orEmpty()] == valueKey
+                        Surface(
                             onClick = {
-                                selection = if (selection[filter.key.orEmpty()] == valueKey) {
+                                selection = if (selected) {
                                     selection - filter.key.orEmpty()
                                 } else {
                                     selection + (filter.key.orEmpty() to valueKey)
                                 }
                             },
-                            label = { Text(valueName) },
-                            shape = RoundedCornerShape(18.dp),
-                            colors = MaterialTheme.colorScheme.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceBright,
-                            ),
-                            border = null,
-                        )
+                            modifier = Modifier.semantics {
+                                role = Role.Checkbox
+                                this.selected = selected
+                            },
+                            shape = RoundedCornerShape(ButtonDefaults.CornerRadius),
+                            color = if (selected) colors.primary else colors.surfaceContainerHigh,
+                            contentColor = if (selected) colors.onPrimary else colors.onSurface,
+                        ) {
+                            Text(
+                                text = valueName,
+                                style = MiuixTheme.textStyles.body2,
+                                color = if (selected) colors.onPrimary else colors.onSurface,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -77,21 +90,28 @@ fun FilterSheet(
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = {
-                    if (!accepted) {
-                        accepted = true
-                        selection = emptyMap()
-                        onConfirm(emptyMap())
-                        dismissAnimated()
-                    }
-                }) { Text(stringResource(Res.string.filter_clear)) }
-                TextButton(onClick = {
-                    if (!accepted) {
-                        accepted = true
-                        onConfirm(selection)
-                        dismissAnimated()
-                    }
-                }) { Text(stringResource(Res.string.common_confirm)) }
+                TextButton(
+                    text = stringResource(Res.string.filter_clear),
+                    onClick = {
+                        if (!accepted) {
+                            accepted = true
+                            selection = emptyMap()
+                            onConfirm(emptyMap())
+                            dismissAnimated()
+                        }
+                    },
+                )
+                TextButton(
+                    text = stringResource(Res.string.common_confirm),
+                    onClick = {
+                        if (!accepted) {
+                            accepted = true
+                            onConfirm(selection)
+                            dismissAnimated()
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
             }
         }
     }

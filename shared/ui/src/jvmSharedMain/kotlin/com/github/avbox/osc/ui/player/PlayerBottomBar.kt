@@ -22,8 +22,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +58,13 @@ import com.github.avbox.osc.util.PlayerTime.stringForTime
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShape
+import androidx.compose.ui.draw.clip
 
 private const val SEEK_MAX = 1000
 
@@ -220,8 +225,6 @@ fun PlayerBottomBar(
     }
 }
 
-const val OVERLAY_PILL_ALPHA = 0.2f
-
 @Composable
 private fun PlayerActionRow(
     state: PlayerUiState,
@@ -377,10 +380,22 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                 onDismissRequest = { open = false },
                 properties = PopupProperties(focusable = true),
             ) {
+                val darkColors = rememberPlayerDarkColors()
                 Column(
                     modifier = Modifier
                         .width(playerDim(90f))
-                        .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
+                        .glassPanel(
+                            backdrop = null,
+                            shape = GlassShape(24.dp),
+                            style = GlassDefaults.style(isDark = true),
+                            alpha = 1f,
+                            material = GlassMaterials.popupViewGlass(isDark = true),
+                            stroke = GlassEdgeStrokes.SmallDark,
+                            shading = false,
+                            fallback = Modifier
+                                .clip(GlassShape(24.dp))
+                                .background(darkColors.surfaceContainer),
+                        )
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -388,7 +403,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                         val selected = option == state.playbackSpeed
                         Text(
                             text = speedLabel(option),
-                            color = if (selected) Color(0xFF66B8F3) else Color.White,
+                            color = if (selected) darkColors.primary else darkColors.onSurface,
                             fontSize = playerTextSize(PlayerDims.TS_20),
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
@@ -418,9 +433,21 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
 
 @Composable
 private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val darkColors = rememberPlayerDarkColors()
     Row(
         modifier
-            .background(Color.Black.copy(alpha = OVERLAY_PILL_ALPHA), RoundedCornerShape(50))
+            .glassPanel(
+                backdrop = null,
+                shape = GlassShape(999.dp),
+                style = GlassDefaults.style(isDark = true),
+                alpha = 1f,
+                material = GlassMaterials.puredThinGlass(isDark = true),
+                stroke = GlassEdgeStrokes.MiddleDark,
+                shading = false,
+                fallback = Modifier
+                    .clip(GlassShape(999.dp))
+                    .background(darkColors.surfaceContainer),
+            )
             .padding(
                 horizontal = playerDim(PlayerDims.VS_10),
                 vertical = playerDim(PlayerDims.VS_5),

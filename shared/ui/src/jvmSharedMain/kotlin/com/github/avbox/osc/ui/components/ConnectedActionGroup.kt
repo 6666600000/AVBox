@@ -1,20 +1,25 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class ConnectedActionItem(
     val iconRes: DrawableResource,
@@ -23,56 +28,49 @@ data class ConnectedActionItem(
     val onClick: () -> Unit,
 )
 
+/**
+ * 连体动作组（feat/miuix）：原 M3 ButtonGroup 换成 Miuix 玻璃胶囊
+ * 容器（bar 档、无 backdrop 不透明）+ tonal 分段；选中段 primary
+ * 实色。签名与数据类不变；原溢出菜单（空间不足折叠）随 ButtonGroup
+ * 一并退役，分段等宽平分。
+ */
 @Composable
 fun ConnectedActionGroup(
     items: List<ConnectedActionItem>,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+    contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
     checkedContainerColor: Color? = null,
     checkedContentColor: Color? = null,
 ) {
-    ButtonGroup(
-        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    val checkedContainer = checkedContainerColor ?: MiuixTheme.colorScheme.primary
+    val checkedContent = checkedContentColor ?: MiuixTheme.colorScheme.onPrimary
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .miuixGlassBar(cornerRadius = 999.dp, fallbackColor = containerColor)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items.forEachIndexed { index, item ->
-            customItem(
-                buttonGroupContent = {
-                    CapsuleSegmentToggle(
-                        checked = item.checked,
-                        onCheckedChange = { item.onClick() },
-                        index = index,
-                        count = items.size,
-                        style = SegmentStyle.Connected,
-                        modifier = Modifier.weight(1f),
-                        containerColor = containerColor,
-                        contentColor = contentColor,
-                        checkedContainerColor = checkedContainerColor,
-                        checkedContentColor = checkedContentColor,
-                        role = Role.Button,
-                    ) {
-                        Icon(
-                            painter = painterResource(item.iconRes),
-                            contentDescription = item.contentDescription,
-                        )
-                    }
-                },
-                menuContent = { menuState ->
-                    DropdownMenuItem(
-                        text = { Text(item.contentDescription) },
-                        onClick = {
-                            item.onClick()
-                            menuState.dismiss()
-                        },
-                        leadingIcon = {
-                            Icon(painter = painterResource(item.iconRes), contentDescription = null)
-                        },
-                    )
-                },
-            )
+        items.forEach { item ->
+            val segmentColor = if (item.checked) checkedContainer else Color.Transparent
+            val segmentContent = if (item.checked) checkedContent else contentColor
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(segmentColor)
+                    .clickable(role = Role.Button, onClick = item.onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(item.iconRes),
+                    contentDescription = item.contentDescription,
+                    tint = segmentContent,
+                )
+            }
         }
     }
 }

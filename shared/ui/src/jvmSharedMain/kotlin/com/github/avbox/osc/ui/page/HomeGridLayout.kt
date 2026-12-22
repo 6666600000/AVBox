@@ -1,11 +1,7 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.Crossfade
-import com.github.avbox.osc.ui.components.motionEffectsSpec
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,8 +18,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -32,17 +27,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -62,7 +47,6 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,24 +55,31 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.ui.WindowSize
-import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.FilterSheet
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.SkeletonBox
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardStyle
+import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
+import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.shared.ui.resources.*
-import com.github.avbox.osc.ui.theme.continuousCapsule
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 val HomeGridTabRowHeight = 52.dp
-
-private val HomeTabIndicatorInset = 16.dp
-
-private val HomeTabIndicatorHeight = 3.dp
 
 private val HomeTabWheelStep = 64.dp
 
@@ -140,7 +131,7 @@ fun HomeGridLayout(
     gridStates: MutableMap<String, LazyGridState>? = null,
 ) {
     val titleMeasurer = rememberTextMeasurer()
-    val titleStyle = MaterialTheme.typography.titleSmall
+    val titleStyle = MiuixTheme.textStyles.subtitle
     val density = LocalDensity.current
     val titleLine = remember(titleMeasurer, density, titleStyle) {
         with(density) { titleMeasurer.measure("M", style = titleStyle).size.height.toDp() }
@@ -164,7 +155,7 @@ fun HomeGridLayout(
                 .fillMaxSize()
                 .padding(top = topPadding),
         ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f))
             HomeSortTabRow(
                 sorts = sorts,
                 selectedId = selectedSortId,
@@ -173,7 +164,7 @@ fun HomeGridLayout(
                 onFilter = { filterOpen = true },
                 startInset = navStart,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f))
             Crossfade(
                 targetState = selectedSortId,
                 animationSpec = motionEffectsSpec<Float>(),
@@ -298,8 +289,8 @@ fun HomeGridLayout(
                                     text = stringResource(
                     if (tabPartition.hasMore) Res.string.common_loading_more else Res.string.common_no_more,
                 ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                 )
                             }
                         }
@@ -361,13 +352,14 @@ private fun HomeGridHint(text: String, onRetry: (() -> Unit)? = null) {
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
         )
         if (onRetry != null) {
-            TextButton(onClick = onRetry) {
-                Text(text = stringResource(Res.string.common_retry))
-            }
+            TextButton(
+                text = stringResource(Res.string.common_retry),
+                onClick = onRetry,
+            )
         }
     }
 }
@@ -386,7 +378,7 @@ private fun HomeSortTabRow(
         return
     }
     val selectedIndex = sorts.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val tabScrollState = rememberScrollState()
+    val tabListState = rememberLazyListState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -394,59 +386,28 @@ private fun HomeSortTabRow(
             .padding(start = startInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SecondaryScrollableTabRow(
+        TabRow(
+            tabs = sorts.map { it.name ?: "" },
             selectedTabIndex = selectedIndex,
+            onTabSelected = { index -> onSelect(sorts[index].id.orEmpty()) },
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
-                .horizontalWheelScroll(tabScrollState)
-                .mouseDragScroll(tabScrollState),
-            scrollState = tabScrollState,
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.primary,
-            edgePadding = 16.dp,
-            divider = {},
-            indicator = {
-                Box(
-                    modifier = Modifier
-                        .tabIndicatorOffset(selectedIndex)
-                        .fillMaxWidth()
-                        .padding(horizontal = HomeTabIndicatorInset)
-                        .height(HomeTabIndicatorHeight)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            },
-        ) {
-            sorts.forEach { item ->
-                Tab(
-                    selected = item.id == selectedId,
-                    onClick = { onSelect(item.id.orEmpty()) },
-                    text = {
-                        Text(
-                            text = item.name ?: "",
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+                .padding(start = 16.dp)
+                .horizontalWheelScroll(tabListState)
+                .mouseDragScroll(tabListState),
+            listState = tabListState,
+        )
         if (showFilter) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onFilter),
-                contentAlignment = Alignment.Center,
+            IconButton(
+                onClick = onFilter,
+                minWidth = 40.dp,
+                minHeight = 40.dp,
+                cornerRadius = 20.dp,
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_filter),
                     contentDescription = stringResource(Res.string.common_filter),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -455,7 +416,7 @@ private fun HomeSortTabRow(
     }
 }
 
-private fun Modifier.horizontalWheelScroll(state: ScrollState): Modifier = pointerInput(state) {
+private fun Modifier.horizontalWheelScroll(state: LazyListState): Modifier = pointerInput(state) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
@@ -524,9 +485,9 @@ private fun HomeDragPullIndicator(
             .testTag(HomePullIndicatorTag),
         contentAlignment = Alignment.Center,
     ) {
-        ContainedLoadingIndicator(
+        CircularProgressIndicator(
             progress = { fraction },
-            modifier = Modifier.fillMaxSize(),
+            size = HomeDragPullIndicatorSize,
         )
     }
 }
@@ -536,7 +497,7 @@ private fun HomeFilterChipsRow(sort: MovieSort.SortData, onPick: (Map<String, St
     val filter = sort.filters.firstOrNull() ?: return
     val entries = remember(filter) { filter.values.orEmpty().entries.toList() }
     val selectedKey = sort.filterSelect[filter.key]
-    val style = MaterialTheme.typography.labelLarge
+    val style = MiuixTheme.textStyles.body2
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
 
@@ -606,27 +567,26 @@ private fun HomeFilterChip(
     modifier: Modifier = Modifier,
     textAlign: TextAlign? = null,
 ) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = textAlign,
-        modifier = modifier
-            .clip(continuousCapsule())
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceBright
-                }
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = HomeFilterChipPadding, vertical = 7.dp),
-    )
+    val colors = MiuixTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        cornerRadius = 20.dp,
+        minWidth = 0.dp,
+        minHeight = 32.dp,
+        colors = ButtonDefaults.buttonColors(
+            color = if (selected) colors.primary else colors.surfaceContainer,
+            contentColor = if (selected) colors.onPrimary else colors.onSurfaceContainerVariant,
+        ),
+        insideMargin = PaddingValues(horizontal = HomeFilterChipPadding, vertical = 7.dp),
+    ) {
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = textAlign,
+            modifier = if (textAlign != null) Modifier.fillMaxWidth() else Modifier,
+        )
+    }
 }

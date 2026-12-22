@@ -13,57 +13,45 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-private val TrackShape = RoundedCornerShape(percent = 50)
-
-private val CapsuleToggleShapes = ToggleButtonShapes(
-    shape = TrackShape,
-    pressedShape = TrackShape,
-    checkedShape = TrackShape,
-)
-
-private val PressMorphCapsuleShapes = ToggleButtonShapes(
-    shape = TrackShape,
-    pressedShape = RoundedCornerShape(PressMorphCornerRadius),
-    checkedShape = TrackShape,
-)
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val TrackPadding = 4.dp
 
 private val TrackSegmentSpacing = 4.dp
 
-private val TrackContentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp)
+private val TrackContentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
 
 private val SeparatedSegmentSpacing = 8.dp
 
 private val SeparatedContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val ConnectedContentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+
+/**
+ * Miuix 分段选择：TabRow 只有纯文本且强制 fillMaxWidth，承载不了图标/徽标/不等宽/横滚，
+ * 故用 Miuix Surface + TabRow 官方圆角（12dp）与色板角色复刻三样式，签名与回调不变。
+ */
 @Composable
 fun <T> CapsuleSegmentedButton(
     options: List<SegmentOption<T>>,
@@ -78,7 +66,7 @@ fun <T> CapsuleSegmentedButton(
 ) {
     val selectedIndex = options.indexOfFirst { it.value == selectedValue }.coerceAtLeast(0)
     val container = if (containerColor == Color.Unspecified) {
-        MaterialTheme.colorScheme.surfaceContainer
+        MiuixTheme.colorScheme.surfaceContainer
     } else {
         containerColor
     }
@@ -86,7 +74,7 @@ fun <T> CapsuleSegmentedButton(
     if (style == SegmentStyle.Track) {
         Surface(
             modifier = modifier,
-            shape = TrackShape,
+            shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius + TrackPadding),
             color = container,
         ) {
             Row(
@@ -112,81 +100,30 @@ fun <T> CapsuleSegmentedButton(
         return
     }
 
-    if (style == SegmentStyle.Separated) {
-        Row(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(SeparatedSegmentSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            options.forEachIndexed { index, option ->
-                CapsuleToggleButton(
-                    option = option,
-                    checked = selectedIndex == index,
-                    onCheckedChange = { onOptionSelected(option.value) },
-                    index = index,
-                    count = options.size,
-                    style = style,
-                    containerColor = container,
-                    pressMorph = pressMorph,
-                    enabled = enabled,
-                    modifier = if (equalWidth) Modifier.weight(1f) else Modifier,
-                )
-            }
-        }
-        return
-    }
-
-    ButtonGroup(
-        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+    Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        horizontalArrangement = Arrangement.spacedBy(
+            if (style == SegmentStyle.Separated) SeparatedSegmentSpacing else 2.dp,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, option ->
-            val optionIcon = option.icon
-            val optionIconPainter = option.iconPainter
-            customItem(
-                buttonGroupContent = {
-                    CapsuleToggleButton(
-                        option = option,
-                        checked = selectedIndex == index,
-                        onCheckedChange = { onOptionSelected(option.value) },
-                        index = index,
-                        count = options.size,
-                        style = style,
-                        containerColor = container,
-                        pressMorph = pressMorph,
-                        enabled = enabled,
-                        modifier = if (equalWidth) Modifier.weight(1f) else Modifier,
-                    )
-                },
-                menuContent = { menuState ->
-                    DropdownMenuItem(
-                        text = { Text(text = option.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        onClick = {
-                            onOptionSelected(option.value)
-                            menuState.dismiss()
-                        },
-                        enabled = enabled,
-                        leadingIcon = when {
-                            optionIcon != null -> {
-                                { Icon(imageVector = optionIcon, contentDescription = null) }
-                            }
-
-                            optionIconPainter != null -> {
-                                { Icon(painter = optionIconPainter, contentDescription = null) }
-                            }
-
-                            else -> null
-                        },
-                    )
-                },
+            CapsuleToggleButton(
+                option = option,
+                checked = selectedIndex == index,
+                onCheckedChange = { onOptionSelected(option.value) },
+                index = index,
+                count = options.size,
+                style = style,
+                containerColor = container,
+                pressMorph = pressMorph,
+                enabled = enabled,
+                modifier = if (equalWidth) Modifier.weight(1f) else Modifier,
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun <T> CapsuleToggleButton(
     option: SegmentOption<T>,
@@ -196,7 +133,7 @@ private fun <T> CapsuleToggleButton(
     count: Int,
     style: SegmentStyle,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    containerColor: Color = Color.Unspecified,
     pressMorph: Boolean = false,
     enabled: Boolean = true,
 ) {
@@ -214,15 +151,14 @@ private fun <T> CapsuleToggleButton(
         SegmentContent(
             option = option,
             badgeStyle = if (style == SegmentStyle.Track) {
-                MaterialTheme.typography.labelSmall
+                MiuixTheme.textStyles.footnote1
             } else {
-                MaterialTheme.typography.bodySmall
+                MiuixTheme.textStyles.body2
             },
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CapsuleSegmentToggle(
     checked: Boolean,
@@ -231,8 +167,8 @@ internal fun CapsuleSegmentToggle(
     count: Int,
     style: SegmentStyle,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
     checkedContainerColor: Color? = null,
     checkedContentColor: Color? = null,
     pressMorph: Boolean = false,
@@ -249,77 +185,86 @@ internal fun CapsuleSegmentToggle(
         label = "capsuleScale",
     )
 
-    val segmentModifier = modifier
-        .semantics { this.role = role }
-        .scale(scale)
+    val colors = MiuixTheme.colorScheme
+    val uncheckedContainer = when {
+        containerColor != Color.Unspecified -> containerColor
+        style == SegmentStyle.Track -> Color.Transparent
+        else -> colors.surfaceContainer
+    }
+    val resolvedContainer = if (checked) {
+        checkedContainerColor ?: colors.primary
+    } else {
+        uncheckedContainer
+    }
+    val uncheckedContent = if (contentColor != Color.Unspecified) {
+        contentColor
+    } else {
+        colors.onSurfaceVariantSummary
+    }
+    val resolvedContent = when {
+        !enabled -> colors.disabledOnSecondaryVariant
+        checked -> checkedContentColor ?: colors.onPrimary
+        else -> uncheckedContent
+    }
 
-    when (style) {
-        SegmentStyle.Track -> ToggleButton(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = segmentModifier,
-            enabled = enabled,
-            shapes = if (pressMorph) PressMorphCapsuleShapes else CapsuleToggleShapes,
-            colors = ToggleButtonDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright,
-                contentColor = contentColor,
-            ),
-            elevation = null,
-            contentPadding = TrackContentPadding,
-            interactionSource = interactionSource,
-        ) {
-            content()
-        }
+    val shape: Shape = when (style) {
+        SegmentStyle.Track, SegmentStyle.Separated ->
+            RoundedCornerShape(if (pressMorph && isPressed) PressMorphCornerRadius else TabRowDefaults.TabRowCornerRadius)
 
-        SegmentStyle.Separated -> ToggleButton(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = segmentModifier,
-            enabled = enabled,
-            shapes = if (pressMorph) PressMorphCapsuleShapes else CapsuleToggleShapes,
-            colors = ToggleButtonDefaults.colors(containerColor = containerColor, contentColor = contentColor),
-            contentPadding = SeparatedContentPadding,
-            interactionSource = interactionSource,
-        ) {
-            content()
-        }
-
-        SegmentStyle.Connected -> ToggleButton(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            modifier = segmentModifier,
-            enabled = enabled,
-            shapes = if (pressMorph) {
-                val base = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                }
-                ToggleButtonShapes(
-                    shape = base.shape,
-                    pressedShape = RoundedCornerShape(PressMorphCornerRadius),
-                    checkedShape = base.checkedShape,
+        SegmentStyle.Connected -> {
+            val outer = TabRowDefaults.TabRowCornerRadius
+            val inner = 4.dp
+            val pressed = if (pressMorph && isPressed) PressMorphCornerRadius else null
+            when {
+                count <= 1 -> RoundedCornerShape(pressed ?: outer)
+                index == 0 -> RoundedCornerShape(
+                    topStart = pressed ?: outer,
+                    bottomStart = pressed ?: outer,
+                    topEnd = pressed ?: inner,
+                    bottomEnd = pressed ?: inner,
                 )
-            } else {
-                when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                }
-            },
-            colors = if (checkedContainerColor == null && checkedContentColor == null) {
-                ToggleButtonDefaults.colors(containerColor = containerColor, contentColor = contentColor)
-            } else {
-                ToggleButtonDefaults.colors(
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    checkedContainerColor = checkedContainerColor ?: containerColor,
-                    checkedContentColor = checkedContentColor ?: contentColor,
+                index == count - 1 -> RoundedCornerShape(
+                    topStart = pressed ?: inner,
+                    bottomStart = pressed ?: inner,
+                    topEnd = pressed ?: outer,
+                    bottomEnd = pressed ?: outer,
                 )
-            },
-            interactionSource = interactionSource,
+                else -> RoundedCornerShape(pressed ?: inner)
+            }
+        }
+    }
+
+    val contentPadding = when (style) {
+        SegmentStyle.Track -> TrackContentPadding
+        SegmentStyle.Separated -> SeparatedContentPadding
+        SegmentStyle.Connected -> ConnectedContentPadding
+    }
+
+    Surface(
+        onClick = { onCheckedChange(!checked) },
+        modifier = modifier
+            .semantics {
+                this.role = role
+                this.selected = checked
+            }
+            .scale(scale),
+        enabled = enabled,
+        shape = shape,
+        color = resolvedContainer,
+        contentColor = resolvedContent,
+        interactionSource = interactionSource,
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides resolvedContent,
+            androidx.compose.material3.LocalContentColor provides resolvedContent,
         ) {
-            content()
+            Row(
+                modifier = Modifier.padding(contentPadding),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                content()
+            }
         }
     }
 }
@@ -328,10 +273,10 @@ internal fun CapsuleSegmentToggle(
 private fun <T> SegmentContent(option: SegmentOption<T>, badgeStyle: TextStyle) {
     if (option.icon != null) {
         Icon(imageVector = option.icon, contentDescription = null)
-        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+        Spacer(Modifier.size(8.dp))
     } else if (option.iconPainter != null) {
         Icon(painter = option.iconPainter, contentDescription = null)
-        Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+        Spacer(Modifier.size(8.dp))
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text = option.label, overflow = TextOverflow.Ellipsis, maxLines = 1)

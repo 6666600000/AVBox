@@ -1,10 +1,10 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProgressIndicatorDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,24 +31,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.util.EpisodeText
-import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.osc.ui.components.AVBoxOptionMenuAction
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.WeekdayRes
 import com.github.avbox.osc.ui.components.formatReminderTime
 import com.github.avbox.osc.ui.components.joinedDaysText
 import com.github.avbox.osc.ui.theme.SuccessGreen
-import com.github.avbox.osc.ui.theme.cardContainer
+import com.github.avbox.osc.util.EpisodeText
+import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val ScheduleIconSize = 16.dp
 
@@ -105,15 +105,20 @@ fun FollowRow(
         )
         else -> stringResource(Res.string.following_update_days, daysText)
     }
-    Surface(
+    Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(FollowCardCorner),
-        color = MaterialTheme.colorScheme.cardContainer,
+        cornerRadius = FollowCardCorner,
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer,
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        ),
+        showIndication = true,
+        onClick = onClick,
+        onLongPress = onLongClick,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(FollowCardCorner))
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
@@ -151,8 +156,8 @@ fun FollowRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = follow.name ?: "",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.headline2,
+                        color = MiuixTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -165,7 +170,7 @@ fun FollowRow(
                         modifier = Modifier
                             .size(FollowStatusDotSize)
                             .clip(CircleShape)
-                            .background(if (watched) SuccessGreen else MaterialTheme.colorScheme.error)
+                            .background(if (watched) SuccessGreen else MiuixTheme.colorScheme.error)
                             .semantics { contentDescription = statusText },
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -183,14 +188,14 @@ fun FollowRow(
                     Icon(
                         painter = painterResource(Res.drawable.ic_follow_update_time),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.size(ScheduleIconSize),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = scheduleText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -200,8 +205,8 @@ fun FollowRow(
                         Spacer(modifier = Modifier.width(ScheduleTextIndent))
                         Text(
                             text = stringResource(Res.string.following_update_time, hourText),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                         )
                     }
@@ -211,13 +216,13 @@ fun FollowRow(
                     ((history?.playIndex ?: 0) + 1).coerceIn(1, total).toFloat() / total
                 }
                 val barProgress = playedPercent?.let { it / 100f } ?: episodeFraction ?: 0f
-                val barColor = MaterialTheme.colorScheme.primary
+                val barColor = MiuixTheme.colorScheme.primary
                 val progressAnim = remember {
                     Animatable(if (progressEntered) barProgress else 0f)
                 }
                 LaunchedEffect(barProgress) {
                     val spec = if (progressEntered) {
-                        ProgressIndicatorDefaults.ProgressAnimationSpec
+                        tween(durationMillis = 250, easing = FastOutSlowInEasing)
                     } else {
                         tween(PROGRESS_ENTER_DURATION_MS)
                     }
@@ -228,11 +233,12 @@ fun FollowRow(
                     LinearProgressIndicator(
                         progress = { progressAnim.value },
                         modifier = Modifier
-                            .weight(1f)
-                            .height(5.dp),
-                        color = barColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        drawStopIndicator = {},
+                            .weight(1f),
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                            foregroundColor = barColor,
+                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                        ),
+                        height = 5.dp,
                     )
                     val progressText = when {
                         history != null && eps != null -> stringResource(
@@ -248,7 +254,7 @@ fun FollowRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = progressText,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MiuixTheme.textStyles.footnote2,
                             color = barColor,
                         )
                     }

@@ -1,12 +1,13 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,21 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import com.github.avbox.osc.ui.platform.cookieCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,21 +37,34 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val RowLeadingIconSize = 24.dp
 
 private val RowLeadingIconGap = 16.dp
 
-private val TextFieldShape = RoundedCornerShape(22.dp)
+private val TextFieldShape = RoundedCornerShape(16.dp)
 
-private val TextFieldHeight = 40.dp
+private val TextFieldHeight = 48.dp
 
 private val TextFieldIconSize = 20.dp
 
@@ -73,11 +75,22 @@ enum class SettingsCardPosition {
     LAST,
 }
 
+/** Miuix 分组卡圆角：外角用 Card 官方 16dp，组内接缝 4dp（Miuix Card 只有统一半径，非对称位置走 Miuix Surface）。 */
 private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
-    SettingsCardPosition.SINGLE -> RoundedCornerShape(32.dp)
-    SettingsCardPosition.FIRST -> RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomEnd = 4.dp, bottomStart = 4.dp)
+    SettingsCardPosition.SINGLE -> RoundedCornerShape(CardDefaults.CornerRadius)
+    SettingsCardPosition.FIRST -> RoundedCornerShape(
+        topStart = CardDefaults.CornerRadius,
+        topEnd = CardDefaults.CornerRadius,
+        bottomEnd = 4.dp,
+        bottomStart = 4.dp,
+    )
     SettingsCardPosition.MIDDLE -> RoundedCornerShape(4.dp)
-    SettingsCardPosition.LAST -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomEnd = 32.dp, bottomStart = 32.dp)
+    SettingsCardPosition.LAST -> RoundedCornerShape(
+        topStart = 4.dp,
+        topEnd = 4.dp,
+        bottomEnd = CardDefaults.CornerRadius,
+        bottomStart = CardDefaults.CornerRadius,
+    )
 }
 
 @Composable
@@ -88,12 +101,23 @@ fun SettingsCard(
     shape: Shape? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = shape ?: shapeFor(position),
-        color = color ?: MaterialTheme.colorScheme.cardContainer,
-    ) {
-        Column(content = content)
+    val container = color ?: MiuixTheme.colorScheme.surfaceContainer
+    if (shape == null && position == SettingsCardPosition.SINGLE) {
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            cornerRadius = CardDefaults.CornerRadius,
+            colors = CardDefaults.defaultColors(color = container),
+            content = content,
+        )
+    } else {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = shape ?: shapeFor(position),
+            color = container,
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ) {
+            Column(content = content)
+        }
     }
 }
 
@@ -108,14 +132,30 @@ fun SettingsGroup(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         title?.let {
-            Text(
+            SmallTitle(
                 text = it,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),
+                insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 8.dp),
             )
         }
         content()
+    }
+}
+
+@Composable
+private fun RowStartAction(
+    iconRes: DrawableResource?,
+    leadingIconRes: DrawableResource?,
+    title: String,
+    enabled: Boolean,
+): (@Composable () -> Unit)? {
+    if (iconRes == null && leadingIconRes == null) return null
+    return {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            leadingIconRes?.let { RowLeadingIcon(it, enabled) }
+            if (iconRes != null) {
+                SettingsIconBadge(iconRes, title)
+            }
+        }
     }
 }
 
@@ -130,41 +170,36 @@ fun SettingsRow(
     leadingIconRes: DrawableResource? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(enabled = enabled, onClick = onClick)
-                } else {
-                    Modifier
+    val startAction = RowStartAction(iconRes, leadingIconRes, title, enabled)
+    if (onClick != null) {
+        // ArrowPreference 自带 Miuix 箭头；valueText 进 endActions（箭头左侧）。
+        ArrowPreference(
+            title = title,
+            summary = subtitle,
+            modifier = modifier,
+            startAction = startAction,
+            endActions = {
+                if (valueText != null) {
+                    RowValue(text = valueText, enabled = enabled)
                 }
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leadingIconRes?.let { RowLeadingIcon(it, enabled) }
-        if (iconRes != null) {
-            SettingsIconBadge(iconRes, title)
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            RowTitle(title = title, enabled = enabled)
-            if (subtitle != null) {
-                RowSubtitle(text = subtitle, enabled = enabled)
-            }
-        }
-        if (valueText != null) {
-            RowValue(text = valueText, enabled = enabled)
-        }
-        if (onClick != null) {
-            Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+            },
+            onClick = onClick,
+            enabled = enabled,
+        )
+    } else {
+        // 无点击的行不该出现箭头，用 BasicComponent 同版式无箭头。
+        BasicComponent(
+            modifier = modifier,
+            title = title,
+            summary = subtitle,
+            startAction = startAction,
+            endActions = if (valueText != null) {
+                { RowValue(text = valueText, enabled = enabled) }
+            } else {
+                null
+            },
+            enabled = enabled,
+        )
     }
 }
 
@@ -173,14 +208,14 @@ fun SettingsIconBadge(iconRes: DrawableResource, contentDescription: String? = n
     Box(
         modifier = Modifier
             .size(40.dp)
-            .clip(cookieCornerShape())
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .clip(RoundedCornerShape(12.dp))
+            .background(MiuixTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            tint = MiuixTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(22.dp),
         )
     }
@@ -198,45 +233,19 @@ fun SettingsSliderRow(
     valueText: String? = null,
     leadingIconRes: DrawableResource? = null,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            leadingIconRes?.let { RowLeadingIcon(it, enabled = true) }
-            RowTitle(title = title, enabled = true, modifier = Modifier.weight(1f))
-            if (valueText != null) {
-                Spacer(Modifier.width(16.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Text(
-                        text = valueText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-            }
-        }
-        val sliderState = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
-        sliderState.value = value
-        Slider(
-            state = sliderState,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-        )
-    }
+    SliderPreference(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        title = title,
+        startAction = leadingIconRes?.let { res ->
+            { RowLeadingIcon(res, enabled = true) }
+        },
+        valueText = valueText,
+        onValueChangeFinished = onValueChangeFinished,
+        valueRange = valueRange,
+        steps = steps,
+    )
 }
 
 @Composable
@@ -251,13 +260,6 @@ fun SettingsSwitch(
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        thumbContent = {
-            Icon(
-                imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
-                contentDescription = null,
-                modifier = Modifier.size(SwitchDefaults.IconSize),
-            )
-        },
     )
 }
 
@@ -273,31 +275,63 @@ fun SettingsSwitchRow(
     enabled: Boolean = true,
     leadingIconRes: DrawableResource? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .then(
-                if (onCheckedChange != null) {
-                    Modifier.clickable(enabled = enabled, onClick = { onCheckedChange(!checked) })
-                } else {
-                    Modifier
+    val startAction = RowStartAction(null, leadingIconRes, title, enabled)
+    if (onCheckedChange != null && subtitleMaxLines == Int.MAX_VALUE) {
+        SwitchPreference(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            title = title,
+            modifier = modifier,
+            summary = subtitle,
+            startAction = startAction,
+            endActions = {
+                if (valueText != null) {
+                    RowValue(text = valueText, enabled = enabled)
                 }
+            },
+            enabled = enabled,
+        )
+    } else {
+        // SwitchPreference 的 summary 无 maxLines、且要求非空回调；
+        // 限行/只读场景用 BasicComponent 内容槽同版式复刻，开关仍是 Miuix Switch。
+        BasicComponent(
+            modifier = modifier,
+            startAction = startAction,
+            endActions = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (valueText != null) {
+                        RowValue(text = valueText, enabled = enabled, modifier = Modifier.padding(end = 8.dp))
+                    }
+                    SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
+                }
+            },
+            onClick = onCheckedChange?.let { change -> { change(!checked) } },
+            enabled = enabled,
+        ) {
+            Text(
+                text = title,
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = if (enabled) {
+                    MiuixTheme.colorScheme.onBackground
+                } else {
+                    MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                },
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leadingIconRes?.let { RowLeadingIcon(it, enabled) }
-        Column(modifier = Modifier.weight(1f)) {
-            RowTitle(title = title, enabled = enabled)
             if (subtitle != null) {
-                RowSubtitle(text = subtitle, enabled = enabled, maxLines = subtitleMaxLines)
+                Text(
+                    text = subtitle,
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = if (enabled) {
+                        MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    } else {
+                        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                    },
+                    maxLines = subtitleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        if (valueText != null) {
-            RowValue(text = valueText, enabled = enabled, modifier = Modifier.padding(end = 8.dp))
-        }
-        SettingsSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -319,13 +353,13 @@ fun SettingsOptionRow(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.headline1,
+            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         trailing?.invoke()
@@ -338,56 +372,25 @@ fun RowLeadingIcon(iconRes: DrawableResource, enabled: Boolean) {
     Icon(
         painter = painterResource(iconRes),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f),
+        tint = if (enabled) {
+            MiuixTheme.colorScheme.onSurfaceVariantActions
+        } else {
+            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+        },
         modifier = Modifier.size(RowLeadingIconSize),
     )
     Spacer(Modifier.width(RowLeadingIconGap))
 }
 
 @Composable
-private fun RowTitle(title: String, enabled: Boolean, modifier: Modifier = Modifier) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = if (enabled) {
-            MaterialTheme.colorScheme.onSurface
-        } else {
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        },
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun RowSubtitle(
-    text: String,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    maxLines: Int = Int.MAX_VALUE,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = if (enabled) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-        },
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(top = 4.dp),
-    )
-}
-
-@Composable
 private fun RowValue(text: String, enabled: Boolean, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MiuixTheme.textStyles.body2,
         color = if (enabled) {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            MiuixTheme.colorScheme.onSurfaceVariantActions
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+            MiuixTheme.colorScheme.disabledOnSecondaryVariant
         },
         modifier = modifier,
     )
@@ -412,13 +415,14 @@ fun SettingsTextFieldRow(
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MiuixTheme.textStyles.subtitle,
+            color = MiuixTheme.colorScheme.onBackgroundVariant,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
+        // 保留 HoistedBasicTextField 的状态桥接与安全输入，表面换 Miuix 色/圆角。
         Surface(
             shape = TextFieldShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = MiuixTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
@@ -435,14 +439,14 @@ fun SettingsTextFieldRow(
                         .weight(1f)
                         .onFocusChanged { focused = it.isFocused },
                     enabled = enabled,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    textStyle = MiuixTheme.textStyles.main.copy(
                         color = if (enabled) {
-                            MaterialTheme.colorScheme.onSurface
+                            MiuixTheme.colorScheme.onSurface
                         } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                            MiuixTheme.colorScheme.disabledOnSurface
                         },
                     ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                     masked = masked,
                     revealSecret = revealed,
                     decorator = TextFieldDecorator { inner ->
@@ -453,8 +457,8 @@ fun SettingsTextFieldRow(
                             if (value.isEmpty() && placeholder != null) {
                                 Text(
                                     text = placeholder,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MiuixTheme.textStyles.main,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -483,8 +487,8 @@ fun SettingsTextFieldRow(
         if (errorText != null) {
             Text(
                 text = errorText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -501,7 +505,7 @@ private fun TextFieldIcon(
     Icon(
         imageVector = imageVector,
         contentDescription = contentDescription,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .clickable(enabled = enabled, onClick = onClick)
@@ -509,4 +513,3 @@ private fun TextFieldIcon(
             .size(TextFieldIconSize),
     )
 }
-

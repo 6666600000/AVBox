@@ -8,8 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,15 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,9 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -56,7 +46,6 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.LoadState
-import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
@@ -73,15 +62,24 @@ import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
-import com.github.avbox.osc.ui.components.glassSurface
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.PlatformToast
-import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private fun badgeText(name: String, url: String, emptyText: String): String = when {
     name.isNotEmpty() -> name
@@ -155,8 +153,8 @@ fun ConfigManageScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_config_manage),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
         navigationIcon = {
@@ -258,7 +256,7 @@ fun ConfigManageScreen(
                 },
                 selectedValue = mode,
                 onOptionSelected = { rawMode = it },
-                containerColor = MaterialTheme.colorScheme.surfaceBright,
+                containerColor = MiuixTheme.colorScheme.surfaceContainer,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
@@ -428,19 +426,32 @@ fun ConfigManageScreen(
     if (pending != null) {
         AVBoxAlertDialog(
             onDismissRequest = { actions.cancelPendingSwitch() },
-            title = { Text(stringResource(Res.string.dialog_source_disabled_title)) },
+            title = {
+                Text(
+                    stringResource(Res.string.dialog_source_disabled_title),
+                    style = MiuixTheme.textStyles.title2,
+                )
+            },
             text = {
-                Text(stringResource(Res.string.dialog_source_disabled_message, pending.item.name))
+                Text(
+                    stringResource(Res.string.dialog_source_disabled_message, pending.item.name),
+                    style = MiuixTheme.textStyles.body2,
+                )
             },
             confirmButton = {
                 val dismissThen = LocalSheetDismissThen.current
-                TextButton(onClick = { dismissThen { actions.enableAndSwitch() } }) {
-                    Text(stringResource(Res.string.dialog_source_disabled_confirm))
-                }
+                TextButton(
+                    text = stringResource(Res.string.dialog_source_disabled_confirm),
+                    onClick = { dismissThen { actions.enableAndSwitch() } },
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                )
             },
             dismissButton = {
                 val dismissAnimated = LocalSheetDismiss.current
-                TextButton(onClick = { dismissAnimated() }) { Text(stringResource(Res.string.common_cancel)) }
+                TextButton(
+                    text = stringResource(Res.string.common_cancel),
+                    onClick = { dismissAnimated() },
+                )
             },
         )
     }
@@ -473,7 +484,7 @@ private fun RepoSwitchSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.config_switch_repo),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MiuixTheme.colorScheme.surfaceContainer,
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         SettingsGroup(
@@ -489,7 +500,7 @@ private fun RepoSwitchSheet(
                         index == entries.size - 1 -> SettingsCardPosition.LAST
                         else -> SettingsCardPosition.MIDDLE
                     },
-                    color = MaterialTheme.colorScheme.surfaceBright,
+                    color = MiuixTheme.colorScheme.surfaceContainer,
                 ) {
                     SettingsOptionRow(
                         title = HistoryHelper.apiLineName(entry),
@@ -508,8 +519,8 @@ private fun RepoSwitchSheet(
                                 }
                                 Text(
                                     text = url,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.widthIn(max = 180.dp),
@@ -556,17 +567,20 @@ private fun SubscribeCard(
     onLongClick: () -> Unit,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val shape = RoundedCornerShape(28.dp)
-    Surface(
+    Card(
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.cardContainer,
+        cornerRadius = 28.dp,
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer,
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        ),
+        showIndication = true,
+        onClick = onClick,
+        onLongPress = onLongClick,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -575,8 +589,8 @@ private fun SubscribeCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.headline2,
+                        color = MiuixTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -589,8 +603,8 @@ private fun SubscribeCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = item.url,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -608,7 +622,10 @@ private fun SubscribeCard(
                 label = "configRowControl",
             ) { managing ->
                 if (managing) {
-                    Checkbox(checked = selected, onCheckedChange = { onClick() })
+                    Checkbox(
+                        state = if (selected) ToggleableState.On else ToggleableState.Off,
+                        onClick = { onClick() },
+                    )
                 } else {
                     SettingsSwitch(checked = active, onCheckedChange = onCheckedChange)
                 }
@@ -621,12 +638,12 @@ private fun SubscribeCard(
 private fun DisabledSourceTag() {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.errorContainer,
+        color = MiuixTheme.colorScheme.errorContainer,
     ) {
         Text(
             text = stringResource(Res.string.config_source_disabled_tag),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onErrorContainer,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
         )
     }
@@ -650,8 +667,8 @@ private fun AddSubscribeDialog(
         {
             Text(
                 text = urlSupportingText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             )
         }
     }
@@ -664,24 +681,25 @@ private fun AddSubscribeDialog(
             ) {
                 Text(
                     text = title,
+                    style = MiuixTheme.textStyles.title2,
                     modifier = Modifier.weight(1f),
                 )
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .glassSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
-                        .clickable {
-                            onPickFile { pickedName, pickedApi ->
-                                url = pickedApi
-                                if (name.isBlank()) name = pickedName
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
+                IconButton(
+                    onClick = {
+                        onPickFile { pickedName, pickedApi ->
+                            url = pickedApi
+                            if (name.isBlank()) name = pickedName
+                        }
+                    },
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                    cornerRadius = 20.dp,
+                    minWidth = 40.dp,
+                    minHeight = 40.dp,
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_file_choose),
                         contentDescription = stringResource(Res.string.config_pick_local),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -689,30 +707,34 @@ private fun AddSubscribeDialog(
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
+                TextField(
                     value = name,
                     onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text(stringResource(Res.string.config_field_name)) },
+                    label = stringResource(Res.string.config_field_name),
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
+                TextField(
                     value = url,
                     onValueChange = { url = it },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text(stringResource(Res.string.config_field_url)) },
-                    supportingText = urlHint,
+                    label = stringResource(Res.string.config_field_url),
                 )
+                urlHint?.let { hint ->
+                    Box(modifier = Modifier.padding(start = 4.dp, top = 6.dp)) { hint() }
+                }
             }
         },
         confirmButton = {
             val dismissThen = LocalSheetDismissThen.current
             TextButton(
+                text = stringResource(Res.string.common_save),
                 onClick = { dismissThen { onSave(name.trim(), url.trim()) } },
                 enabled = url.isNotBlank(),
-            ) { Text(stringResource(Res.string.common_save)) }
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
         },
     )
 }

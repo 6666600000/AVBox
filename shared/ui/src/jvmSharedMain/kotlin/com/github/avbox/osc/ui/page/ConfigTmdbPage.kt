@@ -16,19 +16,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
-import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.SettingsTestButton
 import com.github.avbox.osc.ui.components.SettingsTextFieldRow
+import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val SectionSpacing = 28.dp
 
@@ -228,8 +228,8 @@ fun TmdbSettingsScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_tmdb_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
         navigationIcon = {

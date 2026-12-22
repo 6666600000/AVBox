@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +50,13 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShape
+import androidx.compose.ui.draw.clip
 
 @Composable
 fun PlayerOverlay(
@@ -142,9 +148,21 @@ fun PlayerOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
                 ) {
+                    val darkColors = rememberPlayerDarkColors()
                     Box(
                         Modifier
-                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                            .glassPanel(
+                                backdrop = null,
+                                shape = GlassShape(999.dp),
+                                style = GlassDefaults.style(isDark = true),
+                                alpha = 1f,
+                                material = GlassMaterials.puredThinGlass(isDark = true),
+                                stroke = GlassEdgeStrokes.MiddleDark,
+                                shading = false,
+                                fallback = Modifier
+                                    .clip(GlassShape(999.dp))
+                                    .background(darkColors.surfaceContainer),
+                            )
                             .playerPressEffect(onTap = actions::onSkipSegmentClicked),
                     ) {
                         Box(
@@ -341,7 +359,7 @@ fun PlayerMenuButton(
         }
         .background(
             if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent,
-            RoundedCornerShape(playerDim(PlayerDims.VS_5)),
+            RoundedCornerShape(playerDim(PlayerDims.VS_12)),
         )
         .padding(horizontal = playerDim(PlayerDims.VS_10), vertical = playerDim(PlayerDims.VS_5))
     Text(

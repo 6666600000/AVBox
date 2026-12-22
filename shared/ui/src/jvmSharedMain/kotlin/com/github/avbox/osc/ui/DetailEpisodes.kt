@@ -3,7 +3,6 @@ package com.github.avbox.osc.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
@@ -24,20 +22,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,15 +58,14 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.TmdbEpisode
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.util.EpisodeMatcher
-import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.SheetHeightFraction
+import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
-import com.github.avbox.osc.ui.components.VodPoster
-import com.github.avbox.osc.ui.theme.filterChipColors
+import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
+import com.github.avbox.osc.util.EpisodeMatcher
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
@@ -80,6 +73,13 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val EpisodeThumbWidth = 210.dp
 
@@ -106,8 +106,8 @@ internal fun EpisodeRow(
             SectionTitleIcon(painterResource(Res.drawable.ic_detail_episodes))
             Text(
                 text = stringResource(Res.string.detail_episodes),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title4,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 8.dp),
@@ -236,11 +236,15 @@ private fun EpisodeCard(
 ) {
     val stillPath = episode?.stillPath.orEmpty()
     val title = episode?.name?.takeIf { it.isNotBlank() } ?: name
-    Column(
-        modifier = Modifier
-            .width(EpisodeThumbWidth)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
+    Card(
+        modifier = Modifier.width(EpisodeThumbWidth),
+        cornerRadius = 12.dp,
+        colors = CardDefaults.defaultColors(
+            color = Color.Transparent,
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ),
+        showIndication = true,
+        onClick = onClick,
     ) {
         Box(
             modifier = Modifier
@@ -250,7 +254,7 @@ private fun EpisodeCard(
                 .background(detailCardColor())
                 .then(
                     if (selected) {
-                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, RoundedCornerShape(12.dp))
                     } else {
                         Modifier
                     },
@@ -273,7 +277,7 @@ private fun EpisodeCard(
             }
             Text(
                 text = episodeNumber.toString(),
-                style = MaterialTheme.typography.labelMedium,
+                style = MiuixTheme.textStyles.footnote1,
                 color = Color.White,
                 maxLines = 1,
                 modifier = Modifier
@@ -286,9 +290,9 @@ private fun EpisodeCard(
         }
         Text(
             text = title,
-            style = MaterialTheme.typography.labelLarge,
+            style = MiuixTheme.textStyles.body2,
             fontWeight = FontWeight.Medium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
@@ -308,57 +312,66 @@ private fun EpisodeNameCard(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(16.dp)
-    Box(
+    Card(
         modifier = modifier
             .defaultMinSize(minHeight = DetailItemHeight)
             .widthIn(min = DetailItemMinWidth, max = maxWidth)
-            .detailGlass(shape)
             .then(
                 if (selected) {
-                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, shape)
+                    Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, shape)
                 } else {
                     Modifier
                 },
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
+            ),
+        cornerRadius = 16.dp,
+        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        colors = CardDefaults.defaultColors(
+            color = detailCardColor(),
+            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        ),
+        showIndication = true,
+        onClick = onClick,
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.headline2,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) {
-                MaterialTheme.colorScheme.primary
+                MiuixTheme.colorScheme.primary
             } else {
-                MaterialTheme.colorScheme.onSurface
+                MiuixTheme.colorScheme.onSurface
             },
             maxLines = Int.MAX_VALUE,
             softWrap = true,
             textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
 @Composable
 private fun PillAction(iconRes: DrawableResource, text: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
+    Button(
+        onClick = onClick,
+        cornerRadius = 8.dp,
+        minWidth = 0.dp,
+        minHeight = 0.dp,
+        colors = ButtonDefaults.buttonColors(
+            color = Color.Transparent,
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ),
+        insideMargin = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.size(16.dp),
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 4.dp),
         )
     }
@@ -429,15 +442,10 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                             qualityOptions,
                             key = { index, _ -> qualityKeys.getOrElse(index) { "__idx_$index" } },
                         ) { index, option ->
-                            FilterChip(
+                            MiuixFilterChip(
                                 selected = index == qualitySelected,
                                 onClick = { host.onQualitySwitch(index) },
-                                label = { Text(option) },
-                                shape = RoundedCornerShape(20.dp),
-                                colors = MaterialTheme.colorScheme.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                ),
-                                border = null,
+                                label = option,
                             )
                         }
                     }
@@ -466,19 +474,14 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                             groups,
                             key = { index, _ -> groupKeys.getOrElse(index) { "__idx_$index" } },
                         ) { index, label ->
-                            FilterChip(
+                            MiuixFilterChip(
                                 selected = index == selectedGroup,
                                 onClick = {
                                     pagerScope.launch {
                                         pagerState.animateScrollToPage(index, animationSpec = pageAnimationSpec)
                                     }
                                 },
-                                label = { Text(label) },
-                                shape = RoundedCornerShape(20.dp),
-                                colors = MaterialTheme.colorScheme.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                ),
-                                border = null,
+                                label = label,
                             )
                         }
                     }
@@ -529,32 +532,20 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                                 key = { index, _ -> episodeKeys.getOrElse(pageStart + index) { "__idx_${pageStart + index}" } },
                             ) { pageIndex, ep ->
                                 val index = pageStart + pageIndex
-                                FilterChip(
+                                MiuixFilterChip(
                                     selected = index == playIndex,
                                     onClick = {
                                         host.onEpisodeClick(index)
                                         dismissAnimated()
                                     },
+                                    label = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(40.dp),
-                                    label = {
-                                        Text(
-                                            text = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            textAlign = TextAlign.Center,
-                                            fontSize = EpisodeLabelFontSize,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    },
-                                    horizontalArrangement = Arrangement.Start,
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = MaterialTheme.colorScheme.filterChipColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                    ),
-                                    border = null,
+                                    cornerRadius = 12.dp,
+                                    minHeight = 40.dp,
+                                    centerLabel = true,
+                                    labelFontSize = EpisodeLabelFontSize,
                                 )
                             }
                         }

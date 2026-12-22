@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.github.avbox.osc.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -7,12 +5,12 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +34,12 @@ import com.github.avbox.osc.ui.components.SettingsIconBadge
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.page.ManageActionIcon
-import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,13 +63,16 @@ fun SearchIdleContent(
             .clearFocusOnDrag(focusManager),
     ) {
         Spacer(Modifier.height(topPad - 20.dp))
-        Column(
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 32.dp, bottom = 12.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.cardContainer)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 32.dp, bottom = 12.dp),
+            cornerRadius = 28.dp,
+            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            ),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -80,8 +82,8 @@ fun SearchIdleContent(
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = stringResource(Res.string.search_history),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
                 ManageActionIcon(
@@ -93,8 +95,8 @@ fun SearchIdleContent(
             if (incognito) {
                 Text(
                     text = stringResource(Res.string.search_incognito),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -115,8 +117,8 @@ fun SearchIdleContent(
                     if (list.isEmpty()) {
                         Text(
                             text = stringResource(Res.string.search_history_empty),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -142,13 +144,16 @@ fun SearchIdleContent(
                 }
             }
         }
-        Column(
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.cardContainer)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            cornerRadius = 28.dp,
+            insideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            ),
         ) {
             val suggestTitle = if (query.isBlank()) {
                 stringResource(Res.string.search_hot_rank)
@@ -163,8 +168,8 @@ fun SearchIdleContent(
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = suggestTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.onSurface,
                 )
             }
             AnimatedContent(
@@ -193,8 +198,8 @@ fun SearchIdleContent(
                 } else if (hotSearch.isEmpty()) {
                     Text(
                         text = stringResource(Res.string.search_hot_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -219,18 +224,18 @@ fun SearchIdleContent(
                                     ) {
                                         Text(
                                             text = rank.toString(),
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = MiuixTheme.textStyles.body2,
                                             color = if (rank <= 3) {
-                                                MaterialTheme.colorScheme.primary
+                                                MiuixTheme.colorScheme.primary
                                             } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                MiuixTheme.colorScheme.onSurfaceContainerVariant
                                             },
                                             modifier = Modifier.width(20.dp),
                                         )
                                         Text(
                                             text = title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = MiuixTheme.textStyles.body2,
+                                            color = MiuixTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier

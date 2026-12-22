@@ -7,7 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -19,15 +19,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import com.github.avbox.osc.ui.theme.cardContainer
 import kotlin.math.hypot
 
 fun Modifier.shimmer(
     base: Color? = null,
     highlight: Color? = null,
 ): Modifier = composed {
-    val baseColor = base ?: MaterialTheme.colorScheme.cardContainer
-    val shineColor = highlight ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+    val baseColor = base ?: MiuixTheme.colorScheme.surfaceContainer
+    val shineColor = highlight ?: MiuixTheme.colorScheme.onSurface.copy(alpha = 0.18f)
     val transition = rememberInfiniteTransition(label = "shimmer")
     val progress by transition.animateFloat(
         initialValue = 0f,
@@ -63,7 +62,7 @@ fun SkeletonBox(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MaterialTheme.colorScheme.cardContainer)
+            .background(MiuixTheme.colorScheme.surfaceContainer)
             .shimmer(),
     )
 }

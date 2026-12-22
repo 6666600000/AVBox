@@ -24,13 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -62,9 +58,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.github.avbox.osc.ui.platform.playerSheetEndMaxWidth
-import com.github.avbox.osc.ui.theme.ContinuousDialog
-import com.github.avbox.osc.ui.theme.ContinuousSheetStart
-import com.github.avbox.osc.ui.theme.ContinuousSheetTop
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.glassSurface
+import top.yukonga.miuix.kmp.theme.LocalContentColor
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -161,7 +164,7 @@ fun AVBoxOptionSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismissRequest,
         title = title,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MiuixTheme.colorScheme.surfaceContainer,
         modifier = modifier,
     ) {
         val dismissAnimated = LocalSheetDismiss.current
@@ -173,7 +176,7 @@ fun AVBoxOptionSheet(
             options.forEachIndexed { index, option ->
                 SettingsCard(
                     position = optionCardPosition(index, options.size),
-                    color = MaterialTheme.colorScheme.surfaceBright,
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     SettingsOptionRow(
                         title = option,
@@ -210,7 +213,6 @@ private const val SheetMaxHeightFraction = 0.9f
 private const val SHEET_END_WIDTH_FRACTION = 0.45f
 
 private const val DIALOG_ENTER_SCALE = 0.90f
-private const val DIALOG_SCRIM_ALPHA = 0.6f
 private val DialogMinWidth = 280.dp
 private val DialogMaxWidth = 560.dp
 private val DIALOG_HORIZONTAL_MARGIN = 24.dp
@@ -396,9 +398,9 @@ private fun SheetOverlay(
     PlatformBackHandler(enabled = entered) { dismissWithAnimation() }
 
     val scrimColor = if (centered) {
-        BottomSheetDefaults.ScrimColor.copy(alpha = DIALOG_SCRIM_ALPHA)
+        GlassDialogDefaults.ScrimColor
     } else {
-        BottomSheetDefaults.ScrimColor
+        MiuixTheme.colorScheme.windowDimming
     }
 
     SheetSurface(
@@ -495,13 +497,21 @@ private fun SheetSurface(
                     .fillMaxWidth()
                     .heightIn(max = panelMaxHeight)
             }
+            val sheetRadius = 28.dp // Miuix BottomSheetDefaults.cornerRadius
             val sheetShape = when {
-                centered -> ContinuousDialog
-                fromEnd -> ContinuousSheetStart
-                else -> ContinuousSheetTop
+                centered -> RoundedCornerShape(sheetRadius)
+                fromEnd -> RoundedCornerShape(topStart = sheetRadius, bottomStart = sheetRadius)
+                else -> RoundedCornerShape(topStart = sheetRadius, topEnd = sheetRadius)
             }
-            val fallbackColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainer
-            Surface(
+            val fallbackColor = containerColor ?: MiuixTheme.colorScheme.surfaceContainer
+            // miuix-glass popup 官方 visuals（alpha=1）；宿主无 miuix Backdrop，
+            // 走官方不透明回退 surfaceContainer，描边/阴影保留。宿主/拖拽/滑入机制不变。
+            val glass = glassSurface(
+                backdrop = null,
+                visuals = GlassPopupDefaults.visuals(alpha = 1f, containerColor = fallbackColor),
+                cornerRadius = sheetRadius,
+            )(sheetShape)
+            Box(
                 modifier = (if (fromEnd) sizing.then(modifier) else Modifier.then(modifier).then(sizing))
                     .graphicsLayer {
                         if (centered) {
@@ -519,17 +529,18 @@ private fun SheetSurface(
                     .onGloballyPositioned {
                         panelHeightPx = it.size.height
                         panelWidthPx = it.size.width
-                    },
-                shape = sheetShape,
-                color = fallbackColor,
-                contentColor = MaterialTheme.colorScheme.contentColorFor(fallbackColor),
+                    }
+                    .then(glass),
             ) {
                 CompositionLocalProvider(
                     LocalSheetDismiss provides { dismiss() },
                     LocalSheetDismissThen provides { action -> dismissThen(action) },
+                    LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+                    androidx.compose.material3.LocalContentColor provides MiuixTheme.colorScheme.onSurface,
                 ) {
                     Column(
-                        modifier = if (centered || fromEnd) Modifier else Modifier.imePadding(),
+                        modifier = (if (centered || fromEnd) Modifier else Modifier.imePadding())
+                            .clip(sheetShape),
                     ) {
                         if (!centered) {
                             Column(
@@ -552,8 +563,16 @@ private fun SheetSurface(
                                 ),
                             ) {
                                 if (!fromEnd) {
-                                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                        BottomSheetDefaults.DragHandle()
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().height(24.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 45.dp, height = 4.dp)
+                                                .clip(RoundedCornerShape(2.dp))
+                                                .background(MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.2f)),
+                                        )
                                     }
                                 }
                                 headerContent?.let { header ->
@@ -566,8 +585,8 @@ private fun SheetSurface(
                                 title?.let {
                                     Text(
                                         text = it,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MiuixTheme.textStyles.title4,
+                                        color = MiuixTheme.colorScheme.onSurface,
                                         modifier = if (fromEnd) {
                                             Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
                                         } else {

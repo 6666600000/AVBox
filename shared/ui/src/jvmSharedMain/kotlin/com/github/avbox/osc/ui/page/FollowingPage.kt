@@ -20,14 +20,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +36,6 @@ import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
-import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
@@ -48,11 +44,13 @@ import com.github.avbox.osc.ui.components.WeekdayRes
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.VodKeys
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun FollowingPage(
@@ -112,8 +110,8 @@ fun FollowingPage(
         titleContent = {
             Text(
                 text = stringResource(Res.string.tab_following),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
         actions = {
@@ -175,8 +173,8 @@ fun FollowingPage(
                     } else {
                         stringResource(Res.string.following_section_day, dayLabels[currentDay], visible.size)
                     },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline2,
+                    color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp + navStart, end = 16.dp, top = 12.dp, bottom = 4.dp),
@@ -194,12 +192,13 @@ fun FollowingPage(
                 ) {
                     Text(
                         text = stringResource(Res.string.following_day_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
-                    TextButton(onClick = { onSelectDay(null) }) {
-                        Text(stringResource(Res.string.following_view_week))
-                    }
+                    TextButton(
+                        text = stringResource(Res.string.following_view_week),
+                        onClick = { onSelectDay(null) },
+                    )
                 }
 
                 else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {

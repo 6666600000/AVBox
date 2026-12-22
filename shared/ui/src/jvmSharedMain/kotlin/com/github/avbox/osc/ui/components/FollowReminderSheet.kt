@@ -13,12 +13,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -95,7 +95,7 @@ fun FollowReminderSheet(
             Surface(
                 onClick = { timeMenuOpen = true },
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.cardContainer,
+                color = MiuixTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -105,20 +105,20 @@ fun FollowReminderSheet(
                     Icon(
                         painter = painterResource(Res.drawable.ic_follow_update_time),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier.size(22.dp),
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = timeText,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.headline1,
+                        color = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
                         imageVector = Icons.Filled.ChevronRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier
                             .size(22.dp)
                             .rotate(if (timeMenuOpen) 90f else 0f),
@@ -143,7 +143,7 @@ fun FollowReminderSheet(
         ReminderGroupDivider()
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.cardContainer,
+            color = MiuixTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, top = 12.dp),
@@ -155,14 +155,14 @@ fun FollowReminderSheet(
                 Icon(
                     painter = painterResource(Res.drawable.ic_follow_update_week),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(Res.string.follow_summary, daysText, timeText),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -175,6 +175,7 @@ fun FollowReminderSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
+            colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
             Text(stringResource(Res.string.follow_save_settings))
         }
@@ -185,8 +186,8 @@ fun FollowReminderSheet(
 private fun ReminderSectionTitle(titleRes: StringResource) {
     Text(
         text = stringResource(titleRes),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = MiuixTheme.textStyles.headline1,
+        color = MiuixTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp),
@@ -198,6 +199,6 @@ private fun ReminderGroupDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
         thickness = 1.dp,
-        color = MaterialTheme.colorScheme.outlineVariant,
+        color = MiuixTheme.colorScheme.dividerLine,
     )
 }

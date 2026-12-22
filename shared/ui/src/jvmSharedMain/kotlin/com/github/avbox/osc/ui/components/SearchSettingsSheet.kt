@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,8 +35,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val SourceCardShapeLeft = RoundedCornerShape(
-    topStart = 28.dp,
-    bottomStart = 28.dp,
+    topStart = 16.dp,
+    bottomStart = 16.dp,
     topEnd = 4.dp,
     bottomEnd = 4.dp,
 )
@@ -44,11 +44,11 @@ private val SourceCardShapeLeft = RoundedCornerShape(
 private val SourceCardShapeRight = RoundedCornerShape(
     topStart = 4.dp,
     bottomStart = 4.dp,
-    topEnd = 28.dp,
-    bottomEnd = 28.dp,
+    topEnd = 16.dp,
+    bottomEnd = 16.dp,
 )
 
-private val ExactCardShape = RoundedCornerShape(28.dp)
+private val ExactCardShape = RoundedCornerShape(16.dp)
 
 @Composable
 fun SearchSettingsSheet(
@@ -70,14 +70,14 @@ fun SearchSettingsSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.search_settings),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MiuixTheme.colorScheme.surfaceContainer,
         modifier = modifier.heightIn(max = maxSheetHeight),
         headerContent = if (showPosterStyle) {
             {
                 Text(
                     text = stringResource(Res.string.search_home_poster),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MiuixTheme.textStyles.headline1,
+                    color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                 )
                 CapsuleSegmentedButton(
@@ -96,7 +96,7 @@ fun SearchSettingsSheet(
                     selectedValue = homeLayout,
                     onOptionSelected = onHomeLayoutChange,
                     style = SegmentStyle.Separated,
-                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                    containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                     pressMorph = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -111,7 +111,7 @@ fun SearchSettingsSheet(
             SettingsGroup(title = null) {
                 SettingsCard(
                     position = SettingsCardPosition.SINGLE,
-                    color = MaterialTheme.colorScheme.surfaceBright,
+                    color = MiuixTheme.colorScheme.surfaceContainerHigh,
                     shape = ExactCardShape,
                 ) {
                     SettingsSwitchRow(
@@ -128,8 +128,8 @@ fun SearchSettingsSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(Res.string.search_sites),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.headline1,
+                        color = MiuixTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = if (selected.isEmpty()) {
@@ -137,18 +137,18 @@ fun SearchSettingsSheet(
                         } else {
                             stringResource(Res.string.search_sites_selected_hint, selected.size, allKeys.size)
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
-                TextButton(onClick = { onApplySelection(allKeys) }) { Text(stringResource(Res.string.common_select_all)) }
-                TextButton(onClick = { onApplySelection(allKeys - selected) }) { Text(stringResource(Res.string.common_invert_selection)) }
+                TextButton(text = stringResource(Res.string.common_select_all), onClick = { onApplySelection(allKeys) })
+                TextButton(text = stringResource(Res.string.common_invert_selection), onClick = { onApplySelection(allKeys - selected) })
             }
             if (sources.isEmpty()) {
                 Text(
                     text = stringResource(Res.string.search_sites_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             } else {
@@ -213,7 +213,7 @@ private fun SourceCard(
     Surface(
         onClick = onClick,
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceBright,
+        color = MiuixTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {
         Box(
@@ -222,11 +222,11 @@ private fun SourceCard(
         ) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.bodySmall.copy(
+                style = MiuixTheme.textStyles.body2.copy(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -238,13 +238,13 @@ private fun SourceCard(
                         .align(if (dotOnLeft) Alignment.CenterStart else Alignment.CenterEnd)
                         .padding(horizontal = 12.dp)
                         .size(14.dp)
-                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                        .border(2.dp, MiuixTheme.colorScheme.primary, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
                             .size(6.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                            .background(MiuixTheme.colorScheme.primary, CircleShape),
                     )
                 }
             }

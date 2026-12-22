@@ -5,10 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +20,11 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SelectCircle(
@@ -34,14 +35,14 @@ fun SelectCircle(
         modifier = modifier
             .size(24.dp)
             .clip(CircleShape)
-            .background(if (selected) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f)),
+            .background(if (selected) MiuixTheme.colorScheme.primary else Color.Black.copy(alpha = 0.35f)),
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
             Icon(
                 painter = painterResource(Res.drawable.ic_check),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
+                tint = MiuixTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(14.dp),
             )
         }
@@ -59,14 +60,14 @@ fun ManageActionIcon(
         modifier = Modifier
             .alpha(if (enabled) 1f else 0.4f)
             .size(40.dp)
-            .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
+            .glassTopBarSurface(CircleShape, MiuixTheme.colorScheme.surfaceContainer)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.size(22.dp),
         )
     }
@@ -81,17 +82,22 @@ fun ConfirmDeleteDialog(
 ) {
     AVBoxAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
+        title = { Text(title, style = MiuixTheme.textStyles.title2) },
+        text = { Text(text, style = MiuixTheme.textStyles.body2) },
         confirmButton = {
             val dismissThen = LocalSheetDismissThen.current
-            TextButton(onClick = { dismissThen { onConfirm(); onDismiss() } }) {
-                Text(stringResource(Res.string.common_delete))
-            }
+            TextButton(
+                text = stringResource(Res.string.common_delete),
+                onClick = { dismissThen { onConfirm(); onDismiss() } },
+                colors = ButtonDefaults.textButtonColorsPrimary(),
+            )
         },
         dismissButton = {
             val dismissAnimated = LocalSheetDismiss.current
-            TextButton(onClick = { dismissAnimated() }) { Text(stringResource(Res.string.common_cancel)) }
+            TextButton(
+                text = stringResource(Res.string.common_cancel),
+                onClick = { dismissAnimated() },
+            )
         },
     )
 }

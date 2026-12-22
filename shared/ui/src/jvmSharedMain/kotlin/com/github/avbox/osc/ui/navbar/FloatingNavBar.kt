@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.navbar
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -32,22 +31,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -55,38 +49,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
-import com.github.avbox.osc.ui.platform.isLensSupported
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
-import com.github.avbox.osc.ui.theme.LocalThemeConfig
-import com.github.avbox.osc.ui.theme.isDark
-import com.github.avbox.osc.ui.theme.continuousCapsule
-import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.math.sign
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 data class GlassTabItem(
     val iconRes: DrawableResource,
     val label: String,
     val iconScale: Float = 1f
 )
-
-private val LocalNavTabScale = staticCompositionLocalOf { { 1f } }
 
 private fun Modifier.crossAxisSize(axis: NavAxis, length: Dp): Modifier =
     if (axis == NavAxis.Horizontal) height(length) else width(length)
@@ -126,6 +108,16 @@ private fun NavContainer(
     }
 }
 
+/**
+ * 悬浮导航胶囊（feat/miuix）：容器换 miuix-glass 官方导航栏形态
+ * ——bar 档 puredThinGlass（20dp blur）、alpha 恒 1、shading=false、
+ * GlassNavigationBarDefaults 的 material/stroke/indicator 配色，
+ * backdrop 恒 null 走官方不透明形态（既有 kyant Backdrop 与 miuix
+ * Backdrop 类型不互通，参数保留只为调用方签名兼容）。
+ * 拖拽指示器、阻尼动画、action 槽位与按压生长原样保留；
+ * 原 lens 采样用的 alpha-0 着色层与 InteractiveHighlight 退役。
+ * config.navbarEnabled=false 时仍为纯实色（无描边/阴影）。
+ */
 @Composable
 fun FloatingNavBar(
     modifier: Modifier = Modifier,
@@ -144,17 +136,18 @@ fun FloatingNavBar(
     val tabsCount = tabs.size
     val actionSlot = actionItem?.let { NavMetrics.actionSlotFor(tabsCount) }
     val slotCount = tabsCount + if (actionItem != null) 1 else 0
-    val isLightTheme = !LocalThemeConfig.current.isDark(isSystemDarkTheme())
     val isBlurEnabled = config.navbarEnabled
     val isHorizontal = axis == NavAxis.Horizontal
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val solidColor = solidContainerColor ?: MiuixTheme.colorScheme.surfaceContainer
+    val containerColor = if (isBlurEnabled) {
+        MiuixTheme.colorScheme.surfaceContainer
+    } else {
+        solidColor
+    }
+    val indicatorColor = GlassNavigationBarDefaults.indicatorColor()
+    val indicatorPressedColor = GlassNavigationBarDefaults.indicatorPressedColor()
 
-    val accentColor = MaterialTheme.colorScheme.primary
-    val solidColor = solidContainerColor ?: MaterialTheme.colorScheme.surfaceContainer
-    val containerColor = (if (isBlurEnabled) MaterialTheme.colorScheme.surfaceContainer else solidColor).copy(
-        alpha = if (isBlurEnabled) 0.4f * config.containerAlphaScale else 1f
-    )
-
-    val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -264,78 +257,46 @@ fun FloatingNavBar(
             }
         }
 
-        val interactiveHighlight =
-            if (isBlurEnabled && isLensSupported() && slotStridePx > 0f) {
-                remember(animationScope, slotStridePx) {
-                    InteractiveHighlight(
-                        animationScope = animationScope,
-                        enabled = { currentInteractive() },
-                        position = { size, _ ->
-                            val stride =
-                                (dampedDragAnimation.value.coerceIn(0f, maxSlotPosition) + 0.5f) *
-                                    slotStridePx + panelOffset
-                            if (isHorizontal) {
-                                Offset(
-                                    if (isLtr) stride else size.width - stride,
-                                    size.height / 2f
-                                )
-                            } else {
-                                Offset(size.width / 2f, stride)
-                            }
-                        }
-                    )
-                }
-            } else {
-                null
-            }
-
         NavContainer(
             axis = axis,
             modifier = Modifier
-                .graphicsLayer { setMainAxisTranslation(axis, panelOffset) }
+                .graphicsLayer {
+                    setMainAxisTranslation(axis, panelOffset)
+                    if (isBlurEnabled) {
+                        val progress = dampedDragAnimation.pressProgress
+                        val mainAxisExtent = if (isHorizontal) size.width else size.height
+                        if (mainAxisExtent > 0f) {
+                            val scale = lerp(1f, 1f + 16f.dp.toPx() / mainAxisExtent, progress)
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    }
+                }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {}
                 )
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { continuousCapsule() },
-                    effects = {
-                        if (isBlurEnabled) {
-                            colorControls(
-                                brightness = config.contentBrightness,
-                                contrast = config.contentContrast,
-                                saturation = config.contentSaturation,
-                            )
-                            blur(config.blurDp.dp.toPx())
-                            lens(
-                                config.distortionDp.dp.toPx(),
-                                config.distortionDp.dp.toPx(),
-                                chromaticAberration = config.dispersion,
-                            )
-                        }
-                    },
-                    highlight = {
-                        Highlight.Default.copy(alpha = if (isBlurEnabled) 1f else 0f)
-                    },
-                    shadow = {
-                        Shadow.Default.copy(
-                            color = Color.Black.copy(if (isLightTheme) 0.1f else 0.2f)
+                .then(
+                    if (isBlurEnabled) {
+                        Modifier.glassPanel(
+                            backdrop = null,
+                            shape = GlassShape(999.dp),
+                            style = GlassDefaults.style(isDark),
+                            alpha = 1f,
+                            material = GlassNavigationBarDefaults.material(),
+                            stroke = GlassNavigationBarDefaults.stroke(),
+                            shading = false,
+                            fallback = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(containerColor),
                         )
-                    },
-                    layerBlock = {
-                        if (isBlurEnabled) {
-                            val progress = dampedDragAnimation.pressProgress
-                            val mainAxisExtent = if (isHorizontal) size.width else size.height
-                            val scale = lerp(1f, 1f + 16f.dp.toPx() / mainAxisExtent, progress)
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                    },
-                    onDrawSurface = { drawRect(containerColor) }
+                    } else {
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(containerColor)
+                    }
                 )
-                .then(interactiveHighlight?.modifier ?: Modifier)
                 .crossAxisSize(axis, 64.dp)
                 .mainAxisStretch(axis)
                 .padding(4.dp),
@@ -363,83 +324,7 @@ fun FloatingNavBar(
             },
         )
 
-        CompositionLocalProvider(
-            LocalNavTabScale provides {
-                if (isBlurEnabled) {
-                    lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
-                } else {
-                    1f
-                }
-            }
-        ) {
-            NavContainer(
-                axis = axis,
-                modifier = Modifier
-                    .clearAndSetSemantics {}
-                    .alpha(0f)
-                    .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { setMainAxisTranslation(axis, panelOffset) }
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { continuousCapsule() },
-                        effects = {
-                            if (isBlurEnabled) {
-                                val progress = dampedDragAnimation.pressProgress
-                                colorControls(
-                                    brightness = config.contentBrightness,
-                                    contrast = config.contentContrast,
-                                    saturation = config.contentSaturation,
-                                )
-                                blur(config.blurDp.dp.toPx())
-                                lens(
-                                    config.distortionDp.dp.toPx() * progress,
-                                    config.distortionDp.dp.toPx() * progress
-                                )
-                            }
-                        },
-                        highlight = {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = if (isBlurEnabled) progress else 0f)
-                        },
-                        onDrawSurface = { drawRect(containerColor) }
-                    )
-                    .then(interactiveHighlight?.modifier ?: Modifier)
-                    .crossAxisSize(axis, 56.dp)
-                    .mainAxisStretch(axis)
-                    .mainAxisPadding(axis, 4.dp)
-                    .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
-                horizontalContent = {
-                    NavSlotsRow(
-                        tabs = tabs,
-                        actionItem = actionItem,
-                        actionSlot = actionSlot,
-                        selectedTabIndex = selectedTabIndex,
-                        onTabSelected = onTabSelected,
-                        onActionClick = onActionClick,
-                        interactive = interactive,
-                    )
-                },
-                verticalContent = {
-                    NavSlotsColumn(
-                        tabs = tabs,
-                        actionItem = actionItem,
-                        actionSlot = actionSlot,
-                        selectedTabIndex = selectedTabIndex,
-                        onTabSelected = onTabSelected,
-                        onActionClick = onActionClick,
-                        interactive = interactive,
-                    )
-                },
-            )
-        }
-
         if (slotStridePx > 0f) {
-        val indicatorBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
-        val indicatorTint = if (isLightTheme) {
-            Color.Black.copy(alpha = 0.1f)
-        } else {
-            Color.White.copy(alpha = 0.1f)
-        }
         Box(
             Modifier
                 .mainAxisPadding(axis, 4.dp)
@@ -453,62 +338,27 @@ fun FloatingNavBar(
                         axis,
                         if (rtlFlipped) -progressOffset + panelOffset else progressOffset + panelOffset
                     )
-                }
-                .then(interactiveHighlight?.gestureModifier ?: Modifier)
-                .then(dampedDragAnimation.modifier)
-                .then(
-                    if (isBlurEnabled) {
-                        Modifier.drawBackdrop(
-                            backdrop = indicatorBackdrop,
-                            shape = { continuousCapsule() },
-                            effects = {
-                                if (isBlurEnabled) {
-                                    val progress = dampedDragAnimation.pressProgress
-                                    lens(10f.dp.toPx() * progress, 14f.dp.toPx() * progress, true)
-                                }
-                            },
-                            highlight = {
-                                val progress = dampedDragAnimation.pressProgress
-                                Highlight.Default.copy(alpha = if (isBlurEnabled) progress else 0f)
-                            },
-                            shadow = {
-                                val progress = dampedDragAnimation.pressProgress
-                                Shadow(alpha = if (isBlurEnabled) progress else 0f)
-                            },
-                            innerShadow = {
-                                val progress = dampedDragAnimation.pressProgress
-                                InnerShadow(
-                                    radius = 8f.dp * progress,
-                                    alpha = if (isBlurEnabled) progress else 0f
-                                )
-                            },
-                            layerBlock = {
-                                scaleX = dampedDragAnimation.scaleX
-                                scaleY = dampedDragAnimation.scaleY
-                                val velocity = dampedDragAnimation.velocity / 10f
-                                val stretch = 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                                val squash = 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                                if (isHorizontal) {
-                                    scaleX /= stretch
-                                    scaleY *= squash
-                                } else {
-                                    scaleY /= stretch
-                                    scaleX *= squash
-                                }
-                            },
-                            onDrawSurface = {
-                                val progress = if (isBlurEnabled) dampedDragAnimation.pressProgress else 0f
-                                drawRect(
-                                    if (isLightTheme) Color.Black.copy(0.1f)
-                                    else Color.White.copy(0.1f),
-                                    alpha = 1f - progress
-                                )
-                                drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                            }
-                        )
+                    scaleX = dampedDragAnimation.scaleX
+                    scaleY = dampedDragAnimation.scaleY
+                    val velocity = dampedDragAnimation.velocity / 10f
+                    val stretch = 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+                    val squash = 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+                    if (isHorizontal) {
+                        scaleX /= stretch
+                        scaleY *= squash
                     } else {
-                        Modifier.background(color = indicatorTint, shape = continuousCapsule())
-                    },
+                        scaleY /= stretch
+                        scaleX *= squash
+                    }
+                }
+                .then(dampedDragAnimation.modifier)
+                .clip(RoundedCornerShape(999.dp))
+                .background(
+                    lerpColor(
+                        indicatorColor,
+                        indicatorPressedColor,
+                        if (isBlurEnabled) dampedDragAnimation.pressProgress else 0f,
+                    )
                 )
                 .crossAxisSize(axis, 56.dp)
                 .mainAxisLength(
@@ -599,26 +449,19 @@ private fun NavTabItem(
     modifier: Modifier,
     role: Role = Role.Tab,
 ) {
-    val scale = LocalNavTabScale.current
-    val iconColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    val textColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
+    val iconColor = if (selected) MiuixTheme.colorScheme.onSurface
+    else MiuixTheme.colorScheme.onSurfaceContainerVariant
+    val textColor = iconColor
     Column(
         modifier = modifier
-            .clip(continuousCapsule())
+            .clip(RoundedCornerShape(999.dp))
             .clickable(
                 enabled = enabled,
                 interactionSource = null,
                 indication = null,
                 role = role,
                 onClick = onClick
-            )
-            .graphicsLayer {
-                val currentScale = scale()
-                scaleX = currentScale
-                scaleY = currentScale
-            },
+            ),
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -631,7 +474,7 @@ private fun NavTabItem(
         if (selected) {
             Text(
                 text = tab.label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MiuixTheme.textStyles.footnote2,
                 color = textColor,
                 maxLines = 1
             )

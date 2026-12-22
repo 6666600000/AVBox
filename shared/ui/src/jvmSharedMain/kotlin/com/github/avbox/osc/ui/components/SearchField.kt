@@ -14,9 +14,6 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,10 +28,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
-import com.github.avbox.osc.ui.theme.continuousCapsule
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.glassSurface
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SearchField(
@@ -48,11 +49,18 @@ fun SearchField(
     val focusManager = LocalFocusManager.current
     var fieldFocused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    val glass = if (LocalTopBarGlassBackdrop.current != null) {
-        Modifier.glassTopBarSurface(continuousCapsule(), MaterialTheme.colorScheme.cardContainer, pressEffect = false)
-    } else {
-        Modifier.glassSurface(continuousCapsule(), MaterialTheme.colorScheme.cardContainer, pressEffect = false)
-    }
+    val colors = MiuixTheme.colorScheme
+    // miuix-glass bar 档官方 material/stroke，alpha=1；宿主 backdrop 仍是 kyant 类型，
+    // 无法喂给 miuix Backdrop，故 backdrop=null 走官方不透明回退（surfaceContainer）。
+    val glass = glassSurface(
+        backdrop = null,
+        visuals = GlassPopupDefaults.visuals(
+            alpha = 1f,
+            stroke = GlassNavigationBarDefaults.stroke(),
+            material = GlassNavigationBarDefaults.material(),
+            containerColor = colors.surfaceContainer,
+        ),
+    )(RoundedCornerShape(percent = 50))
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
@@ -61,14 +69,14 @@ fun SearchField(
         )
         Row(
             modifier = Modifier
-                .clip(continuousCapsule())
+                .clip(RoundedCornerShape(percent = 50))
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Filled.Search,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = colors.onSurfaceVariantActions,
             )
             Spacer(modifier = Modifier.width(8.dp))
             HoistedBasicTextField(
@@ -77,10 +85,8 @@ fun SearchField(
                 modifier = Modifier
                     .weight(1f)
                     .onFocusChanged { fieldFocused = it.isFocused },
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = MiuixTheme.textStyles.main.copy(color = colors.onSurface),
+                cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 onKeyboardAction = onSearch,
                 decorator = TextFieldDecorator { inner ->
@@ -91,8 +97,8 @@ fun SearchField(
                         if (query.isEmpty()) {
                             Text(
                                 text = hint,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MiuixTheme.textStyles.main,
+                                color = colors.onSurfaceVariantSummary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -105,7 +111,7 @@ fun SearchField(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = stringResource(Res.string.common_clear),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = colors.onSurfaceVariantActions,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable { onQueryChange("") }

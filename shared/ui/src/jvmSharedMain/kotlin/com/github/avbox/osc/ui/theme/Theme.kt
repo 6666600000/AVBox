@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.github.avbox.osc.util.ThemeSource
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 val LocalGlobalColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
@@ -26,26 +26,30 @@ fun AVBoxTheme(
     content: @Composable () -> Unit,
 ) {
     val darkTheme = config.isDark(isSystemDarkTheme())
-    val platformScheme = platformColorScheme(darkTheme, config.source != ThemeSource.CUSTOM)
-    val baseScheme = resolveThemeScheme(platformScheme, config, darkTheme)
-    val colorScheme = if (darkTheme && config.pureBlack) baseScheme.toPureBlack() else baseScheme
+    val controller = rememberMiuixController(config)
 
     if (manageStatusBarIcons) {
         PlatformThemeBars(isDark = darkTheme)
     }
 
-    CompositionLocalProvider(
-        LocalRippleConfiguration provides rememberRippleConfiguration(),
-        LocalGlobalColorScheme provides colorScheme,
-        LocalThemeConfig provides config,
-        LocalGlassConfig provides glassConfig,
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            typography = AVBoxTypography,
-            content = content,
-        )
+    MiuixTheme(controller = controller) {
+        // M3 只作兼容层：色板由 Miuix Colors 派生（见 MiuixBridge）。
+        val miuixColors = MiuixTheme.colorScheme
+        val derived = miuixColors.toMaterialColorScheme(darkTheme)
+        val colorScheme = if (darkTheme && config.pureBlack) derived.toPureBlack() else derived
+        CompositionLocalProvider(
+            LocalRippleConfiguration provides rememberRippleConfiguration(),
+            LocalGlobalColorScheme provides colorScheme,
+            LocalThemeConfig provides config,
+            LocalGlassConfig provides glassConfig,
+        ) {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                motionScheme = MotionScheme.expressive(),
+                typography = AVBoxTypography,
+                content = content,
+            )
+        }
     }
 }
 

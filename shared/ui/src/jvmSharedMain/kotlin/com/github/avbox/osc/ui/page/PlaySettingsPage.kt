@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +58,8 @@ fun PlaySettingsScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_play),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
         navigationIcon = {
@@ -267,20 +267,22 @@ fun PlaySettingsScreen(
             text = { Text(stringResource(Res.string.dialog_kernel_prewarm_message)) },
             dismissButton = {
                 val dismiss = LocalSheetDismiss.current
-                TextButton(onClick = { dismiss() }) {
-                    Text(stringResource(Res.string.dialog_kernel_prewarm_cancel))
-                }
+                TextButton(
+                    text = stringResource(Res.string.dialog_kernel_prewarm_cancel),
+                    onClick = { dismiss() },
+                )
             },
             confirmButton = {
                 val dismissThen = LocalSheetDismissThen.current
-                TextButton(onClick = {
-                    dismissThen {
-                        actions.setKernelPrewarm(true)
-                        showPrewarmWarning = false
-                    }
-                }) {
-                    Text(stringResource(Res.string.dialog_kernel_prewarm_confirm))
-                }
+                TextButton(
+                    text = stringResource(Res.string.dialog_kernel_prewarm_confirm),
+                    onClick = {
+                        dismissThen {
+                            actions.setKernelPrewarm(true)
+                            showPrewarmWarning = false
+                        }
+                    },
+                )
             },
         )
     }

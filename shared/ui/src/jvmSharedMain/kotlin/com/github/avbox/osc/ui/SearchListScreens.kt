@@ -19,10 +19,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,9 +34,11 @@ import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.osc.ui.platform.PlatformLinearProgress
-import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SearchListResults(
@@ -86,31 +84,21 @@ fun SearchListResults(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             item(key = "filter_all") {
-                                FilterChip(
+                                MiuixFilterChip(
                                     selected = selectedSource == null,
                                     onClick = { onSelectSource(null) },
-                                    label = { Text(stringResource(Res.string.common_all)) },
-                                    shape = RoundedCornerShape(20.dp),
-                                    colors = MaterialTheme.colorScheme.filterChipColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                    ),
-                                    border = null,
+                                    label = stringResource(Res.string.common_all),
                                 )
                             }
                             itemsIndexed(done, key = { index, _ -> chipKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
-                                FilterChip(
+                                MiuixFilterChip(
                                     selected = selectedSource == result.sourceKey,
                                     onClick = {
                                         onSelectSource(
                                             if (selectedSource == result.sourceKey) null else result.sourceKey,
                                         )
                                     },
-                                    label = { Text(result.sourceName) },
-                                    shape = RoundedCornerShape(20.dp),
-                                    colors = MaterialTheme.colorScheme.filterChipColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                    ),
-                                    border = null,
+                                    label = result.sourceName,
                                 )
                             }
                         }
@@ -128,14 +116,14 @@ fun SearchListResults(
                 ) {
                     Text(
                         text = result.sourceName,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MiuixTheme.textStyles.title4,
+                        color = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                            .background(MiuixTheme.colorScheme.surface.copy(alpha = 0.7f))
                             .clickable {
                                 onOpenAll(result.videos, result.sourceName)
                             }
@@ -144,13 +132,13 @@ fun SearchListResults(
                     ) {
                         Text(
                             text = stringResource(Res.string.common_all),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.size(18.dp),
                         )
                     }

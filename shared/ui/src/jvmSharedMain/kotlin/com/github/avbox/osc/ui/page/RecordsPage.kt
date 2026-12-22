@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +45,8 @@ import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private enum class RecordsMode {
     History,
@@ -187,8 +187,8 @@ fun RecordsPage(
         titleContent = {
             Text(
                 text = stringResource(Res.string.tab_records),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
         actions = {
@@ -270,7 +270,7 @@ fun RecordsPage(
                 selectedValue = mode,
                 onOptionSelected = { mode = it },
                 style = SegmentStyle.Track,
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = MiuixTheme.colorScheme.surfaceContainer,
                 pressMorph = true,
                 modifier = Modifier
                     .fillMaxWidth()

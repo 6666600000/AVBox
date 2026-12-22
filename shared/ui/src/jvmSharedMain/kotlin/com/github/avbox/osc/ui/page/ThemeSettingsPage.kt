@@ -24,14 +24,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,7 +51,7 @@ import com.github.avbox.osc.ui.components.SegmentStyle
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
-import com.github.avbox.osc.ui.components.SettingsSwitch
+import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.ThemeColorPickerSheet
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -65,7 +62,6 @@ import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import com.github.avbox.osc.ui.theme.PaletteStyles
 import com.github.avbox.osc.ui.theme.PresetSeeds
 import com.github.avbox.osc.ui.theme.ThemeConfig
-import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.osc.ui.theme.previewThemeScheme
 import com.github.avbox.osc.util.LiquidGlassSpec
 import com.github.avbox.osc.util.ThemeMode
@@ -107,8 +103,8 @@ fun ThemeSettingsScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_theme),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title3,
+                color = MiuixTheme.colorScheme.onSurface,
             )
         },
         navigationIcon = {
@@ -137,12 +133,14 @@ fun ThemeSettingsScreen(
             }
 
             SettingsGroup(title = stringResource(Res.string.theme_color)) {
-                ThemeCard(SettingsCardPosition.FIRST) {
-                    CustomThemeSwitchRow(
+                SettingsCard(SettingsCardPosition.FIRST) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.theme_custom_theme),
                         checked = isCustom,
                         onCheckedChange = { checked ->
                             themeActions.setSource(if (checked) ThemeSource.CUSTOM else ThemeSource.SYSTEM)
                         },
+                        leadingIconRes = Res.drawable.ic_theme_custom,
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
@@ -193,18 +191,19 @@ fun ThemeSettingsScreen(
                             RowLeadingIcon(Res.drawable.ic_theme_liquid_glass, enabled = true)
                             Text(
                                 text = stringResource(Res.string.theme_liquid_glass),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                style = MiuixTheme.textStyles.headline1,
+                                color = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = glassActions.restoreDefaults) {
-                                Text(stringResource(Res.string.theme_reset))
-                            }
+                            TextButton(
+                                text = stringResource(Res.string.theme_reset),
+                                onClick = glassActions.restoreDefaults,
+                            )
                         }
                         Text(
                             text = stringResource(Res.string.theme_liquid_glass_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         )
                     }
                 }
@@ -296,24 +295,6 @@ private fun ThemeCard(
 }
 
 @Composable
-private fun CustomThemeSwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLeadingIcon(Res.drawable.ic_theme_custom, enabled = true)
-        Text(
-            text = stringResource(Res.string.theme_custom_theme),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(16.dp))
-        SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
 private fun GlassSliderRow(
     title: String,
     value: Float,
@@ -322,48 +303,14 @@ private fun GlassSliderRow(
     onValueChangeFinished: () -> Unit,
     valueText: String = value.roundToInt().toString(),
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(16.dp))
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        val sliderState = remember(valueRange) { SliderState(value, 0, valueRange) }
-        sliderState.value = value
-        Slider(
-            state = sliderState,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                disabledThumbColor = MaterialTheme.colorScheme.outline,
-                disabledActiveTrackColor = MaterialTheme.colorScheme.outline,
-                disabledInactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-            ),
-        )
-    }
+    SettingsSliderRow(
+        title = title,
+        value = value,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        valueRange = valueRange,
+        valueText = valueText,
+    )
 }
 
 @Composable
@@ -371,8 +318,8 @@ private fun ThemeModeRow(currentMode: Int, onModeSelected: (Int) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(Res.string.theme_mode),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.headline1,
+            color = MiuixTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
         CapsuleSegmentedButton(
@@ -408,12 +355,12 @@ private fun CustomSeedRow(seedArgb: Int, enabled: Boolean, onClick: () -> Unit) 
     ) {
         Text(
             text = stringResource(Res.string.theme_custom_color),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.headline1,
+            color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(16.dp))
-        val seedShape = MaterialTheme.shapes.small
+        val seedShape = RoundedCornerShape(12.dp)
         Surface(
             modifier = Modifier
                 .size(40.dp)
@@ -421,7 +368,7 @@ private fun CustomSeedRow(seedArgb: Int, enabled: Boolean, onClick: () -> Unit) 
                 .clickable(enabled = enabled, onClick = onClick),
             shape = seedShape,
             color = Color(seedArgb),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            border = BorderStroke(1.dp, MiuixTheme.colorScheme.outline),
         ) {}
     }
 }
@@ -435,8 +382,8 @@ private fun VariantSelectorRow(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(Res.string.theme_palette_style),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.headline1,
+            color = MiuixTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
         val styleScroll = rememberScrollState()
@@ -510,13 +457,14 @@ private fun PresetSeedCard(
     modifier: Modifier = Modifier,
 ) {
     val previewScheme by produceState(
-        initialValue = MaterialTheme.colorScheme,
+        initialValue = com.github.avbox.osc.ui.theme.LocalGlobalColorScheme.current
+            ?: androidx.compose.material3.MaterialTheme.colorScheme,
         key1 = seedArgb,
         key2 = style,
     ) {
         value = previewThemeScheme(seedArgb, style)
     }
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
+    val borderColor = if (selected) MiuixTheme.colorScheme.primary else Color.Transparent
     val cardShape = RoundedCornerShape(16.dp)
     Surface(
         modifier = modifier
@@ -550,12 +498,12 @@ private fun PresetSeedCard(
                             .align(Alignment.TopEnd)
                             .size(unit * 0.25f),
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MiuixTheme.colorScheme.primary,
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            tint = MiuixTheme.colorScheme.onPrimary,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(unit * 0.04f),
@@ -584,7 +532,7 @@ private fun PresetSeedCard(
                     Spacer(Modifier.height(gap))
                     Text(
                         text = stringResource(nameRes),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MiuixTheme.textStyles.footnote1,
                         color = previewScheme.onSurface,
                         maxLines = 1,
                         modifier = Modifier.fillMaxWidth(),

@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +19,9 @@ import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: () -> Unit) {
@@ -47,7 +47,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             }
             Text(
                 text = skipDataText(state),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 fontSize = playerTextSize(PlayerDims.TS_18),
                 modifier = Modifier.padding(
                     horizontal = playerDim(PlayerDims.VS_30),
@@ -57,7 +57,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             ParamsGroupDivider()
             Text(
                 text = stringResource(Res.string.player_skip_manual),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 fontSize = playerTextSize(PlayerDims.TS_20),
                 modifier = Modifier.padding(horizontal = playerDim(PlayerDims.VS_30)),
             )
@@ -82,7 +82,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             )
             Text(
                 text = stringResource(Res.string.player_skip_manual_hint),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 fontSize = playerTextSize(PlayerDims.TS_18),
                 modifier = Modifier.padding(
                     horizontal = playerDim(PlayerDims.VS_30),
@@ -120,7 +120,7 @@ private fun SkipSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boo
     ) {
         Text(
             text = label,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onSurface,
             fontSize = playerTextSize(PlayerDims.TS_18),
         )
         Switch(checked = checked, onCheckedChange = onCheckedChange)
@@ -143,7 +143,7 @@ private fun SkipManualRow(
     ) {
         Text(
             text = label,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onSurface,
             fontSize = playerTextSize(PlayerDims.TS_20),
             modifier = Modifier.width(playerDim(130f)),
         )

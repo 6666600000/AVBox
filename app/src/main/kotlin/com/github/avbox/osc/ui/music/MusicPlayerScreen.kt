@@ -40,14 +40,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -84,7 +80,6 @@ import com.github.avbox.osc.ui.player.CastSheet
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterBackdrop
 import com.github.avbox.osc.ui.components.ScallopShape
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -100,8 +95,6 @@ import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.shared.ui.resources.*
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -109,6 +102,9 @@ import kotlin.math.PI
 import kotlin.math.sin
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.components.miuixGlassBar
 
 @Composable
 fun MusicPlayerScreen(
@@ -133,11 +129,8 @@ fun MusicPlayerScreen(
     } ?: MaterialTheme.colorScheme
 
     MaterialTheme(colorScheme = colorScheme) {
-        val backdrop = rememberLayerBackdrop(onDraw = { drawContent() })
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-            Box(modifier = Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-                PosterBackdrop(state.artwork)
-            }
+            PosterBackdrop(state.artwork)
 
             Column(
                 modifier = Modifier
@@ -199,16 +192,14 @@ fun MusicPlayerScreen(
 
                 Spacer(Modifier.height(22.dp))
 
-                CompositionLocalProvider(LocalTopBarGlassBackdrop provides backdrop) {
-                    MusicBottomActions(
-                        playMode = state.playMode,
-                        collected = state.collected,
-                        onCyclePlayMode = onCyclePlayMode,
-                        onToggleCollect = onToggleCollect,
-                        onCast = onCast,
-                        onOpenQueue = { queueVisible = true },
-                    )
-                }
+                MusicBottomActions(
+                    playMode = state.playMode,
+                    collected = state.collected,
+                    onCyclePlayMode = onCyclePlayMode,
+                    onToggleCollect = onToggleCollect,
+                    onCast = onCast,
+                    onOpenQueue = { queueVisible = true },
+                )
 
                 Spacer(Modifier.height(16.dp))
             }
@@ -294,8 +285,7 @@ private fun MusicBottomActions(
             modifier = Modifier
                 .width(PlaybackControlsWidth)
                 .height(66.dp)
-                .clip(CapsuleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .miuixGlassBar(999.dp, MaterialTheme.colorScheme.surfaceContainer)
                 .padding(8.dp),
         ) {
             Row(
@@ -670,9 +660,13 @@ private fun MusicControls(
         ) {
             if (buffering) {
                 CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    size = 34.dp,
                     strokeWidth = 3.dp,
-                    modifier = Modifier.size(34.dp),
+                    colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                        .progressIndicatorColors(
+                            foregroundColor = MaterialTheme.colorScheme.onPrimary,
+                            backgroundColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f),
+                        ),
                 )
             } else {
                 Icon(
@@ -704,7 +698,7 @@ private fun ScallopControlButton(
         modifier = Modifier
             .size(SkipButtonSize)
             .clip(ScallopIconShape)
-            .background(MaterialTheme.colorScheme.surfaceBright.copy(alpha = 0.5f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -716,8 +710,6 @@ private fun ScallopControlButton(
         )
     }
 }
-
-private val CapsuleShape = RoundedCornerShape(percent = 50)
 
 private val PlayButtonShape: Shape = EggShape()
 
@@ -759,16 +751,18 @@ private const val WAVE_FRAME_INTERVAL_NANOS = 1_000_000_000L / 30
 private fun MusicTipOverlay(tip: PlayerTipState) {
     if (tip.msg.isEmpty()) return
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+        Box(
+            modifier = Modifier.miuixGlassBar(
+                cornerRadius = 24.dp,
+                fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (tip.loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(size = 18.dp, strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
                 }
                 Text(

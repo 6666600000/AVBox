@@ -3,7 +3,6 @@ package com.github.avbox.osc.ui.player
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.components.HoistedBasicTextField
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,13 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -46,6 +39,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,23 +52,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.ContinuousPlayerPanel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val PanelShape = ContinuousPlayerPanel
-private val ItemShape = RoundedCornerShape(12.dp)
+// 弹窗面板：miuix-glass dialog 档（60dp blur 材质）+ 大圆角 32dp，
+// backdrop 恒 null 的不透明深色面（视频 SurfaceView 采样不到）。
+private val PanelGlassShape = GlassShape(32.dp)
+private val ItemShape = RoundedCornerShape(16.dp)
 
-private const val PANEL_ENTER_DURATION_MS = 220
 private const val PANEL_ENTER_SCALE = 0.90f
-private const val PANEL_SCRIM_ALPHA = 0.6f
 
 val LocalPlayerSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
 val LocalPlayerSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) -> Unit> { { it() } }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerDialog(
     onDismiss: () -> Unit,
@@ -86,7 +88,7 @@ fun PlayerDialog(
     var dismissed by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(PANEL_ENTER_DURATION_MS))
+        progress.animateTo(1f, GlassMotion.dialogEnter())
     }
 
     DisposableEffect(Unit) {
@@ -97,7 +99,7 @@ fun PlayerDialog(
         if (!closing) {
             closing = true
             scope.launch {
-                progress.animateTo(0f, tween(PANEL_ENTER_DURATION_MS))
+                progress.animateTo(0f, GlassMotion.dialogExit())
                 dismissed = true
                 onDismiss()
             }
@@ -107,7 +109,7 @@ fun PlayerDialog(
         if (!closing) {
             closing = true
             scope.launch {
-                progress.animateTo(0f, tween(PANEL_ENTER_DURATION_MS))
+                progress.animateTo(0f, GlassMotion.dialogExit())
                 action()
                 dismissed = true
                 onDismiss()
@@ -117,6 +119,7 @@ fun PlayerDialog(
 
     PlatformBackHandler { if (!closing) dismissAnimated() }
 
+    PlayerDarkTheme {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -127,7 +130,7 @@ fun PlayerDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = progress.value }
-                .background(BottomSheetDefaults.ScrimColor.copy(alpha = PANEL_SCRIM_ALPHA))
+                .background(MiuixTheme.colorScheme.windowDimming)
                 .clickable(
                     enabled = !closing,
                     interactionSource = remember { MutableInteractionSource() },
@@ -164,6 +167,7 @@ fun PlayerDialog(
             )
         }
     }
+    }
 }
 
 private val FocusStroke = 2.dp
@@ -174,13 +178,26 @@ fun SheetPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier.width(width),
-        shape = PanelShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shadowElevation = 6.dp,
-    ) {
-        Column(content = content)
+    PlayerDarkTheme {
+        val panelColor = MiuixTheme.colorScheme.surfaceContainer
+        Box(
+            modifier = modifier
+                .width(width)
+                .glassPanel(
+                    backdrop = null,
+                    shape = PanelGlassShape,
+                    style = GlassDefaults.style(isDark = true),
+                    alpha = 1f,
+                    material = GlassMaterials.dialogGlass(isDark = true),
+                    stroke = GlassEdgeStrokes.MiddleDark,
+                    shading = false,
+                    fallback = Modifier
+                        .clip(PanelGlassShape)
+                        .background(panelColor),
+                ),
+        ) {
+            Column(content = content)
+        }
     }
 }
 
@@ -188,7 +205,7 @@ fun SheetPanel(
 fun SheetTitle(text: String) {
     Text(
         text = text,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = MiuixTheme.colorScheme.onSurface,
         fontSize = playerTextSize(PlayerDims.TS_26),
         fontWeight = FontWeight.Medium,
         maxLines = 1,
@@ -211,14 +228,14 @@ fun SheetButton(
     onPressChange: ((Boolean) -> Unit)? = null,
 ) {
     val container = if (selected) {
-        MaterialTheme.colorScheme.primaryContainer
+        MiuixTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceBright
+        MiuixTheme.colorScheme.surfaceContainerHighest
     }
     val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MiuixTheme.colorScheme.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onSurface
+        MiuixTheme.colorScheme.onSurface
     }
     val rowModifier = modifier
         .background(container, ItemShape)
@@ -276,7 +293,7 @@ fun SheetTextAction(
     ) {
         Text(
             text = text,
-            color = MaterialTheme.colorScheme.primary,
+            color = MiuixTheme.colorScheme.primary,
             fontSize = playerTextSize(fontSizeMm),
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -344,7 +361,7 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
     ) {
         Text(
             text = label,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             fontSize = playerTextSize(PlayerDims.TS_20),
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.End,
@@ -390,7 +407,7 @@ fun SheetStepper(
         SheetButton("-", onClick = onMinus, modifier = Modifier.size(playerDim(PlayerDims.VS_50)))
         Text(
             text = valueText,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onSurface,
             fontSize = playerTextSize(PlayerDims.TS_20),
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
@@ -411,13 +428,13 @@ fun SheetInput(
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, ItemShape)
+            .background(MiuixTheme.colorScheme.surfaceContainerHighest, ItemShape)
             .border(
                 if (focused) FocusStroke else 1.dp,
                 if (focused) {
-                    MaterialTheme.colorScheme.primary
+                    MiuixTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.outlineVariant
+                    MiuixTheme.colorScheme.dividerLine
                 },
                 ItemShape,
             )
@@ -428,11 +445,11 @@ fun SheetInput(
             value = value,
             onValueChange = onValueChange,
             textStyle = TextStyle(
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MiuixTheme.colorScheme.onSurface,
                 fontSize = playerTextSize(PlayerDims.TS_26),
                 fontWeight = FontWeight.Medium,
             ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             onKeyboardAction = onSubmit,
             modifier = Modifier
@@ -443,7 +460,7 @@ fun SheetInput(
                     if (value.isEmpty()) {
                         Text(
                             text = hint,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             fontSize = playerTextSize(PlayerDims.TS_26),
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -460,9 +477,13 @@ fun SheetInput(
 fun SheetLoading(size: Dp, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
-            modifier = Modifier.size(size),
-            color = MaterialTheme.colorScheme.primary,
+            size = size,
             strokeWidth = playerDim(PlayerDims.VS_2),
+            colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+                .progressIndicatorColors(
+                    foregroundColor = MiuixTheme.colorScheme.primary,
+                    backgroundColor = Color.Transparent,
+                ),
         )
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -18,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import com.github.avbox.osc.ui.platform.screenWidthDp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -28,14 +26,16 @@ import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import com.github.avbox.osc.bean.TMDB_SOURCE_KEY
+import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.ui.platform.fadeTransition
 import com.github.avbox.osc.ui.platform.noTransition
 import com.github.avbox.osc.ui.platform.platformTextStyleNoFontPadding
-import com.github.avbox.osc.bean.TMDB_SOURCE_KEY
-import com.github.avbox.osc.bean.TmdbPosterCache
+import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.util.AppLog
-import com.github.avbox.osc.util.doubanLargePosterUrl
 import com.github.avbox.osc.util.TmdbImages
+import com.github.avbox.osc.util.doubanLargePosterUrl
+import top.yukonga.miuix.kmp.basic.Text
 
 private const val UnnamedPosterKey = "！"
 
