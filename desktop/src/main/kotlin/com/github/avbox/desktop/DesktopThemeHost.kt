@@ -60,8 +60,10 @@ internal fun GlassSettingsSnapshot.toLiquidGlassConfig(): LiquidGlassConfig = Li
 )
 
 private fun desktopThemeSettingsActions(): ThemeSettingsActions = ThemeSettingsActions(
+    setSource = ThemeSettingsStore::setSource,
     setMode = ThemeSettingsStore::setMode,
     setSeed = ThemeSettingsStore::setSeed,
+    setStyle = { ThemeSettingsStore.setStyle(it.name) },
     setPureBlack = ThemeSettingsStore::setPureBlack,
 )
 

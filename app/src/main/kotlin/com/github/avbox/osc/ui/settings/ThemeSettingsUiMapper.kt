@@ -28,8 +28,10 @@ internal fun GlassSettingsSnapshot.toUi(): LiquidGlassConfig = LiquidGlassConfig
 )
 
 internal fun themeSettingsActions(): ThemeSettingsActions = ThemeSettingsActions(
+    setSource = ThemeSettingsStore::setSource,
     setMode = ThemeSettingsStore::setMode,
     setSeed = ThemeSettingsStore::setSeed,
+    setStyle = { ThemeSettingsStore.setStyle(it.name) },
     setPureBlack = ThemeSettingsStore::setPureBlack,
 )
 

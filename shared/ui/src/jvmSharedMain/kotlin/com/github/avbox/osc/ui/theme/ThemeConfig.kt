@@ -13,10 +13,10 @@ data class ThemeConfig(
     val pureBlack: Boolean,
 )
 
-val DefaultPaletteStyle: PaletteStyle = PaletteStyle.Fidelity
+val DefaultPaletteStyle: PaletteStyle = PaletteStyle.TonalSpot
 
 val DefaultThemeConfig: ThemeConfig = ThemeConfig(
-    source = ThemeSource.CUSTOM,
+    source = ThemeSource.SYSTEM,
     mode = ThemeMode.FOLLOW_SYSTEM,
     seedArgb = DefaultThemeSeedArgb,
     style = DefaultPaletteStyle,

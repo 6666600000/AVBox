@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.github.avbox.osc.util.ThemeSource
 
 val LocalGlobalColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
@@ -25,7 +26,9 @@ fun AVBoxTheme(
     content: @Composable () -> Unit,
 ) {
     val darkTheme = config.isDark(isSystemDarkTheme())
-    val colorScheme = resolveThemeScheme(config, darkTheme)
+    val platformScheme = platformColorScheme(darkTheme, config.source != ThemeSource.CUSTOM)
+    val baseScheme = resolveThemeScheme(platformScheme, config, darkTheme)
+    val colorScheme = if (darkTheme && config.pureBlack) baseScheme.toPureBlack() else baseScheme
 
     if (manageStatusBarIcons) {
         PlatformThemeBars(isDark = darkTheme)

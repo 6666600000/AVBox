@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.page
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,10 +36,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -47,26 +50,34 @@ import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.PhoneMockupPreview
 import com.github.avbox.osc.ui.components.RowLeadingIcon
 import com.github.avbox.osc.ui.components.SegmentOption
+import com.github.avbox.osc.ui.components.SegmentStyle
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
+import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.ThemeColorPickerSheet
 import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.settings.GlassSettingsActions
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
+import com.github.avbox.osc.ui.theme.PaletteStyles
 import com.github.avbox.osc.ui.theme.PresetSeeds
 import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.osc.ui.theme.previewThemeScheme
 import com.github.avbox.osc.util.LiquidGlassSpec
 import com.github.avbox.osc.util.ThemeMode
+import com.github.avbox.osc.util.ThemeSource
 import com.github.avbox.shared.ui.resources.*
+import com.materialkolor.PaletteStyle
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+private const val DisabledAlpha = 0.45f
 
 private val PresetSeedCardSpacing = 12.dp
 
@@ -84,6 +95,7 @@ fun ThemeSettingsScreen(
     glassActions: GlassSettingsActions,
     onNavigateBack: () -> Unit,
 ) {
+    val isCustom = theme.source == ThemeSource.CUSTOM
     var seedPickerOpen by remember { mutableStateOf(false) }
     var blurValue by remember(glass.blurDp) { mutableStateOf(glass.blurDp) }
     var distortionValue by remember(glass.distortionDp) { mutableStateOf(glass.distortionDp) }
@@ -126,28 +138,46 @@ fun ThemeSettingsScreen(
 
             SettingsGroup(title = stringResource(Res.string.theme_color)) {
                 ThemeCard(SettingsCardPosition.FIRST) {
+                    CustomThemeSwitchRow(
+                        checked = isCustom,
+                        onCheckedChange = { checked ->
+                            themeActions.setSource(if (checked) ThemeSource.CUSTOM else ThemeSource.SYSTEM)
+                        },
+                    )
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.theme_pure_black),
+                        checked = theme.pureBlack,
+                        onCheckedChange = themeActions.setPureBlack,
+                    )
+                }
+                ThemeCard(SettingsCardPosition.MIDDLE) {
                     ThemeModeRow(
                         currentMode = theme.mode,
                         onModeSelected = themeActions.setMode,
                     )
                 }
-                ThemeCard(SettingsCardPosition.MIDDLE) {
+                ThemeCard(SettingsCardPosition.MIDDLE, enabled = isCustom) {
                     PresetSeedsRow(
                         currentSeed = theme.seedArgb,
+                        style = theme.style,
+                        enabled = isCustom,
                         onSeedSelected = themeActions.setSeed,
                     )
                 }
-                ThemeCard(SettingsCardPosition.MIDDLE) {
+                ThemeCard(SettingsCardPosition.MIDDLE, enabled = isCustom) {
                     CustomSeedRow(
                         seedArgb = theme.seedArgb,
+                        enabled = isCustom,
                         onClick = { seedPickerOpen = true },
                     )
                 }
-                SettingsCard(SettingsCardPosition.LAST) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.theme_pure_black),
-                        checked = theme.pureBlack,
-                        onCheckedChange = themeActions.setPureBlack,
+                ThemeCard(SettingsCardPosition.LAST, enabled = isCustom) {
+                    VariantSelectorRow(
+                        currentStyle = theme.style,
+                        enabled = isCustom,
+                        onStyleSelected = themeActions.setStyle,
                     )
                 }
             }
@@ -246,9 +276,13 @@ fun ThemeSettingsScreen(
 @Composable
 private fun ThemeCard(
     position: SettingsCardPosition,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    SettingsCard(position = position) {
+    SettingsCard(
+        position = position,
+        modifier = Modifier.then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha)),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -258,6 +292,24 @@ private fun ThemeCard(
         ) {
             content()
         }
+    }
+}
+
+@Composable
+private fun CustomThemeSwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLeadingIcon(Res.drawable.ic_theme_custom, enabled = true)
+        Text(
+            text = stringResource(Res.string.theme_custom_theme),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(16.dp))
+        SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -349,7 +401,7 @@ private fun ThemeModeRow(currentMode: Int, onModeSelected: (Int) -> Unit) {
 }
 
 @Composable
-private fun CustomSeedRow(seedArgb: Int, onClick: () -> Unit) {
+private fun CustomSeedRow(seedArgb: Int, enabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -366,7 +418,7 @@ private fun CustomSeedRow(seedArgb: Int, onClick: () -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(seedShape)
-                .clickable(onClick = onClick),
+                .clickable(enabled = enabled, onClick = onClick),
             shape = seedShape,
             color = Color(seedArgb),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -375,8 +427,41 @@ private fun CustomSeedRow(seedArgb: Int, onClick: () -> Unit) {
 }
 
 @Composable
+private fun VariantSelectorRow(
+    currentStyle: PaletteStyle,
+    enabled: Boolean,
+    onStyleSelected: (PaletteStyle) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(Res.string.theme_palette_style),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(8.dp))
+        val styleScroll = rememberScrollState()
+        CapsuleSegmentedButton(
+            options = PaletteStyles.map { (style, labelRes) ->
+                SegmentOption(label = stringResource(labelRes), value = style)
+            },
+            selectedValue = currentStyle,
+            onOptionSelected = onStyleSelected,
+            style = SegmentStyle.Connected,
+            equalWidth = false,
+            enabled = enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(styleScroll)
+                .mouseDragScroll(styleScroll),
+        )
+    }
+}
+
+@Composable
 private fun PresetSeedsRow(
     currentSeed: Int,
+    style: PaletteStyle,
+    enabled: Boolean,
     onSeedSelected: (Int) -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -393,11 +478,13 @@ private fun PresetSeedsRow(
                     horizontalArrangement = Arrangement.spacedBy(PresetSeedCardSpacing),
                 ) {
                     rowItems.forEach { (nameRes, argb) ->
-                        key(argb) {
+                        key(argb, style) {
                             PresetSeedCard(
                                 nameRes = nameRes,
                                 seedArgb = argb,
                                 selected = currentSeed == argb,
+                                style = style,
+                                enabled = enabled,
                                 onClick = { onSeedSelected(argb) },
                                 modifier = Modifier.weight(1f),
                             )
@@ -417,17 +504,25 @@ private fun PresetSeedCard(
     nameRes: StringResource,
     seedArgb: Int,
     selected: Boolean,
+    style: PaletteStyle,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val previewScheme = remember(seedArgb) { previewThemeScheme(seedArgb) }
+    val previewScheme by produceState(
+        initialValue = MaterialTheme.colorScheme,
+        key1 = seedArgb,
+        key2 = style,
+    ) {
+        value = previewThemeScheme(seedArgb, style)
+    }
     val borderColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
     val cardShape = RoundedCornerShape(16.dp)
     Surface(
         modifier = modifier
             .aspectRatio(1f)
             .clip(cardShape)
-            .clickable(onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick),
         shape = cardShape,
         color = previewScheme.surfaceContainer,
         border = BorderStroke(2.dp, borderColor),

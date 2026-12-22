@@ -31,6 +31,12 @@ object ThemeSettingsStore {
     val current: ThemeSettingsSnapshot
         get() = slot.current
 
+    fun setSource(value: Int) =
+        slot.set(
+            persist = { KV.put(KVKeys.THEME_SOURCE, it.source) },
+            transform = { it.copy(source = value) },
+        )
+
     fun setMode(value: Int) =
         slot.set(
             persist = { KV.put(KVKeys.THEME_MODE, it.mode) },
@@ -43,6 +49,12 @@ object ThemeSettingsStore {
             transform = { it.copy(seedArgb = value) },
         )
 
+    fun setStyle(value: String) =
+        slot.set(
+            persist = { KV.put(KVKeys.THEME_PALETTE_STYLE, it.styleName) },
+            transform = { it.copy(styleName = value) },
+        )
+
     fun setPureBlack(value: Boolean) =
         slot.set(
             persist = { KV.put(KVKeys.THEME_PURE_BLACK, it.pureBlack) },
@@ -52,10 +64,10 @@ object ThemeSettingsStore {
     internal fun reloadForTest() = slot.reload { load() }
 
     private fun load(): ThemeSettingsSnapshot = ThemeSettingsSnapshot(
-        source = ThemeSource.CUSTOM,
+        source = KV.get(KVKeys.THEME_SOURCE, ThemeSource.CUSTOM),
         mode = KV.get(KVKeys.THEME_MODE, ThemeMode.FOLLOW_SYSTEM),
         seedArgb = KV.get(KVKeys.THEME_SEED, DefaultThemeSeedArgb),
-        styleName = "Fidelity",
+        styleName = KV.get(KVKeys.THEME_PALETTE_STYLE, "Fidelity"),
         pureBlack = KV.get(KVKeys.THEME_PURE_BLACK, false),
     )
 }
