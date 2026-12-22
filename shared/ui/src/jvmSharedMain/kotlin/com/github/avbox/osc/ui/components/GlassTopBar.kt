@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
@@ -40,17 +39,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 采样只会得到黑/空。播放底栏/弹窗直接传 backdrop=null，
  * 直播/播放类控件传 sampleBackdrop=false；且播放子树不注入
  * [LocalGlassBackdrop]，双重保证。
- *
- * [LocalTopBarGlassBackdrop] / [LocalTopBarGlassPauseRecording]
- * 是 kyant 时代的旧签名，保留给尚未迁移的提供方（DetailHero
- * 样式二）继续注入，玻璃面不再采样它——样式二维持现状的
- * 不透明形态，不受本次接通影响。
  */
 val LocalGlassBackdrop = compositionLocalOf<Backdrop?> { null }
-
-val LocalTopBarGlassBackdrop = compositionLocalOf<LayerBackdrop?> { null }
-
-val LocalTopBarGlassPauseRecording = compositionLocalOf { { false } }
 
 /** 既有 Shape → GlassShape：CornerBasedShape 取四角，其余按胶囊。 */
 internal fun Shape.toGlassShape(): GlassShape = if (this is CornerBasedShape) {
@@ -125,8 +115,7 @@ fun Modifier.glassSurface(
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
 ): Modifier {
-    // pressEffect 旧实现是 kyant InteractiveHighlight 的按压生长，
-    // 随玻璃引擎一并退役；按压反馈由调用方 clickable 的 indication
-    // 与 pressScale 承担，参数保留只为签名兼容。
+    // pressEffect 参数保留只为签名兼容；按压反馈由调用方
+    // clickable 的 indication 与 pressScale 承担。
     return miuixGlassBar(shape.toGlassShape(), fallbackColor, sampleBackdrop = sampleBackdrop)
 }

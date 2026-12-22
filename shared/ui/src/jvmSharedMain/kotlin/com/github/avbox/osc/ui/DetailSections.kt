@@ -25,7 +25,6 @@ import com.github.avbox.osc.ui.components.AVBoxOptionMenu
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.platform.htmlToPlainText
 import com.github.avbox.osc.ui.platform.isBlurSupported
-import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -81,7 +80,7 @@ internal fun DetailSourceCapsule(
             addAll(sourceChips)
         }
     }
-    val glassActive = LocalGlassConfig.current.controlsEnabled && isBlurSupported()
+    val glassActive = isBlurSupported()
     val contentColor = if (glassActive) MiuixTheme.colorScheme.onSurface else Color.White
     val iconColor = if (glassActive) MiuixTheme.colorScheme.onSurfaceContainerVariant else Color.White.copy(alpha = 0.85f)
     val label = currentSourceName

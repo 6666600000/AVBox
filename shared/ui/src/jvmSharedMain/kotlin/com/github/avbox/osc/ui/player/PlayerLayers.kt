@@ -298,7 +298,7 @@ fun PlayerSpeedBoostHint(state: PlayerUiState) {
                 text = "%.1f X".format(state.speedBoostValue),
                 color = Color.White,
                 fontSize = playerTextSize(PlayerDims.TS_26),
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
             )
         }
     }

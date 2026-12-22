@@ -60,7 +60,7 @@ class LogVarAdminActivity : ComponentActivity() {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MiuixTheme.colorScheme.surfaceContainer)
+                        .background(MiuixTheme.colorScheme.surface)
                         .navigationBarsPadding(),
                 ) {
                     DanmuTopBar(title = "LogVar", onBack = { finish() })

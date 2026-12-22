@@ -335,7 +335,7 @@ private fun EpisodeNameCard(
         Text(
             text = name,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = if (selected) {
                 MiuixTheme.colorScheme.primary
             } else {

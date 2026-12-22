@@ -115,7 +115,6 @@ import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.osc.util.ThemeSource
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
-import com.kyant.capsule.ContinuousCapsule
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
@@ -200,9 +199,9 @@ fun HomePage(
     val homeColors = homeController.currentColors()
     val backdropContainer by animateColorAsState(
         targetValue = if (backdropSeedValue == null) {
-            homeColors.surfaceContainer
+            homeColors.surface
         } else {
-            lerp(homeColors.primaryContainer, homeColors.surfaceContainer, HomeBackdropTintBlend)
+            lerp(homeColors.primaryContainer, homeColors.surface, HomeBackdropTintBlend)
         },
         animationSpec = motionEffectsSpec<Color>(),
         label = "homeBackdrop",
@@ -230,7 +229,7 @@ fun HomePage(
                                     maxWidth - HomeTopBarControlSpacing,
                                 ),
                             )
-                            .glassTopBarSurface(ContinuousCapsule, MiuixTheme.colorScheme.surfaceContainerHigh)
+                            .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh)
                             .heightIn(min = 40.dp)
                             .clickable {
                                 vm.refreshSubscribes()
@@ -282,7 +281,7 @@ fun HomePage(
                 Row(
                     modifier = Modifier
                         .height(40.dp)
-                        .glassTopBarSurface(ContinuousCapsule, MiuixTheme.colorScheme.surfaceContainerHigh),
+                        .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -422,7 +421,7 @@ fun HomePage(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp))
-                                        .background(MiuixTheme.colorScheme.surfaceContainer),
+                                        .background(MiuixTheme.colorScheme.surface),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     LoadStateBox(

@@ -194,8 +194,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.material.color.utilities)
-    implementation(project(":libs:backdrop"))
-    implementation(libs.capsule)
 
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

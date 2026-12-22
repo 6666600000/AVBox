@@ -405,7 +405,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                             text = speedLabel(option),
                             color = if (selected) darkColors.primary else darkColors.onSurface,
                             fontSize = playerTextSize(PlayerDims.TS_20),
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
                             modifier = Modifier
                                 .fillMaxWidth()

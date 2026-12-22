@@ -108,7 +108,6 @@ fun SettingsPage(
             Text(
                 text = stringResource(Res.string.tab_mine),
                 style = MiuixTheme.textStyles.title2,
-                fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },
@@ -125,16 +124,17 @@ fun SettingsPage(
 
             AppInfoHeaderCard(versionName = ui.versionName, appIcon = ui.appIcon)
 
-            val blue = settingsIconColors(0xFFDCE9FF, 0xFF2563EB, 0xFF1E3A5F, 0xFF7FB0FF)
-            val purple = settingsIconColors(0xFFE9E2FF, 0xFF7C4DFF, 0xFF352A5E, 0xFFB79CFF)
-            val green = settingsIconColors(0xFFD9F2E3, 0xFF0E9F6E, 0xFF173D2C, 0xFF5ED6A5)
-            val orange = settingsIconColors(0xFFFFE8D1, 0xFFF97316, 0xFF4A2E17, 0xFFFFB26B)
-            val pink = settingsIconColors(0xFFFFE0EA, 0xFFEC4899, 0xFF4A2436, 0xFFFF8FB8)
-            val cyan = settingsIconColors(0xFFD6F0FA, 0xFF0891B2, 0xFF173F4D, 0xFF5CC8E6)
-            val indigo = settingsIconColors(0xFFE0E4FF, 0xFF4F46E5, 0xFF2A2E5E, 0xFFA5B4FC)
-            val red = settingsIconColors(0xFFFFE1DE, 0xFFDC2626, 0xFF4D2422, 0xFFFF9D94)
-            val amber = settingsIconColors(0xFFFFF0CC, 0xFFD97706, 0xFF4A3814, 0xFFFFC95C)
-            val grey = settingsIconColors(0xFFE6E8EC, 0xFF4B5563, 0xFF33373D, 0xFFB6BCC6)
+            // HyperOS 原生色板：彩色图标底降饱和（浅底 + 中饱和字），深色为同色相暗版。
+            val blue = settingsIconColors(0xFFE8F0FE, 0xFF0A59F7, 0xFF1C2F4D, 0xFF6FA8FF)
+            val purple = settingsIconColors(0xFFF0EBFC, 0xFF7B61FF, 0xFF2E2752, 0xFFA893FF)
+            val green = settingsIconColors(0xFFE6F6EC, 0xFF1FA05A, 0xFF17382A, 0xFF4CC38A)
+            val orange = settingsIconColors(0xFFFDF2E2, 0xFFE8911E, 0xFF45301A, 0xFFF0A85C)
+            val pink = settingsIconColors(0xFFFCE9EE, 0xFFE05078, 0xFF452431, 0xFFF07FA0)
+            val cyan = settingsIconColors(0xFFE6F6FA, 0xFF1496B4, 0xFF173A45, 0xFF4FB3CC)
+            val indigo = settingsIconColors(0xFFECEBFC, 0xFF5B5BD6, 0xFF2A2C52, 0xFF9B9BE8)
+            val red = settingsIconColors(0xFFFDECEA, 0xFFD64541, 0xFF472625, 0xFFF08A80)
+            val amber = settingsIconColors(0xFFFBF2DC, 0xFFCE8A1E, 0xFF44351A, 0xFFE3B355)
+            val grey = settingsIconColors(0xFFEFF0F2, 0xFF5A6068, 0xFF2E3136, 0xFFA8ADB6)
 
             SettingsGroup(title = stringResource(Res.string.settings_group_subscription_appearance)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -405,13 +405,14 @@ private const val AppIconGlyphScale = 1.26f
 @Composable
 private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
     val scheme = MiuixTheme.colorScheme
-    val contentColor = scheme.onPrimaryContainer
+    val contentColor = scheme.onSurface
     Card(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 24.dp,
         insideMargin = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        // HyperOS 白卡（深色 #1C1C1E），与 SettingsCard 默认卡面同角色，不再用浅蓝 primaryContainer。
         colors = CardDefaults.defaultColors(
-            color = scheme.primaryContainer,
+            color = scheme.surfaceContainer,
             contentColor = contentColor,
         ),
     ) {
@@ -436,13 +437,12 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
                 Text(
                     text = "OneBox",
                     style = MiuixTheme.textStyles.title2,
-                    fontWeight = FontWeight.Bold,
                     color = contentColor,
                 )
                 Text(
                     text = stringResource(Res.string.settings_app_tagline),
                     style = MiuixTheme.textStyles.body1,
-                    color = contentColor.copy(alpha = 0.75f),
+                    color = scheme.onSurfaceVariantSummary,
                 )
             }
         }
@@ -459,6 +459,7 @@ private fun VersionPill(versionText: String) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(VersionPillShape)
+            // HyperOS 版本横条为白卡上的灰色内嵌条（浅色 #F2F2F2，深色相应灰）。
             .background(scheme.surfaceContainerHigh)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -466,13 +467,13 @@ private fun VersionPill(versionText: String) {
         Text(
             text = stringResource(Res.string.settings_app_version),
             style = MiuixTheme.textStyles.body1,
-            color = contentColor.copy(alpha = 0.75f),
+            color = scheme.onSurfaceVariantSummary,
         )
         Spacer(Modifier.weight(1f))
         Text(
             text = versionText,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             color = contentColor,
         )
     }

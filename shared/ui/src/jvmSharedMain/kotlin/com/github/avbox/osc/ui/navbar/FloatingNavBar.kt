@@ -34,7 +34,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
@@ -49,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
-import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -113,11 +111,9 @@ private fun NavContainer(
  * ——bar 档 puredThinGlass（20dp blur）、alpha 恒 1、shading=false、
  * GlassNavigationBarDefaults 的 material/stroke/indicator 配色。
  * [backdrop] 是宿主 miuix rememberLayerBackdrop 录制的内容层，
- * 本栏在录制层之外采样它得到真实模糊；传 null（或
- * config.navbarEnabled=false）走官方不透明形态。
- * 拖拽指示器、阻尼动画、action 槽位与按压生长原样保留；
- * 原 lens 采样用的 alpha-0 着色层与 InteractiveHighlight 退役。
- * config.navbarEnabled=false 时仍为纯实色（无描边/阴影）。
+ * 本栏在录制层之外采样它得到真实模糊；传 null 走官方
+ * 不透明形态。玻璃常开，无开关。
+ * 拖拽指示器、阻尼动画、action 槽位与按压生长原样保留。
  */
 @Composable
 fun FloatingNavBar(
@@ -128,8 +124,6 @@ fun FloatingNavBar(
     onTabSelected: (Int) -> Unit,
     onReselected: (Int) -> Unit = {},
     tabs: List<GlassTabItem>,
-    config: LiquidGlassConfig,
-    solidContainerColor: Color? = null,
     interactive: () -> Boolean = { true },
     actionItem: GlassTabItem? = null,
     onActionClick: () -> Unit = {},
@@ -137,15 +131,9 @@ fun FloatingNavBar(
     val tabsCount = tabs.size
     val actionSlot = actionItem?.let { NavMetrics.actionSlotFor(tabsCount) }
     val slotCount = tabsCount + if (actionItem != null) 1 else 0
-    val isBlurEnabled = config.navbarEnabled
     val isHorizontal = axis == NavAxis.Horizontal
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    val solidColor = solidContainerColor ?: MiuixTheme.colorScheme.surfaceContainer
-    val containerColor = if (isBlurEnabled) {
-        MiuixTheme.colorScheme.surfaceContainer
-    } else {
-        solidColor
-    }
+    val containerColor = MiuixTheme.colorScheme.surfaceContainer
     val indicatorColor = GlassNavigationBarDefaults.indicatorColor()
     val indicatorPressedColor = GlassNavigationBarDefaults.indicatorPressedColor()
 
@@ -263,14 +251,12 @@ fun FloatingNavBar(
             modifier = Modifier
                 .graphicsLayer {
                     setMainAxisTranslation(axis, panelOffset)
-                    if (isBlurEnabled) {
-                        val progress = dampedDragAnimation.pressProgress
-                        val mainAxisExtent = if (isHorizontal) size.width else size.height
-                        if (mainAxisExtent > 0f) {
-                            val scale = lerp(1f, 1f + 16f.dp.toPx() / mainAxisExtent, progress)
-                            scaleX = scale
-                            scaleY = scale
-                        }
+                    val progress = dampedDragAnimation.pressProgress
+                    val mainAxisExtent = if (isHorizontal) size.width else size.height
+                    if (mainAxisExtent > 0f) {
+                        val scale = lerp(1f, 1f + 16f.dp.toPx() / mainAxisExtent, progress)
+                        scaleX = scale
+                        scaleY = scale
                     }
                 }
                 .clickable(
@@ -278,25 +264,17 @@ fun FloatingNavBar(
                     indication = null,
                     onClick = {}
                 )
-                .then(
-                    if (isBlurEnabled) {
-                        Modifier.glassPanel(
-                            backdrop = backdrop,
-                            shape = GlassShape(999.dp),
-                            style = GlassDefaults.style(isDark),
-                            alpha = 1f,
-                            material = GlassNavigationBarDefaults.material(),
-                            stroke = GlassNavigationBarDefaults.stroke(),
-                            shading = false,
-                            fallback = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(containerColor),
-                        )
-                    } else {
-                        Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(containerColor)
-                    }
+                .glassPanel(
+                    backdrop = backdrop,
+                    shape = GlassShape(999.dp),
+                    style = GlassDefaults.style(isDark),
+                    alpha = 1f,
+                    material = GlassNavigationBarDefaults.material(),
+                    stroke = GlassNavigationBarDefaults.stroke(),
+                    shading = false,
+                    fallback = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(containerColor),
                 )
                 .crossAxisSize(axis, 64.dp)
                 .mainAxisStretch(axis)
@@ -358,7 +336,7 @@ fun FloatingNavBar(
                     lerpColor(
                         indicatorColor,
                         indicatorPressedColor,
-                        if (isBlurEnabled) dampedDragAnimation.pressProgress else 0f,
+                        dampedDragAnimation.pressProgress,
                     )
                 )
                 .crossAxisSize(axis, 56.dp)

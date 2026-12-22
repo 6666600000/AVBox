@@ -87,7 +87,7 @@ import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
-import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
+import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -111,15 +111,14 @@ import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.player.PLAYER_PRESS_SCALE
-import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.github.avbox.osc.ui.theme.PaletteStyle
 import java.util.Locale
 import kotlin.random.Random
@@ -234,7 +233,7 @@ internal fun DetailHero(
     val heroGlassActive by remember {
         derivedStateOf { playProgress() <= DetailHeroImageRetireProgress }
     }
-    val glassBackdrop = rememberLayerBackdrop(onDraw = { drawContent() })
+    val glassBackdrop = rememberLayerBackdrop(backgroundColor = Color.Black)
     val circleColor = DetailTopBarFallbackColor
     val detail = rememberTmdbDetail(state, host, title, altTitle, year)
     val doubanRating = ratingBadgeText(note)?.takeIf { it.toFloatOrNull() != null }
@@ -367,7 +366,7 @@ internal fun DetailHero(
                     )
                 }
             }
-            CompositionLocalProvider(LocalTopBarGlassBackdrop provides glassBackdrop.takeIf { heroGlassActive }) {
+            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop.takeIf { heroGlassActive }) {
                 DetailHeroTopActions(
                     onBack = onBack,
                     fallbackColor = circleColor,
@@ -428,7 +427,7 @@ private fun DetailHeroTopActions(
     topInset: Dp = 0.dp,
     sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val actionTint = if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) MiuixTheme.colorScheme.onSurface else Color.White
+    val actionTint = if (isBlurSupported()) MiuixTheme.colorScheme.onSurface else Color.White
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -675,7 +674,7 @@ private fun LineSwitchSheet(
                         Text(
                             text = name,
                             style = MiuixTheme.textStyles.subtitle,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -810,7 +809,7 @@ private fun DetailHeroTitleText(title: String, color: Color) {
     Text(
         text = title,
         style = MiuixTheme.textStyles.title2,
-        fontWeight = FontWeight(800),
+        fontWeight = FontWeight.SemiBold,
         color = color,
         textAlign = TextAlign.Center,
         maxLines = 2,
@@ -874,7 +873,7 @@ internal fun RatingBadge(label: String, badgeColor: Color, value: String, color:
         Text(
             text = value,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = color,
             modifier = Modifier.padding(start = 6.dp),
         )

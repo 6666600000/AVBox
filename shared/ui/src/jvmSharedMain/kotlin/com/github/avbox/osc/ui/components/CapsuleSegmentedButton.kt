@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
@@ -51,6 +52,9 @@ private val ConnectedContentPadding = PaddingValues(horizontal = 16.dp, vertical
 /**
  * Miuix 分段选择：TabRow 只有纯文本且强制 fillMaxWidth，承载不了图标/徽标/不等宽/横滚，
  * 故用 Miuix Surface + TabRow 官方圆角（12dp）与色板角色复刻三样式，签名与回调不变。
+ * 官方 TabRow 形态：轨道 surfaceContainerHigh 灰、选中 surfaceContainer 白卡
+ * （深色为卡面色）+ onSurfaceContainer 黑字（深色白字），未选中灰字；
+ * 无轨道的 Connected/Separated 未选中段同取轨道灰，保证选中白卡可辨。
  */
 @Composable
 fun <T> CapsuleSegmentedButton(
@@ -66,7 +70,7 @@ fun <T> CapsuleSegmentedButton(
 ) {
     val selectedIndex = options.indexOfFirst { it.value == selectedValue }.coerceAtLeast(0)
     val container = if (containerColor == Color.Unspecified) {
-        MiuixTheme.colorScheme.surfaceContainer
+        MiuixTheme.colorScheme.surfaceContainerHigh
     } else {
         containerColor
     }
@@ -150,6 +154,7 @@ private fun <T> CapsuleToggleButton(
     ) {
         SegmentContent(
             option = option,
+            checked = checked,
             badgeStyle = if (style == SegmentStyle.Track) {
                 MiuixTheme.textStyles.footnote1
             } else {
@@ -189,10 +194,10 @@ internal fun CapsuleSegmentToggle(
     val uncheckedContainer = when {
         containerColor != Color.Unspecified -> containerColor
         style == SegmentStyle.Track -> Color.Transparent
-        else -> colors.surfaceContainer
+        else -> colors.surfaceContainerHigh
     }
     val resolvedContainer = if (checked) {
-        checkedContainerColor ?: colors.primary
+        checkedContainerColor ?: colors.surfaceContainer
     } else {
         uncheckedContainer
     }
@@ -203,7 +208,7 @@ internal fun CapsuleSegmentToggle(
     }
     val resolvedContent = when {
         !enabled -> colors.disabledOnSecondaryVariant
-        checked -> checkedContentColor ?: colors.onPrimary
+        checked -> checkedContentColor ?: colors.onSurfaceContainer
         else -> uncheckedContent
     }
 
@@ -270,7 +275,7 @@ internal fun CapsuleSegmentToggle(
 }
 
 @Composable
-private fun <T> SegmentContent(option: SegmentOption<T>, badgeStyle: TextStyle) {
+private fun <T> SegmentContent(option: SegmentOption<T>, checked: Boolean, badgeStyle: TextStyle) {
     if (option.icon != null) {
         Icon(imageVector = option.icon, contentDescription = null)
         Spacer(Modifier.size(8.dp))
@@ -279,7 +284,12 @@ private fun <T> SegmentContent(option: SegmentOption<T>, badgeStyle: TextStyle) 
         Spacer(Modifier.size(8.dp))
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = option.label, overflow = TextOverflow.Ellipsis, maxLines = 1)
+        Text(
+            text = option.label,
+            fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+        )
         option.badge?.let { badge ->
             Text(
                 text = badge,

@@ -290,7 +290,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                     color = Color.White,
                                     fontSize = playerTextSize(PlayerDims.TS_26),
                                     lineHeight = playerTextSize(TopBarTitleLineHeight),
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier

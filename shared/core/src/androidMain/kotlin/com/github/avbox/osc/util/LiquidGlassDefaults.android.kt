@@ -1,3 +1,1 @@
-package com.github.avbox.osc.util
-
-actual val liquidGlassDefaultEnabled: Boolean = true
+// Removed in feat/miuix HyperOS batch; placeholder because snapshot push cannot delete files.

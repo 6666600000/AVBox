@@ -9,12 +9,12 @@ val AVBoxTypography = Typography(
     titleLarge = TextStyle(
         fontSize = 18.sp,
         lineHeight = 26.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
     ),
     headlineSmall = TextStyle(
         fontSize = 24.sp,
         lineHeight = 32.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
     ),
     titleMedium = TextStyle(
         fontSize = 16.sp,

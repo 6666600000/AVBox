@@ -132,8 +132,10 @@ fun SettingsGroup(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         title?.let {
+            // HyperOS 分组标题为灰色小字，不用 SmallTitle 默认的 onBackgroundVariant（现呈蓝色）。
             SmallTitle(
                 text = it,
+                textColor = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 insideMargin = PaddingValues(start = 16.dp, top = 0.dp, end = 16.dp, bottom = 8.dp),
             )
         }

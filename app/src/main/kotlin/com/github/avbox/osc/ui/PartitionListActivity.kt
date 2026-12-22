@@ -212,7 +212,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
     }
 
     AppTopBarScaffold(
-        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        containerColor = MiuixTheme.colorScheme.surface,
         titleContent = {
             Text(
                 text = title,

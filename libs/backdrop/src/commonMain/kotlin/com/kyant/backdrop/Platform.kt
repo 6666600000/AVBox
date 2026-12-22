@@ -1,5 +1,1 @@
-package com.kyant.backdrop
-
-expect fun isRenderEffectSupported(): Boolean
-
-expect fun isRuntimeShaderSupported(): Boolean
+// Removed in feat/miuix HyperOS batch; placeholder because snapshot push cannot delete files.

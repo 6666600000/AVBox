@@ -240,7 +240,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
         Text(
             text = video.name ?: "",
             style = MiuixTheme.textStyles.title2,
-            fontWeight = FontWeight(800),
+            fontWeight = FontWeight.SemiBold,
             color = MiuixTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -283,7 +283,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
         Text(
             text = fallback,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = Color.White,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -319,7 +319,7 @@ private fun RatingBadge(label: String, container: Color, value: String) {
         Text(
             text = value,
             style = MiuixTheme.textStyles.headline2,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = Color.White,
             maxLines = 1,
         )

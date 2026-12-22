@@ -30,21 +30,22 @@ data class ConnectedActionItem(
 
 /**
  * 连体动作组（feat/miuix）：原 M3 ButtonGroup 换成 Miuix 玻璃胶囊
- * 容器（bar 档、无 backdrop 不透明）+ tonal 分段；选中段 primary
- * 实色。签名与数据类不变；原溢出菜单（空间不足折叠）随 ButtonGroup
+ * 容器（bar 档、无 backdrop 不透明）+ tonal 分段；选中段按官方
+ * TabRow 形态取 surfaceContainer 白卡 + onSurfaceContainer 字。
+ * 签名与数据类不变；原溢出菜单（空间不足折叠）随 ButtonGroup
  * 一并退役，分段等宽平分。
  */
 @Composable
 fun ConnectedActionGroup(
     items: List<ConnectedActionItem>,
     modifier: Modifier = Modifier,
-    containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
     contentColor: Color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
     checkedContainerColor: Color? = null,
     checkedContentColor: Color? = null,
 ) {
-    val checkedContainer = checkedContainerColor ?: MiuixTheme.colorScheme.primary
-    val checkedContent = checkedContentColor ?: MiuixTheme.colorScheme.onPrimary
+    val checkedContainer = checkedContainerColor ?: MiuixTheme.colorScheme.surfaceContainer
+    val checkedContent = checkedContentColor ?: MiuixTheme.colorScheme.onSurfaceContainer
     Row(
         modifier = modifier
             .fillMaxWidth()

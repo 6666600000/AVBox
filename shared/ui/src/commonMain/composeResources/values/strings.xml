@@ -385,16 +385,7 @@
     <string name="time_ago_months">%1$d 个月前</string>
 
     <string name="theme_color">主题颜色</string>
-    <string name="theme_app_effects">应用效果</string>
-    <string name="theme_liquid_glass">液态玻璃效果</string>
-    <string name="theme_liquid_glass_hint">Android 13 及以上支持液态玻璃</string>
     <string name="theme_reset">重置</string>
-    <string name="theme_nav_bar">底部导航</string>
-    <string name="theme_app_controls">应用控件</string>
-    <string name="theme_blur">模糊效果</string>
-    <string name="theme_distortion">扭曲效果</string>
-    <string name="theme_translucency">通透度</string>
-    <string name="theme_dispersion">边缘色散</string>
     <string name="theme_custom_color">自定义颜色</string>
     <string name="theme_custom_theme">自定义主题</string>
     <string name="theme_mode">主题模式</string>

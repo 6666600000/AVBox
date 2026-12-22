@@ -36,7 +36,6 @@ rootProject.name = "AVBox"
 include(":app")
 include(":quickjs")
 include(":pyramid")
-include(":libs:backdrop")
 include(":shared:core")
 include(":shared:source")
 include(":shared:ui")

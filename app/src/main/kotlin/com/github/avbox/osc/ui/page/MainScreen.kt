@@ -52,7 +52,6 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.ui.LivePlayActivity
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
-import com.github.avbox.osc.ui.components.LocalTopBarGlassPauseRecording
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.LocalSheetHost
 import com.github.avbox.osc.ui.components.LocalOverlayBlurSuppression
@@ -65,7 +64,6 @@ import com.github.avbox.osc.ui.navbar.FloatingNavBar
 import com.github.avbox.osc.ui.navbar.GlassTabItem
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
-import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.HomeLayout
@@ -192,38 +190,34 @@ private fun MainContent() {
             }
         }
     }
-    val liquidGlassConfig = LocalGlassConfig.current
-    val liquidGlassEnabled = liquidGlassConfig.navbarEnabled &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // 玻璃常开；仅系统不支持模糊（Android 12 以下）时回退实色导航。
+    val blurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     // 宿主录制（miuix 官方接线）：pager 内容被 layerBackdrop 录制，
     // 悬浮导航栏在录制层之外采样得到真实模糊。miuix layerBackdrop
-    // 无 kyant 的 bounds/pause 参数，录制范围是整个 pager；
+    // 录制范围是整个 pager；
     // backgroundColor 被捕获后不再更新，以底色为 key 重建，
     // 避免主题切换后录制层仍涂旧色（OneDown 同款教训）。
     // 不向 pager 注入 LocalGlassBackdrop：内容内的玻璃面维持
     // 不透明回退、不自采样；各页顶栏由 AppTopBarScaffold 自行录制。
-    val liquidBackdropBgColor = MaterialTheme.colorScheme.surfaceContainer
-    val liquidBackdrop = key(liquidBackdropBgColor) {
-        rememberLayerBackdrop(backgroundColor = liquidBackdropBgColor)
-    }
-    val pauseTopBarRecording: () -> Boolean = remember(pagerState) {
-        { pagerState.isScrollInProgress }
+    val glassBackdropBgColor = MaterialTheme.colorScheme.surface
+    val glassBackdrop = key(glassBackdropBgColor) {
+        rememberLayerBackdrop(backgroundColor = glassBackdropBgColor)
     }
     val layoutDirection = LocalLayoutDirection.current
 
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
-    val surfaceNavVisible = !liquidGlassEnabled
+    val surfaceNavVisible = !blurSupported
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
     val navBandExtent = NavMetrics.BAND_EXTENT_DP.dp
-    val navReserve = NavMetrics.reserveDp(liquidGlassEnabled, navAxis).dp
+    val navReserve = NavMetrics.reserveDp(blurSupported, navAxis).dp
     val pageContentPadding: PaddingValues = when {
         railMode -> PaddingValues(
             start = navReserve + navBarsPadding.calculateStartPadding(layoutDirection),
             bottom = navBarsPadding.calculateBottomPadding(),
         )
 
-        liquidGlassEnabled -> PaddingValues(
+        blurSupported -> PaddingValues(
             bottom = navBarsPadding.calculateBottomPadding() + navReserve,
         )
 
@@ -241,16 +235,15 @@ private fun MainContent() {
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
         LocalOverlayBlurSuppression provides overlayBlurSuppression,
-        LocalTopBarGlassPauseRecording provides pauseTopBarRecording,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             OverlayBlurBox(panelCollapse = sheetHost.panelCollapse) {
                 Scaffold(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    containerColor = MaterialTheme.colorScheme.surface,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (surfaceNavVisible && !railMode) {
-                            // 窄屏实色底栏（玻璃关时）：Miuix basic
+                            // 窄屏实色底栏（系统不支持模糊时）：Miuix basic
                             // NavigationBar，替代 MD3 ShortNavigationBar。
                             // IconWithSelectedLabel 与旧形态一致（仅选中
                             // 项显标签）；直播 action 槽位永不选中、标签
@@ -288,8 +281,8 @@ private fun MainContent() {
                         modifier = Modifier
                             .fillMaxSize()
                             .then(
-                                if (liquidGlassEnabled) {
-                                    Modifier.layerBackdrop(liquidBackdrop)
+                                if (blurSupported) {
+                                    Modifier.layerBackdrop(glassBackdrop)
                                 } else {
                                     Modifier
                                 }
@@ -301,7 +294,7 @@ private fun MainContent() {
                             beyondViewportPageCount = 3,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .then(if (liquidGlassEnabled) Modifier else Modifier.padding(innerPadding)),
+                                .then(if (blurSupported) Modifier else Modifier.padding(innerPadding)),
                         ) { page ->
                             val pageLifecycleOwner = rememberLifecycleOwner(
                                 maxLifecycle = if (page == pagerState.targetPage) {
@@ -321,10 +314,10 @@ private fun MainContent() {
                         }
                     }
                 }
-                if (liquidGlassEnabled) {
+                if (blurSupported) {
                     val homeHorizontal = homeLayout == HomeLayout.Horizontal
                     if (navAxis == NavAxis.Horizontal && !homeHorizontal) {
-                        val scrimColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f)
+                        val scrimColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -350,12 +343,11 @@ private fun MainContent() {
                         },
                     ) {
                         FloatingNavBar(
-                            backdrop = liquidBackdrop,
+                            backdrop = glassBackdrop,
                             axis = navAxis,
                             selectedTabIndex = { pagerState.targetPage },
                             onTabSelected = selectTab,
                             tabs = glassTabs,
-                            config = liquidGlassConfig,
                             interactive = { true },
                             actionItem = if (navLiveHidden) null else liveActionItem,
                             onActionClick = openLive,
@@ -363,7 +355,7 @@ private fun MainContent() {
                     }
                 }
                 if (surfaceNavVisible && railMode) {
-                    // 宽屏实色轨（玻璃关时）：Miuix basic NavigationRail
+                    // 宽屏实色轨（系统不支持模糊时）：Miuix basic NavigationRail
                     // 形态，替代 MD3 NavigationRail。非展开态（图标+标签），
                     // minWidth 锁 NavMetrics 预留宽度，布局契约不变；
                     // 图标经 vectorResource 取原 tab 字形（ImageVector），

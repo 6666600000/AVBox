@@ -93,7 +93,7 @@ import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
-    val background = if (state.frame.isFullBox) Color.Black else MiuixTheme.colorScheme.surfaceContainer
+    val background = if (state.frame.isFullBox) Color.Black else MiuixTheme.colorScheme.surface
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -438,7 +438,6 @@ private fun ChannelInfoSection(
             Text(
                 text = info.name,
                 style = MiuixTheme.textStyles.title3,
-                fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -602,7 +601,7 @@ private fun ChannelRow(
         Text(
             text = channel.channelName ?: "",
             style = MiuixTheme.textStyles.subtitle,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -670,7 +669,7 @@ private fun EpgSheet(
                     Text(
                         text = item.title.orEmpty(),
                         style = MiuixTheme.textStyles.body2,
-                        fontWeight = if (selected || isNow) FontWeight.Bold else FontWeight.Normal,
+                        fontWeight = if (selected || isNow) FontWeight.Medium else FontWeight.Normal,
                         color = when {
                             selected -> MiuixTheme.colorScheme.primary
                             isNow -> MiuixTheme.colorScheme.onSurface

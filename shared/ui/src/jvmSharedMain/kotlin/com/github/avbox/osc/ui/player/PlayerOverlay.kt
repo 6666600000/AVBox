@@ -368,7 +368,7 @@ fun PlayerMenuButton(
         fontSize = playerTextSize(textSizeMm),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        fontWeight = if (pressed) FontWeight.Bold else FontWeight.Medium,
+        fontWeight = if (pressed) FontWeight.SemiBold else FontWeight.Medium,
         modifier = buttonModifier,
     )
 }

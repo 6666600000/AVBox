@@ -11,10 +11,8 @@ internal fun AppThemeHost(
     content: @Composable () -> Unit,
 ) {
     val config by ThemeSettingsFlows.theme.collectAsState(initial = ThemeSettingsFlows.currentTheme)
-    val glassConfig by ThemeSettingsFlows.glass.collectAsState(initial = ThemeSettingsFlows.currentGlass)
     AVBoxTheme(
         config = config,
-        glassConfig = glassConfig,
         manageStatusBarIcons = manageStatusBarIcons,
         content = content,
     )

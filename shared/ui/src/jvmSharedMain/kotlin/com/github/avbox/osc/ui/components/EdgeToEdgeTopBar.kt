@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
-import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -61,8 +60,8 @@ private val TopBarHeight = 64.dp
  * rememberLayerBackdrop 录制内容，顶栏槽位（小控件、搜索框）
  * 在录制层之外经 [LocalGlassBackdrop] 采样，得到真实模糊；
  * 内容本身不注入 backdrop，内容内的玻璃面维持不透明回退、
- * 不自采样（见 GlassTopBar）。controlsEnabled=false 时不录制、
- * 不注入，顶栏维持不透明形态（桌面默认关）。签名、padding
+ * 不自采样（见 GlassTopBar）。玻璃常开，始终录制并注入。
+ * 签名、padding
  * 语义与 TopScrim 不变；TopScrim 在录制层之外叠加，不被采样。
  * backgroundColor 被 rememberLayerBackdrop 捕获后不再更新，
  * 故以 containerColor 为 key 重建（OneDown 主题切换同款教训）。
@@ -86,7 +85,7 @@ private val TopBarHeight = 64.dp
 fun AppTopBarScaffold(
     titleContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+    containerColor: Color = MiuixTheme.colorScheme.surface,
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     collapseEnabled: Boolean = true,
@@ -105,7 +104,6 @@ fun AppTopBarScaffold(
             if (topAppBarState.heightOffset != 0f) topAppBarState.heightOffset = 0f
         }
     }
-    val glassEnabled = LocalGlassConfig.current.controlsEnabled
     val backdrop = key(containerColor) {
         rememberLayerBackdrop(backgroundColor = containerColor)
     }
@@ -125,7 +123,7 @@ fun AppTopBarScaffold(
         popupHost = {},
         topBar = {
           CompositionLocalProvider(
-            LocalGlassBackdrop provides if (glassEnabled) backdrop else null,
+            LocalGlassBackdrop provides backdrop,
           ) {
             Surface(
                 modifier = Modifier
@@ -225,7 +223,7 @@ fun AppTopBarScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier),
+                    .layerBackdrop(backdrop),
             ) {
                 content(
                     topPadding,
@@ -242,7 +240,7 @@ fun AppTopBarScaffold(
 @Composable
 fun TopScrim(
     modifier: Modifier = Modifier,
-    color: Color = MiuixTheme.colorScheme.surfaceContainer,
+    color: Color = MiuixTheme.colorScheme.surface,
     height: Dp = with(LocalDensity.current) {
         (statusBarInsetsIgnoringVisibility().getTop(this) * 1.2f).toDp()
     },

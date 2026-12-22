@@ -256,7 +256,7 @@ fun ConfigManageScreen(
                 },
                 selectedValue = mode,
                 onOptionSelected = { rawMode = it },
-                containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                containerColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),

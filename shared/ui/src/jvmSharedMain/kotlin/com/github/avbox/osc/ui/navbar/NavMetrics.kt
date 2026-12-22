@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.navbar
 
 import com.github.avbox.osc.ui.WindowWidthClass
-import com.github.avbox.osc.ui.theme.GLASS_BACKDROP_BAND_MARGIN_DP
 
 object NavMetrics {
 
@@ -14,6 +13,9 @@ object NavMetrics {
     const val FLOATING_OVERLAY_DP = BAR_CROSS_DP + MARGIN_DP
 
     const val SURFACE_RAIL_WIDTH_DP = 80
+
+    /** 玻璃导航栏 backdrop 采样带在栏体之外的余量。 */
+    const val GLASS_BACKDROP_BAND_MARGIN_DP = 64
 
     const val BAND_EXTENT_DP = FLOATING_OVERLAY_DP + GLASS_BACKDROP_BAND_MARGIN_DP
 
@@ -28,9 +30,9 @@ object NavMetrics {
     fun tabIndexOfSlot(slot: Int, actionSlot: Int?): Int =
         if (actionSlot != null && slot > actionSlot) slot - 1 else slot
 
-    fun reserveDp(glassEnabled: Boolean, axis: NavAxis): Int = when {
-        axis == NavAxis.Vertical -> if (glassEnabled) FLOATING_OVERLAY_DP else SURFACE_RAIL_WIDTH_DP
-        glassEnabled -> FLOATING_OVERLAY_DP
+    fun reserveDp(blurSupported: Boolean, axis: NavAxis): Int = when {
+        axis == NavAxis.Vertical -> if (blurSupported) FLOATING_OVERLAY_DP else SURFACE_RAIL_WIDTH_DP
+        blurSupported -> FLOATING_OVERLAY_DP
         else -> 0
     }
 }

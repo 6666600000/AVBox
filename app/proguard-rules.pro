@@ -248,9 +248,6 @@
 -dontwarn org.kxml2.io.KXmlParser
 -dontwarn org.xmlpull.mxp1.MXParser
 
--dontwarn com.kyant.backdrop.**
--dontwarn com.kyant.capsule.**
--dontwarn com.kyant.shapes.**
 
 -assumenosideeffects class android.util.Log {
     public static *** v(...);

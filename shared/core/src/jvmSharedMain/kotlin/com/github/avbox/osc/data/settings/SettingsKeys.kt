@@ -71,12 +71,6 @@ object SettingsKeys {
         KVKeys.THEME_SEED,
         KVKeys.THEME_PALETTE_STYLE,
         KVKeys.THEME_PURE_BLACK,
-        KVKeys.LIQUID_GLASS_NAVBAR,
-        KVKeys.LIQUID_GLASS_CONTROLS,
-        KVKeys.LIQUID_GLASS_BLUR,
-        KVKeys.LIQUID_GLASS_DISTORTION,
-        KVKeys.LIQUID_GLASS_TRANSLUCENCY,
-        KVKeys.LIQUID_GLASS_DISPERSION,
         KVKeys.DETAIL_STYLE,
         KVKeys.PLAYER_ICON_SET,
     )

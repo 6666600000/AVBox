@@ -404,7 +404,7 @@ private fun DetailInlineHeader(
                 Text(
                     text = info.name ?: "TVBox",
                     style = MiuixTheme.textStyles.title4,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

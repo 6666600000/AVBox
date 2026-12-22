@@ -44,12 +44,10 @@ kotlin {
             implementation(project.dependencies.platform(libs.androidx.compose.bom))
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.compose.material3)
-            implementation(libs.capsule)
         }
 
         jvmSharedMain.dependencies {
             api(project(":shared:core"))
-            api(project(":libs:backdrop"))
             api(libs.coil.core)
             api(libs.coil.compose)
             implementation(libs.kotlinx.coroutines.core)

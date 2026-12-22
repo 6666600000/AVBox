@@ -16,12 +16,9 @@ val LocalGlobalColorScheme = staticCompositionLocalOf<ColorScheme?> { null }
 
 val LocalThemeConfig = staticCompositionLocalOf { DefaultThemeConfig }
 
-val LocalGlassConfig = staticCompositionLocalOf { DefaultGlassConfig }
-
 @Composable
 fun AVBoxTheme(
     config: ThemeConfig = LocalThemeConfig.current,
-    glassConfig: LiquidGlassConfig = LocalGlassConfig.current,
     manageStatusBarIcons: Boolean = true,
     content: @Composable () -> Unit,
 ) {
@@ -41,7 +38,6 @@ fun AVBoxTheme(
             LocalRippleConfiguration provides rememberRippleConfiguration(),
             LocalGlobalColorScheme provides colorScheme,
             LocalThemeConfig provides config,
-            LocalGlassConfig provides glassConfig,
         ) {
             MaterialTheme(
                 colorScheme = colorScheme,

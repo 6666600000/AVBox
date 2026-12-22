@@ -1,23 +1,12 @@
 package com.github.avbox.osc.ui.theme
 
 import android.content.Context
-import android.os.Build
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.toArgb
-import com.github.avbox.osc.util.ThemeSource
 
-fun ThemeConfig.windowSurfaceArgb(context: Context): Int {
-    val dark = isDark(SystemDarkState.isDark)
-    val scheme = when {
-        source == ThemeSource.CUSTOM -> customScheme(seedArgb, dark, style)
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    val resolved = if (dark && pureBlack) scheme.toPureBlack() else scheme
-    return resolved.surface.toArgb()
-}
+/**
+ * 窗口底色固定 HyperOS 色板背景（浅 #F7F7F7 / 深 #000000，纯黑同深色），
+ * 与 MiuixBridge 的 background 一致；不再按种子色/系统动态色推导。
+ * [context] 保留兼容既有调用签名，现不再使用。
+ */
+@Suppress("UNUSED_PARAMETER")
+fun ThemeConfig.windowSurfaceArgb(context: Context): Int =
+    if (isDark(SystemDarkState.isDark)) 0xFF000000.toInt() else 0xFFF7F7F7.toInt()

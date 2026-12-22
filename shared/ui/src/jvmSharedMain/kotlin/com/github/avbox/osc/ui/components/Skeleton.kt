@@ -25,7 +25,7 @@ fun Modifier.shimmer(
     base: Color? = null,
     highlight: Color? = null,
 ): Modifier = composed {
-    val baseColor = base ?: MiuixTheme.colorScheme.surfaceContainer
+    val baseColor = base ?: MiuixTheme.colorScheme.surfaceContainerHigh
     val shineColor = highlight ?: MiuixTheme.colorScheme.onSurface.copy(alpha = 0.18f)
     val transition = rememberInfiniteTransition(label = "shimmer")
     val progress by transition.animateFloat(
@@ -62,7 +62,7 @@ fun SkeletonBox(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
             .shimmer(),
     )
 }
