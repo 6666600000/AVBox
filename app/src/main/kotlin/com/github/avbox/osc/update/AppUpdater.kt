@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
@@ -28,6 +24,9 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.github.avbox.osc.ui.components.AVBoxAlertDialog
+import com.github.avbox.osc.ui.components.LocalSheetDismiss
+import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.R
 import com.github.avbox.osc.net.HttpClients
@@ -40,6 +39,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 object AppUpdater {
 
@@ -127,7 +131,7 @@ object AppUpdater {
 
     private fun showUpdateDialog(activity: Activity, release: Release) {
         showComposeDialog(activity) { dialog ->
-            AlertDialog(
+            AVBoxAlertDialog(
                 onDismissRequest = { dialog.dismiss() },
                 title = { Text(stringResource(R.string.update_available_title)) },
                 text = {
@@ -141,15 +145,23 @@ object AppUpdater {
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = {
-                        dialog.dismiss()
-                        download(activity, release)
-                    }) { Text(stringResource(R.string.update_now)) }
+                    val dismissThen = LocalSheetDismissThen.current
+                    TextButton(
+                        text = stringResource(R.string.update_now),
+                        onClick = {
+                            dismissThen {
+                                dialog.dismiss()
+                                download(activity, release)
+                            }
+                        },
+                    )
                 },
                 dismissButton = {
-                    TextButton(onClick = { dialog.dismiss() }) {
-                        Text(stringResource(R.string.update_later))
-                    }
+                    val dismissAnimated = LocalSheetDismiss.current
+                    TextButton(
+                        text = stringResource(R.string.update_later),
+                        onClick = { dismissAnimated() },
+                    )
                 },
             )
         }
@@ -171,7 +183,15 @@ object AppUpdater {
             }
         }
         dialog.setContentView(view)
-        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            // AVBoxAlertDialog 自带全屏 scrim+居中面板，窗口须铺满且不再叠加系统 dim。
+            setDimAmount(0f)
+            setLayout(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+        }
         dialog.show()
         return dialog
     }
@@ -226,14 +246,20 @@ object AppUpdater {
     private fun showProgressDialog(activity: Activity, percentState: MutableIntState): Dialog {
         val dialog = showComposeDialog(activity) {
             val percent by percentState
-            AlertDialog(
+            AVBoxAlertDialog(
                 onDismissRequest = {},
+                dismissible = false,
                 title = { Text(stringResource(R.string.update_downloading)) },
                 text = {
                     Column {
                         LinearProgressIndicator(
                             progress = { percent / 100f },
                             modifier = Modifier.fillMaxWidth(),
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                foregroundColor = MiuixTheme.colorScheme.primary,
+                                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                            ),
+                            height = 4.dp,
                         )
                         Spacer(Modifier.height(12.dp))
                         Text("$percent%")

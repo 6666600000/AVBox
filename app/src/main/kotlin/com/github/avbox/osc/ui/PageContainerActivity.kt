@@ -75,13 +75,10 @@ private fun PageContent(route: PageRoute, searchTitle: String, onClose: () -> Un
             }
             PageRoute.PLAY_SETTINGS -> {
                 val vm: PlaySettingsViewModel = viewModel()
-                val musicAutoOpenPage by vm.musicAutoOpenPage.collectAsStateWithLifecycle()
                 val playback by vm.playbackSettings.collectAsStateWithLifecycle()
                 PlaySettingsScreen(
                     settings = playback,
                     actions = vm.playbackActions,
-                    musicAutoOpenPage = musicAutoOpenPage,
-                    onMusicAutoOpenPageChange = vm::setMusicAutoOpenPage,
                     onNavigateBack = onClose,
                 )
             }

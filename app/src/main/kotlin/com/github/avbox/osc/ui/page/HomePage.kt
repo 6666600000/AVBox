@@ -36,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
@@ -107,10 +106,13 @@ import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.page.jumpToSearch
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
-import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import com.github.avbox.osc.ui.theme.cardContainer
+import com.github.avbox.osc.ui.theme.rememberMiuixController
+import com.github.avbox.osc.ui.theme.toMaterialColorScheme
+import com.github.avbox.osc.ui.theme.toPureBlack
+import com.github.avbox.osc.util.ThemeMode
+import com.github.avbox.osc.util.ThemeSource
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import com.kyant.capsule.ContinuousCapsule
@@ -118,8 +120,10 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.miuixGlassBar
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
@@ -182,25 +186,34 @@ fun HomePage(
         homeHeroBackdropSupported
     val themeConfig = LocalThemeConfig.current
     val darkTheme = themeConfig.isDark(isSystemDarkTheme())
-    val baseScheme = MaterialTheme.colorScheme
     val backdropSeedValue = backdropSeed?.takeIf { heroBackdropEnabled }
-    val homeScheme = if (backdropSeedValue == null) {
-        baseScheme
-    } else {
-        remember(backdropSeedValue, darkTheme) {
-            customScheme(backdropSeedValue, darkTheme, themeConfig.style)
-        }
+    // Hero 背景种子色走 Miuix Monet 控制器（同用户风格），不再 customScheme 生成 M3 色板；
+    // 无种子时即用户主题本身。强制 LIGHT/DARK 使 currentColors 与 darkTheme 一致。
+    val homeConfig = remember(themeConfig, darkTheme, backdropSeedValue) {
+        themeConfig.copy(
+            source = if (backdropSeedValue == null) themeConfig.source else ThemeSource.CUSTOM,
+            mode = if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
+            seedArgb = backdropSeedValue ?: themeConfig.seedArgb,
+        )
     }
+    val homeController = rememberMiuixController(homeConfig)
+    val homeColors = homeController.currentColors()
     val backdropContainer by animateColorAsState(
         targetValue = if (backdropSeedValue == null) {
-            baseScheme.surfaceContainer
+            homeColors.surfaceContainer
         } else {
-            lerp(homeScheme.primaryContainer, homeScheme.surfaceContainer, HomeBackdropTintBlend)
+            lerp(homeColors.primaryContainer, homeColors.surfaceContainer, HomeBackdropTintBlend)
         },
         animationSpec = motionEffectsSpec<Color>(),
         label = "homeBackdrop",
     )
+    // M3 仅兼容层：色板由这套 Miuix Colors 派生（纯黑仅无种子时，与旧 customScheme 语义一致）。
+    val homeScheme = remember(homeColors, darkTheme, backdropSeedValue, themeConfig.pureBlack) {
+        val derived = homeColors.toMaterialColorScheme(darkTheme)
+        if (backdropSeedValue == null && darkTheme && themeConfig.pureBlack) derived.toPureBlack() else derived
+    }
 
+    MiuixTheme(controller = homeController) {
     MaterialTheme(colorScheme = homeScheme) {
         AppTopBarScaffold(
             collapseEnabled = false,
@@ -217,7 +230,7 @@ fun HomePage(
                                     maxWidth - HomeTopBarControlSpacing,
                                 ),
                             )
-                            .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.cardContainer)
+                            .glassTopBarSurface(ContinuousCapsule, MiuixTheme.colorScheme.surfaceContainerHigh)
                             .heightIn(min = 40.dp)
                             .clickable {
                                 vm.refreshSubscribes()
@@ -248,9 +261,9 @@ fun HomePage(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MiuixTheme.textStyles.body2,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MiuixTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
@@ -259,7 +272,7 @@ fun HomePage(
                         Icon(
                             painter = painterResource(Res.drawable.ic_arrow_down),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -269,7 +282,7 @@ fun HomePage(
                 Row(
                     modifier = Modifier
                         .height(40.dp)
-                        .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright),
+                        .glassTopBarSurface(ContinuousCapsule, MiuixTheme.colorScheme.surfaceContainerHigh),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -281,7 +294,7 @@ fun HomePage(
                         Icon(
                             painter = painterResource(Res.drawable.ic_more_vert),
                             contentDescription = stringResource(Res.string.search_settings),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = MiuixTheme.colorScheme.onSurface,
                         )
                     }
                     Box(
@@ -295,7 +308,7 @@ fun HomePage(
                         Icon(
                             imageVector = Icons.Filled.Search,
                             contentDescription = stringResource(Res.string.common_search),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = MiuixTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -409,7 +422,7 @@ fun HomePage(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                                        .background(MiuixTheme.colorScheme.surfaceContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     LoadStateBox(
@@ -498,13 +511,14 @@ fun HomePage(
             }
         }
     }
+    }
 
     if (showSourceSheet) {
         AVBoxBottomSheet(
             onDismissRequest = { showSourceSheet = false },
             modifier = Modifier.heightIn(max = (screenHeightDp * 0.9f).dp),
             title = stringResource(Res.string.home_subscription_source),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = MiuixTheme.colorScheme.surfaceContainer,
             isScrollable = false,
         ) {
             val dismissAnimated = LocalSheetDismiss.current
@@ -586,7 +600,7 @@ fun HomePage(
                             else -> SettingsCardPosition.MIDDLE
                         },
                         modifier = Modifier.padding(bottom = if (index == filtered.lastIndex) 0.dp else 2.dp),
-                        color = MaterialTheme.colorScheme.surfaceBright,
+                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         SettingsOptionRow(
                             title = bean.name ?: bean.key.orEmpty(),
@@ -604,7 +618,7 @@ fun HomePage(
                     SettingsGroup(title = null, modifier = Modifier.padding(top = 20.dp)) {
                         SettingsCard(
                             position = SettingsCardPosition.SINGLE,
-                            color = MaterialTheme.colorScheme.surfaceBright,
+                            color = MiuixTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             SettingsRow(
                                 title = stringResource(Res.string.settings_config_manage),
@@ -707,8 +721,8 @@ private fun PartitionSection(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title3,
+                color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             if (onOpenAll != null) {
@@ -743,8 +757,8 @@ private fun PartitionSection(
 
             HomePartitionState.Empty -> Text(
                 text = stringResource(Res.string.common_empty_content),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
 
@@ -758,14 +772,14 @@ private fun PartitionSection(
                     Icon(
                         painter = painterResource(Res.drawable.ic_warning),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(Res.string.common_load_failed_network),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
@@ -812,8 +826,8 @@ private fun HomeCategoryChips(
     Column(modifier = modifier.padding(top = 24.dp, bottom = 12.dp)) {
         Text(
             text = stringResource(Res.string.home_all_categories),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.title3,
+            color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
         )
         LazyRow(
@@ -844,7 +858,7 @@ private fun HomeCapsule(
         modifier = modifier
             .miuixGlassBar(
                 cornerRadius = 999.dp,
-                fallbackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                fallbackColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                 shadow = false,
             )
             .clickable(onClick = onClick)
@@ -853,16 +867,16 @@ private fun HomeCapsule(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MiuixTheme.textStyles.body2,
             fontWeight = fontWeight,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             maxLines = 1,
         )
         if (trailingArrow) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier
                     .size(18.dp)
                     .offset(x = HomeCapsuleArrowInset),

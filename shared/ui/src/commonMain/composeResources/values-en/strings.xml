@@ -220,8 +220,6 @@
     <string name="player_picture_unavailable_hdr">Picture adjustment is unavailable for HDR sources</string>
     <string name="player_picture_unavailable_decoder">The current decoder doesn\'t support picture adjustment</string>
 
-    <string name="music_queue">Queue</string>
-    <string name="music_song_index">Track %1$d</string>
     <string name="tab_home">Home</string>
     <string name="tab_records">Records</string>
     <string name="tab_following">Following</string>
@@ -302,9 +300,6 @@
     <string name="theme_brightness_value">Brightness %1$d%</string>
     <string name="theme_initial_color">Initial color</string>
     <string name="theme_current_color">Current color</string>
-    <string name="music_episodes">Playlist</string>
-    <string name="music_previous">Previous</string>
-    <string name="music_next">Next</string>
 
     <string name="search_home_poster">Poster style</string>
     <string name="search_layout_horizontal">Immersive</string>
@@ -354,7 +349,6 @@
     <string name="player_parse_failed_prefix">Parse failed >>> %1$s</string>
 
     <string name="detail_empty_source">No sources. Try switching source or searching</string>
-    <string name="detail_music_player">Open Music Player</string>
     <string name="detail_uncollect">Remove favorite</string>
     <string name="detail_collect">Add to favorites</string>
     <string name="detail_source">Source: %1$s</string>
@@ -436,8 +430,6 @@
     <string name="settings_play_kernel_prewarm">Player Engine Prewarm</string>
     <string name="settings_play_kernel_prewarm_subtitle">Pre-create the player engine and keep it resident for faster start-up</string>
     <string name="settings_play_prefer_aac">Prefer AAC</string>
-    <string name="settings_music_page">Music Player Page</string>
-    <string name="settings_music_page_subtitle">Open automatically for audio-only content</string>
     <string name="settings_auto_skip_intro">Auto-skip intro</string>
     <string name="settings_auto_skip_intro_subtitle">Data from TheIntroDB / IntroDB community databases; manual marks take priority</string>
     <string name="settings_auto_skip_outro">Auto-skip credits</string>
@@ -547,6 +539,9 @@
     <string name="settings_github_subtitle">Open the project source repository</string>
     <string name="settings_app_tagline">Open-source video player</string>
     <string name="settings_app_version">App version</string>
+    <string name="settings_group_subscription_appearance">Subscription &amp; Appearance</string>
+    <string name="settings_group_playback_content">Playback &amp; Content</string>
+    <string name="settings_group_other">Other</string>
 
     <string name="settings_preference_title">Preferences</string>
     <string name="settings_tmdb_title">TMDB Settings</string>
@@ -620,7 +615,6 @@
     <string name="player_getting_info">Getting playback info</string>
     <string name="player_play_url_empty">Playback URL is empty</string>
     <string name="player_iso_unsupported">Blu-ray ISO images cannot be played</string>
-    <string name="player_iso_music_unsupported">Blu-ray ISO images are not supported in music mode</string>
     <string name="player_source_invalid">This line returned incomplete data</string>
     <string name="player_iso_cast_unsupported">Casting is not supported for Blu-ray ISO images</string>
     <string name="player_iso_bandwidth_low">Network drive is throttled: not enough bandwidth</string>
@@ -651,10 +645,6 @@
     <string name="detail_no_playable_content">Nothing playable yet</string>
     <string name="filter_title">Filter · %1$s</string>
     <string name="filter_clear">Clear</string>
-    <string name="music_default_name">Music</string>
-    <string name="music_mode_single">Repeat one</string>
-    <string name="music_mode_list">Repeat all</string>
-    <string name="music_mode_order">In order</string>
     <string name="live_source_auto_disabled">This source was auto-disabled. You can re-enable it in Config Management</string>
     <string name="toast_file_picker_unavailable">Cannot open the file picker</string>
     <string name="toast_folder_data_missing">Folder data is missing, cannot open</string>

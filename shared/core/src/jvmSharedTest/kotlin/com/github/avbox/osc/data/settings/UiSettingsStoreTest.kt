@@ -27,7 +27,6 @@ class UiSettingsStoreTest {
         assertFalse(current.gestureControlDisabled)
         assertFalse(current.incognito)
         assertEquals(KVKeys.LONG_PRESS_SPEED_DEFAULT, current.longPressSpeed)
-        assertTrue(current.musicAutoOpenPage)
         assertEquals(1, current.detailPlayEntryMode)
         assertEquals(0, current.dohIndex)
     }
@@ -42,7 +41,6 @@ class UiSettingsStoreTest {
         UiSettingsStore.setGestureControlDisabled(true)
         UiSettingsStore.setIncognito(true)
         UiSettingsStore.setLongPressSpeed(7)
-        UiSettingsStore.setMusicAutoOpenPage(false)
         UiSettingsStore.setDetailPlayEntryMode(1)
         UiSettingsStore.setDohIndex(4)
 
@@ -54,14 +52,12 @@ class UiSettingsStoreTest {
         assertTrue(KV.get(KVKeys.GESTURE_CONTROL_DISABLED, false))
         assertTrue(KV.get(KVKeys.INCOGNITO, false))
         assertEquals(7, KV.get(KVKeys.LONG_PRESS_SPEED, 0))
-        assertFalse(KV.get(KVKeys.MUSIC_AUTO_OPEN_PAGE, true))
         assertEquals(1, KV.get(KVKeys.DETAIL_PLAY_MODE, 0))
         assertEquals(4, KV.get(KVKeys.DOH_URL, 0))
 
         val current = UiSettingsStore.current
         assertEquals(2, current.collectColumns)
         assertEquals(7, current.longPressSpeed)
-        assertFalse(current.musicAutoOpenPage)
         assertEquals(1, current.detailPlayEntryMode)
         assertEquals(4, current.dohIndex)
     }

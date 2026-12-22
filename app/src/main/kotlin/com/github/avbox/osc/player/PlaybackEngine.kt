@@ -171,7 +171,7 @@ class PlaybackEngine(context: Context) : PlaybackHostApi, VideoCodecObserver {
             return
         }
         val page = attachedPage()
-        if (page != null && !page.isAudioOnlyPage()) {
+        if (page != null) {
             if (playState == PlayState.COMPLETED) {
                 controller.onPlaybackCompleted()
                 return
@@ -279,10 +279,8 @@ class PlaybackEngine(context: Context) : PlaybackHostApi, VideoCodecObserver {
         val bridge = page.viewBridge()
         controller.attachViewBridge(bridge)
         controller.playerCfg()?.let { bridge.applyPlayerConfig(it) }
-        if (!page.isAudioOnlyPage()) {
-            videoView.attachContainerTo(page.renderSlot())
-            videoView.alignRenderViewToConfig(configuredRenderType())
-        }
+        videoView.attachContainerTo(page.renderSlot())
+        videoView.alignRenderViewToConfig(configuredRenderType())
         cancelIdleRelease()
         consumeServiceLostKeep(false)
         AppLog.i(TAG + " attach page=" + page.hashCode() + " key=" + (controller.currentSession()?.playbackKey() ?: "-"))

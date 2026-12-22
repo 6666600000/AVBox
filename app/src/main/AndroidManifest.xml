@@ -93,9 +93,6 @@
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize" />
         <activity
-            android:name=".ui.MusicPlayerActivity"
-            android:configChanges="orientation|screenSize" />
-        <activity
             android:name=".ui.PageContainerActivity" />
         <activity
             android:name=".ui.PartitionListActivity"

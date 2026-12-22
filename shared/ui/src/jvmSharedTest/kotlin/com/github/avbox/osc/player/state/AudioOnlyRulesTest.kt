@@ -29,12 +29,12 @@ class AudioOnlyRulesTest {
     }
 
     @Test
-    fun musicPageWithAudioTrackConfirms() {
+    fun forcedWithAudioTrackConfirms() {
         assertEquals(AudioOnlyState.CONFIRMED, state(forced = true, confirmed = false, track = true))
     }
 
     @Test
-    fun confirmationSurvivesPageIntentRelease() {
+    fun confirmationSurvivesForcedRelease() {
         assertEquals(AudioOnlyState.CONFIRMED, state(forced = false, confirmed = true, track = false))
     }
 

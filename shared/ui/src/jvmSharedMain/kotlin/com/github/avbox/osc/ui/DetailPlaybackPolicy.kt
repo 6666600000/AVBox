@@ -7,7 +7,6 @@ enum class DetailPlaybackEntry {
     Cast,
     ExitFullscreen,
     SwitchRollback,
-    MusicReturn,
 }
 
 enum class DetailPlayEntryMode {
@@ -62,8 +61,7 @@ object DetailPlaybackPolicy {
             stopPlayback = false,
         )
 
-        DetailPlaybackEntry.SwitchRollback,
-        DetailPlaybackEntry.MusicReturn -> DetailPlaybackPlan(
+        DetailPlaybackEntry.SwitchRollback -> DetailPlaybackPlan(
             startPlayback = resumable,
             targetMode = null,
             stopPlayback = false,

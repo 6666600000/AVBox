@@ -35,7 +35,6 @@ fun DetailPage(
     topInset: Dp = 0.dp,
     inlineInset: Dp = 0.dp,
     loadingText: String? = null,
-    showMusicCast: Boolean = true,
     detailSeed: Int? = null,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -90,7 +89,6 @@ fun DetailPage(
             }
 
             DetailPageState.Ready -> CompositionLocalProvider(
-                LocalDetailMusicCast provides showMusicCast,
                 LocalDetailSeed provides detailSeed,
             ) {
                 DetailContent(

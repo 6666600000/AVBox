@@ -68,10 +68,6 @@ import com.github.avbox.osc.ui.components.toVodInfo
 
 class DetailViewModel : ViewModel(), TmdbPosterCache {
 
-    val musicAutoOpenPage: StateFlow<Boolean> = UiSettingsStore.state
-        .map { it.musicAutoOpenPage }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, UiSettingsStore.current.musicAutoOpenPage)
-
     val tmdbPosterStyleCode: StateFlow<Int> = TmdbImages.configEpoch
         .map { KV.get(KVKeys.TMDB_POSTER_STYLE, 0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, KV.get(KVKeys.TMDB_POSTER_STYLE, 0))
@@ -1397,14 +1393,6 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         if (!controller.isSameStartedContent()) return
         AppLog.i("echo-history insert on playback-started key=" + sourceKey + "|" + vodId)
         insertVod()
-    }
-
-    fun syncEpisodeAfterMusicReturn() {
-        val info = vodInfo ?: return
-        val playing = PlaybackService.peek()?.controller()?.vod() ?: return
-        if (playing.id != info.id) return
-        if (playing.playFlag == info.playFlag && playing.playIndex == info.playIndex) return
-        syncPlayingVodInfo(playing)
     }
 
     suspend fun isVideoCollected(video: Movie.Video): Boolean = withContext(Dispatchers.IO) {

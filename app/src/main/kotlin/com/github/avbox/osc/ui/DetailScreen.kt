@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,8 +48,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import coil3.request.ImageRequest
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -60,7 +59,7 @@ import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.player.CastSheet
 import com.github.avbox.osc.ui.components.HomeBackdrop
 import com.github.avbox.osc.ui.components.ImagePalette
-import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
+import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterBackdrop
 import com.github.avbox.osc.ui.components.RegisterOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.VodCardMenu
@@ -72,8 +71,8 @@ import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -318,27 +317,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         }
     }
 
-    var musicWatch by remember { mutableStateOf(false) }
-    var musicArmed by remember { mutableStateOf(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { musicWatch = true }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { musicWatch = false }
-    LaunchedEffect(playSignal) {
-        if (playSignal > 0) musicArmed = true
-    }
-    val musicAutoOpenPage by vm.musicAutoOpenPage.collectAsState()
-    LaunchedEffect(musicWatch, musicArmed, musicAutoOpenPage) {
-        if (!musicWatch || !musicArmed || !musicAutoOpenPage) return@LaunchedEffect
-        while (musicArmed) {
-            snapshotFlow { activity.playContainer?.uiState()?.playState }
-                .first { activity.musicPlaybackDetected() }
-            if (activity.handOffToMusicPlayer()) {
-                musicArmed = false
-            } else {
-                delay(300)
-            }
-        }
-    }
-
     val slideAnim = remember { Animatable(0f) }
 
     fun slideProgress(): Float = if (inTransition) slideAnim.value.coerceIn(0f, 1f) else if (full) 1f else 0f
@@ -392,7 +370,13 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         }
     }
 
-    val pageBackdrop = rememberLayerBackdrop(onDraw = { drawContent() })
+    // 宿主录制（miuix）：只录 DetailFlatBackdrop 背景层，DetailPage
+    // 的顶栏/操作组在录制层之外采样真实模糊；播放容器是兄弟节点、
+    // 不在注入子树内，视频 SurfaceView 永不被采样。非 flatHero
+    // （含样式二）无录制层，注入 null 维持不透明形态、样式二不变。
+    val pageBackdrop = key(colorScheme.surface) {
+        rememberLayerBackdrop(backgroundColor = colorScheme.surface)
+    }
     MaterialTheme(colorScheme = colorScheme) {
         Box(
             modifier = Modifier
@@ -442,7 +426,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     ),
             ) {
                 CompositionLocalProvider(
-                    LocalTopBarGlassBackdrop provides pageBackdrop,
+                    LocalGlassBackdrop provides if (flatHero) pageBackdrop else null,
                     LocalDetailPlayProgress provides morphProgress,
                     LocalDetailHeroImage provides morphImage,
                 ) {
@@ -705,10 +689,6 @@ private fun rememberDetailHost(
 
         override fun onPlay() {
             vm.onPlayRequested(DetailPlaybackEntry.PlayCapsule)
-        }
-
-        override fun onMusic() {
-            activity.openMusicPlayer()
         }
 
         override fun onCast() {

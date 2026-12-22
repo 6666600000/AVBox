@@ -12,16 +12,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
@@ -47,8 +44,8 @@ import com.github.avbox.shared.ui.resources.detail_switching_source
 import com.github.avbox.shared.ui.resources.toast_added_to_collect
 import com.github.avbox.shared.ui.resources.toast_folder_data_missing
 import com.github.avbox.shared.ui.resources.toast_removed_from_collect
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -367,26 +364,22 @@ fun DesktopApp(
             val tabs = remember(tabLabels) {
                 DesktopTab.entries.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
             }
+            // 宿主录制（miuix）：当前路由内容被录制，竖向悬浮导航
+            // 在录制层之外采样。miuix layerBackdrop 无 bounds/pause
+            // 参数，故只给 active 路由挂录制（非 active 路由不录，
+            // 避免多路由同录一个 backdrop 互相覆盖）；底色为 key
+            // 重建，避免主题切换后录制层涂旧色。
             val backdropColor = MaterialTheme.colorScheme.surfaceContainer
-            val backdropOnDraw: ContentDrawScope.() -> Unit = remember(backdropColor) {
-                {
-                    drawRect(backdropColor)
-                    drawContent()
-                }
+            val backdrop = key(backdropColor) {
+                rememberLayerBackdrop(backgroundColor = backdropColor)
             }
-            val backdrop = rememberLayerBackdrop(onDraw = backdropOnDraw)
             val config = LocalGlassConfig.current
-            val density = LocalDensity.current
-            val bandExtent = NavMetrics.BAND_EXTENT_DP.dp
             val navReserve = NavMetrics.reserveDp(true, NavAxis.Vertical).dp
-            val backdropBounds: (Size) -> Rect? = remember(density, bandExtent) {
-                { size -> Rect(0f, 0f, with(density) { bandExtent.toPx() }, size.height) }
-            }
             val routeBackdrop: (Boolean) -> Modifier =
-                remember(backdrop, backdropBounds, config.navbarEnabled) {
+                remember(backdrop, config.navbarEnabled) {
                     { active ->
-                        if (config.navbarEnabled) {
-                            Modifier.layerBackdrop(backdrop, backdropBounds) { !active }
+                        if (config.navbarEnabled && active) {
+                            Modifier.layerBackdrop(backdrop)
                         } else {
                             Modifier
                         }

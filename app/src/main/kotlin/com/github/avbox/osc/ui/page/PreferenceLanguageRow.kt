@@ -1,7 +1,5 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +18,8 @@ import com.github.avbox.osc.util.restartApp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 
 @Composable
 fun PreferenceLanguageRow() {
@@ -55,16 +55,19 @@ fun PreferenceLanguageRow() {
             text = { Text(stringResource(Res.string.settings_language_restart_message)) },
             dismissButton = {
                 val dismissAnimated = LocalSheetDismiss.current
-                TextButton(onClick = { dismissAnimated() }) { Text(stringResource(Res.string.common_cancel)) }
+                TextButton(text = stringResource(Res.string.common_cancel), onClick = { dismissAnimated() })
             },
             confirmButton = {
                 val dismissThen = LocalSheetDismissThen.current
-                TextButton(onClick = {
-                    dismissThen {
-                        pending = null
-                        restarting = true
-                    }
-                }) { Text(stringResource(Res.string.common_confirm)) }
+                TextButton(
+                    text = stringResource(Res.string.common_confirm),
+                    onClick = {
+                        dismissThen {
+                            pending = null
+                            restarting = true
+                        }
+                    },
+                )
             },
         )
     }

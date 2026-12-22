@@ -23,13 +23,9 @@ import com.github.avbox.osc.ui.base.BaseActivity
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.SheetHostScaffold
 import com.github.avbox.osc.player.PageHost
-import com.github.avbox.osc.player.PlaybackController
 import com.github.avbox.osc.player.PlaybackService
-import com.github.avbox.osc.player.engine.MediaSources
-import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.ui.player.PlayContainer
 import com.github.avbox.osc.data.settings.ThemeSettingsStore
-import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.ui.theme.SystemDarkState
 import com.github.avbox.osc.util.AppLog
@@ -50,7 +46,6 @@ class DetailActivity : BaseActivity(), PageHost {
     var playContainer: PlayContainer? by mutableStateOf<PlayContainer?>(null)
         private set
     private var appliedFullscreen = false
-    private var pendingEpisodeSync = false
     private var videoSizeWatchArmed = false
     private var policyAtFullscreen = Int.MIN_VALUE
 
@@ -118,7 +113,6 @@ class DetailActivity : BaseActivity(), PageHost {
                     container?.hideTipOnUiThread()
                 } else {
                     if (vm.backToPreviousTarget()) {
-                        pendingEpisodeSync = false
                         return
                     }
                     container?.setPlayTitle(false)
@@ -140,7 +134,6 @@ class DetailActivity : BaseActivity(), PageHost {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingEpisodeSync = false
         vm.resetPlayMode()
         vm.dismissEpisodeSheet()
         playContainer?.cancelCastWait()
@@ -234,8 +227,8 @@ class DetailActivity : BaseActivity(), PageHost {
     }
 
     /**
-     * 引擎里已经装着内容、但装的是别的影片时（典型场景：在影片 A 的音乐页返回首页，
-     * 再打开全新影片 B），不能直接复用，否则音乐页拿到的是 A 的海报与内容。
+     * 引擎里已经装着内容、但装的是别的影片时（典型场景：影片 A 播放中返回首页，
+     * 再打开全新影片 B），不能直接复用，否则详情页拿到的是 A 的海报与内容。
      */
     private fun engineOwnsDetailContent(): Boolean {
         val playing = PlaybackService.peek()?.controller()?.vod() ?: return false
@@ -265,89 +258,6 @@ class DetailActivity : BaseActivity(), PageHost {
         }
         container.setData(session)
         container.beginCastWait()
-    }
-
-    fun musicPlaybackDetected(): Boolean {
-        if (!UiSettingsStore.current.musicAutoOpenPage) return false
-        val container = playContainer ?: return false
-        val engine = PlaybackService.peek() ?: return false
-        if (engine.isReleased() || engine.attachedPage() !== container) return false
-        val state = engine.player().playState
-        val accepted = state == PlayState.PREPARING ||
-            state == PlayState.PREPARED ||
-            state == PlayState.BUFFERING ||
-            state == PlayState.BUFFERED ||
-            state == PlayState.PLAYING
-        return accepted && isAudioContent()
-    }
-
-    fun isAudioContent(): Boolean {
-        val controller = PlaybackService.peek()?.controller() ?: return false
-        val url = controller.webPlayUrl() ?: return false
-        return PlaybackController.looksLikeAudioUrl(url) || controller.isAudioOnlyContent()
-    }
-
-    fun openMusicPlayer() {
-        if (vm.vodInfo == null) {
-            PlatformToast.show(getString(R.string.detail_content_not_ready))
-            return
-        }
-        if (isIsoPlayback()) {
-            PlatformToast.show(getString(R.string.player_iso_music_unsupported))
-            return
-        }
-        // 先按纯音频启动，避免详情页这一帧就把视频解码器建起来（交接后无法回收）。
-        prepareAudioOnlyForMusicPage()
-        ensurePlaying()
-        if (!handOffToMusicPlayer()) {
-            PlatformToast.show(getString(R.string.detail_no_playable_content))
-        }
-    }
-
-    private fun isIsoPlayback(): Boolean {
-        val controller = PlaybackService.peek()?.controller() ?: return false
-        if (!engineOwnsDetailContent()) return false
-        return MediaSources.isoHeaders(controller.webHeaderMap()) || controller.isIsoEscalated()
-    }
-
-    private fun prepareAudioOnlyForMusicPage() {
-        PlaybackService.peek()?.controller()?.setMusicAudioOnly(true)
-    }
-
-    private fun restoreVideoAfterMusicPage() {
-        PlaybackService.peek()?.controller()?.setMusicAudioOnly(false)
-    }
-
-    fun handOffToMusicPlayer(): Boolean {
-        val container = playContainer ?: run {
-            restoreVideoAfterMusicPage()
-            return false
-        }
-        val playing = PlaybackService.peek()?.controller()?.vod()
-        if (playing == null) {
-            restoreVideoAfterMusicPage()
-            return false
-        }
-        // 引擎里若还装着别的影片，先切到本页内容，避免音乐页显示上一部影片。
-        val info = vm.vodInfo
-        if (info != null && !contentMatches(playing, info)) {
-            AppLog.i("echo-music handoff switch content: " + playing.id + " -> " + info.id)
-            restoreVideoAfterMusicPage()
-            playCurrent()
-        }
-        prepareAudioOnlyForMusicPage()
-        val keepDetailPage = !isAudioContent()
-        container.setExitingPreview(true)
-        container.handOverToNextPage()
-        MusicPlayerActivity.start(this, vm.firstsourceKey)
-        if (keepDetailPage) pendingEpisodeSync = true else finish()
-        return true
-    }
-
-    private fun syncEpisodeAfterMusicPage() {
-        if (!pendingEpisodeSync) return
-        pendingEpisodeSync = false
-        vm.syncEpisodeAfterMusicReturn()
     }
 
     private fun enteredFromInline(): Boolean = vm.fullscreenOrigin.value == DetailPlayMode.Inline
@@ -511,13 +421,9 @@ class DetailActivity : BaseActivity(), PageHost {
         super.onResume()
         applyStatusBarAppearance()
         playContainer?.hostResume()
-        if (PlaybackService.peek()?.controller()?.consumeMusicLifecyclePaused() == true) {
-            playContainer?.ensurePlaybackActive()
-        }
-        syncEpisodeAfterMusicPage()
         val container = playContainer ?: return
         vm.applyPlaybackEntry(
-            DetailPlaybackEntry.MusicReturn,
+            DetailPlaybackEntry.SwitchRollback,
             resumable = container.hasClaimedPlayback() && !container.ownsEngineContent() && container.isPlaybackActive(),
         )
     }

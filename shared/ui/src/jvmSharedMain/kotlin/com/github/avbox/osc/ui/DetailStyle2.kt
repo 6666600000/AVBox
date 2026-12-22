@@ -438,7 +438,6 @@ internal fun DetailStyle2IconGroup(
     onCollect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val showMusicCast = LocalDetailMusicCast.current
     Row(
             modifier = modifier
                 .height(46.dp)
@@ -453,14 +452,12 @@ internal fun DetailStyle2IconGroup(
                 onClick = onTmdbMatch,
                 modifier = Modifier.weight(1f),
             )
-            if (showMusicCast) {
-                Style2IconAction(
-                    iconRes = Res.drawable.ic_detail_cast,
-                    contentDescription = stringResource(Res.string.common_cast),
-                    onClick = onCast,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            Style2IconAction(
+                iconRes = Res.drawable.ic_detail_cast,
+                contentDescription = stringResource(Res.string.common_cast),
+                onClick = onCast,
+                modifier = Modifier.weight(1f),
+            )
             Style2IconAction(
                 iconRes = Res.drawable.ic_tab_following,
                 contentDescription = stringResource(Res.string.tab_following),

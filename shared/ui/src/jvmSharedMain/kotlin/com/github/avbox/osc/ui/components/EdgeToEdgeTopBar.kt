@@ -19,6 +19,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -29,13 +31,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import com.github.avbox.osc.ui.theme.LocalGlassConfig
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 边到边顶栏脚手架（feat/miuix）：顶栏小控件走 miuix-glass 无
- * backdrop 不透明形态（见 GlassTopBar），原 kyant 录制层已无
- * 消费者，整层退役——内容不再被 layerBackdrop 包裹，滚动/视频
- * 表面不再承担逐帧录制。签名、padding 语义与 TopScrim 不变。
+ * 边到边顶栏脚手架（feat/miuix）：宿主用 miuix
+ * rememberLayerBackdrop 录制内容，顶栏槽位（小控件、搜索框）
+ * 在录制层之外经 [LocalGlassBackdrop] 采样，得到真实模糊；
+ * 内容本身不注入 backdrop，内容内的玻璃面维持不透明回退、
+ * 不自采样（见 GlassTopBar）。controlsEnabled=false 时不录制、
+ * 不注入，顶栏维持不透明形态（桌面默认关）。签名、padding
+ * 语义与 TopScrim 不变；TopScrim 在录制层之外叠加，不被采样。
+ * backgroundColor 被 rememberLayerBackdrop 捕获后不再更新，
+ * 故以 containerColor 为 key 重建（OneDown 主题切换同款教训）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,11 +65,18 @@ fun AppTopBarScaffold(
     } else {
         TopAppBarDefaults.pinnedScrollBehavior()
     }
+    val glassEnabled = LocalGlassConfig.current.controlsEnabled
+    val backdrop = key(containerColor) {
+        rememberLayerBackdrop(backgroundColor = containerColor)
+    }
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = containerColor,
         topBar = {
+          CompositionLocalProvider(
+            LocalGlassBackdrop provides if (glassEnabled) backdrop else null,
+          ) {
             TopAppBar(
                 modifier = Modifier
                     .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
@@ -82,14 +99,21 @@ fun AppTopBarScaffold(
                 },
                 scrollBehavior = scrollBehavior,
             )
+          }
         },
     ) { padding ->
         val topPadding = padding.calculateTopPadding()
         Box(modifier = Modifier.fillMaxSize()) {
-            content(
-                topPadding,
-                padding.calculateBottomPadding(),
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(if (glassEnabled) Modifier.layerBackdrop(backdrop) else Modifier),
+            ) {
+                content(
+                    topPadding,
+                    padding.calculateBottomPadding(),
+                )
+            }
             if (topScrimEnabled) {
                 TopScrim(height = topPadding)
             }

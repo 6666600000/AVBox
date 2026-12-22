@@ -272,7 +272,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(12.dp)
-                    .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer),
+                    .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
             ) {
                 Text(
                     text = state.player.resolutionText,
@@ -286,7 +286,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .miuixGlassBar(16.dp, rememberPlayerDarkColors().surfaceContainer),
+                    .miuixGlassBar(16.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false),
             ) {
                 Text(
                     text = hint,
@@ -356,7 +356,7 @@ private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit
     Box(
         modifier = Modifier
             .size(34.dp)
-            .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer)
+            .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, sampleBackdrop = false)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { icon() }

@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
@@ -52,6 +50,9 @@ import com.github.avbox.shared.ui.resources.common_refresh
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun CastSheet(sheet: CastSheetState, onDismiss: () -> Unit) {
@@ -60,7 +61,6 @@ fun CastSheet(sheet: CastSheetState, onDismiss: () -> Unit) {
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -181,7 +181,8 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
                 Text(
                     text = stringResource(Res.string.cast_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
                     fontSize = playerTextSize(PlayerDims.TS_18),
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center,
@@ -208,7 +209,8 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                     if (!canScan) {
                         Text(
                             text = stringResource(Res.string.cast_permission_hint),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
                             fontSize = playerTextSize(PlayerDims.TS_20),
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
@@ -219,11 +221,12 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                             modifier = Modifier.align(Alignment.Center),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            ContainedLoadingIndicator(Modifier.size(64.dp))
+                            CircularProgressIndicator(size = 64.dp)
                             Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
                             Text(
                                 text = stringResource(Res.string.cast_searching),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
                                 fontSize = playerTextSize(PlayerDims.TS_20),
                                 fontWeight = FontWeight.Medium,
                             )
@@ -231,7 +234,8 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                     } else if (deviceList.isEmpty() && searchFinished) {
                         Text(
                             text = stringResource(Res.string.cast_no_device),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
                             fontSize = playerTextSize(PlayerDims.TS_20),
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.align(Alignment.Center),

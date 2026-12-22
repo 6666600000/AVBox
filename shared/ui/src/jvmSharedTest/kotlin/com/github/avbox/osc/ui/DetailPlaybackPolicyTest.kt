@@ -71,17 +71,6 @@ class DetailPlaybackPolicyTest {
     }
 
     @Test
-    fun musicReturnResumesOwnedPlaybackWithoutModeChange() {
-        val resumed = decide(DetailPlaybackEntry.MusicReturn, resumable = true)
-        assertTrue(resumed.startPlayback)
-        assertNull(resumed.targetMode)
-
-        val nothingToResume = decide(DetailPlaybackEntry.MusicReturn)
-        assertFalse(nothingToResume.startPlayback)
-        assertNull(nothingToResume.targetMode)
-    }
-
-    @Test
     fun onlyExitFullscreenStopsPlayback() {
         for (entry in DetailPlaybackEntry.entries) {
             for (resumable in listOf(false, true)) {

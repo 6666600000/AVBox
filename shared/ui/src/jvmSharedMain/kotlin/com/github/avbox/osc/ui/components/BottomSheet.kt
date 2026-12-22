@@ -504,8 +504,10 @@ private fun SheetSurface(
                 else -> RoundedCornerShape(topStart = sheetRadius, topEnd = sheetRadius)
             }
             val fallbackColor = containerColor ?: MiuixTheme.colorScheme.surfaceContainer
-            // miuix-glass popup 官方 visuals（alpha=1）；宿主无 miuix Backdrop，
-            // 走官方不透明回退 surfaceContainer，描边/阴影保留。宿主/拖拽/滑入机制不变。
+            // miuix-glass popup 官方 visuals（alpha=1）；弹窗可能叠在
+            // 播放页 SurfaceView 之上，永不采样 backdrop（视频不在
+            // 录制层内，采样只会得到黑/空），走官方不透明回退
+            // surfaceContainer，描边/阴影保留。宿主/拖拽/滑入机制不变。
             val glass = glassSurface(
                 backdrop = null,
                 visuals = GlassPopupDefaults.visuals(alpha = 1f, containerColor = fallbackColor),

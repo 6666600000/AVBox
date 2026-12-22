@@ -17,7 +17,6 @@ internal fun UiSettingsSnapshot.toUi(): UiSettingsUi = UiSettingsUi(
     gestureControlDisabled = gestureControlDisabled,
     incognito = incognito,
     longPressSpeed = longPressSpeed,
-    musicAutoOpenPage = musicAutoOpenPage,
     detailPlayEntryMode = DetailPlayEntryMode.from(detailPlayEntryMode),
     dohIndex = dohIndex,
     playerIconSetCode = playerIconSetCode,
@@ -37,7 +36,6 @@ internal fun uiSettingsActions(): UiSettingsActions = UiSettingsActions(
         UiEvents.post(UiChange.HistoryChanged)
     },
     setLongPressSpeed = UiSettingsStore::setLongPressSpeed,
-    setMusicAutoOpenPage = UiSettingsStore::setMusicAutoOpenPage,
     setDetailPlayEntryMode = { UiSettingsStore.setDetailPlayEntryMode(it.ordinal) },
     setDohIndex = UiSettingsStore::setDohIndex,
     setPlayerIconSetCode = UiSettingsStore::setPlayerIconSetCode,

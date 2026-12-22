@@ -219,7 +219,6 @@ internal fun DetailHero(
     onSeed: (Int?) -> Unit,
     onBack: () -> Unit,
     onPlay: () -> Unit,
-    onMusic: () -> Unit,
     onCast: () -> Unit,
     onCollect: () -> Unit,
     onFollow: () -> Unit,
@@ -310,7 +309,6 @@ internal fun DetailHero(
                     onPlay = onPlay,
                     collected = collected,
                     onCollect = onCollect,
-                    onMusic = onMusic,
                     onCast = onCast,
                     onFollow = onFollow,
                     captionColor = captionColor,
@@ -408,7 +406,6 @@ internal fun DetailHero(
             onPlay = onPlay,
             collected = collected,
             onCollect = onCollect,
-            onMusic = onMusic,
             onCast = onCast,
             onFollow = onFollow,
             captionColor = captionColor,
@@ -464,7 +461,6 @@ private fun DetailHeroInfoBlock(
     onPlay: () -> Unit,
     collected: Boolean,
     onCollect: () -> Unit,
-    onMusic: () -> Unit,
     onCast: () -> Unit,
     onFollow: () -> Unit,
     captionColor: Color,
@@ -574,7 +570,6 @@ private fun DetailHeroInfoBlock(
             )
         }
         DetailActionRow(
-            onMusic = onMusic,
             onCast = onCast,
             onFollow = onFollow,
             modifier = Modifier.padding(top = HeroButtonRowSpacing, bottom = 10.dp),
@@ -705,42 +700,15 @@ private const val LineSheetCountAlpha = 0.7f
 
 val LocalDetailSeed = staticCompositionLocalOf<Int?> { null }
 
-internal val LocalDetailMusicCast = staticCompositionLocalOf { true }
-
 @Composable
 internal fun DetailActionRow(
-    onMusic: () -> Unit,
     onCast: () -> Unit,
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = MiuixTheme.colorScheme.secondaryVariant,
     contentColor: Color = MiuixTheme.colorScheme.onSecondaryVariant,
 ) {
-    val showMusicCast = LocalDetailMusicCast.current
-    if (!showMusicCast) {
-        Box(
-            modifier = modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            HeroCircleButton(
-                iconRes = Res.drawable.ic_tab_following,
-                contentDescription = stringResource(Res.string.tab_following),
-                tint = contentColor,
-                shape = CircleShape,
-                onClick = onFollow,
-                containerColor = containerColor,
-            )
-        }
-        return
-    }
     val actions = buildList {
-        add(
-            ConnectedActionItem(
-                iconRes = Res.drawable.ic_detail_music_player,
-                contentDescription = stringResource(Res.string.detail_music_player),
-                onClick = onMusic,
-            ),
-        )
         add(
             ConnectedActionItem(
                 iconRes = Res.drawable.ic_detail_cast,

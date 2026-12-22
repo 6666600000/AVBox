@@ -12,15 +12,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.sourcedata.SourceQueries
@@ -30,7 +28,7 @@ import com.github.avbox.osc.ui.DetailPage
 import com.github.avbox.osc.ui.DetailPageState
 import com.github.avbox.osc.ui.EpisodeSheet
 import com.github.avbox.osc.ui.components.ImagePalette
-import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
+import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.flatHeroLayout
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
@@ -42,17 +40,13 @@ import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.util.TmdbImages
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val MusicUnsupportedText = "不支持进入音乐页"
-
 private const val CastUnsupportedText = "不支持投屏"
-
-private val BackdropRecordHeight = 320.dp
 
 private const val TitleBarLightLuminanceThreshold = 0.55f
 
@@ -107,12 +101,6 @@ internal fun DesktopDetailPage(
     val luminanceRows = remember(windowHeightDp) {
         ImagePalette.topRowsFor(TitleBarHeight.value / windowHeightDp.coerceAtLeast(1).toFloat())
     }
-    val pageBackdrop = rememberLayerBackdrop(onDraw = { drawContent() })
-    val density = LocalDensity.current
-    val backdropBounds: (Size) -> Rect = remember(density) {
-        { size -> Rect(0f, 0f, size.width, minOf(size.height, with(density) { BackdropRecordHeight.toPx() })) }
-    }
-    val pauseBackdrop: () -> Boolean = remember { { DesktopRouteTransition.running } }
     var backdropSeed by remember { mutableStateOf<Int?>(null) }
     var heroTopLuminance by remember(vodId) { mutableStateOf<Float?>(null) }
     val reportTitleBarTone = rememberUpdatedState(onTitleBarLightContentChange)
@@ -126,6 +114,12 @@ internal fun DesktopDetailPage(
             customScheme(argb, darkTheme, themeConfig.style)
         }
     } ?: MaterialTheme.colorScheme
+    // 宿主录制（miuix）：只录 DetailFlatBackdrop 背景层，DetailPage
+    // 顶栏/操作组在录制层之外采样；非 flatHero 无录制层，注入 null
+    // 维持不透明形态。miuix 无 bounds/pause，录制范围为整个背景层。
+    val pageBackdrop = key(colorScheme.surface) {
+        rememberLayerBackdrop(backgroundColor = colorScheme.surface)
+    }
     MaterialTheme(colorScheme = colorScheme) {
         Box(
             modifier = Modifier
@@ -138,7 +132,7 @@ internal fun DesktopDetailPage(
                     state = state,
                     host = host,
                     listState = listState,
-                    layerModifier = Modifier.layerBackdrop(pageBackdrop, backdropBounds, pauseBackdrop),
+                    layerModifier = Modifier.layerBackdrop(pageBackdrop),
                     onCurrentImage = { image ->
                         scope.launch {
                             val sample = withContext(Dispatchers.Default) {
@@ -152,7 +146,7 @@ internal fun DesktopDetailPage(
                     },
                 )
             }
-            CompositionLocalProvider(LocalTopBarGlassBackdrop provides pageBackdrop) {
+            CompositionLocalProvider(LocalGlassBackdrop provides if (flatHero) pageBackdrop else null) {
                 DetailPage(
                     state = state,
                     host = host,
@@ -176,10 +170,6 @@ private class DesktopDetailHost(
 
     override fun onPlay() {
         controller.requestPlay()
-    }
-
-    override fun onMusic() {
-        PlatformToast.show(MusicUnsupportedText)
     }
 
     override fun onCast() {

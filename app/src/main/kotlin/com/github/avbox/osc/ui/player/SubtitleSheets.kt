@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +32,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.SourceSubtitle
@@ -43,6 +42,8 @@ import com.github.avbox.osc.util.SubtitleHelper
 import com.github.avbox.osc.sourcedata.SubtitleViewModel
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
@@ -111,7 +112,8 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)))
                         Text(
                             text = sizeText,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            style = MiuixTheme.textStyles.headline2.copy(lineHeight = TextUnit.Unspecified),
                             fontSize = playerTextSize(PlayerDims.TS_26),
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
@@ -188,7 +190,8 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     if (exo) {
                         Text(
                             text = stringResource(Res.string.subtitle_position_value, posText),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
                             fontSize = playerTextSize(PlayerDims.TS_20),
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
@@ -200,7 +203,8 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
                     Text(
                         text = stringResource(if (exo) Res.string.subtitle_delay_exo_hint else Res.string.subtitle_delay_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = MiuixTheme.textStyles.body2.copy(lineHeight = TextUnit.Unspecified),
                         fontSize = playerTextSize(PlayerDims.TS_20),
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
@@ -220,7 +224,8 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)))
                         Text(
                             text = delayText,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MiuixTheme.colorScheme.onSurface,
+                            style = MiuixTheme.textStyles.headline2.copy(lineHeight = TextUnit.Unspecified),
                             fontSize = playerTextSize(PlayerDims.TS_26),
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,

@@ -15,7 +15,6 @@ data class UiSettingsSnapshot(
     val gestureControlDisabled: Boolean = false,
     val incognito: Boolean = false,
     val longPressSpeed: Int = KVKeys.LONG_PRESS_SPEED_DEFAULT,
-    val musicAutoOpenPage: Boolean = true,
     val detailPlayEntryMode: Int = 1,
     val dohIndex: Int = 0,
     val detailStyleCode: Int = 0,
@@ -91,12 +90,6 @@ object UiSettingsStore {
             transform = { it.copy(longPressSpeed = value) },
         )
 
-    fun setMusicAutoOpenPage(value: Boolean) =
-        slot.set(
-            persist = { KV.put(KVKeys.MUSIC_AUTO_OPEN_PAGE, it.musicAutoOpenPage) },
-            transform = { it.copy(musicAutoOpenPage = value) },
-        )
-
     fun setDetailPlayEntryMode(value: Int) =
         slot.set(
             persist = { KV.put(KVKeys.DETAIL_PLAY_MODE, it.detailPlayEntryMode) },
@@ -134,7 +127,6 @@ object UiSettingsStore {
         gestureControlDisabled = KV.get(KVKeys.GESTURE_CONTROL_DISABLED, false),
         incognito = KV.get(KVKeys.INCOGNITO, false),
         longPressSpeed = KV.get(KVKeys.LONG_PRESS_SPEED, KVKeys.LONG_PRESS_SPEED_DEFAULT),
-        musicAutoOpenPage = KV.get(KVKeys.MUSIC_AUTO_OPEN_PAGE, true),
         detailPlayEntryMode = KV.get(KVKeys.DETAIL_PLAY_MODE, 1),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
         detailStyleCode = KV.get(KVKeys.DETAIL_STYLE, 0),

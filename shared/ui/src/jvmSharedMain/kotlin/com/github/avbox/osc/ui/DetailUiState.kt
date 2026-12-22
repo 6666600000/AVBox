@@ -78,7 +78,6 @@ interface DetailHost {
 
     fun onPlay() = Unit
 
-    fun onMusic() = Unit
 
     fun onCast() = Unit
 

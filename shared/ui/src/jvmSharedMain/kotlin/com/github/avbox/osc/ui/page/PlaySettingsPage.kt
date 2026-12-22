@@ -44,8 +44,6 @@ private const val DecodeSoft = "软解码" // i18n: keep
 fun PlaySettingsScreen(
     settings: PlaybackSettingsUi,
     actions: PlaybackSettingsActions,
-    musicAutoOpenPage: Boolean,
-    onMusicAutoOpenPageChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
     val config = settings
@@ -178,21 +176,12 @@ fun PlaySettingsScreen(
                         onCheckedChange = actions.setPlayTunnel,
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(SettingsCardPosition.LAST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_play_prefer_aac),
                         leadingIconRes = Res.drawable.ic_play_aac,
                         checked = config.preferAac,
                         onCheckedChange = actions.setPreferAac,
-                    )
-                }
-                SettingsCard(SettingsCardPosition.LAST) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.settings_music_page),
-                        leadingIconRes = Res.drawable.ic_music_page,
-                        subtitle = stringResource(Res.string.settings_music_page_subtitle),
-                        checked = musicAutoOpenPage,
-                        onCheckedChange = onMusicAutoOpenPageChange,
                     )
                 }
             }

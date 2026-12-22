@@ -4,6 +4,14 @@
 
 ## 本版内容
 
+## 本版新增（补覆盖）
+
+- **玻璃真实模糊接通**：宿主换 Miuix backdrop 录制，导航栏/顶栏小控件/搜索框真实模糊；详情 flatHero 顶栏与操作组真模糊，播放页不采样视频画面。
+- **首页 Hero / 投屏 / 字幕面板**切 Miuix 色板与字阶。
+- **删除音乐播放页**：入口/路由/设置开关全清，纯音频在详情播放器内播放。
+- **小件换 Miuix**：更新弹窗、分区列表、语言选择行、宽屏导航轨。
+
+
 - **修复打开闪退（探针堆栈定案）**：根因是 material-kolor 5.0.1 与 Miuix 0.9.5-rc06 强制的 material-color-utilities 6.1.0 运行时不兼容（DynamicScheme 包迁移，NoClassDefFoundError）。移除 material-kolor，色板生成改直用 utilities 6.1.0（与 Miuix 同版），PaletteStyle 改自有枚举（条目名不变，存量设置无需迁移）；Monet 与导航玻璃恢复，崩溃探针保留。
 
 - **修复打开闪退**：Compose Multiplatform 1.13.0-beta02 升到 1.13.0 正式版（与 OneDown / Miuix 0.9.5-rc06 对齐），jetbrains material3 同步升正式版；Kotlin 2.4.21 升到 2.5.0（与 OneDown 对齐），KSP 2.3.13 升到 2.3.14（Kotlin 2.5 验证版，避开 2.3.13 缺陷版）；Chaquopy 17.2.0 保持不变（官方支持 AGP 9.5.x，当前 AGP 9.5.1 / minSdk 24 在支持范围内）。
@@ -16,7 +24,6 @@
 
 ## 已知取舍
 
-- 玻璃真实模糊未接通（宿主 backdrop 类型不兼容），导航/搜索为官方不透明回退，无真实模糊。
 - 部分宿主仍为 M3（下拉菜单宿主、直播密码框等），表面已 Miuix 化。
 
 ## 测试点

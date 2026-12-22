@@ -220,8 +220,6 @@
     <string name="player_picture_unavailable_hdr">HDR 片源不支持画面参数，当前按原样输出</string>
     <string name="player_picture_unavailable_decoder">当前解码方式不支持画面参数</string>
 
-    <string name="music_queue">播放队列</string>
-    <string name="music_song_index">第 %1$d 首</string>
     <string name="tab_home">首页</string>
     <string name="tab_records">记录</string>
     <string name="tab_following">追剧</string>
@@ -302,9 +300,6 @@
     <string name="theme_brightness_value">亮度 %1$d%</string>
     <string name="theme_initial_color">初始颜色</string>
     <string name="theme_current_color">当前颜色</string>
-    <string name="music_episodes">音乐选集</string>
-    <string name="music_previous">上一首</string>
-    <string name="music_next">下一首</string>
 
     <string name="search_home_poster">海报样式</string>
     <string name="search_layout_horizontal">沉浸</string>
@@ -354,7 +349,6 @@
     <string name="player_parse_failed_prefix">解析失败 >>> %1$s</string>
 
     <string name="detail_empty_source">暂无片源,可尝试换源或搜索</string>
-    <string name="detail_music_player">进入音乐播放器</string>
     <string name="detail_uncollect">取消收藏</string>
     <string name="detail_collect">加入收藏</string>
     <string name="detail_source">来源：%1$s</string>
@@ -436,8 +430,6 @@
     <string name="settings_play_kernel_prewarm">内核预热</string>
     <string name="settings_play_kernel_prewarm_subtitle">启动后提前创建并常驻，加快起播</string>
     <string name="settings_play_prefer_aac">AAC 优先</string>
-    <string name="settings_music_page">音乐播放页</string>
-    <string name="settings_music_page_subtitle">识别为纯音频时自动打开</string>
     <string name="settings_auto_skip_intro">自动跳过片头</string>
     <string name="settings_auto_skip_intro_subtitle">数据来自 TheIntroDB / IntroDB 社区库，手动片头优先</string>
     <string name="settings_auto_skip_outro">自动跳过片尾</string>
@@ -547,6 +539,9 @@
     <string name="settings_github_subtitle">访问项目源代码仓库</string>
     <string name="settings_app_tagline">一款开源的视频播放器</string>
     <string name="settings_app_version">应用版本</string>
+    <string name="settings_group_subscription_appearance">订阅与外观</string>
+    <string name="settings_group_playback_content">播放与内容</string>
+    <string name="settings_group_other">其他</string>
 
     <string name="settings_preference_title">偏好设置</string>
     <string name="settings_tmdb_title">TMDB 设置</string>
@@ -620,7 +615,6 @@
     <string name="player_getting_info">正在获取播放信息</string>
     <string name="player_play_url_empty">获取播放地址为空</string>
     <string name="player_iso_unsupported">ISO 格式的蓝光原盘无法播放</string>
-    <string name="player_iso_music_unsupported">ISO 蓝光原盘不支持音乐模式</string>
     <string name="player_source_invalid">该线路返回的资源不完整</string>
     <string name="player_iso_cast_unsupported">ISO 格式的蓝光原盘不支持投屏</string>
     <string name="player_iso_bandwidth_low">网盘限速，带宽不足</string>
@@ -651,10 +645,6 @@
     <string name="detail_no_playable_content">暂无可播放的内容</string>
     <string name="filter_title">筛选 · %1$s</string>
     <string name="filter_clear">清除</string>
-    <string name="music_default_name">音乐</string>
-    <string name="music_mode_single">单曲循环</string>
-    <string name="music_mode_list">列表循环</string>
-    <string name="music_mode_order">顺序播放</string>
     <string name="live_source_auto_disabled">该源已被自动停用，可在配置管理中重新启用</string>
     <string name="toast_file_picker_unavailable">无法打开文件选择器</string>
     <string name="toast_folder_data_missing">目录数据缺失,无法打开</string>

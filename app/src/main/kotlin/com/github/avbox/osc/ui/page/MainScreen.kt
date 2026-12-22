@@ -27,8 +27,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -40,17 +38,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.unit.dp
@@ -81,8 +76,11 @@ import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import org.jetbrains.compose.resources.vectorResource
+import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailItem
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -195,19 +193,20 @@ private fun MainContent() {
     val liquidGlassConfig = LocalGlassConfig.current
     val liquidGlassEnabled = liquidGlassConfig.navbarEnabled &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // 宿主录制（miuix 官方接线）：pager 内容被 layerBackdrop 录制，
+    // 悬浮导航栏在录制层之外采样得到真实模糊。miuix layerBackdrop
+    // 无 kyant 的 bounds/pause 参数，录制范围是整个 pager；
+    // backgroundColor 被捕获后不再更新，以底色为 key 重建，
+    // 避免主题切换后录制层仍涂旧色（OneDown 同款教训）。
+    // 不向 pager 注入 LocalGlassBackdrop：内容内的玻璃面维持
+    // 不透明回退、不自采样；各页顶栏由 AppTopBarScaffold 自行录制。
     val liquidBackdropBgColor = MaterialTheme.colorScheme.surfaceContainer
-    val liquidBackdropOnDraw: ContentDrawScope.() -> Unit =
-        remember(liquidBackdropBgColor) {
-            { drawRect(liquidBackdropBgColor); drawContent() }
-        }
-    val liquidBackdrop = rememberLayerBackdrop(onDraw = liquidBackdropOnDraw)
-    val pauseGlassRecording: () -> Boolean = remember(pagerState, sheetHost) {
-        { pagerState.isScrollInProgress || sheetHost.request != null }
+    val liquidBackdrop = key(liquidBackdropBgColor) {
+        rememberLayerBackdrop(backgroundColor = liquidBackdropBgColor)
     }
     val pauseTopBarRecording: () -> Boolean = remember(pagerState) {
         { pagerState.isScrollInProgress }
     }
-    val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
 
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
@@ -215,16 +214,6 @@ private fun MainContent() {
     val surfaceNavVisible = !liquidGlassEnabled
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
     val navBandExtent = NavMetrics.BAND_EXTENT_DP.dp
-    val liquidBackdropBounds: (Size) -> Rect? = remember(density, navBandExtent, navAxis) {
-        { size ->
-            val extentPx = with(density) { navBandExtent.toPx() }
-            if (navAxis == NavAxis.Horizontal) {
-                Rect(0f, size.height - extentPx, size.width, size.height)
-            } else {
-                Rect(0f, 0f, extentPx, size.height)
-            }
-        }
-    }
     val navReserve = NavMetrics.reserveDp(liquidGlassEnabled, navAxis).dp
     val pageContentPadding: PaddingValues = when {
         railMode -> PaddingValues(
@@ -302,7 +291,7 @@ private fun MainContent() {
                             .fillMaxSize()
                             .then(
                                 if (liquidGlassEnabled) {
-                                    Modifier.layerBackdrop(liquidBackdrop, liquidBackdropBounds, pauseGlassRecording)
+                                    Modifier.layerBackdrop(liquidBackdrop)
                                 } else {
                                     Modifier
                                 }
@@ -376,37 +365,36 @@ private fun MainContent() {
                     }
                 }
                 if (surfaceNavVisible && railMode) {
+                    // 宽屏实色轨（玻璃关时）：Miuix basic NavigationRail
+                    // 形态，替代 MD3 NavigationRail。非展开态（图标+标签），
+                    // minWidth 锁 NavMetrics 预留宽度，布局契约不变；
+                    // 图标经 vectorResource 取原 tab 字形（ImageVector），
+                    // 直播 action 槽位与选中语义原样保留。insets 由父级
+                    // windowInsetsPadding 处理，故关默认 insets padding。
                     NavigationRail(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .fillMaxHeight()
                             .windowInsetsPadding(WindowInsets.systemBars),
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        showDivider = false,
+                        defaultWindowInsetsPadding = false,
+                        minWidth = NavMetrics.SURFACE_RAIL_WIDTH_DP.dp,
                     ) {
                         visibleTabs.forEachIndexed { index, tab ->
                             if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
                                 NavigationRailItem(
                                     selected = false,
                                     onClick = openLive,
-                                    icon = {
-                                        Icon(
-                                            painterResource(liveActionItem.iconRes),
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    label = { Text(liveActionItem.label) },
+                                    icon = vectorResource(liveActionItem.iconRes),
+                                    label = liveActionItem.label,
                                 )
                             }
                             NavigationRailItem(
                                 selected = pagerState.currentPage == index,
                                 onClick = { selectTab(index) },
-                                icon = {
-                                    Icon(
-                                        painterResource(tab.icon),
-                                        contentDescription = stringResource(tab.labelRes),
-                                    )
-                                },
-                                label = { Text(stringResource(tab.labelRes)) },
+                                icon = vectorResource(tab.icon),
+                                label = stringResource(tab.labelRes),
                             )
                         }
                     }

@@ -30,7 +30,7 @@
 状态只在 ViewModel / 状态机里产生，UI 只读：
 
 - **`MutableStateFlow` / `mutableStateOf` / `MutableSharedFlow` 必须 `private`**，对外只暴露
-  `StateFlow` / `asSharedFlow()` 只读投影（`private set` 亦可）。`PlayerUiState` / `MusicPlayerState`
+  `StateFlow` / `asSharedFlow()` 只读投影（`private set` 亦可）。`PlayerUiState`
   这类状态容器是项目认可的形态，不受此限。
 - **`ui/` 不得直写别人的状态**：`vm.editTarget.value = ...` 这类跨对象写值禁止；写本文件自有状态不算违规。
 - **`ui/` 不得直接调度**：`scheduler.set*` / `mark*` 一律经 ViewModel 或控制器。

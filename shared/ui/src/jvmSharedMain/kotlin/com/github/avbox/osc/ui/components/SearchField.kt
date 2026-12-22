@@ -50,10 +50,11 @@ fun SearchField(
     var fieldFocused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
     val colors = MiuixTheme.colorScheme
-    // miuix-glass bar 档官方 material/stroke，alpha=1；宿主 backdrop 仍是 kyant 类型，
-    // 无法喂给 miuix Backdrop，故 backdrop=null 走官方不透明回退（surfaceContainer）。
+    // miuix-glass bar 档官方 material/stroke，alpha=1。位于顶栏
+    // 槽位时采样宿主录制层（LocalGlassBackdrop）得到真实模糊；
+    // 无宿主注入（如桌面浮层）时为 null，走官方不透明回退。
     val glass = glassSurface(
-        backdrop = null,
+        backdrop = LocalGlassBackdrop.current,
         visuals = GlassPopupDefaults.visuals(
             alpha = 1f,
             stroke = GlassNavigationBarDefaults.stroke(),

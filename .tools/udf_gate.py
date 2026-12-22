@@ -5,7 +5,7 @@
   r1  EventBus：`EventBus.getDefault().post*` / `@Subscribe`
   r2  public `MutableStateFlow` / `MutableState` / `mutableStateOf` 暴露
       （同 `= Mutable*` 声明、显式类型声明与 `by lazy { Mutable* }` 三种形态；
-      `PlayerUiState` / `MusicPlayerState` 状态容器豁免）
+      `PlayerUiState` 状态容器豁免）
   r3  `ui/` 内对 `*.value =` 的直写（含 `vm.editTarget.value =` 这类带限定符的接收者；
       同文件自有属性与 `this.` 不计），以及对 `XxxStore.<prop> =` 的属性直写
       （仅认首字母大写的 `*Store` 对象接收者；设置域唯一写入口是 store setter）
@@ -35,7 +35,7 @@ import _source  # noqa: E402
 
 BASELINE = Path(__file__).resolve().parent / "udf_baseline.json"
 KEEP_MARKER = "udf: keep"
-STATE_CONTAINERS = {"PlayerUiState", "MusicPlayerState"}
+STATE_CONTAINERS = {"PlayerUiState"}
 
 RULES = {
     "r1": "EventBus",

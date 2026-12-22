@@ -3,7 +3,6 @@ package com.github.avbox.osc.ui.page
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
-import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.ui.settings.PlaybackSettingsActions
 import com.github.avbox.osc.ui.settings.PlaybackSettingsUi
 import com.github.avbox.osc.ui.settings.playbackSettingsActions
@@ -21,9 +20,4 @@ class PlaySettingsViewModel : ViewModel() {
 
     val playbackActions: PlaybackSettingsActions = playbackSettingsActions()
 
-    val musicAutoOpenPage: StateFlow<Boolean> = UiSettingsStore.state
-        .map { it.musicAutoOpenPage }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, UiSettingsStore.current.musicAutoOpenPage)
-
-    fun setMusicAutoOpenPage(value: Boolean) = UiSettingsStore.setMusicAutoOpenPage(value)
 }

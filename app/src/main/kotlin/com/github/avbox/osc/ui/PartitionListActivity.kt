@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package com.github.avbox.osc.ui
 
 import android.content.Context
@@ -20,10 +18,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -76,6 +70,10 @@ import kotlinx.coroutines.withContext
 import com.github.avbox.osc.ui.page.jumpToSearch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 class PartitionListActivity : BaseActivity() {
 
@@ -188,7 +186,6 @@ class PartitionListActivity : BaseActivity() {
     }
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () -> Unit, vm: PartitionListViewModel) {
     val context = LocalContext.current
@@ -215,12 +212,12 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
     }
 
     AppTopBarScaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MiuixTheme.colorScheme.surfaceContainer,
         titleContent = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MiuixTheme.textStyles.title2,
+                color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -235,9 +232,9 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                     Res.drawable.ic_filter,
                     stringResource(Res.string.common_filter),
                     tint = if (selectedCount > 0) {
-                        MaterialTheme.colorScheme.primary
+                        MiuixTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.onSurface
+                        MiuixTheme.colorScheme.onSurface
                     },
                 ) { filterOpen = true }
             }
@@ -260,7 +257,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 errorText = "",
                 retryText = "",
                 modifier = Modifier.fillMaxSize(),
-                loadingContent = { ContainedLoadingIndicator(Modifier.size(64.dp)) },
+                loadingContent = { CircularProgressIndicator(size = 64.dp) },
             )
 
             ui.state == PartitionListViewModel.State.Empty -> LoadStateBox(
@@ -305,13 +302,13 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
 private fun BarActionBox(
     iconRes: DrawableResource,
     contentDescription: String,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
+    tint: Color = MiuixTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.surfaceBright)
+            .glassTopBarSurface(CircleShape, MiuixTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

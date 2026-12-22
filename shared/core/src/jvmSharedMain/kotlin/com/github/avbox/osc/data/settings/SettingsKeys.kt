@@ -41,8 +41,6 @@ object SettingsKeys {
         KVKeys.GESTURE_CONTROL_DISABLED,
         KVKeys.INCOGNITO,
         KVKeys.LONG_PRESS_SPEED,
-        KVKeys.MUSIC_AUTO_OPEN_PAGE,
-        KVKeys.MUSIC_PLAY_MODE,
         KVKeys.HOME_LAYOUT,
         KVKeys.DETAIL_PLAY_MODE,
         KVKeys.DOH_URL,

@@ -38,8 +38,6 @@ class MusicSessionDelegate(private val host: Host) {
         fun playUrl(url: String, headers: HashMap<String, String>?)
     }
 
-    private var audioOnlyIntent = false
-
     private var audioOnlyConfirmed = false
 
     private var audioSessionActive = false
@@ -94,39 +92,16 @@ class MusicSessionDelegate(private val host: Host) {
     }
 
     fun audioOnlyState(): AudioOnlyState =
-        AudioOnlyRules.state(audioOnlyIntent, audioOnlyConfirmed, trackAudioOnly)
+        AudioOnlyRules.state(false, audioOnlyConfirmed, trackAudioOnly)
 
     fun stopMusicSession() {
         val view = host.view() ?: return
         PlaybackService.stopSession(view.context(), view.playbackHost())
     }
 
-    private var musicLifecyclePaused = false
-
-    fun setMusicLifecyclePaused(paused: Boolean) {
-        musicLifecyclePaused = paused
-    }
-
-    fun consumeMusicLifecyclePaused(): Boolean {
-        val paused = musicLifecyclePaused
-        musicLifecyclePaused = false
-        return paused
-    }
-
     fun isConfirmedAudioOnly(): Boolean = audioOnlyState() == AudioOnlyState.CONFIRMED
 
     fun isAudioOnlyContent(): Boolean = java.lang.Boolean.TRUE == isAudioOnlyPlayback()
-
-    fun setMusicAudioOnly(enabled: Boolean) {
-        if (audioOnlyIntent == enabled) return
-        audioOnlyIntent = enabled
-        if (enabled) {
-            if (currentTrackInfo()?.audio?.isNotEmpty() == true) audioOnlyConfirmed = true
-        } else {
-            audioOnlyConfirmed = false
-        }
-        AppLog.i("echo-music audio-only forced=$enabled confirmed=$audioOnlyConfirmed")
-    }
 
     fun handlePlayStateForMusicSession(playState: PlayState): Boolean {
         if (host.attemptState().switchingPlayback) {
@@ -223,9 +198,7 @@ class MusicSessionDelegate(private val host: Host) {
         val vod = host.vod()
         val trackInfo = currentTrackInfo()
         val hasAudio: Boolean? = trackInfo != null && trackInfo.audio.isNotEmpty()
-        val audioOnly: Boolean? = if (audioOnlyIntent && java.lang.Boolean.TRUE == hasAudio) {
-            true
-        } else if (trackInfo == null || trackInfo.audio.isEmpty()) {
+        val audioOnly: Boolean? = if (trackInfo == null || trackInfo.audio.isEmpty()) {
             null
         } else {
             trackInfo.video.isEmpty()

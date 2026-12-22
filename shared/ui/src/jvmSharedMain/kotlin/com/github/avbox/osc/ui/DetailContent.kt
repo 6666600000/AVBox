@@ -205,7 +205,6 @@ internal fun DetailContent(
                     onSeed = host::onSeedColor,
                     onBack = host::onBack,
                     onPlay = host::onPlay,
-                    onMusic = host::onMusic,
                     onCast = host::onCast,
                     onCollect = host::onCollectToggle,
                     onFollow = { followScheduleOpen = true },
@@ -445,7 +444,6 @@ private fun DetailInlineHeader(
             )
         } else {
             DetailActionRow(
-                onMusic = host::onMusic,
                 onCast = host::onCast,
                 onFollow = onFollow,
                 modifier = Modifier.padding(top = 12.dp),

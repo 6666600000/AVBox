@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -239,9 +239,9 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = MaterialTheme.typography.headlineSmall,
+            style = MiuixTheme.textStyles.title2,
             fontWeight = FontWeight(800),
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MiuixTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -282,7 +282,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else if (!fallback.isNullOrBlank()) {
         Text(
             text = fallback,
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.headline2,
             fontWeight = FontWeight.SemiBold,
             color = Color.White,
             textAlign = TextAlign.Center,
@@ -310,7 +310,7 @@ private fun RatingBadge(label: String, container: Color, value: String) {
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.5.sp, lineHeight = 9.sp),
+                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 7.5.sp, lineHeight = 9.sp),
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
@@ -318,7 +318,7 @@ private fun RatingBadge(label: String, container: Color, value: String) {
         }
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = MiuixTheme.textStyles.headline2,
             fontWeight = FontWeight.SemiBold,
             color = Color.White,
             maxLines = 1,
@@ -344,9 +344,9 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                     .clip(RoundedCornerShape(50))
                     .background(
                         if (active) {
-                            MaterialTheme.colorScheme.onSurface
+                            MiuixTheme.colorScheme.onSurface
                         } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)
+                            MiuixTheme.colorScheme.onSurface.copy(alpha = 0.24f)
                         },
                     ),
             )

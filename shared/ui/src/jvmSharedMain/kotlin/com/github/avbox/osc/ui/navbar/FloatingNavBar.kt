@@ -50,7 +50,7 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
-import com.kyant.backdrop.Backdrop
+import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -111,9 +111,10 @@ private fun NavContainer(
 /**
  * 悬浮导航胶囊（feat/miuix）：容器换 miuix-glass 官方导航栏形态
  * ——bar 档 puredThinGlass（20dp blur）、alpha 恒 1、shading=false、
- * GlassNavigationBarDefaults 的 material/stroke/indicator 配色，
- * backdrop 恒 null 走官方不透明形态（既有 kyant Backdrop 与 miuix
- * Backdrop 类型不互通，参数保留只为调用方签名兼容）。
+ * GlassNavigationBarDefaults 的 material/stroke/indicator 配色。
+ * [backdrop] 是宿主 miuix rememberLayerBackdrop 录制的内容层，
+ * 本栏在录制层之外采样它得到真实模糊；传 null（或
+ * config.navbarEnabled=false）走官方不透明形态。
  * 拖拽指示器、阻尼动画、action 槽位与按压生长原样保留；
  * 原 lens 采样用的 alpha-0 着色层与 InteractiveHighlight 退役。
  * config.navbarEnabled=false 时仍为纯实色（无描边/阴影）。
@@ -121,7 +122,7 @@ private fun NavContainer(
 @Composable
 fun FloatingNavBar(
     modifier: Modifier = Modifier,
-    backdrop: Backdrop,
+    backdrop: Backdrop?,
     axis: NavAxis,
     selectedTabIndex: () -> Int,
     onTabSelected: (Int) -> Unit,
@@ -280,7 +281,7 @@ fun FloatingNavBar(
                 .then(
                     if (isBlurEnabled) {
                         Modifier.glassPanel(
-                            backdrop = null,
+                            backdrop = backdrop,
                             shape = GlassShape(999.dp),
                             style = GlassDefaults.style(isDark),
                             alpha = 1f,
