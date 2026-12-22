@@ -132,6 +132,7 @@ fun VodPoster(
     tmdbPath: String? = null,
     onImage: ((Image) -> Unit)? = null,
     alignment: Alignment = Alignment.Center,
+    fade: Boolean = true,
 ) {
     val preferLarge = size != PosterSize.THUMB
     val tmdbUrl = if (resolveTmdb && !name.isNullOrBlank() && sourceKey != TMDB_SOURCE_KEY) {
@@ -146,11 +147,11 @@ fun VodPoster(
         mutableStateOf(tmdbUrl ?: siteUrl)
     }
     val context = LocalPlatformContext.current
-    val request = remember(context, posterUrl, preferLarge) {
+    val request = remember(context, posterUrl, preferLarge, fade) {
         ImageRequest.Builder(context)
             .data(posterUrl)
             .apply {
-                if (preferLarge) fadeTransition() else noTransition()
+                if (preferLarge && fade) fadeTransition() else noTransition()
             }
             .build()
     }

@@ -417,7 +417,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
             } else {
                 PosterBackdrop(
                     pic = backdropSource,
-                    modifier = Modifier.layerBackdrop(pageBackdrop),
                     onImage = { image ->
                         scope.launch {
                             val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }

@@ -113,4 +113,27 @@ class TmdbPosterTest {
     fun imagesValue_expiredNegativeIsUnknown() {
         assertNull(TmdbPoster.decodeImagesValue("-500", now = 1000L))
     }
+
+    @Test
+    fun envelope_positiveTtlAndLegacyExpiry() {
+        val key = "cache_tmdb_hits_abc"
+        val encoded = TmdbPoster.encodeEnvelope(key, "[1]", now = 1000L)
+        assertEquals("[1]", TmdbPoster.decodeEnvelope(key, encoded, now = 2000L))
+        assertNull(
+            TmdbPoster.decodeEnvelope(key, encoded, now = 1000L + 30L * 24 * 60 * 60 * 1000 + 1),
+        )
+        assertNull("旧无时间戳缓存视为过期", TmdbPoster.decodeEnvelope(key, "[1]", now = 2000L))
+    }
+
+    @Test
+    fun envelope_detailShortTtlAndManualExempt() {
+        val detailKey = "cache_tmdb_detail3_tv_1"
+        val encoded = TmdbPoster.encodeEnvelope(detailKey, "{}", now = 1000L)
+        assertEquals("{}", TmdbPoster.decodeEnvelope(detailKey, encoded, now = 2000L))
+        assertNull(
+            TmdbPoster.decodeEnvelope(detailKey, encoded, now = 1000L + 7L * 24 * 60 * 60 * 1000 + 1),
+        )
+        assertEquals("manual", TmdbPoster.encodeEnvelope("tmdb_manual_x", "manual", now = 1000L))
+        assertEquals("manual", TmdbPoster.decodeEnvelope("tmdb_manual_x", "manual", now = Long.MAX_VALUE))
+    }
 }

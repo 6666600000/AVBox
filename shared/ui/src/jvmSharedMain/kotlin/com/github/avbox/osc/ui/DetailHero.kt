@@ -110,11 +110,12 @@ import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
 import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
-import com.github.avbox.osc.ui.components.glassTopBarSurface
+import com.github.avbox.osc.ui.components.glassSurface
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
-import com.github.avbox.osc.ui.components.isTopBarGlassActive
+import com.github.avbox.osc.ui.platform.isBlurSupported
+import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.ratingBadgeText
@@ -440,7 +441,7 @@ private fun DetailHeroTopActions(
     topInset: Dp = 0.dp,
     sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val actionTint = if (isTopBarGlassActive()) MaterialTheme.colorScheme.onSurface else Color.White
+    val actionTint = if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) MaterialTheme.colorScheme.onSurface else Color.White
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -541,7 +542,7 @@ private fun DetailHeroInfoBlock(
                     .widthIn(min = HeroPlayButtonMinWidth)
                     .height(HeroPlayButtonHeight)
                     .pressScale(playInteraction, PLAYER_PRESS_SCALE)
-                    .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.primary)
+                    .glassSurface(CircleShape, MaterialTheme.colorScheme.primary)
                     .clickable(
                         interactionSource = playInteraction,
                         indication = LocalIndication.current,
@@ -617,7 +618,7 @@ private fun HeroCircleButton(
         modifier = Modifier
             .size(HeroRouteButtonSize)
             .pressScale(interaction, PLAYER_PRESS_SCALE)
-            .glassTopBarSurface(shape, containerColor)
+            .glassSurface(shape, containerColor)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -778,7 +779,7 @@ internal fun DetailActionRow(
             .widthIn(max = DetailActionGroupMaxWidth)
             .fillMaxWidth(0.5f)
             .height(50.dp)
-            .glassTopBarSurface(CircleShape, containerColor),
+            .glassSurface(CircleShape, containerColor),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.forEachIndexed { index, item ->
@@ -1021,6 +1022,7 @@ fun DetailHeroPoster(
             year = year,
             altName = altTitle,
             tmdbPath = fixedPath,
+            fade = false,
             modifier = modifier,
             onImage = { image ->
                 onImage(image)
@@ -1068,6 +1070,7 @@ fun DetailHeroPoster(
             pic = targetUrl,
             size = PosterSize.LARGE,
             resolveTmdb = false,
+            fade = false,
             modifier = Modifier.fillMaxSize(),
             onImage = { image ->
                 if (!seedSent) {
@@ -1107,7 +1110,7 @@ private fun heroUrls(images: List<String>?, source: HeroImageSource, sizes: Hero
 
 @Composable
 private fun heroGlassContentColor(fallback: Color): Color =
-    if (isTopBarGlassActive()) {
+    if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) {
         MaterialTheme.colorScheme.onSurface
     } else {
         fallback

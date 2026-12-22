@@ -4,7 +4,12 @@ import com.github.avbox.osc.bean.AbsXml
 import com.github.avbox.osc.bean.SourceBean
 import com.google.gson.Gson
 import java.util.concurrent.ConcurrentHashMap
+import java.nio.file.Files
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -95,7 +100,10 @@ class DetailLoaderCacheTest {
         }
     }
 
-    private fun loader(cache: DetailMemoryCache): DetailLoader {
+    private fun loader(
+        cache: DetailMemoryCache,
+        snapshot: PersistentBodyCache = PersistentBodyCache({ null }),
+    ): DetailLoader {
         val gson = Gson()
         return DetailLoader(
             gson,
@@ -103,6 +111,7 @@ class DetailLoaderCacheTest {
             detail,
             SourceResultParser(gson, SourceChannel(), detail, null),
             cache,
+            snapshot,
         )
     }
 
@@ -147,5 +156,37 @@ class DetailLoaderCacheTest {
         loader.getDetail("demo", "v2", false, 2)
 
         assertEquals(2, spider.calls)
+    }
+
+    @Test
+    fun snapshotPostedFirstThenFreshReplaces() = runBlocking {
+        val dir = Files.createTempDirectory("snap-detail").toFile()
+        val snapshot = PersistentBodyCache({ dir })
+        snapshot.put(SnapshotKeys.detail(bean, "v1"), body, ttlMs = 60_000)
+        spider.json = body.replace("测试", "新鲜")
+        val loader = loader(DetailMemoryCache(), snapshot)
+        val collected = async { detail.flow.take(2).toList() }
+        yield()
+        loader.getDetail("demo", "v1", false, 1)
+        val results = collected.await()
+        assertEquals(2, results.size)
+        assertEquals(true, results[0]?.fromSnapshot)
+        assertEquals(false, results[1]?.fromSnapshot)
+        assertEquals("新鲜", results[1]?.movie?.videoList?.firstOrNull()?.name)
+    }
+
+    @Test
+    fun refreshEmptyKeepsSnapshotOnly() = runBlocking {
+        val dir = Files.createTempDirectory("snap-detail").toFile()
+        val snapshot = PersistentBodyCache({ dir })
+        snapshot.put(SnapshotKeys.detail(bean, "v1"), body, ttlMs = 60_000)
+        spider.json = ""
+        val loader = loader(DetailMemoryCache(), snapshot)
+        val collected = async { detail.flow.take(1).toList() }
+        yield()
+        loader.getDetail("demo", "v1", false, 1)
+        val results = collected.await()
+        assertEquals(true, results[0]?.fromSnapshot)
+        assertEquals(1, spider.calls)
     }
 }

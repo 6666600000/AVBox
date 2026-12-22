@@ -20,6 +20,7 @@ class DetailLoader(
     private val detailResult: SourceChannel<AbsXml?>,
     private val resultParser: SourceResultParser,
     private val detailCache: DetailMemoryCache = SourceRuntimeState.detailCache,
+    private val snapshotCache: PersistentBodyCache = SourceRuntimeState.snapshotCache,
 ) {
 
     private class Route(val key: String?, val id: String)
@@ -60,6 +61,49 @@ class DetailLoader(
     fun invalidate(sourceKey: String?, urlid: String) {
         val route = routeOf(sourceKey, urlid)
         detailCache.invalidate(DetailMemoryCache.key(route.key, route.id))
+        val bean = SourceRegistry.get().source(route.key)
+        if (bean != null) snapshotCache.invalidate(SnapshotKeys.detail(bean, route.id))
+    }
+
+    private fun snapshotKey(bean: SourceBean, id: String): String = SnapshotKeys.detail(bean, id)
+
+    /** 快照占位投递；解析出内容才算命中，坏快照失效后按无快照走。 */
+    private fun snapshotEligible(bean: SourceBean): Boolean =
+        bean.key != PushUrlParser.PUSH_AGENT && bean.key != PushUrlParser.PUSH_FALLBACK
+
+    private suspend fun postSnapshot(bean: SourceBean, id: String, requestToken: Int?): Boolean {
+        if (!snapshotEligible(bean)) return false
+        val entry = snapshotCache.get(snapshotKey(bean, id)) ?: return false
+        val parsed = parseBody(bean, entry.body, requestToken, fromSnapshot = true, suppressEmptyPost = true)
+        if (parsed?.movie?.videoList.isNullOrEmpty()) {
+            snapshotCache.invalidate(snapshotKey(bean, id))
+            return false
+        }
+        AppLog.i("echo-detail-snapshot-hit key=" + bean.key + " id=" + id)
+        return true
+    }
+
+    private suspend fun parseBody(
+        bean: SourceBean,
+        body: String,
+        requestToken: Int?,
+        fromSnapshot: Boolean = false,
+        suppressEmptyPost: Boolean = false,
+    ): AbsXml? = withContext(Dispatchers.IO) {
+        if (bean.type == 0) {
+            resultParser.xml(detailResult, body, bean.key, "", requestToken, fromSnapshot, suppressEmptyPost)
+        } else {
+            resultParser.json(detailResult, body, bean.key, "", requestToken, fromSnapshot, suppressEmptyPost)
+        }
+    }
+
+    private fun storeFresh(bean: SourceBean, id: String, body: String, parsed: AbsXml?) {
+        val video = parsed?.movie?.videoList?.firstOrNull() ?: return
+        detailCache.put(DetailMemoryCache.key(bean.key, id), body)
+        // 快照判据收紧：无播放线路的 body 不落盘，避免把问题保留到 TTL。
+        if (!snapshotEligible(bean)) return
+        if (video.urlBean?.infoList.isNullOrEmpty()) return
+        snapshotCache.put(snapshotKey(bean, id), body, SnapshotTtl.detailMs(video.note))
     }
 
     private fun routeOf(sourceKey: String?, urlid: String): Route {
@@ -85,10 +129,16 @@ class DetailLoader(
     }
 
     private suspend fun detailFromSpider(sourceBean: SourceBean, id: String, fallback: Boolean, requestToken: Int?) {
-        withContext(Dispatchers.IO) {
-            val cacheKey = DetailMemoryCache.key(sourceBean.key, id)
-            val cached = detailCache.get(cacheKey)
-            val json = cached ?: BoundedCall.call(Callable<String?> {
+        val cacheKey = DetailMemoryCache.key(sourceBean.key, id)
+        val cached = detailCache.get(cacheKey)
+        if (cached != null) {
+            AppLog.i("echo-detail-cache-hit key=" + sourceBean.key + " id=" + id + " from=spider len=" + cached.length)
+            parseBody(sourceBean, cached, requestToken)
+            return
+        }
+        val snapshotPosted = postSnapshot(sourceBean, id, requestToken)
+        val json = withContext(Dispatchers.IO) {
+            BoundedCall.call(Callable<String?> {
                 val ids = ArrayList<String>()
                 ids.add(id)
                 try {
@@ -98,17 +148,15 @@ class DetailLoader(
                     ""
                 }
             }, if (fallback) 6_000L else SourceRuntimeState.timeoutSeconds(sourceBean) * 1000L, "echo--getDetail--" + sourceBean.key)
-            val body = json.orEmpty()
-            if (cached != null) {
-                AppLog.i("echo-detail-cache-hit key=" + sourceBean.key + " id=" + id + " from=spider len=" + body.length)
-            } else {
-                AppLog.i("echo-detail-body key=" + sourceBean.key + " id=" + id + " len=" + body.length
-                        + " fallback=" + fallback + " head=" + body.take(200).replace('\n', ' '))
-            }
-            val parsed = resultParser.json(detailResult, json, sourceBean.key, "", requestToken)
-            if (cached == null && parsed?.movie?.videoList?.isNotEmpty() == true) {
-                detailCache.put(cacheKey, body)
-            }
+        }
+        val body = json.orEmpty()
+        AppLog.i("echo-detail-body key=" + sourceBean.key + " id=" + id + " len=" + body.length
+                + " fallback=" + fallback + " snapshot=" + snapshotPosted + " head=" + body.take(200).replace('\n', ' '))
+        val parsed = parseBody(sourceBean, body, requestToken, suppressEmptyPost = snapshotPosted)
+        if (parsed?.movie?.videoList.isNullOrEmpty()) {
+            if (snapshotPosted) AppLog.i("echo-detail-refresh-empty keep-snapshot key=" + sourceBean.key + " id=" + id)
+        } else {
+            storeFresh(sourceBean, id, body, parsed)
         }
     }
 
@@ -119,15 +167,10 @@ class DetailLoader(
         if (cached != null) {
             AppLog.i("echo-detail-cache-hit key=" + sourceBean.key + " id=" + id + " type=" + type
                     + " len=" + cached.length)
-            withContext(Dispatchers.IO) {
-                if (type == 0) {
-                    resultParser.xml(detailResult, cached, sourceBean.key, "", requestToken)
-                } else {
-                    resultParser.json(detailResult, cached, sourceBean.key, "", requestToken)
-                }
-            }
+            parseBody(sourceBean, cached, requestToken)
             return
         }
+        val snapshotPosted = postSnapshot(sourceBean, id, requestToken)
 
         val extend = withContext(Dispatchers.IO) {
             if (fallback) {
@@ -145,21 +188,21 @@ class DetailLoader(
                     params("extend", extend)
                 }
             }
-            withContext(Dispatchers.IO) {
-                val parsed = if (type == 0) {
-                    resultParser.xml(detailResult, body, sourceBean.key, "", requestToken)
-                } else {
-                    AppLog.i(body)
-                    resultParser.json(detailResult, body, sourceBean.key, "", requestToken)
-                }
-                if (parsed?.movie?.videoList?.isNotEmpty() == true) {
-                    detailCache.put(cacheKey, body)
-                }
+            if (type != 0) AppLog.i(body)
+            val parsed = parseBody(sourceBean, body, requestToken, suppressEmptyPost = snapshotPosted)
+            if (parsed?.movie?.videoList.isNullOrEmpty()) {
+                if (snapshotPosted) AppLog.i("echo-detail-refresh-empty keep-snapshot key=" + sourceBean.key + " id=" + id)
+            } else {
+                storeFresh(sourceBean, id, body, parsed)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            withContext(Dispatchers.IO) { resultParser.json(detailResult, "", sourceBean.key, "", requestToken) }
+            if (snapshotPosted) {
+                AppLog.i("echo-detail-refresh-fail keep-snapshot key=" + sourceBean.key + " id=" + id + " ex=" + e.message)
+            } else {
+                withContext(Dispatchers.IO) { resultParser.json(detailResult, "", sourceBean.key, "", requestToken) }
+            }
         }
     }
 

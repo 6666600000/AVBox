@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.api.TmdbPoster
+import com.github.avbox.osc.sourcedata.SourceRuntimeState
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.event.UiChange
 import com.github.avbox.osc.event.UiEvents
@@ -279,6 +280,8 @@ internal fun DesktopSettingsPage(
                         withContext(Dispatchers.IO) {
                             DesktopCacheCleaner.clear()
                             TmdbPoster.clearCachedPosters()
+                            SourceRuntimeState.snapshotCache.clear()
+                            SourceRuntimeState.clearRuntimeCache()
                         }
                         cacheSizeText = withContext(Dispatchers.IO) { DesktopCacheCleaner.format(DesktopCacheCleaner.size()) }
                         onCleared()

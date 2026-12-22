@@ -113,7 +113,7 @@ class SourceResultParser(
         return xml(result, xml, sourceKey, searchToken, null)
     }
 
-    suspend fun xml(result: SourceChannel<AbsXml?>?, xml: String?, sourceKey: String?, searchToken: String?, detailToken: Int?): AbsXml? {
+    suspend fun xml(result: SourceChannel<AbsXml?>?, xml: String?, sourceKey: String?, searchToken: String?, detailToken: Int?, fromSnapshot: Boolean = false, suppressEmptyPost: Boolean = false): AbsXml? {
         var text: String? = xml
         try {
             val xstream = requireNotNull(listXStream.get()) { "list xstream missing" }
@@ -128,6 +128,7 @@ class SourceResultParser(
             var data = xstream.fromXML(text) as AbsXml
             SourceHelper.absXml(data, sourceKey, searchToken)
             data.detailToken = detailToken
+            data.fromSnapshot = fromSnapshot
             if (searchResult === result) {
                 searchResult.postValue(data)
             } else if (result != null) {
@@ -151,13 +152,15 @@ class SourceResultParser(
                 val head = if (text == null) "null" else text.substring(0, Math.min(200, text.length))
                 AppLog.i("echo--parse-fail-xml:$sourceKey ex=$e head=$head")
             }
-            if (searchResult === result) {
-                postEmptySearchResult(result, sourceKey, searchToken)
-            } else if (result != null) {
-                if (result === detailResult) {
-                    result.postValue(createEmptyDetail(sourceKey, detailToken))
-                } else {
-                    result.postValue(null)
+            if (!suppressEmptyPost) {
+                if (searchResult === result) {
+                    postEmptySearchResult(result, sourceKey, searchToken)
+                } else if (result != null) {
+                    if (result === detailResult) {
+                        result.postValue(createEmptyDetail(sourceKey, detailToken))
+                    } else {
+                        result.postValue(null)
+                    }
                 }
             }
             return null
@@ -172,18 +175,20 @@ class SourceResultParser(
         return json(result, json, sourceKey, searchToken, null)
     }
 
-    suspend fun json(result: SourceChannel<AbsXml?>?, json: String?, sourceKey: String?, searchToken: String?, detailToken: Int?): AbsXml? {
+    suspend fun json(result: SourceChannel<AbsXml?>?, json: String?, sourceKey: String?, searchToken: String?, detailToken: Int?, fromSnapshot: Boolean = false, suppressEmptyPost: Boolean = false): AbsXml? {
         try {
             if (json == null || json.trim { it <= ' ' }.isEmpty()) {
                 if (result != null) {
                     AppLog.i("echo--parse-empty-body:$sourceKey (站点返回空响应;JSON 型源(ac=detail)拿不到内容时常见,或该源实为 XML 类型)")
                 }
-                if (searchResult === result) {
-                    postEmptySearchResult(result, sourceKey, searchToken)
-                } else if (result === detailResult) {
-                    result.postValue(createEmptyDetail(sourceKey, detailToken))
-                } else if (result != null) {
-                    result.postValue(null)
+                if (!suppressEmptyPost) {
+                    if (searchResult === result) {
+                        postEmptySearchResult(result, sourceKey, searchToken)
+                    } else if (result === detailResult) {
+                        result.postValue(createEmptyDetail(sourceKey, detailToken))
+                    } else if (result != null) {
+                        result.postValue(null)
+                    }
                 }
                 return null
             }
@@ -194,6 +199,7 @@ class SourceResultParser(
             var data = absJson.toAbsXml()
             SourceHelper.absXml(data, sourceKey, searchToken)
             data.detailToken = detailToken
+            data.fromSnapshot = fromSnapshot
             if (searchResult === result) {
                 searchResult.postValue(data)
             } else if (result != null) {
@@ -217,13 +223,15 @@ class SourceResultParser(
                 val head = if (json == null) "null" else json.substring(0, Math.min(200, json.length))
                 AppLog.i("echo--parse-fail-json:$sourceKey ex=$e head=$head")
             }
-            if (searchResult === result) {
-                postEmptySearchResult(result, sourceKey, searchToken)
-            } else if (result != null) {
-                if (result === detailResult) {
-                    result.postValue(createEmptyDetail(sourceKey, detailToken))
-                } else {
-                    result.postValue(null)
+            if (!suppressEmptyPost) {
+                if (searchResult === result) {
+                    postEmptySearchResult(result, sourceKey, searchToken)
+                } else if (result != null) {
+                    if (result === detailResult) {
+                        result.postValue(createEmptyDetail(sourceKey, detailToken))
+                    } else {
+                        result.postValue(null)
+                    }
                 }
             }
             return null

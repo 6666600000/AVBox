@@ -20,4 +20,9 @@ class AbsXml : Serializable {
     @JvmField
     @XStreamAlias("msg")
     var msg: String? = null
+
+    /** 持久快照占位投递（后台仍在回源刷新）；新鲜结果为 false。 */
+    @Transient
+    @JvmField
+    var fromSnapshot: Boolean = false
 }

@@ -56,7 +56,6 @@ fun PlayerParamsSheet(
         slideFromEnd = slideFromEnd,
         title = stringResource(Res.string.player_menu_more),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        glass = false,
     ) {
         Column(
             Modifier

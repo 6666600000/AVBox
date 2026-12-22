@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.github.avbox.osc.adblock.AdBlockStatsStore
 import com.github.avbox.osc.R
 import com.github.avbox.osc.boot.AppBootstrap
 import com.github.avbox.osc.api.ApiConfig
@@ -73,6 +74,8 @@ class ConfigManageViewModel(
             autoSkip = PlaybackSettingsStore.current.autoSkipIntro &&
                 PlaybackSettingsStore.current.autoSkipOutro,
             skipNotify = PlaybackSettingsStore.current.autoSkipNotify,
+            hlsAdblock = PlaybackSettingsStore.current.hlsAdblock,
+            hlsAdblockBlocked = runCatching { AdBlockStatsStore.getStats().totalBlocked }.getOrDefault(0),
             detailStyle = DetailStyleOption.of(UiSettingsStore.current.detailStyleCode),
         ),
     )
@@ -113,10 +116,13 @@ class ConfigManageViewModel(
             PlaybackSettingsStore.setAutoSkipNotify(value)
             tmdbState.value = tmdbState.value.copy(skipNotify = value)
         },
+        setHlsAdblock = { value ->
+            PlaybackSettingsStore.setHlsAdblock(value)
+            tmdbState.value = tmdbState.value.copy(hlsAdblock = value)
+        },
         setDetailStyle = { style ->
             UiSettingsStore.setDetailStyleCode(style.ordinal)
             tmdbState.value = tmdbState.value.copy(detailStyle = style)
-            TmdbPoster.notifyConfigChanged()
         },
     )
 

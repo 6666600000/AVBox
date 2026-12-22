@@ -42,6 +42,11 @@ class SearchResultCache(
     }
 
     @Synchronized
+    fun invalidate(key: String) {
+        entries.remove(key)
+    }
+
+    @Synchronized
     fun clear() {
         entries.clear()
     }

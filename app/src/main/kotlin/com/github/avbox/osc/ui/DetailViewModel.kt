@@ -321,6 +321,15 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private var searchToken = 0
     private var searchTitle = ""
 
+    // 持久快照占位状态：快照已渲染、后台刷新未到时为 true。
+    private var detailSnapshotPending = false
+    private var detailSnapshotForceRetried = false
+    private var pendingFreshDetail: AbsXml? = null
+    private var pendingFreshJob: Job? = null
+    private var lastSelectionInteractionAt = 0L
+    private val snapshotCandidateKeys = HashSet<String>()
+    private var switchFromSnapshotCandidate = false
+
     init {
         viewModelScope.launch {
             sourceViewModel.detailResult.flow.collect { data ->
@@ -465,6 +474,13 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _pageState.value = DetailPageState.Loading
         fallbackEpisode = null
         fallbackEpisodeIndex = -1
+        detailSnapshotPending = false
+        detailSnapshotForceRetried = false
+        pendingFreshDetail = null
+        pendingFreshJob?.cancel()
+        pendingFreshJob = null
+        snapshotCandidateKeys.clear()
+        switchFromSnapshotCandidate = false
         usedSourceKeys.clear()
         detailRetryTarget = null
         resetEngineState(keepChips = false)
@@ -624,6 +640,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun showEpisodeSheet() {
+        lastSelectionInteractionAt = System.currentTimeMillis()
         _episodeSheet.value = true
         sendCommand(PlaybackCommand.SetEpisodeSheetOpen(true))
     }
@@ -631,6 +648,24 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     fun dismissEpisodeSheet() {
         _episodeSheet.value = false
         sendCommand(PlaybackCommand.SetEpisodeSheetOpen(false))
+        applyPendingFreshDetail()
+    }
+
+    private fun applyPendingFreshDetail() {
+        val pending = pendingFreshDetail ?: return
+        pendingFreshDetail = null
+        pendingFreshJob?.cancel()
+        pendingFreshJob = null
+        onDetailResult(pending)
+    }
+
+    private fun deferFreshDetail(data: AbsXml) {
+        pendingFreshDetail = data
+        pendingFreshJob?.cancel()
+        pendingFreshJob = viewModelScope.launch {
+            delay(FRESH_DETAIL_DEFER_MS)
+            if (!_episodeSheet.value) applyPendingFreshDetail()
+        }
     }
 
     private fun retryDetailOnce(reason: String): Boolean {
@@ -650,6 +685,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun loadDetail(vid: String, key: String, force: Boolean = false) {
+        detailSnapshotPending = false
+        pendingFreshDetail = null
+        pendingFreshJob?.cancel()
+        pendingFreshJob = null
         val requestToken = nextDetailRequestToken()
         vodId = vid.orEmpty()
         sourceKey = key.orEmpty()
@@ -714,12 +753,21 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun onDetailResult(absXml: AbsXml?) {
-        if (fallbackActive && !fallbackLoadingCandidate) return
+        if (absXml != null && !absXml.fromSnapshot && detailSnapshotPending &&
+            vodInfo != null && _pageState.value == DetailPageState.Ready &&
+            (_episodeSheet.value || System.currentTimeMillis() - lastSelectionInteractionAt < FRESH_DETAIL_DEFER_MS)
+        ) {
+            deferFreshDetail(absXml)
+            return
+        }
+        if (fallbackActive && !fallbackLoadingCandidate && !detailSnapshotPending) return
         if (absXml != null && !absXml.sourceKey.isNullOrEmpty() && absXml.sourceKey != sourceKey) return
         val videoList = absXml?.movie?.videoList
         val detailToken = ++detailBuildToken
         if (videoList != null && videoList.isNotEmpty()) {
-            val wasFallback = fallbackLoadingCandidate
+            detailSnapshotPending = absXml.fromSnapshot
+            if (!absXml.fromSnapshot) switchFromSnapshotCandidate = false
+            val wasFallback = fallbackLoadingCandidate && !absXml.fromSnapshot
             if (fallbackLoadingCandidate) {
                 fallbackLoadingCandidate = false
                 cancelDetailTimeout()
@@ -816,6 +864,15 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun handleEmptyDetail(data: AbsXml?) {
+        if (detailSnapshotPending && vodInfo != null) {
+            AppLog.i("echo-detail-empty-after-snapshot keep key=$sourceKey id=$vodId")
+            return
+        }
+        if (switchFromSnapshotCandidate) {
+            sourceViewModel.invalidateDetail(sourceKey, vodId)
+            sourceViewModel.invalidateSearchSnapshot(sourceKey, searchTitle.ifEmpty { vodName })
+            switchFromSnapshotCandidate = false
+        }
         val msg = data?.msg.orEmpty()
         if (isSourceErrorMsg(msg)) {
             if (rollbackManualSwitch(msg)) return
@@ -922,10 +979,25 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         if (info.searchToken != currentTokenStr()) return
         pendingSearchDone.remove(info.sourceKey.orEmpty())?.complete(Unit)
         val videos = info.movie?.videoList.orEmpty()
-        val fresh = videos.filter {
+        val matched = videos.filter {
             !it.id.isNullOrEmpty() && TitleMatcher.matches(searchTitle, it.name)
-        }.filter { candidateKeys.add(candidateKey(it)) }
-        if (fresh.isNotEmpty()) {
+        }
+        if (!info.fromSnapshot) {
+            // 新鲜结果替换同源快照候选，避免旧 id/旧备注残留成重复站源。
+            val staleKeys = snapshotCandidateKeys.filter { it.startsWith(info.sourceKey.orEmpty() + "|") }
+            if (staleKeys.isNotEmpty()) {
+                synchronized(fallbackCandidates) {
+                    fallbackCandidates.removeAll { candidateKey(it) in staleKeys }
+                }
+                candidateKeys.removeAll(staleKeys.toSet())
+                snapshotCandidateKeys.removeAll(staleKeys.toSet())
+            }
+        }
+        val fresh = matched.filter { candidateKeys.add(candidateKey(it)) }
+        if (info.fromSnapshot) {
+            fresh.forEach { snapshotCandidateKeys.add(candidateKey(it)) }
+        }
+        if (fresh.isNotEmpty() || !info.fromSnapshot) {
             synchronized(fallbackCandidates) { fallbackCandidates.addAll(fresh) }
             publishSourceChips()
             if (fallbackActive && fallbackAutoSwitch && !fallbackLoadingCandidate) loadNextFallbackCandidate()
@@ -983,6 +1055,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         }
 
     fun switchSource(video: Movie.Video) {
+        switchFromSnapshotCandidate = candidateKey(video) in snapshotCandidateKeys
         stopPlaybackForSwitch()
         captureFallbackEpisode()
         detailRetryTarget = null
@@ -1040,7 +1113,16 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _pageState.value = DetailPageState.Empty(msg)
     }
 
-    fun startFallbackAfterLinesExhausted(): Boolean = startFallbackIfNeeded(auto = true, fromLinesExhausted = true)
+    fun startFallbackAfterLinesExhausted(): Boolean {
+        if (detailSnapshotPending && !detailSnapshotForceRetried && vodId.isNotEmpty()) {
+            detailSnapshotForceRetried = true
+            detailSnapshotPending = false
+            AppLog.i("echo-detail-snapshot-play-fail force-refresh key=$sourceKey id=$vodId")
+            loadDetail(vodId, sourceKey, force = true)
+            return true
+        }
+        return startFallbackIfNeeded(auto = true, fromLinesExhausted = true)
+    }
 
     private fun startFallbackIfNeeded(auto: Boolean, fromLinesExhausted: Boolean = false): Boolean {
         val currentSource = ApiConfig.get().getSource(sourceKey)
@@ -1135,6 +1217,13 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         val info = vodInfo
         fallbackEpisode = null
         fallbackEpisodeIndex = -1
+        detailSnapshotPending = false
+        detailSnapshotForceRetried = false
+        pendingFreshDetail = null
+        pendingFreshJob?.cancel()
+        pendingFreshJob = null
+        snapshotCandidateKeys.clear()
+        switchFromSnapshotCandidate = false
         if (info?.seriesMap == null || info.playFlag.isNullOrEmpty()) return
         val list = info.seriesMap?.get(info.playFlag) ?: return
         if (list.isEmpty()) return
@@ -1194,6 +1283,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     private fun candidateKey(key: String, id: String): String = "$key|$id"
 
     fun onEpisodeClick(position: Int) {
+        lastSelectionInteractionAt = System.currentTimeMillis()
         val info = vodInfo ?: return
         val list = info.seriesMap?.get(info.playFlag) ?: return
         if (position < 0 || position >= list.size) return
@@ -1203,6 +1293,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun onFlagClick(flagName: String) {
+        lastSelectionInteractionAt = System.currentTimeMillis()
         val info = vodInfo ?: return
         if (info.playFlag == flagName) return
         val oldList = info.seriesMap?.get(info.playFlag)
@@ -1453,6 +1544,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
 
         private const val DETAIL_FALLBACK_DETAIL_TIMEOUT_MS = 6000L
         private const val DETAIL_RETRY_DELAY_MS = 700L
+        private const val FRESH_DETAIL_DEFER_MS = 1200L
         private const val SOURCE_SEARCH_TIMEOUT_MS = 12_000L
         private const val SOURCE_SEARCH_GLOBAL_TIMEOUT_MS = 35_000L
         // 详情全源搜索并发：原 6 在源多时波次过多（60 源 = 10 波），35s 全局超时

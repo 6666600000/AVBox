@@ -41,6 +41,10 @@ object TmdbPoster {
     private const val MAX_ALIAS_CANDIDATES = 2
     private const val NEGATIVE_MARK = "-"
     private const val NEGATIVE_TTL_MS = 7L * 24 * 60 * 60 * 1000
+    private const val POSITIVE_TTL_MS = 30L * 24 * 60 * 60 * 1000
+    private const val POSITIVE_TTL_SHORT_MS = 7L * 24 * 60 * 60 * 1000
+    private const val ENVELOPE_MARK = "+"
+    private const val ENVELOPE_SEP = "|"
     private const val BACKOFF_MS = 60_000L
     private const val MAX_MEMORY_ENTRIES = 512
     private const val MAX_CONCURRENT_REQUESTS = 4
@@ -623,8 +627,8 @@ object TmdbPoster {
 
     private suspend fun ensureStills(mediaType: String, id: Int): List<String> {
         val key = stillsKey(mediaType, id)
-        val cachedRaw = readCached(key)
-        if (cachedRaw != null) return decodeImagesValue(cachedRaw, System.currentTimeMillis()).orEmpty()
+        val cached = cachedStillsById(mediaType, id)
+        if (cached != null) return cached
         if (!isActive() || onBackoff()) return emptyList()
         val raw = requestShared(key) { fetchStills(mediaType, id) } ?: return emptyList()
         writeCached(key, raw)
@@ -698,16 +702,50 @@ object TmdbPoster {
         if (raw.isEmpty()) emptyList() else raw.split(LIST_SEPARATOR).filter { it.isNotEmpty() }
 
     private fun readCached(key: String): String? {
-        synchronized(memory) { memory[key] }?.let { return it }
-        val raw = kvGetString(key) ?: return null
-        synchronized(memory) { memory[key] = raw }
-        return raw
+        val stored = synchronized(memory) { memory[key] } ?: kvGetString(key)?.also { raw ->
+            synchronized(memory) { memory[key] = raw }
+        } ?: return null
+        val value = decodeEnvelope(key, stored, System.currentTimeMillis())
+        if (value == null) {
+            synchronized(memory) { memory.remove(key) }
+            try {
+                KV.delete(key)
+            } catch (e: Exception) {
+                AppLog.e("TmdbPoster", e)
+            }
+        }
+        return value
     }
 
     private fun writeCached(key: String, value: String) {
-        synchronized(memory) { memory[key] = value }
-        kvPutString(key, value)
+        val stored = encodeEnvelope(key, value, System.currentTimeMillis())
+        synchronized(memory) { memory[key] = stored }
+        kvPutString(key, stored)
     }
+
+    internal fun encodeEnvelope(key: String, value: String, now: Long): String {
+        if (!key.startsWith(CACHE_KEY_PREFIX)) return value
+        return ENVELOPE_MARK + (now + positiveTtlMs(key)) + ENVELOPE_SEP + value
+    }
+
+    internal fun decodeEnvelope(key: String, stored: String, now: Long): String? {
+        if (!key.startsWith(CACHE_KEY_PREFIX)) return stored
+        if (!stored.startsWith(ENVELOPE_MARK)) return null
+        val sep = stored.indexOf(ENVELOPE_SEP)
+        if (sep <= 1) return null
+        val expireAt = stored.substring(1, sep).toLongOrNull() ?: return null
+        if (now > expireAt) return null
+        return stored.substring(sep + 1)
+    }
+
+    private fun positiveTtlMs(key: String): Long =
+        if (key.startsWith(DETAIL_CACHE_PREFIX) || key.startsWith(EPISODES_CACHE_PREFIX) ||
+            key.startsWith(SEASON_CACHE_PREFIX)
+        ) {
+            POSITIVE_TTL_SHORT_MS
+        } else {
+            POSITIVE_TTL_MS
+        }
 
     private suspend fun requestShared(key: String, fetch: suspend () -> String?): String? {
         val deferred = synchronized(inflight) {

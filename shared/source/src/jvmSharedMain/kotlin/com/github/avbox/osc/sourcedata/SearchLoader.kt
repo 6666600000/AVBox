@@ -16,7 +16,14 @@ class SearchLoader(
     private val searchResult: SourceChannel<AbsXml?>,
     private val resultParser: SourceResultParser,
     private val searchCache: SearchResultCache = SourceRuntimeState.searchCache,
+    private val snapshotCache: PersistentBodyCache = SourceRuntimeState.snapshotCache,
 ) {
+
+    fun invalidateSnapshot(sourceKey: String?, wd: String?) {
+        val bean = SourceRegistry.get().source(sourceKey) ?: return
+        snapshotCache.invalidate(SnapshotKeys.search(bean, wd))
+        searchCache.invalidate(SearchResultCache.key(bean, wd))
+    }
 
     suspend fun getSearch(sourceKey: String?, wd: String?) {
         getSearch(sourceKey, wd, "")
@@ -39,9 +46,9 @@ class SearchLoader(
     }
 
     /**
-     * 短 TTL 原始响应缓存：搜索页与详情全源搜索先后搜同一关键词时，
-     * 第二轮直接复用第一轮 body（仍重新解析投递）。只缓存解析出结果的
-     * body，空/失败/无结果不入缓存，下一次仍会真打源。
+     * 内存短 TTL 命中直接复用；内存未命中时持久快照先投递占位（站源秒出），
+     * 仍后台回源刷新并投递新鲜结果。只缓存解析出结果的 body，空/失败不入
+     * 缓存；快照已投递时刷新失败不投空结果，避免抹掉占位列表。
      */
     private suspend fun searchCached(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?) {
         val cacheKey = SearchResultCache.key(sourceBean, wd)
@@ -50,15 +57,37 @@ class SearchLoader(
             parseBody(sourceBean, cached, result, searchToken)
             return
         }
-        val body = fetchBody(sourceBean, wd, result, searchToken) ?: return
-        val data = parseBody(sourceBean, body, result, searchToken)
-        if (!data?.movie?.videoList.isNullOrEmpty()) {
+        val snapKey = SnapshotKeys.search(sourceBean, wd)
+        var snapshotPosted = false
+        val entry = snapshotCache.get(snapKey)
+        if (entry != null) {
+            val parsed = parseBody(sourceBean, entry.body, result, searchToken, fromSnapshot = true, suppressEmptyPost = true)
+            if (parsed?.movie?.videoList.isNullOrEmpty()) {
+                snapshotCache.invalidate(snapKey)
+            } else {
+                snapshotPosted = true
+                AppLog.i("echo-search-snapshot-hit key=" + sourceBean.key + " wd=" + wd)
+            }
+        }
+        val body = fetchBody(sourceBean, wd, result, searchToken, postEmptyOnFailure = !snapshotPosted) ?: return
+        val data = parseBody(sourceBean, body, result, searchToken, suppressEmptyPost = snapshotPosted)
+        val videos = data?.movie?.videoList
+        if (!videos.isNullOrEmpty()) {
             searchCache.put(cacheKey, body)
+            snapshotCache.put(snapKey, body, SnapshotTtl.searchMs(videos.map { it.note }))
+        } else if (snapshotPosted) {
+            AppLog.i("echo-search-refresh-empty keep-snapshot key=" + sourceBean.key + " wd=" + wd)
         }
     }
 
     /** 拉取原始响应体；失败时已投递空结果并返回 null。 */
-    private suspend fun fetchBody(sourceBean: SourceBean, wd: String?, result: SourceChannel<AbsXml?>, searchToken: String?): String? {
+    private suspend fun fetchBody(
+        sourceBean: SourceBean,
+        wd: String?,
+        result: SourceChannel<AbsXml?>,
+        searchToken: String?,
+        postEmptyOnFailure: Boolean = true,
+    ): String? {
         return try {
             when (sourceBean.type) {
                 3 -> withContext(Dispatchers.IO) {
@@ -80,7 +109,9 @@ class SearchLoader(
             } else if (sourceBean.type == 4) {
                 AppLog.i("echo-t4 search-onError")
             }
-            resultParser.postEmptySearchResult(result, sourceBean.key, searchToken)
+            if (postEmptyOnFailure) {
+                resultParser.postEmptySearchResult(result, sourceBean.key, searchToken)
+            }
             null
         }
     }
@@ -105,12 +136,19 @@ class SearchLoader(
         }
     }
 
-    private suspend fun parseBody(sourceBean: SourceBean, body: String, result: SourceChannel<AbsXml?>, searchToken: String?): AbsXml? {
+    private suspend fun parseBody(
+        sourceBean: SourceBean,
+        body: String,
+        result: SourceChannel<AbsXml?>,
+        searchToken: String?,
+        fromSnapshot: Boolean = false,
+        suppressEmptyPost: Boolean = false,
+    ): AbsXml? {
         return withContext(Dispatchers.IO) {
             if (sourceBean.type == 0) {
-                resultParser.xml(result, body, sourceBean.key, searchToken)
+                resultParser.xml(result, body, sourceBean.key, searchToken, null, fromSnapshot, suppressEmptyPost)
             } else {
-                resultParser.json(result, body, sourceBean.key, searchToken)
+                resultParser.json(result, body, sourceBean.key, searchToken, null, fromSnapshot, suppressEmptyPost)
             }
         }
     }

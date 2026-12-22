@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.api.TmdbPoster
+import com.github.avbox.osc.sourcedata.SourceRuntimeState
 import com.github.avbox.osc.data.settings.SearchSettingsStore
 import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.util.BootGuard
@@ -85,6 +86,8 @@ class SettingsViewModel : ViewModel() {
                 FileUtils.clearCache()
                 BootGuard.dropJarsUnder(spiderJars.absolutePath)
                 TmdbPoster.clearCachedPosters()
+                SourceRuntimeState.snapshotCache.clear()
+                SourceRuntimeState.clearRuntimeCache()
                 cacheSizeText()
             }
             applyCacheSizeText(text)

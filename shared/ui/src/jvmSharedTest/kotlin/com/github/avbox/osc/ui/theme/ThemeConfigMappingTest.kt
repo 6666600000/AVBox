@@ -28,7 +28,7 @@ class ThemeConfigMappingTest {
 
     @Test
     fun defaultConfigFollowsSystemTheme() {
-        assertEquals(ThemeSource.SYSTEM, DefaultThemeConfig.source)
+        assertEquals(ThemeSource.CUSTOM, DefaultThemeConfig.source)
         assertEquals(ThemeMode.FOLLOW_SYSTEM, DefaultThemeConfig.mode)
         assertFalse(DefaultThemeConfig.pureBlack)
         assertTrue(DefaultThemeConfig.isDark(true))

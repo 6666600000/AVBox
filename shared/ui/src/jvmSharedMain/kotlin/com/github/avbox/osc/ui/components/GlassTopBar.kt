@@ -36,36 +36,12 @@ val LocalTopBarGlassBackdrop = compositionLocalOf<LayerBackdrop?> { null }
 
 val LocalTopBarGlassPauseRecording = compositionLocalOf { { false } }
 
-val LocalSheetGlassBackdrop = compositionLocalOf<LayerBackdrop?> { null }
-
 @Composable
 fun Modifier.glassTopBarSurface(
     shape: Shape,
     fallbackColor: Color,
     pressEffect: Boolean = true,
 ): Modifier = glassSurface(LocalTopBarGlassBackdrop.current, shape, fallbackColor, pressEffect)
-
-@Composable
-internal fun isTopBarGlassActive(): Boolean = glassEnabledFor(LocalTopBarGlassBackdrop.current)
-
-@Composable
-internal fun isSheetGlassActive(): Boolean = glassEnabledFor(LocalSheetGlassBackdrop.current)
-
-@Composable
-fun Modifier.glassSheetSurface(
-    shape: Shape,
-    fallbackColor: Color,
-): Modifier = glassSurface(
-    LocalSheetGlassBackdrop.current,
-    shape,
-    fallbackColor,
-    pressEffect = false,
-    containerAlphaBase = SheetGlassContainerAlphaBase,
-    containerBaseColor = fallbackColor,
-    lensEnabled = false,
-)
-
-private const val SheetGlassContainerAlphaBase = 0.7f
 
 @Composable
 private fun glassEnabledFor(backdrop: Backdrop?): Boolean =
@@ -84,9 +60,6 @@ private fun Modifier.glassSurface(
     shape: Shape,
     fallbackColor: Color,
     pressEffect: Boolean,
-    containerAlphaBase: Float = 0.4f,
-    containerBaseColor: Color? = null,
-    lensEnabled: Boolean = true,
 ): Modifier {
     val config = LocalGlassConfig.current
     val activeBackdrop = backdrop ?: return this.clip(shape).background(fallbackColor)
@@ -99,8 +72,8 @@ private fun Modifier.glassSurface(
     val distortionPx = with(density) { config.distortionDp.dp.toPx() }
     val supportsLens = isLensSupported()
     val isLightTheme = !LocalThemeConfig.current.isDark(isSystemDarkTheme())
-    val containerColor = (containerBaseColor ?: MaterialTheme.colorScheme.surfaceContainer).copy(
-        alpha = (containerAlphaBase * config.containerAlphaScale).coerceIn(0f, 1f)
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
+        alpha = (0.4f * config.containerAlphaScale).coerceIn(0f, 1f)
     )
     val animationScope = rememberCoroutineScope()
     val interactiveHighlight =
@@ -116,7 +89,7 @@ private fun Modifier.glassSurface(
                 saturation = config.contentSaturation,
             )
             blur(blurPx)
-            if (supportsLens && lensEnabled) {
+            if (supportsLens) {
                 val refraction = min(distortionPx, size.minDimension / 2f)
                 lens(
                     refraction,

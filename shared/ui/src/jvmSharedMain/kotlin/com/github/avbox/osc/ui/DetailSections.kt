@@ -31,7 +31,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxOptionMenu
 import com.github.avbox.osc.ui.components.glassTopBarSurface
-import com.github.avbox.osc.ui.components.isTopBarGlassActive
+import com.github.avbox.osc.ui.platform.isBlurSupported
+import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.platform.htmlToPlainText
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
@@ -110,7 +111,7 @@ internal fun DetailSourceCapsule(
             addAll(sourceChips)
         }
     }
-    val glassActive = isTopBarGlassActive()
+    val glassActive = LocalGlassConfig.current.controlsEnabled && isBlurSupported()
     val contentColor = if (glassActive) MaterialTheme.colorScheme.onSurface else Color.White
     val iconColor = if (glassActive) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.85f)
     val label = currentSourceName

@@ -36,10 +36,6 @@ class ThemeSettingsStoreTest {
 
     @Test
     fun eachSetterWritesOnlyItsOwnKey() {
-        ThemeSettingsStore.setSource(ThemeSource.CUSTOM)
-        assertEquals(listOf(KVKeys.THEME_SOURCE), store.writes)
-
-        store.writes.clear()
         ThemeSettingsStore.setMode(ThemeMode.DARK)
         assertEquals(listOf(KVKeys.THEME_MODE), store.writes)
 
@@ -48,33 +44,25 @@ class ThemeSettingsStoreTest {
         assertEquals(listOf(KVKeys.THEME_SEED), store.writes)
 
         store.writes.clear()
-        ThemeSettingsStore.setStyle("Vibrant")
-        assertEquals(listOf(KVKeys.THEME_PALETTE_STYLE), store.writes)
-
-        store.writes.clear()
         ThemeSettingsStore.setPureBlack(true)
         assertEquals(listOf(KVKeys.THEME_PURE_BLACK), store.writes)
     }
 
     @Test
     fun settersPersistAndPublishSnapshot() {
-        ThemeSettingsStore.setSource(ThemeSource.CUSTOM)
         ThemeSettingsStore.setMode(ThemeMode.LIGHT)
         ThemeSettingsStore.setSeed(0xFF123456.toInt())
-        ThemeSettingsStore.setStyle("Expressive")
         ThemeSettingsStore.setPureBlack(true)
 
-        assertEquals(ThemeSource.CUSTOM, KV.get(KVKeys.THEME_SOURCE, ThemeSource.SYSTEM))
         assertEquals(ThemeMode.LIGHT, KV.get(KVKeys.THEME_MODE, ThemeMode.FOLLOW_SYSTEM))
         assertEquals(0xFF123456.toInt(), KV.get(KVKeys.THEME_SEED, DefaultThemeSeedArgb))
-        assertEquals("Expressive", KV.get(KVKeys.THEME_PALETTE_STYLE, ""))
         assertTrue(KV.get(KVKeys.THEME_PURE_BLACK, false))
 
         val snapshot = ThemeSettingsStore.current
         assertEquals(ThemeSource.CUSTOM, snapshot.source)
         assertEquals(ThemeMode.LIGHT, snapshot.mode)
         assertEquals(0xFF123456.toInt(), snapshot.seedArgb)
-        assertEquals("Expressive", snapshot.styleName)
+        assertEquals("Fidelity", snapshot.styleName)
         assertTrue(snapshot.pureBlack)
     }
 
@@ -91,11 +79,15 @@ class ThemeSettingsStoreTest {
     }
 
     @Test
-    fun styleNameRoundTripsThroughStorage() {
+    fun legacySourceAndStyleKeysAreIgnoredButRetained() {
+        KV.put(KVKeys.THEME_SOURCE, ThemeSource.SYSTEM)
         KV.put(KVKeys.THEME_PALETTE_STYLE, "FruitSalad")
         ThemeSettingsStore.reloadForTest()
 
-        assertEquals("FruitSalad", ThemeSettingsStore.current.styleName)
+        assertEquals(ThemeSource.CUSTOM, ThemeSettingsStore.current.source)
+        assertEquals("Fidelity", ThemeSettingsStore.current.styleName)
+        assertEquals(ThemeSource.SYSTEM, KV.get(KVKeys.THEME_SOURCE, ThemeSource.CUSTOM))
+        assertEquals("FruitSalad", KV.get(KVKeys.THEME_PALETTE_STYLE, ""))
     }
 
 }

@@ -390,7 +390,7 @@
     <string name="time_ago_days">%1$d days ago</string>
     <string name="time_ago_months">%1$d months ago</string>
 
-    <string name="theme_color">Theme Color</string>
+    <string name="theme_color">Accent Color</string>
     <string name="theme_app_effects">App Effects</string>
     <string name="theme_liquid_glass">Liquid Glass</string>
     <string name="theme_liquid_glass_hint">Liquid Glass requires Android 13 or later</string>
@@ -401,7 +401,7 @@
     <string name="theme_distortion">Distortion</string>
     <string name="theme_translucency">Translucency</string>
     <string name="theme_dispersion">Edge Dispersion</string>
-    <string name="theme_custom_color">Custom Color</string>
+    <string name="theme_custom_color">Custom Accent Color</string>
     <string name="theme_custom_theme">Custom Theme</string>
     <string name="theme_mode">Theme Mode</string>
     <string name="theme_mode_auto">Auto</string>

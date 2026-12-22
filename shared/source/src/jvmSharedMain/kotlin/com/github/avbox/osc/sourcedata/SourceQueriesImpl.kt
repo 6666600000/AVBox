@@ -93,6 +93,10 @@ class SourceQueriesImpl(
         detailLoader.invalidate(sourceKey, urlid)
     }
 
+    override fun invalidateSearchSnapshot(sourceKey: String?, wd: String?) {
+        searchLoader.invalidateSnapshot(sourceKey, wd)
+    }
+
     override fun cancelDetail() {
         detailChain.cancel()
         detailChain = SupervisorJob(rootJob)

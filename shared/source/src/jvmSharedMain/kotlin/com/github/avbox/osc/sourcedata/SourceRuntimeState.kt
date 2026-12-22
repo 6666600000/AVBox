@@ -24,6 +24,9 @@ object SourceRuntimeState {
     @JvmField
     val searchCache: SearchResultCache = SearchResultCache()
 
+    @JvmField
+    val snapshotCache: PersistentBodyCache = PersistentBodyCache.platform()
+
     @Volatile
     private var timeoutProvider: ((SourceBean) -> Int?)? = null
 
