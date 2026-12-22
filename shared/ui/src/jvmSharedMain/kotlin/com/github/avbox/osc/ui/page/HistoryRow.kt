@@ -157,9 +157,9 @@ fun HistoryRow(
                 }
                 LaunchedEffect(barProgress) {
                     val spec = if (progressEntered) {
-                        tween(durationMillis = 250, easing = FastOutSlowInEasing)
+                        tween<Float>(durationMillis = 250, easing = FastOutSlowInEasing)
                     } else {
-                        tween(PROGRESS_ENTER_DURATION_MS)
+                        tween<Float>(PROGRESS_ENTER_DURATION_MS)
                     }
                     progressEntered = true
                     progressAnim.animateTo(barProgress, spec)
