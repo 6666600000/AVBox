@@ -518,6 +518,7 @@ internal fun DetailStyle2TmdbMatchSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
+        glass = false,
         isScrollable = false,
         slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),
@@ -820,6 +821,7 @@ private fun DetailStyle2SourceSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
+        glass = false,
         isScrollable = false,
         slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),
@@ -1049,6 +1051,7 @@ private fun DetailStyle2EpisodeSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
+        glass = false,
         isScrollable = false,
         slideFromEnd = false,
         modifier = Modifier.fillMaxHeight(0.82f),

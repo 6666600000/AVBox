@@ -110,7 +110,7 @@ import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetSlideFromEnd
 import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
-import com.github.avbox.osc.ui.components.glassSurface
+import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -124,8 +124,6 @@ import com.github.avbox.osc.ui.components.heroPosterSize
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
 import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
-import com.github.avbox.osc.ui.platform.isBlurSupported
-import com.github.avbox.osc.ui.theme.LocalGlassConfig
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
@@ -543,7 +541,7 @@ private fun DetailHeroInfoBlock(
                     .widthIn(min = HeroPlayButtonMinWidth)
                     .height(HeroPlayButtonHeight)
                     .pressScale(playInteraction, PLAYER_PRESS_SCALE)
-                    .glassSurface(CircleShape, MaterialTheme.colorScheme.primary)
+                    .glassTopBarSurface(CircleShape, MaterialTheme.colorScheme.primary)
                     .clickable(
                         interactionSource = playInteraction,
                         indication = LocalIndication.current,
@@ -619,7 +617,7 @@ private fun HeroCircleButton(
         modifier = Modifier
             .size(HeroRouteButtonSize)
             .pressScale(interaction, PLAYER_PRESS_SCALE)
-            .glassSurface(shape, containerColor)
+            .glassTopBarSurface(shape, containerColor)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -780,7 +778,7 @@ internal fun DetailActionRow(
             .widthIn(max = DetailActionGroupMaxWidth)
             .fillMaxWidth(0.5f)
             .height(50.dp)
-            .glassSurface(CircleShape, containerColor),
+            .glassTopBarSurface(CircleShape, containerColor),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.forEachIndexed { index, item ->
@@ -1109,7 +1107,7 @@ private fun heroUrls(images: List<String>?, source: HeroImageSource, sizes: Hero
 
 @Composable
 private fun heroGlassContentColor(fallback: Color): Color =
-    if (LocalGlassConfig.current.controlsEnabled && isBlurSupported()) {
+    if (isTopBarGlassActive()) {
         MaterialTheme.colorScheme.onSurface
     } else {
         fallback

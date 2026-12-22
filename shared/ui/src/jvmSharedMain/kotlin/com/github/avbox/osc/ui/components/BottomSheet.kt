@@ -29,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -64,6 +65,8 @@ import com.github.avbox.osc.ui.platform.playerSheetEndMaxWidth
 import com.github.avbox.osc.ui.theme.ContinuousDialog
 import com.github.avbox.osc.ui.theme.ContinuousSheetStart
 import com.github.avbox.osc.ui.theme.ContinuousSheetTop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -81,6 +84,7 @@ fun AVBoxBottomSheet(
     headerContent: (@Composable () -> Unit)? = null,
     slideFromEnd: Boolean = LocalSheetSlideFromEnd.current,
     endMaxWidth: Dp = Dp.Unspecified,
+    glass: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OverlayRequest(
@@ -92,6 +96,7 @@ fun AVBoxBottomSheet(
         headerContent = headerContent,
         variant = if (slideFromEnd) SheetVariant.END else SheetVariant.BOTTOM,
         endMaxWidth = endMaxWidth,
+        glass = glass,
         content = content,
     )
 }
@@ -107,6 +112,7 @@ fun OverlayRequest(
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
     endMaxWidth: Dp = Dp.Unspecified,
+    glass: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val resolvedEndMaxWidth = resolveEndMaxWidth(endMaxWidth)
@@ -122,6 +128,7 @@ fun OverlayRequest(
             variant = variant,
             dismissible = dismissible,
             endMaxWidth = resolvedEndMaxWidth,
+            glass = glass,
             content = content,
         )
     } else {
@@ -130,7 +137,7 @@ fun OverlayRequest(
             host.submit(
                 SheetRequest(
                     id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                    dismissible, resolvedEndMaxWidth, content,
+                    dismissible, resolvedEndMaxWidth, glass, content,
                 ),
             )
         }
@@ -230,6 +237,7 @@ class SheetRequest(
     val variant: SheetVariant,
     val dismissible: Boolean,
     val endMaxWidth: Dp,
+    val glass: Boolean,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -298,6 +306,7 @@ fun SheetHost(state: SheetHostState) {
                 variant = req.variant,
                 dismissible = req.dismissible,
                 endMaxWidth = req.endMaxWidth,
+                glass = req.glass,
                 externallyClosing = state.closing,
                 onPanelCollapse = state::updatePanelCollapse,
                 onClosed = { state.drop(req.id) },
@@ -311,15 +320,24 @@ fun SheetHost(state: SheetHostState) {
 fun SheetHostScaffold(content: @Composable () -> Unit) {
     val host = remember { SheetHostState() }
     val blurSuppression = remember { OverlayBlurSuppressionState() }
+    val sheetBackdrop = rememberLayerBackdrop()
     CompositionLocalProvider(
         LocalSheetHost provides host,
         LocalOverlayBlurSuppression provides blurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             OverlayBlurBox(panelCollapse = host.panelCollapse) {
-                content()
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .layerBackdrop(sheetBackdrop, pauseRecording = { host.request == null }),
+                ) {
+                    content()
+                }
             }
-            SheetHost(host)
+            CompositionLocalProvider(LocalSheetGlassBackdrop provides sheetBackdrop) {
+                SheetHost(host)
+            }
         }
     }
 }
@@ -336,6 +354,7 @@ private fun SheetOverlay(
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
     endMaxWidth: Dp = SheetMaxWidth,
+    glass: Boolean = true,
     externallyClosing: Boolean = false,
     onPanelCollapse: (Float) -> Unit = {},
     onClosed: () -> Unit = {},
@@ -415,6 +434,7 @@ private fun SheetOverlay(
         isScrollable = isScrollable,
         headerContent = headerContent,
         endMaxWidth = endMaxWidth,
+        glass = glass,
         content = content,
     )
 }
@@ -436,6 +456,7 @@ private fun SheetSurface(
     isScrollable: Boolean = true,
     headerContent: (@Composable () -> Unit)? = null,
     endMaxWidth: Dp = SheetMaxWidth,
+    glass: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val centered = variant == SheetVariant.CENTER
@@ -494,6 +515,14 @@ private fun SheetSurface(
                     .fillMaxWidth()
                     .heightIn(max = panelMaxHeight)
             }
+            val sheetShape = when {
+                centered -> ContinuousDialog
+                fromEnd -> ContinuousSheetStart
+                else -> ContinuousSheetTop
+            }
+            val fallbackColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainer
+            val glassActive = glass && isSheetGlassActive() &&
+                LocalOverlayBlurSuppression.current?.suppressed != true
             Surface(
                 modifier = (if (fromEnd) sizing.then(modifier) else Modifier.then(modifier).then(sizing))
                     .graphicsLayer {
@@ -512,13 +541,21 @@ private fun SheetSurface(
                     .onGloballyPositioned {
                         panelHeightPx = it.size.height
                         panelWidthPx = it.size.width
-                    },
-                shape = when {
-                    centered -> ContinuousDialog
-                    fromEnd -> ContinuousSheetStart
-                    else -> ContinuousSheetTop
+                    }
+                    .then(
+                        if (glassActive) {
+                            Modifier.glassSheetSurface(sheetShape, fallbackColor)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                shape = sheetShape,
+                color = if (glassActive) Color.Transparent else fallbackColor,
+                contentColor = if (glassActive) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.contentColorFor(fallbackColor)
                 },
-                color = containerColor ?: MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 CompositionLocalProvider(
                     LocalSheetDismiss provides { dismiss() },

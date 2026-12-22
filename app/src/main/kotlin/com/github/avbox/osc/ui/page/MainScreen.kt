@@ -65,6 +65,7 @@ import com.github.avbox.osc.ui.LivePlayActivity
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalTopBarGlassPauseRecording
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
+import com.github.avbox.osc.ui.components.LocalSheetGlassBackdrop
 import com.github.avbox.osc.ui.components.LocalSheetHost
 import com.github.avbox.osc.ui.components.LocalOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.OverlayBlurBox
@@ -201,6 +202,7 @@ private fun MainContent() {
             { drawRect(liquidBackdropBgColor); drawContent() }
         }
     val liquidBackdrop = rememberLayerBackdrop(onDraw = liquidBackdropOnDraw)
+    val sheetBackdrop = rememberLayerBackdrop()
     val pauseGlassRecording: () -> Boolean = remember(pagerState, sheetHost) {
         { pagerState.isScrollInProgress || sheetHost.request != null }
     }
@@ -254,6 +256,11 @@ private fun MainContent() {
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             OverlayBlurBox(panelCollapse = sheetHost.panelCollapse) {
+              Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(sheetBackdrop, pauseRecording = { sheetHost.request == null }),
+              ) {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -411,8 +418,11 @@ private fun MainContent() {
                         }
                     }
                 }
+              }
             }
-            SheetHost(sheetHost)
+            CompositionLocalProvider(LocalSheetGlassBackdrop provides sheetBackdrop) {
+                SheetHost(sheetHost)
+            }
         }
     }
 }

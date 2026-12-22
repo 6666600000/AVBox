@@ -26,6 +26,7 @@ fun AVBoxDialog(
     containerColor: Color? = null,
     isScrollable: Boolean = true,
     dismissible: Boolean = true,
+    glass: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) = OverlayRequest(
     onDismissRequest = onDismissRequest,
@@ -34,6 +35,7 @@ fun AVBoxDialog(
     isScrollable = isScrollable,
     variant = SheetVariant.CENTER,
     dismissible = dismissible,
+    glass = glass,
     content = content,
 )
 
