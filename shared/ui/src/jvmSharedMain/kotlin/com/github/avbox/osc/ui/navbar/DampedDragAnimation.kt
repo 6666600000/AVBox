@@ -31,7 +31,9 @@ class DampedDragAnimation(
 
     // 全官方 GlassMotion 导航档，不再自创 spring 参数：
     // 拖拽跟随 navDragFollow、松手/切页指示器落位 navIndicator、
-    // 按压色进/退 navPressEnter/navPressExit。原 scaleX/scaleY
+    // 按压进度进/退 pressDown/pressUp（navPressEnter/Exit 是
+    // SpringSpec<Color>，只适用于直接动画填充色；此处动画的是
+    // Float 进度再 lerp 颜色）。原 scaleX/scaleY
     // 按压缩放恒 1 空转已删。
     private val dragFollowSpec: FiniteAnimationSpec<Float> = GlassMotion.navDragFollow()
     private val indicatorSpec: FiniteAnimationSpec<Float> = GlassMotion.navIndicator()
@@ -75,7 +77,7 @@ class DampedDragAnimation(
     fun press() {
         velocityTracker.resetTracking()
         animationScope.launch {
-            pressProgressAnimation.animateTo(1f, GlassMotion.navPressEnter())
+            pressProgressAnimation.animateTo(1f, GlassMotion.pressDown())
         }
     }
 
@@ -88,7 +90,7 @@ class DampedDragAnimation(
                     .filter { abs(it - valueAnimation.targetValue) < threshold }
                     .first()
             }
-            launch { pressProgressAnimation.animateTo(0f, GlassMotion.navPressExit()) }
+            launch { pressProgressAnimation.animateTo(0f, GlassMotion.pressUp()) }
         }
     }
 
