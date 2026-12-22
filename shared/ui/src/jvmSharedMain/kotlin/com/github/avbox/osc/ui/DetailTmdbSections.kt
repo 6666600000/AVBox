@@ -64,9 +64,9 @@ private val CastAvatarSize = 80.dp
 
 private val CastItemWidth = 92.dp
 
-private val ImmersiveCastAvatarSize = 76.dp
+private val ImmersiveCastAvatarSize = 57.dp
 
-private val ImmersiveCastItemWidth = 88.dp
+private val ImmersiveCastItemWidth = 72.dp
 
 private val CastSheetAvatarSize = 96.dp
 
@@ -234,7 +234,7 @@ private fun TmdbCastBlock(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp),
+            .padding(top = if (immersive) 26.dp else 16.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -268,7 +268,7 @@ private fun TmdbCastBlock(
             state = castState,
             modifier = Modifier.mouseDragScroll(castState),
             contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (immersive) 4.dp else 12.dp),
         ) {
             itemsIndexed(cast, key = { index, _ -> castKeys.getOrElse(index) { "__idx_$index" } }) { _, member ->
                 TmdbCastItem(member, onClick = { selected = member }, card = card, immersive = immersive)

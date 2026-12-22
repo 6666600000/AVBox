@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.Image
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -348,8 +349,9 @@ internal fun DetailHero(
                         Brush.verticalGradient(
                             0f to Color.Black.copy(alpha = 0.12f),
                             0.34f to Color.Transparent,
-                            0.58f to canvasColor.copy(alpha = 0.22f),
-                            0.80f to canvasColor.copy(alpha = 0.78f),
+                            0.52f to canvasColor.copy(alpha = 0.28f),
+                            0.74f to canvasColor.copy(alpha = 0.82f),
+                            0.90f to canvasColor.copy(alpha = 0.96f),
                             1f to canvasColor,
                         ),
                     ),
@@ -369,7 +371,7 @@ internal fun DetailHero(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             DetailHeroTitle(
@@ -378,8 +380,9 @@ internal fun DetailHero(
                 title = title,
                 altTitle = altTitle,
                 year = year,
-                widthFraction = 0.66f,
+                widthFraction = 0.54f,
                 color = Color.White,
+                logoHeight = 56.dp,
             )
             ImmersiveMetaCapsules(
                 year = year,
@@ -389,13 +392,14 @@ internal fun DetailHero(
                     ?: 0,
                 status = detail?.status.orEmpty(),
                 note = note,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
-            val genreLine = types.ifEmpty { detail?.genres.orEmpty().joinToString(MetaSeparator) }
+            val genreLine = detail?.genres.orEmpty().joinToString(MetaSeparator).ifEmpty { types }
             if (genreLine.isNotEmpty()) {
                 Text(
                     text = genreLine,
                     style = MiuixTheme.textStyles.body2,
+                    fontSize = 15.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -406,7 +410,7 @@ internal fun DetailHero(
                 info = state.info,
                 onPlay = onPlay,
                 onLineClick = host::onFlagClick,
-                modifier = Modifier.padding(top = 14.dp),
+                modifier = Modifier.padding(top = 16.dp),
             )
         }
     }
@@ -436,21 +440,22 @@ private fun ImmersiveMetaCapsules(
     if (capsules.isEmpty()) return
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         capsules.forEach { label ->
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(Color.Black.copy(alpha = 0.32f))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = label,
                     style = MiuixTheme.textStyles.body2,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     maxLines = 1,
                 )
@@ -484,26 +489,28 @@ private fun ImmersivePlayRow(
         Row(
             modifier = Modifier
                 .weight(1.55f)
-                .height(52.dp)
+                .height(42.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.16f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                .background(Color.Black.copy(alpha = 0.30f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
                 .clickable(onClick = onPlay)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Image(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
+            // 参考图实心三角：Symbol.Play 为描边三角，改用既有实心播放字形。
+            Icon(
+                painter = painterResource(Res.drawable.player_ic_play),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
-                modifier = Modifier.size(22.dp),
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = continueLabel,
                 style = MiuixTheme.textStyles.title4,
-                fontWeight = FontWeight.Medium,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -512,10 +519,10 @@ private fun ImmersivePlayRow(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .height(52.dp)
+                .height(42.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.16f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                .background(Color.Black.copy(alpha = 0.30f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
                 .clickable {
                     if (!info?.seriesFlags.isNullOrEmpty()) {
                         lineSheetOpen = true
@@ -528,16 +535,31 @@ private fun ImmersivePlayRow(
             horizontalArrangement = Arrangement.Center,
         ) {
             Text(
-                text = buildString {
-                    append(info?.playFlag.orEmpty().ifEmpty { stringResource(Res.string.detail_line) })
-                    if (episodes.isNotEmpty()) append(" (${episodes.size})")
-                },
+                text = info?.playFlag.orEmpty().ifEmpty { stringResource(Res.string.detail_line) },
                 style = MiuixTheme.textStyles.title4,
-                fontWeight = FontWeight.Medium,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
+            )
+            if (episodes.isNotEmpty()) {
+                Text(
+                    text = " (${episodes.size})",
+                    style = MiuixTheme.textStyles.title4,
+                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.85f),
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            // 详情线路胶囊照参考图保留下拉 ∨（其他页面胶囊箭头仍去除）。
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -572,7 +594,7 @@ private fun DetailHeroTopActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TopBarActionBox(
-            icon = MiuixIcons.Symbol.Back,
+            icon = MiuixIcons.Symbol.ChevronBackward,
             contentDescription = stringResource(Res.string.common_back),
             onClick = onBack,
             tint = actionTint,
@@ -597,10 +619,10 @@ private fun DetailHeroTopActions(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = painterResource(Res.drawable.ic_detail_tmdb_match),
+                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Cut),
                         contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 Box(
@@ -626,13 +648,13 @@ private fun DetailHeroTopActions(
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(
-                            if (collected) MiuixIcons.Symbol.BookmarkSelected else MiuixIcons.Symbol.Bookmark,
+                            if (collected) MiuixIcons.Symbol.FavoritesFill else MiuixIcons.Symbol.Favorites,
                         ),
                         contentDescription = stringResource(
                             if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                         ),
                         tint = if (collected) MiuixTheme.colorScheme.primary else Color.White,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(23.dp),
                     )
                 }
             }
@@ -913,7 +935,7 @@ val LocalDetailSeed = staticCompositionLocalOf<Int?> { null }
 
 @Composable
 internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: String, altTitle: String?, year: Int,
-                            widthFraction: Float, color: Color) {
+                            widthFraction: Float, color: Color, logoHeight: Dp = HeroLogoHeight) {
     val epoch by TmdbImages.configEpoch.collectAsState()
     LaunchedEffect(host, title, altTitle, year, epoch) {
         host.ensureTmdbLogo(title, altTitle, year)
@@ -936,7 +958,7 @@ internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: Stri
         Box(
             modifier = Modifier
                 .fillMaxWidth(widthFraction)
-                .height(HeroLogoHeight),
+                .height(logoHeight),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(

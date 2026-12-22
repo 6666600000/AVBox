@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -68,11 +69,13 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,12 +89,23 @@ private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol
     SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile),
 }
 
-/** 导航胶囊内条目：直播与其他 tab 同列（点按打开直播页，不进 pager）。 */
-private enum class NavEntry(val labelRes: StringResource, val icon: VariableSymbol, val tab: AppTab?) {
+/**
+ * 导航胶囊内条目：直播与其他 tab 同列（点按打开直播页，不进 pager）。
+ * [iconWeight] 为 null 时用字形默认字重；直播 Tv / 追剧 Starred
+ * 是描边字形，默认字重下呈线性描边，与首页/记录/我的实心字形
+ * 不统一，故传 [SymbolWeights.Max]（700）实心档（同设置徽章
+ * 图标口径）。其余条目已实心，保持默认字重不加粗。
+ */
+private enum class NavEntry(
+    val labelRes: StringResource,
+    val icon: VariableSymbol,
+    val tab: AppTab?,
+    val iconWeight: Float? = null,
+) {
     HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen, AppTab.HOME),
-    LIVE(Res.string.common_live, MiuixIcons.Symbol.Tv, null),
+    LIVE(Res.string.common_live, MiuixIcons.Symbol.Tv, null, SymbolWeights.Max),
     RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks, AppTab.RECORDS),
-    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred, AppTab.FOLLOWING),
+    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred, AppTab.FOLLOWING, SymbolWeights.Max),
     SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile, AppTab.SETTINGS),
 }
 
@@ -229,7 +243,13 @@ private fun MainContent(bootErrorMsg: String?) {
     val entryLabels = visibleEntries.map { stringResource(it.labelRes) }
     val searchActionLabel = stringResource(Res.string.common_search)
     // GlassNavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
-    val entryIconVectors = remember { NavEntry.entries.associateWith { it.icon.toImageVector() } }
+    // 直播/追剧按 iconWeight 静态化实心档，其余字形默认字重。
+    val entryIconVectors = remember {
+        NavEntry.entries.associateWith { entry ->
+            entry.iconWeight?.let { entry.icon.toImageVector(weight = it) }
+                ?: entry.icon.toImageVector()
+        }
+    }
     val searchIconVector = remember { MiuixIcons.Symbol.Search.toImageVector() }
     val navItems = remember(visibleEntries, entryLabels) {
         visibleEntries.mapIndexed { index, entry ->
@@ -337,13 +357,25 @@ private fun MainContent(bootErrorMsg: String?) {
                             .padding(horizontal = 24.dp)
                             .fillMaxWidth(),
                         trailingAction = {
+                            // 官方 GlassNavigationBar example 口径：
+                            // trailing 独立钮直径 = 栏高
+                            // GlassNavigationBarDefaults.Height（54dp），
+                            // 与胶囊同高。不传 size 时 GlassIconButton
+                            // 默认 GlassTopAppBarDefaults.ButtonSize
+                            // 44dp，比胶囊矮一截（截图问题根因）。
                             GlassIconButton(
                                 onClick = openSearch,
                                 backdrop = if (blurSupported) glassBackdrop else null,
+                                size = GlassNavigationBarDefaults.Height,
                             ) {
                                 Icon(
                                     imageVector = searchIconVector,
                                     contentDescription = searchActionLabel,
+                                    // 与栏内条目图标同尺寸
+                                    // （GlassNavigationBarDefaults.IconSize）。
+                                    modifier = Modifier.size(
+                                        GlassNavigationBarDefaults.IconSize,
+                                    ),
                                 )
                             }
                         },
@@ -362,7 +394,12 @@ private fun MainContent(bootErrorMsg: String?) {
                             selectedTabIndex = { selectedEntryIndex },
                             onTabSelected = selectEntry,
                             tabs = visibleEntries.mapIndexed { index, entry ->
-                                com.github.avbox.osc.ui.navbar.GlassTabItem(entry.icon, entryLabels[index])
+                                // 竖轨同横栏：直播/追剧实心档字重一并传入。
+                                com.github.avbox.osc.ui.navbar.GlassTabItem(
+                                    entry.icon,
+                                    entryLabels[index],
+                                    entry.iconWeight,
+                                )
                             },
                             interactive = { true },
                             actionItem = com.github.avbox.osc.ui.navbar.GlassTabItem(

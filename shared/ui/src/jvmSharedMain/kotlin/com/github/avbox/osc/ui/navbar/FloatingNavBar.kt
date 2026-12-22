@@ -63,6 +63,12 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 data class GlassTabItem(
     val icon: VariableSymbol,
     val label: String,
+    /**
+     * 图标字重；null 用字形默认字重。描边字形（直播 Tv / 追剧
+     * Starred）由调用方传 SymbolWeights.Max 实心档，与其余
+     * 实心字形统一（同横栏 GlassNavigationBar 口径）。
+     */
+    val iconWeight: Float? = null,
 )
 
 private fun Modifier.crossAxisSize(axis: NavAxis, length: Dp): Modifier =
@@ -447,8 +453,15 @@ private fun NavTabItem(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            val iconWeight = tab.iconWeight
             Icon(
-                painter = rememberSymbolPainter(tab.icon),
+                // 指定字重（实心档）与字形默认字重分开取 painter，
+                // 默认档条目渲染与改前完全一致。
+                painter = if (iconWeight != null) {
+                    rememberSymbolPainter(tab.icon, weight = iconWeight)
+                } else {
+                    rememberSymbolPainter(tab.icon)
+                },
                 contentDescription = null,
                 tint = iconColor,
                 modifier = Modifier.size(

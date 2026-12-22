@@ -146,6 +146,10 @@ fun AppTopBarScaffold(
         // renderInRootScaffold=false 注册到自带 GlassOverlayHost，
         // 不经此处）。此前 popupHost={} 会使官方下拉弹窗
         // 注册后永不渲染。
+        // snackbarHost 显式留空：全局 Snackbar 队列只挂根
+        // Scaffold 槽（AppThemeHost/DanmuThemeHost），页级
+        // （含 pager 预载页）逐个挂槽会多宿主抢同一队列。
+        snackbarHost = {},
         topBar = {
           CompositionLocalProvider(
             LocalGlassBackdrop provides backdrop,

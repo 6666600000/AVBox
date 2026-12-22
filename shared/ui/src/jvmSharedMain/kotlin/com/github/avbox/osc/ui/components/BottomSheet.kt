@@ -51,8 +51,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * （OverlayBlurBox）已停用，不再双重遮罩。
  *
  * Glass* 为 Scaffold-hosted Overlay：必须有 Miuix Scaffold 的
- * MiuixPopupHost 承接。存量页面 Scaffold 以 popupHost={} 关闭
- * 宿主、且有无宿主上下文（播放设置路由、AppUpdater 窗口），
+ * MiuixPopupHost 承接。根 Scaffold（AppThemeHost）与
+ * MainScreen Scaffold 的 popupHost 均置空不抢宿主、且有
+ * 无宿主上下文（播放设置路由、AppUpdater 窗口），
  * 故 SheetHost 自带一个透明全屏 Scaffold 作专用宿主并以
  * renderInRootScaffold=false 注册到它自身，不依赖祖先 Scaffold
  * （首页 MainScreen 的 SheetHost 同理，展开必有面板）。
@@ -413,6 +414,10 @@ internal fun GlassOverlayHost(content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxSize(),
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        // popupHost 走官方默认 MiuixPopupHost（本宿主的存在
+        // 理由）；snackbarHost 显式留空，全局 Snackbar 只挂
+        // 根 Scaffold 槽（见 AppSnackbar），临时宿主不抢队列。
+        snackbarHost = {},
     ) {
         content()
     }

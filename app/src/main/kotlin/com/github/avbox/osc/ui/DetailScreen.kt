@@ -212,7 +212,13 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val seedColors = schemeSeed?.let { argb ->
         rememberSeedColors(argb, darkTheme, themeConfig.style)
     }
-    val surfaceColor = seedColors?.surface ?: MiuixTheme.colorScheme.surface
+    // 沉浸式画布取种子色 surfaceContainer（深棕档，照参考图），
+    // surface 过暗去饱和会发黑绿；样式二/flat 维持 surface 不动。
+    val surfaceColor = if (!style2 && !flatHero) {
+        seedColors?.surfaceContainer ?: MiuixTheme.colorScheme.surface
+    } else {
+        seedColors?.surface ?: MiuixTheme.colorScheme.surface
+    }
 
     val uiState = detailUiState(vm)
     val morphImage = backdropSource.ifEmpty { uiState.info?.pic.orEmpty() }

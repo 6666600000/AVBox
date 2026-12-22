@@ -75,6 +75,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -139,6 +141,11 @@ internal fun EpisodeRow(
             host = host,
             info = info,
             episodes = episodes,
+            totalEpisodeCount = maxOf(
+                episodes.size,
+                info.seriesMap?.values?.maxOfOrNull { it.size } ?: 0,
+                state.tmdbDetail?.episodeCount ?: 0,
+            ),
             playIndex = playIndex,
             episodeNumbers = episodeNumbers,
             episodeMeta = episodeMeta,
@@ -237,6 +244,7 @@ private fun ImmersiveEpisodeSection(
     host: DetailHost,
     info: VodInfo,
     episodes: List<VodInfo.VodSeries>,
+    totalEpisodeCount: Int,
     playIndex: Int,
     episodeNumbers: List<Int>,
     episodeMeta: List<TmdbEpisode>?,
@@ -252,12 +260,14 @@ private fun ImmersiveEpisodeSection(
     val firstVisible by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex }
     }
-    val step = if (episodes.size > 15) 10 else 5
-    val segmentLabels = remember(episodes.size, step) {
+    // 步长按总集数算（26 集 -> 1/10/20），不按当前线路集数
+    // （花絮 7 集曾误走步长 5 -> 1/5）。
+    val step = if (totalEpisodeCount > 15) 10 else 5
+    val segmentLabels = remember(totalEpisodeCount, step) {
         buildList {
             add(1)
             var label = step
-            while (label <= episodes.size) {
+            while (label <= totalEpisodeCount) {
                 add(label)
                 label += step
             }
@@ -268,7 +278,7 @@ private fun ImmersiveEpisodeSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp),
+            .padding(top = 6.dp),
     ) {
         Row(
             modifier = Modifier
@@ -277,10 +287,10 @@ private fun ImmersiveEpisodeSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (episodes.size > 1) {
+            if (totalEpisodeCount > 1) {
                 Row(
                     modifier = Modifier
-                        .height(48.dp)
+                        .height(42.dp)
                         .clip(CircleShape)
                         .background(capsuleColor)
                         .border(0.75.dp, capsuleBorder, CircleShape)
@@ -290,14 +300,16 @@ private fun ImmersiveEpisodeSection(
                     segmentLabels.forEach { label ->
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(34.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (label == selectedSegment) primary else Color.Transparent,
                                 )
                                 .clickable {
                                     scope.launch {
-                                        listState.animateScrollToItem(label - 1)
+                                        listState.animateScrollToItem(
+                                            (label - 1).coerceAtMost(episodes.lastIndex),
+                                        )
                                     }
                                 },
                             contentAlignment = Alignment.Center,
@@ -305,6 +317,12 @@ private fun ImmersiveEpisodeSection(
                             Text(
                                 text = label.toString(),
                                 style = MiuixTheme.textStyles.body1,
+                                fontSize = 16.sp,
+                                fontWeight = if (label == selectedSegment) {
+                                    FontWeight.SemiBold
+                                } else {
+                                    FontWeight.Normal
+                                },
                                 color = Color.White,
                                 maxLines = 1,
                             )
@@ -315,7 +333,7 @@ private fun ImmersiveEpisodeSection(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(42.dp)
                     .clip(CircleShape)
                     .background(capsuleColor)
                     .border(0.75.dp, capsuleBorder, CircleShape)
@@ -323,16 +341,18 @@ private fun ImmersiveEpisodeSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                ImmersiveToolIcon(
-                    icon = if (tmdbMode) MiuixIcons.Symbol.Ai else MiuixIcons.Symbol.Playlist,
+                // 星光：rc06 Symbol 无 Sparkles，用 Lucide 形态矢量（蓝=TMDB 模式）。
+                ImmersiveToolDrawableIcon(
+                    drawable = Res.drawable.ic_detail_sparkles,
                     tint = if (tmdbMode) primary else Color.White,
                     onClick = {
                         tmdbMode = !tmdbMode
                         PlatformToast.show(if (tmdbMode) tmdbModeText else originalModeText)
                     },
                 )
-                ImmersiveToolIcon(
-                    icon = MiuixIcons.Symbol.FitToScreen,
+                // 准星定位当前集：rc06 Symbol 无 Crosshair，用 Lucide 形态矢量。
+                ImmersiveToolDrawableIcon(
+                    drawable = Res.drawable.ic_detail_crosshair,
                     tint = Color.White,
                     onClick = {
                         if (playIndex in episodes.indices) {
@@ -355,8 +375,9 @@ private fun ImmersiveEpisodeSection(
                         .height(20.dp)
                         .background(Color.White.copy(alpha = 0.2f)),
                 )
-                ImmersiveToolIcon(
-                    icon = MiuixIcons.Symbol.GridView,
+                // 播放列表（叠层矩形+三角）：既有 ic_detail_episodes 字形与参考图一致。
+                ImmersiveToolDrawableIcon(
+                    drawable = Res.drawable.ic_detail_episodes,
                     tint = Color.White,
                     onClick = { host.onEpisodeSheetOpen() },
                 )
@@ -384,7 +405,7 @@ private fun ImmersiveEpisodeSection(
                         title = title,
                         episodeNumber = episodeNumbers.getOrNull(index)?.takeIf { it > 0 }
                             ?: (index + 1),
-                        showBadge = tmdbMode && episodes.size > 1 && meta != null,
+                        showBadge = totalEpisodeCount > 1,
                         stillPath = stillPath,
                         coverUrl = coverUrl,
                         selected = index == playIndex,
@@ -403,16 +424,14 @@ private fun ImmersiveEpisodeSection(
             val fraction = (firstVisible.toFloat() / (episodes.size - 1)).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
-                    .padding(start = 16.dp, top = 14.dp)
-                    .width(64.dp)
-                    .height(4.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f)),
+                    .padding(start = 16.dp, top = 16.dp)
+                    .width(72.dp)
+                    .height(4.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .offset(x = 36.dp * fraction)
-                        .width(28.dp)
+                        .offset(x = 28.dp * fraction)
+                        .width(44.dp)
                         .height(4.dp)
                         .clip(CircleShape)
                         .background(primary),
@@ -426,7 +445,7 @@ private fun ImmersiveEpisodeSection(
 private fun ImmersiveToolIcon(icon: VariableSymbol, tint: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(36.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -435,7 +454,29 @@ private fun ImmersiveToolIcon(icon: VariableSymbol, tint: Color, onClick: () -> 
             painter = rememberSymbolPainter(icon),
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun ImmersiveToolDrawableIcon(
+    drawable: org.jetbrains.compose.resources.DrawableResource,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(drawable),
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(21.dp),
         )
     }
 }
@@ -453,20 +494,15 @@ private fun ImmersiveEpisodeCard(
     val primary = MiuixTheme.colorScheme.primary
     Column(
         modifier = Modifier
-            .width(200.dp)
+            .width(160.dp)
             .clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(
-                    width = if (selected) 2.dp else 0.dp,
-                    color = if (selected) primary else Color.Transparent,
-                    shape = RoundedCornerShape(12.dp),
-                ),
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.White.copy(alpha = 0.08f)),
         ) {
             if (stillPath.isNotEmpty()) {
                 AsyncImage(
@@ -484,51 +520,66 @@ private fun ImmersiveEpisodeCard(
                 )
             }
             if (showBadge) {
-                Text(
-                    text = episodeNumber.toString(),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = Color.White,
-                    maxLines = 1,
+                Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
+                        .clip(RoundedCornerShape(5.dp))
                         .background(
-                            if (selected) primary else Color.Black.copy(alpha = 0.55f),
+                            if (selected) primary else Color.Black.copy(alpha = 0.72f),
                         )
-                        .padding(horizontal = 7.dp, vertical = 1.dp),
-                )
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = episodeNumber.toString(),
+                        style = MiuixTheme.textStyles.footnote1,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
             }
             if (selected) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                        .size(28.dp)
+                        .padding(7.dp)
+                        .size(21.dp)
                         .clip(CircleShape)
                         .background(Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
+                        painter = painterResource(Res.drawable.player_ic_play),
                         contentDescription = null,
                         tint = Color.Black,
                         modifier = Modifier
                             .offset(x = 1.dp)
-                            .size(15.dp),
+                            .size(12.dp),
                     )
                 }
+                // 选中蓝边框必须画在剧照之上（此前 border 在图片下层被完全盖住）。
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .border(2.dp, primary, RoundedCornerShape(10.dp)),
+                )
             }
         }
         Text(
             text = title,
             style = MiuixTheme.textStyles.body2,
+            fontSize = 15.sp,
             color = Color.White,
+            textAlign = TextAlign.Start,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .padding(top = 7.dp),
         )
     }
 }
@@ -541,9 +592,9 @@ private fun ImmersiveEpisodeNameCard(
 ) {
     Box(
         modifier = Modifier
-            .width(200.dp)
+            .width(160.dp)
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(Color.White.copy(alpha = 0.1f))
             .border(
                 width = if (selected) 2.dp else 0.75.dp,

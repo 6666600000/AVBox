@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -28,8 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ import java.io.File
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -131,10 +133,16 @@ internal fun DanmuThemeHost(content: @Composable () -> Unit) {
             pureBlack = themeSnapshot.pureBlack,
         ),
     ) {
-        // 官方 Snackbar 宿主（同 AppThemeHost 接线，日志两页独立 Activity）。
-        Box {
+        // 官方 Snackbar 接法同 AppThemeHost：挂根 Scaffold 的
+        // snackbarHost 槽（日志两页独立 Activity）；透明底 +
+        // insets 清零、popupHost 置空不抢各页弹窗宿主。
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            popupHost = {},
+            snackbarHost = { AppSnackbar.Host() },
+        ) {
             content()
-            AppSnackbar.Host(modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
 }
