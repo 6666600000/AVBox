@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -57,7 +56,6 @@ import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -110,15 +108,15 @@ private fun NavContainer(
  * ——bar 档 puredThinGlass（20dp blur，经官方
  * GlassNavigationBarDefaults.material dynamic 染色取材）、alpha 恒 1、
  * shading=false、style 固定浅色低光 GlassDefaults.Style（不随
- * 深浅切换，同官方 glassPanel 默认）、Small 描边（官方
- * GlassNavigationBarDefaults.stroke 为 Middle 档，故按深浅直取
- * SmallDark/SmallLight）、indicator 配官方默认值。
+ * 深浅切换，同官方 glassPanel 默认）、Middle 描边（直取官方
+ * GlassNavigationBarDefaults.stroke()）、indicator 配官方默认值。
  * [backdrop] 是宿主 miuix rememberLayerBackdrop 录制的内容层，
  * 本栏在录制层之外采样它得到真实模糊；传 null 走官方
  * 不透明形态。玻璃常开，无开关。
  * 规格按官方 FloatingNavigationBar：仅图标（28dp
  * [FloatingNavigationBarDefaults.IconSize]，无标签，标签只作
- * 无障碍描述）、未选中 alpha 0.4、玻璃高 54dp
+ * 无障碍描述）、单槽主轴 48dp（图标 28 + IconPadding 10×2，
+ * 见 NavMetrics.SLOT_MAIN_DP）、未选中 alpha 0.4、玻璃高 54dp
  * （GlassNavigationBarDefaults.Height）；无按压缩放
  * （pressScale 已去，指示器只平移 + 按压色）。拖拽指示器、
  * 阻尼动画与 action 槽位保留。
@@ -140,7 +138,6 @@ fun FloatingNavBar(
     val actionSlot = actionItem?.let { NavMetrics.actionSlotFor(tabsCount) }
     val slotCount = tabsCount + if (actionItem != null) 1 else 0
     val isHorizontal = axis == NavAxis.Horizontal
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val containerColor = MiuixTheme.colorScheme.surfaceContainer
     val indicatorColor = GlassNavigationBarDefaults.indicatorColor()
     val indicatorPressedColor = GlassNavigationBarDefaults.indicatorPressedColor()
@@ -272,7 +269,7 @@ fun FloatingNavBar(
                     style = GlassDefaults.Style,
                     alpha = 1f,
                     material = GlassNavigationBarDefaults.material(),
-                    stroke = if (isDark) GlassEdgeStrokes.SmallDark else GlassEdgeStrokes.SmallLight,
+                    stroke = GlassNavigationBarDefaults.stroke(),
                     shading = false,
                     fallback = Modifier
                         .clip(RoundedCornerShape(999.dp))

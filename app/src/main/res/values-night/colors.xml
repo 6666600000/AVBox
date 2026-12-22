@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_background">#161C28</color>
+    <!-- HyperOS/Miuix 深色色板（HyperOsDarkColors）：纯黑画布、提亮主蓝。 -->
+    <color name="hyperos_primary">#2E7CF6</color>
+    <color name="hyperos_primary_dark">#2E7CF6</color>
+    <color name="hyperos_accent">#2E7CF6</color>
+
+    <color name="window_background">#000000</color>
 
     <color name="ic_launcher_background">#211F26</color>
 </resources>

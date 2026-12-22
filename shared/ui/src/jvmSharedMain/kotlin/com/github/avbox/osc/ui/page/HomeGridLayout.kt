@@ -505,8 +505,6 @@ private fun HomeFilterChip(
         selected = selected,
         onClick = onClick,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = HomeFilterChipPadding, vertical = 7.dp),
         centerLabel = textAlign != null,
-        minHeight = 32.dp,
     )
 }

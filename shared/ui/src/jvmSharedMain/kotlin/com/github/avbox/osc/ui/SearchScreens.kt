@@ -51,14 +51,11 @@ import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.osc.ui.platform.PlatformLinearProgress
-import com.github.avbox.osc.ui.theme.ContinuousMenuContainer
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
@@ -67,6 +64,10 @@ import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -87,114 +88,38 @@ fun LayoutSwitchAction(
                 tint = MiuixTheme.colorScheme.onSurface,
                             )
         }
+        // 布局菜单并入官方 GlassPopup 形态（同 OptionMenu）：
+        // sizing 全官方（宽 200-288dp、SafeMargin 12dp、morph），
+        // 行用官方 GlassPopupItem（图标 + 选中勾/primary），
+        // 不再自绘 Card 行/156dp 窄面板。
         AnchoredMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = ContinuousMenuContainer,
-            // 官方画布色，不再 surfaceContainer 白卡覆盖。
-            containerColor = MiuixTheme.colorScheme.surface,
+            sizing = GlassPopupSizing(),
         ) {
             Column(
-                modifier = Modifier
-                    .width(156.dp)
-                    .padding(horizontal = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.widthIn(
+                    min = GlassPopupDefaults.MinWidth,
+                    max = GlassPopupDefaults.MaxWidth,
+                ),
             ) {
-                LayoutSwitchCard(
-                    icon = MiuixIcons.Symbol.HorizontalSplit,
-                    label = stringResource(Res.string.search_result_layout_horizontal),
+                GlassPopupItem(
+                    text = stringResource(Res.string.search_result_layout_horizontal),
+                    icon = MiuixIcons.Symbol.HorizontalSplit.toImageVector(),
                     selected = selected == SearchLayout.Horizontal,
                     onClick = {
                         expanded = false
                         onSelect(SearchLayout.Horizontal)
                     },
                 )
-                LayoutSwitchCard(
-                    icon = MiuixIcons.Symbol.VerticalSplit,
-                    label = stringResource(Res.string.search_result_layout_vertical),
+                GlassPopupItem(
+                    text = stringResource(Res.string.search_result_layout_vertical),
+                    icon = MiuixIcons.Symbol.VerticalSplit.toImageVector(),
                     selected = selected == SearchLayout.Vertical,
                     onClick = {
                         expanded = false
                         onSelect(SearchLayout.Vertical)
                     },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun LayoutSwitchCard(
-    icon: VariableSymbol,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    // 统一选中语言（同 MiuixChip）：选中白卡 + primary 字/图标
-    // + 1dp primary 描边，未选中灰底 + onSurface 字。
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (selected) {
-                    Modifier.border(
-                        1.dp,
-                        MiuixTheme.colorScheme.primary,
-                        RoundedCornerShape(CardDefaults.CornerRadius),
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-        cornerRadius = CardDefaults.CornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = if (selected) {
-                MiuixTheme.colorScheme.surfaceContainer
-            } else {
-                MiuixTheme.colorScheme.surfaceContainerHigh
-            },
-            contentColor = if (selected) {
-                MiuixTheme.colorScheme.primary
-            } else {
-                MiuixTheme.colorScheme.onSurface
-            },
-        ),
-        showIndication = true,
-        onClick = onClick,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 选中 primary 标题/图标 + 对勾，描边见上。
-            Icon(
-                painter = rememberSymbolPainter(icon),
-                contentDescription = null,
-                tint = if (selected) {
-                    MiuixTheme.colorScheme.primary
-                } else {
-                    MiuixTheme.colorScheme.onSurface
-                },
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = label,
-                style = MiuixTheme.textStyles.body2,
-                color = if (selected) {
-                    MiuixTheme.colorScheme.primary
-                } else {
-                    MiuixTheme.colorScheme.onSurface
-                },
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-            )
-            if (selected) {
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
                 )
             }
         }

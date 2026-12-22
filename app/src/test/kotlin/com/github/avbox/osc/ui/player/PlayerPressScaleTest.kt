@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.player
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,6 +51,6 @@ class PlayerPressScaleTest {
     fun pressScaleIsInwardButNotCollapsing() {
         assertTrue(PLAYER_PRESS_SCALE < 1f)
         assertTrue(PLAYER_PRESS_SCALE > 0f)
-        assertTrue(PLAYER_PRESS_SCALE in 0.85f..0.95f)
+        assertEquals(0.99f, PLAYER_PRESS_SCALE, 0.001f)
     }
 }

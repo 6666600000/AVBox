@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 <string name="app_name">OneBox</string>
-    <string name="splash_subtitle">影 音</string>
+<string name="logvar_service_not_started">LogVar 服务未启动</string>
+<string name="logvar_no_log">(无日志)</string>
 </resources>

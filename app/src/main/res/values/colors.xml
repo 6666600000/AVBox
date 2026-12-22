@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="color_6200EE">#6200EE</color>
-    <color name="color_3700B3">#3700B3</color>
-    <color name="color_03DAC5">#03DAC5</color>
+    <!-- HyperOS/Miuix 色板（MiuixBridge HyperOsLightColors）：主蓝与灰画布。 -->
+    <color name="hyperos_primary">#0A59F7</color>
+    <color name="hyperos_primary_dark">#0A59F7</color>
+    <color name="hyperos_accent">#0A59F7</color>
 
-    <color name="window_background">#E6EEFA</color>
+    <color name="window_background">#F7F7F7</color>
 </resources>

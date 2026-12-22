@@ -4,7 +4,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -104,9 +103,9 @@ fun SearchScreen(
                 query = query,
                 onQueryChange = { query = it },
                 onSearch = { submit(query) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp),
+                // 与返回钮间距由顶栏 TitleControlSpacing(12dp) 承担，
+                // 搜索框不再自加 start padding 叠加。
+                modifier = Modifier.fillMaxWidth(),
                 trailing = {
                     LayoutSwitchAction(
                         selected = resultLayout,

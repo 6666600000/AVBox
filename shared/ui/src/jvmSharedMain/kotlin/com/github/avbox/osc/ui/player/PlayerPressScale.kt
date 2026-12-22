@@ -11,6 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import top.yukonga.miuix.kmp.glass.GlassMotion
 
 class PlayerPressState {
@@ -27,7 +32,9 @@ class PlayerPressState {
     }
 }
 
-const val PLAYER_PRESS_SCALE = 0.9f
+// 官方 GlassMotion pressDown/pressUp 口径：按压目标缩放 0.99
+// （与下方注释一致，旧 0.9 自创值退役）。
+const val PLAYER_PRESS_SCALE = 0.99f
 
 @Composable
 fun Modifier.playerPressEffect(
@@ -40,6 +47,22 @@ fun Modifier.playerPressEffect(
     val longClick by rememberUpdatedState(onLongClick)
     val hasLongClick = onLongClick != null
     return this
+        // 触控面即调用方给的 box（播放钮已扩到官方 >=40dp 档）；
+        // 语义合并子图标/文字的 contentDescription，Role.Button +
+        // onClick/onLongClick 动作供无障碍触发（指针路径不变）。
+        .semantics(mergeDescendants = true) {
+            role = Role.Button
+            onClick {
+                tap()
+                true
+            }
+            if (hasLongClick) {
+                onLongClick {
+                    longClick?.invoke()
+                    true
+                }
+            }
+        }
         .graphicsLayer {
             scaleX = scale
             scaleY = scale

@@ -33,7 +33,6 @@ kotlin {
             api(libs.miuix.glass)
             api(libs.miuix.blur)
             api(libs.miuix.icons.symbol)
-            api(compose.materialIconsExtended)
             api(compose.components.resources)
         }
 

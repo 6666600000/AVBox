@@ -146,8 +146,11 @@ private fun RowScope.PlayerActionIconButton(
     onLongClick: (() -> Unit)? = null,
 ) {
     val iconSet = LocalPlayerIconSet.current
+    // 触控面 = 整个 box（顶栏 VS_60/预览 42dp、竖屏展开行高
+    // VS_70，均 >=40dp 官方档），不再只有图标/文字可点。
     Box(
-        if (expand) Modifier.weight(1f).height(box) else Modifier.size(box),
+        (if (expand) Modifier.weight(1f).height(box) else Modifier.size(box))
+            .playerPressEffect(onTap = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center,
     ) {
         if (iconSet == PlayerIconSet.Text) {
@@ -156,15 +159,12 @@ private fun RowScope.PlayerActionIconButton(
                 color = Color.White,
                 style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
-                modifier = Modifier.playerPressEffect(onTap = onClick, onLongClick = onLongClick),
             )
         } else {
             Image(
                 painter = painterResource(iconSet.iconRes(icon)),
                 contentDescription = contentDescription,
-                modifier = Modifier
-                    .size(iconSize)
-                    .playerPressEffect(onTap = onClick, onLongClick = onLongClick),
+                modifier = Modifier.size(iconSize),
             )
         }
     }

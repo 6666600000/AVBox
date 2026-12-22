@@ -1,7 +1,5 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,8 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
@@ -31,7 +27,6 @@ import androidx.compose.ui.window.PopupProperties
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
@@ -54,21 +49,23 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
  * 描边、style 固定浅色低光（GlassDefaults.Style）、
  * maxHeight 416dp、SafeMargin 12dp、入/退场 morph 动画由
  * GlassPopup 自带（show=false 后保持组合至退场播完再注销）。
- * 面板后另垫官方 [GlassPopupDefaults.maskColor] α0.4 mask，
- * 随 show 同步淡入/淡出。
+ * 官方 GlassPopup 无 mask，本宿主亦不垫 α0.4 mask。
  *
  * 锚点语义：标记位于调用点 Box 的放置位置（顶始角，或调用方
- * align(BottomEnd) 的零尺寸盒即行底末角）。面板以
+ * align(BottomEnd) 的零尺寸盒即行底末角）。面板默认以
  * Alignment.Start 对齐锚点左缘并由官方 placement 在窗口
  * SafeMargin 内夹紧、放不下翻到锚点上方；行底末角锚点因此
  * 表现为行下方右对齐，图标锚点表现为覆盖图标向右下展开
- * （官方 dropdown 覆盖锚点的形态）。
+ * （官方 dropdown 覆盖锚点的形态）。[horizontalAlignment]
+ * 传 End 时面板右缘对齐锚点右缘（播放器倍速钮在底栏右侧，
+ * 面板向左展开不越 SafeMargin）。
  *
- * [shape]/[modifier]/[containerColor] 为存量签名兼容保留：
- * 圆角统一官方 CornerRadius 24dp，尺寸上限统一官方 sizing
- * （存量 heightIn(max=280dp) 之类由 maxHeight 416dp 取代），
- * 底色统一官方 GlassPopupDefaults.containerColor()（两菜单
- * 不再一处官方一处 surfaceContainer），均不再生效。
+ * [themeWrapper] 在根宿主渲染位包住整个 GlassPopup（材质/
+ * 描边/底色与行色同主题）：播放器倍速菜单传 PlayerDarkTheme
+ * 恒深色，不跟随浅色主题；普通菜单为 null 跟随应用主题。
+ *
+ * 圆角统一官方 CornerRadius 24dp，尺寸上限统一官方 sizing，
+ * 底色统一官方 GlassPopupDefaults.containerColor()。
  *
  * backdrop 在发起点捕获 [LocalSheetBackdrop]（页级录制，
  * 内容内玻璃面不读该通道防自采样；顶栏槽位发起回退
@@ -79,10 +76,9 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 fun AnchoredMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    shape: Shape,
-    containerColor: Color,
-    modifier: Modifier = Modifier,
     sizing: GlassPopupSizing = GlassPopupSizing(minWidth = 0.dp),
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalSheetHost.current
@@ -120,6 +116,8 @@ fun AnchoredMenu(
                     anchorBounds = bounds,
                     backdrop = backdrop,
                     sizing = sizing,
+                    horizontalAlignment = horizontalAlignment,
+                    themeWrapper = themeWrapper,
                     content = content,
                 ),
             )
@@ -151,7 +149,9 @@ fun AnchoredMenu(
                         anchorBounds = anchorBounds,
                         backdrop = null,
                         sizing = sizing,
-                            content = content,
+                        horizontalAlignment = horizontalAlignment,
+                        themeWrapper = themeWrapper,
+                        content = content,
                     ),
                 )
             }
@@ -178,13 +178,15 @@ class MenuRequest(
     val anchorBounds: Rect,
     val backdrop: Backdrop?,
     val sizing: GlassPopupSizing,
+    val horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
 /**
- * 菜单渲染层：α0.4 mask + 官方 [GlassPopup]。必须位于根 Box 内
- * （BoxScope），且排在底抽屉/对话框宿主之后以保证菜单在上层。
- * mask 只绘制不消费触摸，外点关闭由 GlassPopup 自带的全屏
+ * 菜单渲染层：官方 [GlassPopup]（无 mask，同官方形态）。
+ * 必须位于根 Box 内（BoxScope），且排在底抽屉/对话框宿主
+ * 之后以保证菜单在上层。外点关闭由 GlassPopup 自带的全屏
  * dismiss 层承担。
  */
 @Composable
@@ -193,30 +195,32 @@ fun BoxScope.GlassMenuOverlay(request: MenuRequest) {
     // BackHandler 先于宿主面板的返回处理消费（与 GlassPopup
     // 自带预测返回重复触发亦幂等，调用方只置 expanded=false）。
     PlatformBackHandler(enabled = request.show) { request.onDismissRequest() }
-    val maskAlpha by animateFloatAsState(
-        targetValue = if (request.show) 1f else 0f,
-        animationSpec = GlassMotion.popupMorphFade(request.show),
-        label = "glassMenuMask",
-    )
-    if (maskAlpha > 0.001f) {
-        val mask = GlassPopupDefaults.maskColor()
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(mask.copy(alpha = mask.alpha * maskAlpha)),
-        )
+    val boxScope = this
+    val popup: @Composable () -> Unit = {
+        with(boxScope) {
+            GlassPopup(
+                show = request.show,
+                onDismissRequest = request.onDismissRequest,
+                anchorBounds = request.anchorBounds,
+                backdrop = request.backdrop,
+                sizing = request.sizing,
+                visuals = GlassPopupDefaults.visuals(
+                    containerColor = GlassPopupDefaults.containerColor(),
+                ),
+                cornerRadius = GlassPopupDefaults.CornerRadius,
+                horizontalAlignment = request.horizontalAlignment,
+                content = request.content,
+            )
+        }
     }
-    GlassPopup(
-        show = request.show,
-        onDismissRequest = request.onDismissRequest,
-        anchorBounds = request.anchorBounds,
-        backdrop = request.backdrop,
-        sizing = request.sizing,
-        visuals = GlassPopupDefaults.visuals(containerColor = GlassPopupDefaults.containerColor()),
-        cornerRadius = GlassPopupDefaults.CornerRadius,
-        horizontalAlignment = Alignment.Start,
-        content = request.content,
-    )
+    // themeWrapper 包住整个 GlassPopup：visuals 的材质/描边/
+    // 底色在包装主题内求值，与行色同主题（倍速恒深色）。
+    val wrapper = request.themeWrapper
+    if (wrapper != null) {
+        wrapper(popup)
+    } else {
+        popup()
+    }
 }
 
 /** 单槽菜单宿主状态：同一时刻只渲染一个菜单请求。 */

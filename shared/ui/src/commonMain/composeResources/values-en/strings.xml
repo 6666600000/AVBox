@@ -237,6 +237,15 @@
     <string name="log_empty">No logs</string>
     <string name="log_export_done">Logs exported</string>
     <string name="log_export_failed">Failed to export logs</string>
+    <string name="logvar_title">OneBox LogVar Logs</string>
+    <string name="logvar_empty">(No logs)</string>
+    <string name="logvar_export_log">Export logs</string>
+    <string name="logvar_copied">Copied</string>
+    <string name="logvar_cleared">Cleared</string>
+    <string name="logvar_record">Record logs</string>
+    <string name="logvar_read_failed">Failed to read logs</string>
+    <string name="logvar_copy_log">Copy logs</string>
+    <string name="logvar_clear_log">Clear logs</string>
     <string name="weekday_mon">Mon</string>
     <string name="weekday_tue">Tue</string>
     <string name="weekday_wed">Wed</string>
@@ -628,6 +637,7 @@
     <string name="player_next_episode">Next episode</string>
     <string name="player_seek_back">Back 10 seconds</string>
     <string name="player_seek_forward">Forward 10 seconds</string>
+    <string name="player_seek_progress">Playback progress</string>
     <string name="home_hot_recommend">Popular</string>
     <string name="home_load_failed">Home page failed to load. Check your network and try again</string>
     <string name="home_load_partial_timeout">Some content timed out. Pull down to refresh</string>

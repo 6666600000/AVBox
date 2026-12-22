@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -24,7 +23,6 @@ import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.glassSurface
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -41,9 +39,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 但不展开为 SearchBar 全屏态，提交走 onSearch。清除钮用官方 [SearchClearButton]，trailing 槽位
  * （布局切换/订阅菜单）跟在其后。玻璃口径同官方：material 经
  * GlassNavigationBarDefaults.material dynamic 染色、style 固定
- * GlassDefaults.Style（visuals 默认）、Small 描边（官方
- * GlassNavigationBarDefaults.stroke 为 Middle 档，按深浅直取
- * SmallDark/SmallLight）。
+ * GlassDefaults.Style（visuals 默认）、Middle 描边（直取官方
+ * GlassNavigationBarDefaults.stroke()）。
  */
 @Composable
 fun SearchField(
@@ -55,13 +52,12 @@ fun SearchField(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MiuixTheme.colorScheme
-    val isDark = colors.background.luminance() < 0.5f
     var expanded by remember { mutableStateOf(false) }
     val glass = glassSurface(
         backdrop = LocalGlassBackdrop.current,
         visuals = GlassPopupDefaults.visuals(
             alpha = 1f,
-            stroke = if (isDark) GlassEdgeStrokes.SmallDark else GlassEdgeStrokes.SmallLight,
+            stroke = GlassNavigationBarDefaults.stroke(),
             material = GlassNavigationBarDefaults.material(),
             containerColor = colors.surfaceContainer,
         ),

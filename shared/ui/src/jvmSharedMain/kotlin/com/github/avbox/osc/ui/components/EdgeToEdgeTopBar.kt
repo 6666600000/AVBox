@@ -80,8 +80,10 @@ private val TopBarHeight: Dp = TopAppBarDefaults.CollapsedHeight
  * bottomContent 又会叠加一整行高度。故宿主换 miuix Scaffold +
  * MiuixScrollBehavior，栏体用 miuix Surface 自组等价行：
  * 几何按官方小顶栏（行高 CollapsedHeight 52dp；无导航图标标题始于
- * 16dp、有则导航图标始于 16dp 且标题在其后 4dp、actions
- * 右距 16dp、标题槽横向 4dp 内边距），透明底色、状态栏
+ * TitlePadding 26dp、有则导航图标始于 NavigationIconPadding
+ * 16dp 且标题在其后 TitleControlSpacing 12dp、actions 右距
+ * ActionIconPadding 16dp、标题槽尾距保留 4dp 不挤复合槽位），
+ * 数值直取 TopAppBarDefaults 公开档位，透明底色、状态栏
  * inset 与 topBarStartInset 语义不变。collapseEnabled 时
  * MiuixScrollBehavior 驱动 heightOffset 整栏折叠隐藏
  * （旧 M3 exitUntilCollapsed 对小顶栏即整栏折叠），栏高与
@@ -204,19 +206,30 @@ fun AppTopBarScaffold(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (navigationIcon != null) {
-                        Box(modifier = Modifier.padding(start = 16.dp)) { navigationIcon() }
+                        Box(
+                            modifier = Modifier.padding(
+                                start = TopAppBarDefaults.NavigationIconPadding,
+                            ),
+                        ) { navigationIcon() }
                     } else {
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(TopAppBarDefaults.TitlePadding))
                     }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 4.dp),
+                            .padding(
+                                start = if (navigationIcon != null) {
+                                    TopAppBarDefaults.TitleControlSpacing
+                                } else {
+                                    0.dp
+                                },
+                                end = 4.dp,
+                            ),
                     ) {
                         titleContent()
                     }
                     Row(
-                        modifier = Modifier.padding(end = 16.dp),
+                        modifier = Modifier.padding(end = TopAppBarDefaults.ActionIconPadding),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         actions()
@@ -285,7 +298,7 @@ fun TopBarActionBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = MiuixTheme.colorScheme.onSurface,
-    fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainerHighest,
+    fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainer,
 ) {
     // 官方 IconButton 承担 Role/圆形按压洗色（同
     // PageActions.ManageActionIcon 接线），玻璃面仍由

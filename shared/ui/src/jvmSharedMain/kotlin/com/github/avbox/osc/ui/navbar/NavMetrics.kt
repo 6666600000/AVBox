@@ -9,7 +9,11 @@ object NavMetrics {
     /** 玻璃栏高：官方 GlassNavigationBarDefaults.Height（54dp）。 */
     const val BAR_CROSS_DP = 54
 
-    const val SLOT_MAIN_DP = 56
+    /**
+     * 悬浮导航单槽主轴长：官方 FloatingNavigationBarDefaults
+     * 图标 28dp + IconPadding 10dp×2 = 48dp（横竖同档）。
+     */
+    const val SLOT_MAIN_DP = 48
 
     const val FLOATING_OVERLAY_DP = BAR_CROSS_DP + MARGIN_DP
 

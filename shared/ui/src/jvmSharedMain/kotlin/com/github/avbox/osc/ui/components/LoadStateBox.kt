@@ -144,7 +144,9 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
                     alpha = fade.value
                 }
                 .clip(RoundedCornerShape(EmptyIconCornerRadius))
-                .background(MiuixTheme.colorScheme.dividerLine),
+                // 填充角色 surfaceContainerHigh（卡内嵌灰），
+                // dividerLine 只作分隔/描边，不作填充。
+                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
         )
         Icon(
             painter = rememberSymbolPainter(icon),

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 <string name="app_name">OneBox</string>
-    <string name="splash_subtitle">VIDEO</string>
+<string name="logvar_service_not_started">LogVar service is not running</string>
+<string name="logvar_no_log">(No logs)</string>
 </resources>

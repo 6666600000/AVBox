@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -26,7 +29,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val MiuixChipContentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
 
-private val MiuixChipMinHeight = 36.dp
+/**
+ * chip 默认触控高：miuix 无官方 Chip 组件，取官方可点控件
+ * 最小高档 [ButtonDefaults.MinHeight]（40dp，同
+ * IconButtonDefaults.MinHeight）。
+ */
+private val MiuixChipMinHeight: Dp = ButtonDefaults.MinHeight
 
 /**
  * 全站 chip 统一选中语言（筛选/Weekday/历史/首页筛选同一套）：
@@ -34,9 +42,10 @@ private val MiuixChipMinHeight = 36.dp
  * （官方 primary 选中语言，容器不做 primary/primaryContainer
  * 蓝填充）；未选中 = surfaceContainerHigh 灰底 + onSurface 字、
  * 无描边。圆角统一 [TabRowDefaults.TabRowCornerRadius]（12dp），
- * 文字 body2。几何全站一档：内边距恒 14×8dp、最小高恒
- * [MiuixChipMinHeight]；[contentPadding]/[minHeight] 参数仅为
- * 存量调用签名兼容保留，不再改变几何（五种内边距/最小高收一）。
+ * 文字 body2。默认几何一档：内边距 14×8dp、触控高
+ * [MiuixChipMinHeight]（40dp）；[contentPadding]/[minHeight]
+ * 参数真实生效（调用方显式传值即按传值，触控面与文字
+ * 垂直居中随之调整），不再静默忽略。
  */
 @Composable
 fun MiuixChip(
@@ -49,15 +58,15 @@ fun MiuixChip(
     selectable: Boolean = true,
     /** 额外描边（如 Weekday 的今日标记），与选中描边同色同宽。 */
     outlined: Boolean = false,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+    contentPadding: PaddingValues = MiuixChipContentPadding,
     centerLabel: Boolean = false,
     labelFontSize: TextUnit = TextUnit.Unspecified,
-    minHeight: Dp = 0.dp,
+    minHeight: Dp = MiuixChipMinHeight,
 ) {
     val colors = MiuixTheme.colorScheme
     val shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius)
     Surface(
-        modifier = modifier.heightIn(min = MiuixChipMinHeight).semantics {
+        modifier = modifier.heightIn(min = minHeight).semantics {
             role = if (selectable) Role.Checkbox else Role.Button
             if (selectable) this.selected = selected
         },
@@ -79,7 +88,11 @@ fun MiuixChip(
                 .then(if (centerLabel) Modifier.fillMaxWidth() else Modifier)
                 .clip(shape)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(MiuixChipContentPadding),
+                // 触控面本身撑到 minHeight（不只是 Surface 外框），
+                // 内边距后文字在剩余高度内垂直居中。
+                .heightIn(min = minHeight)
+                .padding(contentPadding)
+                .wrapContentHeight(Alignment.CenterVertically),
         )
     }
 }

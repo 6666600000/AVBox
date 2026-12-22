@@ -239,7 +239,7 @@ private fun MainContent(bootErrorMsg: String?) {
         LocalOverlayBlurSuppression provides overlayBlurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            OverlayBlurBox(panelCollapse = sheetHost.panelCollapse) {
+            OverlayBlurBox {
                 Scaffold(
                     containerColor = MiuixTheme.colorScheme.surface,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -252,11 +252,11 @@ private fun MainContent(bootErrorMsg: String?) {
                             // IconOnly 与玻璃栏一致仅图标（label 参数
                             // 保留，语义树仍有名称）；图标为 Miuix Symbol
                             // 静态化的 ImageVector（tabIconVectors 缓存），
-                            // 同宽屏 NavigationRail 接线；底色取 miuix
-                            // surfaceContainerHigh，无分隔线，导航栏
+                            // 同宽屏 NavigationRail 接线；底色取官方
+                            // NavigationBar surface 口径，无分隔线，导航栏
                             // inset 由组件默认处理（同旧组件）。
                             NavigationBar(
-                                color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                color = MiuixTheme.colorScheme.surface,
                                 showDivider = false,
                                 mode = NavigationBarDisplayMode.IconOnly,
                             ) {
@@ -338,7 +338,7 @@ private fun MainContent(bootErrorMsg: String?) {
                             val slotCount = visibleTabs.size + if (navLiveHidden) 0 else 1
                             Modifier
                                 .align(Alignment.BottomCenter)
-                                .width((slotCount * 76 + 8).dp)
+                                .width((slotCount * NavMetrics.SLOT_MAIN_DP + 8).dp)
                                 .windowInsetsPadding(WindowInsets.navigationBars)
                                 .padding(bottom = NavMetrics.MARGIN_DP.dp)
                         } else {
@@ -376,7 +376,7 @@ private fun MainContent(bootErrorMsg: String?) {
                             .align(Alignment.CenterStart)
                             .fillMaxHeight()
                             .windowInsetsPadding(WindowInsets.systemBars),
-                        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+                        color = MiuixTheme.colorScheme.surface,
                         showDivider = false,
                         defaultWindowInsetsPadding = false,
                         minWidth = NavMetrics.SURFACE_RAIL_WIDTH_DP.dp,

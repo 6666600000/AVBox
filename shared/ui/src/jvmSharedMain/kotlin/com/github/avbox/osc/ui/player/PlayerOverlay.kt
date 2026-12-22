@@ -152,8 +152,9 @@ fun PlayerOverlay(
                     val darkColors = rememberPlayerDarkColors()
                     // 跳过胶囊玻璃：官方 bar 档——material 经
                     // GlassNavigationBarDefaults.material dynamic
-                    // 染色、style 固定 GlassDefaults.Style、Small
-                    // 描边；包 PlayerDarkTheme 使 material 恒深色
+                    // 染色、style 固定 GlassDefaults.Style、Middle
+                    // 描边（bar 档官方档位，恒深色直取 MiddleDark）；
+                    // 包 PlayerDarkTheme 使 material 恒深色
                     // 保白字可读，backdrop 恒 null 不采样视频。
                     PlayerDarkTheme {
                     Box(
@@ -164,7 +165,7 @@ fun PlayerOverlay(
                                 style = GlassDefaults.Style,
                                 alpha = 1f,
                                 material = GlassNavigationBarDefaults.material(),
-                                stroke = GlassEdgeStrokes.SmallDark,
+                                stroke = GlassEdgeStrokes.MiddleDark,
                                 shading = false,
                                 fallback = Modifier
                                     .clip(GlassShape(999.dp))

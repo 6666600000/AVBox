@@ -179,8 +179,15 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val targetTop = with(LocalDensity.current) {
         (inlineInset.roundToPx() + DetailInlineHeaderVerticalPadding.roundToPx()).toDp().value
     }
+    // 白卡流海报左坐标 = 卡外边距 16 + 卡内边距 16；样式二/
+    // flat 仍为原 16（与 DetailInlineHeader 同口径）。
+    val cardFlow = !style2 && !flatHero
     val targetRect = DpRect(
-        left = DetailInlineHeaderHorizontalPadding.value,
+        left = if (cardFlow) {
+            DetailInlineCardPosterLeft.value
+        } else {
+            DetailInlineHeaderHorizontalPadding.value
+        },
         top = targetTop,
         width = DetailInlinePosterWidth.value,
         height = DetailInlinePosterHeight.value,

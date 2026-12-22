@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -222,6 +223,9 @@ fun SearchIdleContent(
                                             .weight(1f)
                                             .clip(RoundedCornerShape(8.dp))
                                             .clickable { onSearch(title) }
+                                            // 可点行高提到官方触控档
+                                            // 48dp（旧纵边距 8dp 约 36dp）。
+                                            .heightIn(min = 48.dp)
                                             .padding(vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {

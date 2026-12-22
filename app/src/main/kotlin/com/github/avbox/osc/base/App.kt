@@ -17,7 +17,6 @@ import com.github.catvod.net.OkDns
 import com.github.catvod.net.OkHttp
 import com.github.avbox.osc.BuildConfig
 import com.github.avbox.osc.util.BootGuard
-import com.github.avbox.osc.util.CrashProbe
 import com.github.avbox.osc.data.AppDataManager
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import com.github.avbox.osc.io.FileUtils
@@ -55,7 +54,6 @@ import me.jessyan.autosize.unit.Subunits
 class App : Application() {
 
     override fun attachBaseContext(base: Context) {
-        CrashProbe.install(base)
         Probe.step("kvInit") {
             AndroidPlatformEnv.install(base)
             KV.install(PlatformEnv.current().store)

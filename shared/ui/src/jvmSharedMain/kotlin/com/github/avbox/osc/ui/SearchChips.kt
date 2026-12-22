@@ -32,7 +32,6 @@ fun HistoryChip(
 /**
  * 筛选 chip：统一走 [MiuixChip]（选中白卡 + primary 字/描边，
  * 未选中灰底，圆角 12dp），不再 primaryContainer 蓝填充。
- * [cornerRadius] 参数保留兼容旧调用点，实际圆角恒为统一值。
  */
 @Composable
 internal fun MiuixFilterChip(
@@ -40,12 +39,10 @@ internal fun MiuixFilterChip(
     onClick: () -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 12.dp,
-    minHeight: Dp = 32.dp,
     centerLabel: Boolean = false,
     labelFontSize: TextUnit? = null,
 ) {
-    // 几何由 MiuixChip 恒定一档，cornerRadius/minHeight 仅签名兼容。
+    // 几何由 MiuixChip 恒定一档。
     MiuixChip(
         label = label,
         selected = selected,
@@ -62,7 +59,7 @@ internal fun MiuixSelectableCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 16.dp,
+    cornerRadius: Dp = CardDefaults.CornerRadius,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 全站统一选中语言（同 MiuixChip）：选中白卡 + primary 字 +

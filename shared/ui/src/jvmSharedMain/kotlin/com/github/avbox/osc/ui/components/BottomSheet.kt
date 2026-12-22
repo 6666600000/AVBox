@@ -80,7 +80,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * BOTTOM / CENTER 走官方 miuix-glass [GlassBottomSheet] /
  * [GlassDialog]（0.9.5-rc06）：dialogGlass 60dp 材质（Defaults
  * 内含 dynamicGlassMaterial 染色 α0.72，该函数为 internal，
- * 只能经 Defaults 间接取）、Small 描边、黑 20% Scrim
+ * 只能经 Defaults 间接取）、描边按官方档位（底抽屉 Middle、
+ * 对话框 Small）、黑 20% Scrim
  * （GlassDialogDefaults.ScrimColor）、SheetMotion/DialogMotion
  * .Glass、拖拽关闭、嵌套滚动、预测返回、IME/导航栏 insets
  * 全由官方承担。遮罩只留官方 dim/Scrim，自研整页模糊
@@ -422,7 +423,7 @@ fun SheetHost(state: SheetHostState) {
                 }
             }
         }
-        // 菜单层在抽屉/对话框之上（抽屉内菜单、mask 罩住抽屉）。
+        // 菜单层在抽屉/对话框之上（抽屉内菜单亦然，无 mask）。
         if (menuRequest != null) {
             key(menuRequest.id) {
                 GlassMenuOverlay(menuRequest)
@@ -522,10 +523,10 @@ private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
             } else {
                 GlassBottomSheetDefaults.containerColor()
             },
-            // 描边 Small（官方底抽屉默认 Middle，本站统一 Small）；
+            // 描边 Middle（官方 GlassBottomSheetDefaults.stroke）；
             // material/dimColor 走官方默认（60dp dialogGlass
             // α0.72 染色、黑 20% Scrim）。
-            stroke = GlassPopupDefaults.stroke(),
+            stroke = GlassBottomSheetDefaults.stroke(),
             onDismissFinished = { state.finish(req.id) },
             // insideMargin 保留 24dp 横向（存量内容按 24dp 设计，
             // 官方 Glass 档 12dp 会整体移位）；outsideMargin 官方。
@@ -619,8 +620,9 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includ
  * END 右侧抽屉（官方无此形态，保留的最小自研）：右侧滑入、
  * 全高、横向拖拽关闭、返回键。Scrim 与底抽屉/对话框统一
  * 官方黑 20%（GlassDialogDefaults.ScrimColor），表面走
- * miuix-glass popup 官方 visuals（60dp 材质 α0.72、Small
- * 描边、style 固定浅色低光）的不透明回退，视频上不采样。
+ * miuix-glass popup 官方 visuals（60dp 材质 α0.72、描边
+ * Middle 同官方底抽屉档、style 固定浅色低光）的不透明
+ * 回退，视频上不采样。
  */
 @Composable
 private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
@@ -688,7 +690,11 @@ private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
             // 不透明回退（宿主背景色官方），描边/阴影保留。
             val glass = glassSurface(
                 backdrop = null,
-                visuals = GlassPopupDefaults.visuals(alpha = 1f, containerColor = fallbackColor),
+                visuals = GlassPopupDefaults.visuals(
+                    alpha = 1f,
+                    stroke = GlassBottomSheetDefaults.stroke(),
+                    containerColor = fallbackColor,
+                ),
                 cornerRadius = sheetRadius,
             )(sheetShape)
             Box(

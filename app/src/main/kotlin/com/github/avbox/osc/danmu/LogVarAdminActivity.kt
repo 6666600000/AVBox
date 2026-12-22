@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LogVarRuntime
 import java.io.File
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -42,8 +43,8 @@ class LogVarAdminActivity : ComponentActivity() {
                 val log = runCatching {
                     File(filesDir, "logvar-node.log").readText().takeLast(12000)
                 }.getOrDefault("")
-                val text = "LogVar 服务未启动\n" + error.description + "\n\n" +
-                    log.ifEmpty { "(无日志)" }
+                val text = getString(R.string.logvar_service_not_started) + "\n" + error.description + "\n\n" +
+                    log.ifEmpty { getString(R.string.logvar_no_log) }
                 view.loadDataWithBaseURL(
                     null,
                     "<pre style='white-space:pre-wrap;word-break:break-all;font-size:13px'>" +

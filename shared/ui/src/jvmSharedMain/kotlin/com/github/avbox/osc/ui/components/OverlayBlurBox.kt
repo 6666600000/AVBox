@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 
 /**
@@ -14,13 +13,11 @@ import androidx.compose.ui.Modifier
  * 与官方 scrim 叠加过暗，且 panelCollapse 迟到值曾导致首页
  * 展开只剩整页模糊、面板不出现。
  *
- * 本组件保留签名作直通容器（MainScreen 等存量调用点不变），
- * [panelCollapse] 不再被读取；SheetHostState.panelCollapse
+ * 本组件保留作直通容器；SheetHostState.panelCollapse
  * 状态本身保留（END 抽屉仍喂入、单测锁定其复位语义）。
  */
 @Composable
 fun OverlayBlurBox(
-    panelCollapse: State<Float>,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {

@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.player
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.ParamsSheetState
 import com.github.avbox.osc.player.state.ParamsTab
@@ -32,12 +34,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 fun PlayerParamsSheet(
@@ -118,13 +122,41 @@ private fun PlaybackParams(
         ParamsGroupDivider()
         ParamsChoiceGroup(Res.string.live_group_scale, sheet.scale, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsScale))
         ParamsGroupDivider()
-        SheetButton(
-            text = stringResource(Res.string.player_info),
-            iconSymbol = MiuixIcons.Symbol.Info,
-            selected = osdVisible,
-            onClick = onToggleOsd,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // OSD 是开关态：官方 Switch 行（同弹幕/跳过设置），
+        // 不再用选中态按钮冒充开关。整行可点切换，开关自带
+        // Role.Switch 语义；onToggleOsd 仍是唯一写点。
+        Row(
+            Modifier
+                .fillMaxWidth()
+                // 整行 Role.Switch（同官方 SwitchPreference 行），
+                // 不走 playerPressEffect 的合并语义，以免吞掉
+                // Switch 自身的开关语义。
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    role = Role.Switch,
+                    onClick = onToggleOsd,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
+            )
+            Spacer(Modifier.width(playerDim(PlayerDims.VS_10)))
+            Text(
+                text = stringResource(Res.string.player_info),
+                color = MiuixTheme.colorScheme.onSurface,
+                style = playerTextStyle(PlayerDims.TS_22),
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = osdVisible,
+                onCheckedChange = { onToggleOsd() },
+            )
+        }
         sheet.onSearchDanmu?.let { onSearch ->
             Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             val dismissThen = LocalSheetDismissThen.current

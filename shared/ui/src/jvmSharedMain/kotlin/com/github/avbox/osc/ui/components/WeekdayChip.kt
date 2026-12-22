@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,7 +43,6 @@ fun WeekdayChip(
             onClick = onClick,
             outlined = todayOutline,
             centerLabel = true,
-            contentPadding = PaddingValues(vertical = 12.dp),
             modifier = Modifier.fillMaxWidth(),
         )
         if (badgeCount > 0) {

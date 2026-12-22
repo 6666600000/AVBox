@@ -559,6 +559,9 @@ private fun GroupHeaderRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // 官方 BasicComponent 行几何：最小行高 56dp
+            // （同频道行，旧纵边距 12dp 行高约 44dp）。
+            .heightIn(min = 56.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -699,6 +702,9 @@ private fun EpgSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        // 官方行高档 56dp（同分组头/频道行，
+                        // 旧纵边距 10dp 行高约 40dp）。
+                        .heightIn(min = 56.dp)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -774,10 +780,10 @@ private fun SettingsSheet(
                                 index == group.items.size - 1 -> SettingsCardPosition.LAST
                                 else -> SettingsCardPosition.MIDDLE
                             }
-                            SettingsCard(
-                                position = position,
-                                color = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ) {
+                            // 不显式给色：走 SettingsGroup 官方卡面
+                            // surfaceContainer（白卡），旧
+                            // surfaceContainerHighest 深两档灰段退役。
+                            SettingsCard(position = position) {
                                 if (group.switchRow) {
                                     SettingsSwitchRow(
                                         title = item.title,

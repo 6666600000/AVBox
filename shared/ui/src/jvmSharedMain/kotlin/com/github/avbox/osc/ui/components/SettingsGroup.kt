@@ -168,7 +168,7 @@ fun SettingsCard(
         return
     }
     // 组内行段：单张组 Card 已提供卡面/圆角，这里只加分隔线；
-    // 显式 color 的行段（如直播分组 surfaceContainerHighest）
+    // 显式 color 的行段（调用方自选容器色时）
     // 自绘底色并按段位裁角，不溢出组 Card 圆角。
     val segmentShape = shape ?: shapeFor(position)
     Column(

@@ -3,7 +3,6 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,18 +34,14 @@ fun AVBoxOptionMenu(
     modifier: Modifier = Modifier,
 ) {
     // 官方 GlassPopup（经 AnchoredMenu 根宿主）：60dp popup 材质、
-    // Small 描边、α0.4 mask、sizing 全官方（宽 200-288dp、
+    // Small 描边、无 mask、sizing 全官方（宽 200-288dp、
     // maxHeight 416dp 超出滚动）。行用官方 GlassPopupItem
     // （项高 44dp、内边距 20/10dp、按压内缩 7dp/圆角 15dp、
     // 选中勾 16dp 常驻槽位、选中文字/勾 primary），无分隔线、
     // 无实色行底（玻璃面透出），同官方 GlassDropdownPreference。
-    // modifier 为存量签名兼容（heightIn 上限由官方 maxHeight 取代）。
     AnchoredMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        shape = RoundedCornerShape(GlassPopupDefaults.CornerRadius),
-        containerColor = GlassPopupDefaults.containerColor(),
         sizing = GlassPopupSizing(),
     ) {
         Column(

@@ -51,6 +51,8 @@ import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -59,6 +61,18 @@ val HeroScrollFadeDistance = 300.dp
 val DetailInlineHeaderHorizontalPadding = 16.dp
 
 val DetailInlineHeaderVerticalPadding = 12.dp
+
+// 白卡流 inline 头部卡：外边距与白卡流一致 16dp（旧 8dp 与
+// 下方选集/演员卡不对齐），卡内边距 16dp（同 Hero 信息卡）。
+// 海报左坐标 = 外边距 + 卡内边距，飞行落点（DetailScreen
+// targetRect）按 cardFlow 取此合计；样式二/flat 仍为上方
+// DetailInlineHeader*Padding，不受影响。
+val DetailInlineCardHorizontalMargin = 16.dp
+
+val DetailInlineCardInsidePadding = 16.dp
+
+val DetailInlineCardPosterLeft =
+    DetailInlineCardHorizontalMargin + DetailInlineCardInsidePadding
 
 val DetailInlinePosterWidth = 96.dp
 
@@ -385,37 +399,92 @@ private fun DetailInlineHeader(
     ).joinToString(" · ")
     val posterShape = RoundedCornerShape(10.dp)
 
+    // 白卡流：官方 Card（同 DetailWhiteCard：圆角
+    // CardDefaults.CornerRadius、卡面 surfaceContainer、
+    // dividerLine 描边保纯黑分界），外边距 16dp 与白卡流
+    // 对齐、卡内 16dp；纵向外 4 + 内 8 合计仍为原 12，
+    // 海报顶坐标不变，左坐标改为 32（飞行落点同步，见
+    // DetailInlineCardPosterLeft）。样式二/flat 不进卡，
+    // 保持原 padding 与透明底（样式二保留不动）。
+    if (cardFlow) {
+        Card(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = DetailInlineCardHorizontalMargin,
+                    vertical = 4.dp,
+                )
+                .border(
+                    1.dp,
+                    MiuixTheme.colorScheme.dividerLine,
+                    RoundedCornerShape(CardDefaults.CornerRadius),
+                ),
+            cornerRadius = CardDefaults.CornerRadius,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                contentColor = MiuixTheme.colorScheme.onSurface,
+            ),
+            insideMargin = PaddingValues(
+                horizontal = DetailInlineCardInsidePadding,
+                vertical = 8.dp,
+            ),
+        ) {
+            DetailInlineHeaderContent(
+                info = info,
+                state = state,
+                description = description,
+                host = host,
+                onFollow = onFollow,
+                onTmdbMatch = onTmdbMatch,
+                cardFlow = true,
+                posterUrl = posterUrl,
+                posterShape = posterShape,
+                posterAlpha = posterAlpha,
+                meta = meta,
+            )
+        }
+        return
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // 白卡流：卡面 surfaceContainer + dividerLine 描边
-            // （纯黑分界同 DetailWhiteCard）。外边距 8 + 内边距 8
-            // 合计仍为原 16/12，海报坐标不变，飞行落点常量
-            // （DetailInlineHeader*Padding）无需改；样式二/flat
-            // 不进卡，保持原 padding 与透明底。
-            .then(
-                if (cardFlow) {
-                    Modifier
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .background(
-                            MiuixTheme.colorScheme.surfaceContainer,
-                            RoundedCornerShape(16.dp),
-                        )
-                        .border(
-                            1.dp,
-                            MiuixTheme.colorScheme.dividerLine,
-                            RoundedCornerShape(16.dp),
-                        )
-                        .padding(horizontal = 8.dp, vertical = 8.dp)
-                } else {
-                    Modifier.padding(
-                        horizontal = DetailInlineHeaderHorizontalPadding,
-                        vertical = DetailInlineHeaderVerticalPadding,
-                    )
-                },
+            .padding(
+                horizontal = DetailInlineHeaderHorizontalPadding,
+                vertical = DetailInlineHeaderVerticalPadding,
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        DetailInlineHeaderContent(
+            info = info,
+            state = state,
+            description = description,
+            host = host,
+            onFollow = onFollow,
+            onTmdbMatch = onTmdbMatch,
+            cardFlow = false,
+            posterUrl = posterUrl,
+            posterShape = posterShape,
+            posterAlpha = posterAlpha,
+            meta = meta,
+        )
+    }
+}
+
+@Composable
+private fun DetailInlineHeaderContent(
+    info: com.github.avbox.osc.bean.VodInfo,
+    state: DetailUiState,
+    description: String?,
+    host: DetailHost,
+    onFollow: () -> Unit,
+    onTmdbMatch: (() -> Unit)?,
+    cardFlow: Boolean,
+    posterUrl: String,
+    posterShape: RoundedCornerShape,
+    posterAlpha: Float,
+    meta: String,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.Top) {
             VodPoster(
                 name = info.name,

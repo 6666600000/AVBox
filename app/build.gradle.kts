@@ -51,9 +51,6 @@ android {
     oneboxIcon.parentFile.mkdirs()
     val oneboxIconEncoded = rootProject.file(".icon/onebox_icon.png.b64").readText()
     oneboxIcon.writeBytes(Base64.getMimeDecoder().decode(oneboxIconEncoded))
-    val oneboxSplash = layout.buildDirectory.file("generated/oneboxRes/drawable-nodpi/onebox_splash.png").get().asFile
-    val oneboxSplashEncoded = rootProject.file(".icon/onebox_splash.png.b64").readText()
-    oneboxSplash.writeBytes(Base64.getMimeDecoder().decode(oneboxSplashEncoded))
 
     signingConfigs {
         create("oneboxDebug") {

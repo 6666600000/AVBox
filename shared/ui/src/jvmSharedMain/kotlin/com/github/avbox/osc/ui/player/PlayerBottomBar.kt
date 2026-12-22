@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.lazy.LazyRow
@@ -37,18 +36,20 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.github.avbox.osc.bean.SkipSegmentKind
 import com.github.avbox.osc.player.state.PlayerActions
+import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.motionFastSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.ParseListSource
@@ -61,6 +62,8 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
@@ -271,9 +274,20 @@ private fun PlayerTransportRow(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    val gap = playerDim(PlayerDims.VS_12)
+    val preferredGap = playerDim(PlayerDims.VS_12)
     val preferred = playerDim(PlayerDims.VS_70)
     BoxWithConstraints(modifier) {
+        // 触控面官方档 >=40dp：宽度不足时先收间距保 box 40dp，
+        // 总宽连 5x40 都放不下才等分缩小（不溢出挤压右侧按钮）。
+        val minTouch = 40.dp
+        val gap = if (maxWidth >= minTouch * TRANSPORT_COUNT) {
+            minOf(
+                preferredGap,
+                (maxWidth - minTouch * TRANSPORT_COUNT) / (TRANSPORT_COUNT - 1),
+            ).coerceAtLeast(0.dp)
+        } else {
+            preferredGap
+        }
         val box = minOf(preferred, (maxWidth - gap * (TRANSPORT_COUNT - 1)) / TRANSPORT_COUNT)
             .coerceAtLeast(1.dp)
         val sideIcon = minOf(playerDim(PlayerDims.VS_40), box)
@@ -333,8 +347,14 @@ private fun TransportButton(
     testTag: String? = null,
 ) {
     val iconSet = LocalPlayerIconSet.current
+    // 触控面 = 整个 box（>=40dp 官方档，见 PlayerTransportRow），
+    // 不再只有图标/文字本身可点；Role.Button 语义由
+    // playerPressEffect 合并子节点 contentDescription。
     Box(
-        Modifier.size(box),
+        Modifier
+            .size(box)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
+            .playerPressEffect(onTap = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (iconSet == PlayerIconSet.Text && textLabel != null) {
@@ -343,15 +363,11 @@ private fun TransportButton(
                 color = Color.White,
                 style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
-                modifier = Modifier.playerPressEffect(onTap = onClick),
             )
         } else Image(
             painter = painterResource(iconSet.iconRes(icon)),
             contentDescription = contentDescription,
-            modifier = Modifier
-                .size(iconSize)
-                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
-                .playerPressEffect(onTap = onClick),
+            modifier = Modifier.size(iconSize),
         )
     }
 }
@@ -368,58 +384,44 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
     LaunchedEffect(state.controlsVisible) {
         if (!state.controlsVisible) open = false
     }
-    val density = LocalDensity.current
-    Box(Modifier.size(box), contentAlignment = Alignment.Center) {
-        if (open && state.controlsVisible) {
-            Popup(
-                alignment = Alignment.BottomCenter,
-                offset = IntOffset(0, with(density) { -box.roundToPx() }),
+    Box(
+        Modifier.size(box).playerPressEffect(onTap = { open = !open }),
+        contentAlignment = Alignment.Center,
+    ) {
+        // 倍速菜单走官方 GlassPopup（经 AnchoredMenu 根宿主，
+        // 无宿主时其全屏 Popup 回退渲染同一 GlassPopup）：
+        // popup 60dp 材质、Small 描边、SafeMargin 12dp、入/退场
+        // morph、sizing 全官方（宽 200-288dp、maxHeight 416dp），
+        // 行用官方 GlassPopupItem（项高 44dp、选中勾 + primary）。
+        // 锚点取钮顶末角 + Alignment.End，面板右缘对齐钮右缘
+        // 向左展开，放不下由官方 placement 翻到锚点上方。
+        // themeWrapper 使材质/描边/底色与行色恒深色（视频之上
+        // 不跟随浅色主题）；backdrop 播放页恒 null 不采样视频，
+        // 走官方不透明回退。
+        Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            AnchoredMenu(
+                expanded = open && state.controlsVisible,
                 onDismissRequest = { open = false },
-                properties = PopupProperties(focusable = true),
+                sizing = GlassPopupSizing(),
+                horizontalAlignment = Alignment.End,
+                themeWrapper = { content -> PlayerDarkTheme(content) },
             ) {
-                val darkColors = rememberPlayerDarkColors()
-                // 倍速面板玻璃：官方 popup 档——material/stroke 经
-                // GlassPopupDefaults dynamic 染色/Small 描边、style
-                // 固定 GlassDefaults.Style；整面包 PlayerDarkTheme
-                // 使 material 恒深色（浅色主题下白字仍可读），
-                // backdrop 恒 null 不采样视频。
-                PlayerDarkTheme {
                 Column(
-                    modifier = Modifier
-                        .width(playerDim(90f))
-                        .glassPanel(
-                            backdrop = null,
-                            shape = GlassShape(24.dp),
-                            style = GlassDefaults.Style,
-                            alpha = 1f,
-                            material = GlassPopupDefaults.material(),
-                            stroke = GlassPopupDefaults.stroke(),
-                            shading = false,
-                            fallback = Modifier
-                                .clip(GlassShape(24.dp))
-                                .background(darkColors.surfaceContainer),
-                        )
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.widthIn(
+                        min = GlassPopupDefaults.MinWidth,
+                        max = GlassPopupDefaults.MaxWidth,
+                    ),
                 ) {
                     SpeedOptions.forEach { option ->
-                        val selected = option == state.playbackSpeed
-                        Text(
+                        GlassPopupItem(
                             text = speedLabel(option),
-                            color = if (selected) darkColors.primary else darkColors.onSurface,
-                            style = playerTextStyle(PlayerDims.TS_20),
-                            maxLines = 1,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .playerPressEffect(onTap = {
-                                    actions.onSpeedSelected(option)
-                                    open = false
-                                })
-                                .padding(vertical = 8.dp),
-                            textAlign = TextAlign.Center,
+                            selected = option == state.playbackSpeed,
+                            onClick = {
+                                actions.onSpeedSelected(option)
+                                open = false
+                            },
                         )
                     }
-                }
                 }
             }
         }
@@ -428,14 +430,14 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
             color = Color.White,
             style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
-            modifier = Modifier.playerPressEffect(onTap = { open = !open }),
         )
     }
 }
 
 // 信息胶囊玻璃：官方 bar 档（同 HintPill）——material 经
 // GlassNavigationBarDefaults.material dynamic 染色、style 固定
-// GlassDefaults.Style、Small 描边；整面包 PlayerDarkTheme 使
+// GlassDefaults.Style、Middle 描边（bar 档官方档位，
+// 恒深色直取 MiddleDark）；整面包 PlayerDarkTheme 使
 // material 恒深色保白字可读，backdrop 恒 null 不采样视频。
 @Composable
 private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
@@ -449,7 +451,7 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
                     style = GlassDefaults.Style,
                     alpha = 1f,
                     material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassEdgeStrokes.SmallDark,
+                    stroke = GlassEdgeStrokes.MiddleDark,
                     shading = false,
                     fallback = Modifier
                         .clip(GlassShape(999.dp))
@@ -480,8 +482,11 @@ private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier)
 @Composable
 private fun PreviewPlayPauseButton(state: PlayerUiState, actions: PlayerActions) {
     val playing = state.playbackActive
+    // 触控面 = 40dp box（官方档），图标保持 22dp 视觉尺寸。
     Box(
-        modifier = Modifier.size(PreviewPlayPauseBox),
+        modifier = Modifier
+            .size(PreviewPlayPauseBox)
+            .playerPressEffect(onTap = actions::onPlayPauseClicked),
         contentAlignment = Alignment.Center,
     ) {
         Image(
@@ -490,9 +495,7 @@ private fun PreviewPlayPauseButton(state: PlayerUiState, actions: PlayerActions)
             ),
             contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
             colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.9f)),
-            modifier = Modifier
-                .size(22.dp)
-                .playerPressEffect(onTap = actions::onPlayPauseClicked),
+            modifier = Modifier.size(22.dp),
         )
     }
 }
@@ -507,19 +510,51 @@ private fun PlayerSeekRow(
     var dragProgress by remember { mutableStateOf(0f) }
 
     val thumbActive = draggingLocal || state.dragging
-    val density = LocalDensity.current
     val trackHeightDp = playerDim(SEEK_TRACK_DIM)
+    // SEEK_THUMB_*_DIM 为拇指直径（与轨道高同口径）：静止不画
+    // （细条不突兀），拖动/scrubbing 时直径动画放大画出，
+    // 松手随直径回落淡出。旧实现算了半径却从未绘制（死变量）。
     val thumbNormalDp = playerDim(SEEK_THUMB_DIM)
     val thumbActiveDp = playerDim(SEEK_THUMB_ACTIVE_DIM)
-    val thumbRadiusDp = animateFloatAsState(
+    val thumbDiameterDp = animateFloatAsState(
         targetValue = if (thumbActive) thumbActiveDp.value else thumbNormalDp.value,
         animationSpec = motionFastSpatialSpec<Float>(),
-        label = "seekThumbRadius",
+        label = "seekThumbDiameter",
     ).value
-    val thumbRadiusPx = with(density) { thumbRadiusDp.dp.toPx() }
+    val thumbAlpha = if (thumbActiveDp.value > thumbNormalDp.value) {
+        ((thumbDiameterDp - thumbNormalDp.value) /
+            (thumbActiveDp.value - thumbNormalDp.value)).coerceIn(0f, 1f)
+    } else {
+        if (thumbActive) 1f else 0f
+    }
+    // Slider 语义：名称 + 进度区间 + setProgress 动作（走与拖动
+    // 相同的 started/preview/finished 链，预览/刻度不受影响）。
+    val seekFraction = when {
+        draggingLocal -> dragProgress / SEEK_MAX
+        state.dragging && state.duration > 0 ->
+            state.seekPreviewPositionMs.toFloat() / state.duration
+        state.duration > 0 -> state.position.toFloat() / state.duration
+        else -> 0f
+    }.coerceIn(0f, 1f)
+    val seekDescription = stringResource(Res.string.player_seek_progress)
 
     var seekModifier = modifier
         .height(playerDim(PlayerDims.VS_30))
+        .semantics {
+            contentDescription = seekDescription
+            progressBarRangeInfo = ProgressBarRangeInfo(seekFraction, 0f..1f)
+            setProgress { target ->
+                if (state.duration <= 0) {
+                    false
+                } else {
+                    val progress = target.coerceIn(0f, 1f) * SEEK_MAX
+                    actions.onSeekStarted()
+                    actions.onSeekPreview(progress)
+                    actions.onSeekFinished(progress)
+                    true
+                }
+            }
+        }
         .onGloballyPositioned { coordinates ->
             state.updateSeekBarBounds(
                 coordinates.positionInRoot().x,
@@ -642,6 +677,18 @@ private fun PlayerSeekRow(
                 topLeft = Offset(0f, centerY - trackHeight / 2),
                 size = androidx.compose.ui.geometry.Size(size.width * (progress / SEEK_MAX), trackHeight),
                 )
+        }
+        // 拖动拇指：画在轨道/缓冲/刻度之上，圆心钳在轨道内不被
+        // 裁切；静止 alpha=0 不画，保持细条。
+        if (thumbAlpha > 0f) {
+            val thumbRadius = thumbDiameterDp.dp.toPx() / 2f
+            val thumbCenterX = (size.width * (progress / SEEK_MAX))
+                .coerceIn(thumbRadius, (size.width - thumbRadius).coerceAtLeast(thumbRadius))
+            drawCircle(
+                color = Color.White.copy(alpha = thumbAlpha),
+                radius = thumbRadius,
+                center = Offset(thumbCenterX, centerY),
+            )
         }
     }
 }

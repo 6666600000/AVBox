@@ -47,7 +47,8 @@ fun SplashOverlay() {
     var visible by remember { mutableStateOf(!splashShownInProcess) }
     if (!visible) return
     val dark = LocalThemeConfig.current.isDark(isSystemInDarkTheme())
-    val background = if (dark) Color(0xFF0B0F16) else Color(0xFFE6EEFA)
+    // 底色与系统 splash（window_background）及 Miuix 画布连续：浅 #F7F7F7 / 深纯黑。
+    val background = if (dark) Color(0xFF000000) else Color(0xFFF7F7F7)
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
