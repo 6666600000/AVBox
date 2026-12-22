@@ -75,7 +75,6 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
-import com.github.avbox.osc.ui.components.ConnectedActionItem
 import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
@@ -787,6 +786,13 @@ private fun LineSwitchSheet(
 
 val LocalDetailSeed = staticCompositionLocalOf<Int?> { null }
 
+/** 投屏/追剧行单项。 */
+private data class DetailActionItem(
+    val icon: VariableSymbol,
+    val contentDescription: String,
+    val onClick: () -> Unit,
+)
+
 @Composable
 internal fun DetailActionRow(
     onCast: () -> Unit,
@@ -798,14 +804,14 @@ internal fun DetailActionRow(
 ) {
     val actions = buildList {
         add(
-            ConnectedActionItem(
+            DetailActionItem(
                 icon = MiuixIcons.Symbol.ScreenCasting,
                 contentDescription = stringResource(Res.string.common_cast),
                 onClick = onCast,
             ),
         )
         add(
-            ConnectedActionItem(
+            DetailActionItem(
                 icon = MiuixIcons.Symbol.Starred,
                 contentDescription = stringResource(Res.string.tab_following),
                 onClick = onFollow,
