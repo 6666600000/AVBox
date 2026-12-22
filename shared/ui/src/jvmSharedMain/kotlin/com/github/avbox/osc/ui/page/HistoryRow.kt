@@ -1,8 +1,6 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,6 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.VodPoster
+import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.util.TimeAgoUnit
 import com.github.avbox.osc.util.timeAgoValueOf
@@ -47,14 +47,11 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-
-const val PROGRESS_ENTER_DURATION_MS = 600
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -157,25 +154,18 @@ fun HistoryRow(
                 val progressAnim = remember {
                     Animatable(if (progressEntered) barProgress else 0f)
                 }
+                val progressEnterSpec = motionSpatialSpec<Float>()
+                val progressUpdateSpec = motionEffectsSpec<Float>()
                 LaunchedEffect(barProgress) {
-                    val spec = if (progressEntered) {
-                        tween<Float>(durationMillis = 250, easing = FastOutSlowInEasing)
-                    } else {
-                        tween<Float>(PROGRESS_ENTER_DURATION_MS)
-                    }
+                    val spec = if (progressEntered) progressUpdateSpec else progressEnterSpec
                     progressEntered = true
                     progressAnim.animateTo(barProgress, spec)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 官方默认：高 6dp、primary/secondaryContainer。
                     LinearProgressIndicator(
                         progress = { progressAnim.value },
-                        modifier = Modifier
-                            .weight(1f),
-                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                            foregroundColor = barColor,
-                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-                        ),
-                        height = 5.dp,
+                        modifier = Modifier.weight(1f),
                     )
                     if (eps != null) {
                         Spacer(modifier = Modifier.width(8.dp))

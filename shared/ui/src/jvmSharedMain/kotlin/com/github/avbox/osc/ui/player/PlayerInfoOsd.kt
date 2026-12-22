@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,10 +29,9 @@ import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.draw.clip
@@ -76,9 +76,14 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     } else {
         Modifier
     }
+    // OSD 玻璃：官方 dialog 档——material/stroke 经
+    // GlassDialogDefaults dynamic 染色/Small 描边、style 固定
+    // GlassDefaults.Style；整面包 PlayerDarkTheme 使 material
+    // 恒深色保白字可读，backdrop 恒 null 不采样视频。
+    Box(Modifier.align(Alignment.TopStart)) {
+    PlayerDarkTheme {
     Column(
         modifier = Modifier
-            .align(Alignment.TopStart)
             .padding(end = edge)
             .widthIn(max = maxWidth - edge)
             .glassPanel(
@@ -89,10 +94,10 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
                     bottomEnd = corner,
                     bottomStart = corner,
                 ),
-                style = GlassDefaults.style(isDark = true),
+                style = GlassDefaults.Style,
                 alpha = 1f,
-                material = GlassMaterials.dialogGlass(isDark = true),
-                stroke = GlassEdgeStrokes.MiddleDark,
+                material = GlassDialogDefaults.material(),
+                stroke = GlassDialogDefaults.stroke(),
                 shading = false,
                 fallback = Modifier
                     .clip(
@@ -119,6 +124,8 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
             OsdGroup(state.infoOsdRight, rightLabelWidth, labelGap, gap, lineSize, groupLimit)
         }
         state.infoOsdFooter?.let { OsdFooterLine(it, leftLabelWidth, labelGap, lineSize, contentLimit) }
+    }
+    }
     }
 }
 

@@ -3,13 +3,8 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -21,16 +16,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -47,18 +39,20 @@ fun AVBoxOptionMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 锚定宿主用自有 AnchoredMenu（替代 M3 DropdownMenu）；形态按
-    // miuix-glass popup 官方值（GlassPopupDefaults）：圆角 24dp、
-    // 最小宽 200dp、项高 44dp、项内边距 20/10dp、分隔线内缩 20dp
-    // 厚 0.5dp、选中勾 16dp；选中为官方 primary 语言（DropdownDefaults
-    // 选中容器与未选中同 surfaceContainer、文字/勾 primary），
-    // 不做 primaryContainer 蓝填充卡。
+    // 官方 GlassPopup（经 AnchoredMenu 根宿主）：60dp popup 材质、
+    // Small 描边、α0.4 mask、sizing 全官方（宽 200-288dp、
+    // maxHeight 416dp 超出滚动）。行用官方 GlassPopupItem
+    // （项高 44dp、内边距 20/10dp、按压内缩 7dp/圆角 15dp、
+    // 选中勾 16dp 常驻槽位、选中文字/勾 primary），无分隔线、
+    // 无实色行底（玻璃面透出），同官方 GlassDropdownPreference。
+    // modifier 为存量签名兼容（heightIn 上限由官方 maxHeight 取代）。
     AnchoredMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         shape = RoundedCornerShape(GlassPopupDefaults.CornerRadius),
-        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        containerColor = GlassPopupDefaults.containerColor(),
+        sizing = GlassPopupSizing(),
     ) {
         Column(
             modifier = Modifier.widthIn(
@@ -67,17 +61,8 @@ fun AVBoxOptionMenu(
             ),
         ) {
             options.forEachIndexed { index, option ->
-                if (index > 0) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(
-                            horizontal = GlassPopupDefaults.DividerPaddingHorizontal,
-                        ),
-                        thickness = GlassPopupDefaults.DividerThickness,
-                        color = MiuixTheme.colorScheme.dividerLine,
-                    )
-                }
-                OptionMenuCard(
-                    label = option,
+                GlassPopupItem(
+                    text = option,
                     selected = index == selectedIndex,
                     onClick = { onSelect(index) },
                 )
@@ -106,60 +91,19 @@ fun AVBoxOptionMenuAction(
                 .padding(4.dp)
                 .size(OptionMenuIconSize),
         )
-        AVBoxOptionMenu(
-            expanded = expanded,
-            options = options,
-            selectedIndex = selectedIndex,
-            onSelect = { index ->
-                expanded = false
-                onSelect(index)
-            },
-            onDismissRequest = { expanded = false },
-        )
-    }
-}
-
-@Composable
-private fun OptionMenuCard(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = MiuixTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(GlassPopupDefaults.ItemPressRadius),
-        color = colors.surfaceContainer,
-        contentColor = if (selected) colors.primary else colors.onSurfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = GlassPopupDefaults.ItemMinHeight)
-                .padding(
-                    horizontal = GlassPopupDefaults.ItemPaddingHorizontal,
-                    vertical = GlassPopupDefaults.ItemPaddingVertical,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = label,
-                style = MiuixTheme.textStyles.main,
-                fontWeight = FontWeight.Normal,
-                color = if (selected) colors.primary else colors.onSurfaceContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+        // 锚点标记对齐图标底末角：面板在图标下方展开、右缘与
+        // 图标右缘对齐（官方 placement 夹紧），不覆盖图标。
+        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+            AVBoxOptionMenu(
+                expanded = expanded,
+                options = options,
+                selectedIndex = selectedIndex,
+                onSelect = { index ->
+                    expanded = false
+                    onSelect(index)
+                },
+                onDismissRequest = { expanded = false },
             )
-            if (selected) {
-                Spacer(Modifier.width(12.dp))
-                Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(GlassPopupDefaults.ItemTickSize),
-                )
-            }
         }
     }
 }

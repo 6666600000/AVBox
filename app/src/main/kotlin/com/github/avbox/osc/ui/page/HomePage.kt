@@ -93,8 +93,7 @@ import com.github.avbox.osc.ui.page.jumpToSearch
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import com.github.avbox.osc.ui.components.DragPullIndicator
-import com.github.avbox.osc.ui.components.dragPullRefresh
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.theme.rememberSeedColors
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
@@ -143,8 +142,6 @@ fun HomePage(
     )
 
     val listState = rememberLazyListState()
-
-    var pullProgress by remember { mutableStateOf(0f) }
 
     val pageLoading by vm.pageLoading.collectAsStateWithLifecycle()
     val sortLoadFailed by vm.sortLoadFailed.collectAsStateWithLifecycle()
@@ -295,7 +292,7 @@ fun HomePage(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(size = 64.dp)
+                        CircularProgressIndicator()
                     }
                 }
                 sources.isEmpty() -> LoadStateBox(
@@ -343,17 +340,17 @@ fun HomePage(
                             )
                         }
                     }
-                } else LazyColumn(
+                } else OfficialPullToRefresh(
+                    // reload 后整页切 loading 态，刷新头不驻留，
+                    // isRefreshing 恒 false 同旧 dragPullRefresh。
+                    isRefreshing = false,
+                    onRefresh = { vm.reload() },
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = topPad),
+                ) {
+                LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .dragPullRefresh(
-                            canScrollBackward = { listState.canScrollBackward },
-                            enabled = true,
-                            refreshing = false,
-                            onProgress = { pullProgress = it },
-                            onTrigger = { vm.reload() },
-                        ),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 0.dp,
                         top = 0.dp,
@@ -462,15 +459,8 @@ fun HomePage(
                         }
                     }
                 }
+                }
             }
-            }
-
-            if (sources.isNotEmpty() && homeLayout == HomeLayout.Horizontal) {
-                DragPullIndicator(
-                    progress = { pullProgress },
-                    topPadding = topPad,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
             }
         }
 
@@ -681,7 +671,7 @@ private fun PartitionSection(
             HomePartitionState.Empty -> Text(
                 text = stringResource(Res.string.common_empty_content),
                 style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
 
@@ -695,14 +685,14 @@ private fun PartitionSection(
                     Icon(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Error1),
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(Res.string.common_load_failed_network),
                         style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
@@ -801,7 +791,7 @@ private fun HomeCapsule(
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(20.dp)
                     .offset(x = HomeCapsuleArrowInset),
             )
         }

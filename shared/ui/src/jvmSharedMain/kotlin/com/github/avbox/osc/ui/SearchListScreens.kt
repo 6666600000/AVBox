@@ -140,7 +140,7 @@ fun SearchListResults(
                             painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                             contentDescription = null,
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }

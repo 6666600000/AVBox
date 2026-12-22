@@ -46,15 +46,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.ui.WindowSize
-import com.github.avbox.osc.ui.components.DragPullIndicator
 import com.github.avbox.osc.ui.components.FilterSheet
-import com.github.avbox.osc.ui.components.dragPullRefresh
+import com.github.avbox.osc.ui.components.MiuixChip
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.SkeletonBox
@@ -66,8 +65,6 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -145,7 +142,6 @@ fun HomeGridLayout(
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
 
     val pullEnabled = onPullRefresh != null
-    var pullProgress by remember(pullEnabled) { mutableStateOf(0f) }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -181,18 +177,16 @@ fun HomeGridLayout(
                 availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
                 minColumns = 3,
             )
+            OfficialPullToRefresh(
+                isRefreshing = pullRefreshing,
+                onRefresh = { onPullRefresh?.invoke() },
+                enabled = pullEnabled,
+                modifier = Modifier.fillMaxSize(),
+            ) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
                 state = tabGridState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .dragPullRefresh(
-                        canScrollBackward = { tabGridState.canScrollBackward },
-                        enabled = pullEnabled,
-                        refreshing = pullRefreshing,
-                        onProgress = { pullProgress = it },
-                        onTrigger = { onPullRefresh?.invoke() },
-                    ),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp + navStart,
                     end = 16.dp,
@@ -295,6 +289,7 @@ fun HomeGridLayout(
                     }
                 }
             }
+            }
             if (tabPartition?.state == HomePartitionState.Ready) {
                 LaunchedEffect(tabGridState, tabId, tabPartition.videos.size) {
                     snapshotFlow { tabGridState.layoutInfo }
@@ -307,13 +302,6 @@ fun HomeGridLayout(
             }
             }
             }
-        }
-        if (pullEnabled && !pullRefreshing) {
-            DragPullIndicator(
-                progress = { pullProgress },
-                topPadding = topPadding + HomeGridTabRowHeight,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
         }
     }
 
@@ -344,22 +332,21 @@ private fun HomeGridSkeleton(titleLine: Dp) {
 
 @Composable
 private fun HomeGridHint(text: String, onRetry: (() -> Unit)? = null) {
-    Column(
+    LoadStateBox(
+        state = LoadState.Empty,
+        emptyText = text,
+        errorText = "",
+        retryText = stringResource(Res.string.common_retry),
+        emptyAction = onRetry?.let { retry ->
+            {
+                TextButton(
+                    text = stringResource(Res.string.common_retry),
+                    onClick = retry,
+                )
+            }
+        },
         modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-        )
-        if (onRetry != null) {
-            TextButton(
-                text = stringResource(Res.string.common_retry),
-                onClick = onRetry,
-            )
-        }
-    }
+    )
 }
 
 @Composable
@@ -406,8 +393,7 @@ private fun HomeSortTabRow(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
                     contentDescription = stringResource(Res.string.common_filter),
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    modifier = Modifier.size(22.dp),
-                )
+                                    )
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -503,26 +489,15 @@ private fun HomeFilterChip(
     modifier: Modifier = Modifier,
     textAlign: TextAlign? = null,
 ) {
-    val colors = MiuixTheme.colorScheme
-    Button(
+    // 与筛选/Weekday/历史同一选中语言（见 MiuixChip），
+    // 不再 primary 蓝填充。
+    MiuixChip(
+        label = text,
+        selected = selected,
         onClick = onClick,
         modifier = modifier,
-        cornerRadius = 20.dp,
-        minWidth = 0.dp,
+        contentPadding = PaddingValues(horizontal = HomeFilterChipPadding, vertical = 7.dp),
+        centerLabel = textAlign != null,
         minHeight = 32.dp,
-        colors = ButtonDefaults.buttonColors(
-            color = if (selected) colors.primary else colors.surfaceContainer,
-            contentColor = if (selected) colors.onPrimary else colors.onSurfaceContainerVariant,
-        ),
-        insideMargin = PaddingValues(horizontal = HomeFilterChipPadding, vertical = 7.dp),
-    ) {
-        Text(
-            text = text,
-            style = MiuixTheme.textStyles.body2,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = textAlign,
-            modifier = if (textAlign != null) Modifier.fillMaxWidth() else Modifier,
-        )
-    }
+    )
 }

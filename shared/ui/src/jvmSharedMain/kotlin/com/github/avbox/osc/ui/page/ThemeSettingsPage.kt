@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
-import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.PhoneMockupPreview
-import com.github.avbox.osc.ui.components.SegmentOption
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -33,7 +33,6 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 @Composable
 fun ThemeSettingsScreen(
@@ -49,6 +48,7 @@ fun ThemeSettingsScreen(
             Text(
                 text = stringResource(Res.string.settings_theme),
                 style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },
@@ -128,26 +128,27 @@ private fun ThemeModeRow(currentMode: Int, onModeSelected: (Int) -> Unit) {
             color = MiuixTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(8.dp))
-        CapsuleSegmentedButton(
-            options = listOf(
-                SegmentOption(
-                    label = stringResource(Res.string.theme_mode_auto),
-                    value = ThemeMode.FOLLOW_SYSTEM,
-                    iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Theme),
-                ),
-                SegmentOption(
-                    label = stringResource(Res.string.theme_mode_light),
-                    value = ThemeMode.LIGHT,
-                    iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.DisplayBrightness),
-                ),
-                SegmentOption(
-                    label = stringResource(Res.string.theme_mode_dark),
-                    value = ThemeMode.DARK,
-                    iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Sleep),
-                ),
+        // 官方 TabRowWithContour（设置白卡内的描边轨道）；纯文本无图标。
+        TabRowWithContour(
+            tabs = listOf(
+                stringResource(Res.string.theme_mode_auto),
+                stringResource(Res.string.theme_mode_light),
+                stringResource(Res.string.theme_mode_dark),
             ),
-            selectedValue = currentMode,
-            onOptionSelected = onModeSelected,
+            selectedTabIndex = when (currentMode) {
+                ThemeMode.LIGHT -> 1
+                ThemeMode.DARK -> 2
+                else -> 0
+            },
+            onTabSelected = { index ->
+                onModeSelected(
+                    when (index) {
+                        1 -> ThemeMode.LIGHT
+                        2 -> ThemeMode.DARK
+                        else -> ThemeMode.FOLLOW_SYSTEM
+                    },
+                )
+            },
             modifier = Modifier.fillMaxWidth(),
         )
     }

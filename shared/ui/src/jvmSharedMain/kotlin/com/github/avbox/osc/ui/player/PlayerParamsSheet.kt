@@ -23,10 +23,7 @@ import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.ParamsSheetState
 import com.github.avbox.osc.player.state.ParamsTab
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
-import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
-import com.github.avbox.osc.ui.components.SegmentOption
-import com.github.avbox.osc.ui.components.SegmentStyle
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.DrawableResource
@@ -35,8 +32,12 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Slider
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @Composable
 fun PlayerParamsSheet(
@@ -68,25 +69,24 @@ fun PlayerParamsSheet(
                 ),
         ) {
             if (sheet.picture != null) {
-                CapsuleSegmentedButton(
-                    options = listOf(
-                        SegmentOption(
-                            label = stringResource(Res.string.player_menu_params),
-                            value = ParamsTab.Playback,
-                            iconPainter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPlayback)),
-                        ),
-                        SegmentOption(
-                            label = stringResource(Res.string.player_menu_picture),
-                            value = ParamsTab.Picture,
-                            iconPainter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPicture)),
-                        ),
+                // 官方 TabRowWithContour（深色弹窗面上的描边轨道）；
+                // 官方纯文本，此处两枚图标集图标随之去掉，图标集切换
+                // 本身保留（其余播放控件仍按所选图标集渲染）。
+                TabRowWithContour(
+                    tabs = listOf(
+                        stringResource(Res.string.player_menu_params),
+                        stringResource(Res.string.player_menu_picture),
                     ),
-                    selectedValue = tab,
-                    onOptionSelected = onTabSelected,
+                    selectedTabIndex = if (tab == ParamsTab.Playback) 0 else 1,
+                    onTabSelected = { index ->
+                        onTabSelected(
+                            if (index == 0) ParamsTab.Playback else ParamsTab.Picture,
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
-                    style = SegmentStyle.Separated,
-                    containerColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    pressMorph = true,
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                    ),
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             }
@@ -120,7 +120,7 @@ private fun PlaybackParams(
         ParamsGroupDivider()
         SheetButton(
             text = stringResource(Res.string.player_info),
-            iconRes = Res.drawable.ic_settings_about,
+            iconSymbol = MiuixIcons.Symbol.Info,
             selected = osdVisible,
             onClick = onToggleOsd,
             modifier = Modifier.fillMaxWidth(),
@@ -254,7 +254,7 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
         )
         SheetActionButton(
             text = stringResource(Res.string.common_clear),
-            iconRes = Res.drawable.ic_delete,
+            iconSymbol = MiuixIcons.Symbol.Delete,
             onClick = sheet.onResetTime,
             modifier = Modifier.weight(1f),
         )

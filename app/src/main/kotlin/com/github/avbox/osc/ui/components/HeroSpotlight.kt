@@ -36,13 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import com.github.avbox.osc.ui.RatingBadge
 import com.github.avbox.osc.ui.platform.screenHeightDp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.util.TmdbImages
@@ -266,15 +265,17 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
             if (tmdbRating > 0.0) {
                 RatingBadge(
                     label = "TMDB",
-                    container = Color(0xFF01B4E4),
+                    badgeColor = Color(0xFF01B4E4),
                     value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
+                    color = Color.White,
                 )
             }
             if (!noteRating.isNullOrBlank()) {
                 RatingBadge(
                     label = "豆", // i18n: keep(豆瓣评分徽标)
-                    container = Color(0xFF00B51D),
+                    badgeColor = Color(0xFF00B51D),
                     value = noteRating,
+                    color = Color.White,
                 )
             }
         }
@@ -289,36 +290,6 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp, start = 24.dp, end = 24.dp),
-        )
-    }
-}
-
-@Composable
-private fun RatingBadge(label: String, container: Color, value: String) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(container)
-                .padding(horizontal = 5.dp, vertical = 1.5.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = MiuixTheme.textStyles.footnote2.copy(fontSize = 7.5.sp, lineHeight = 9.sp),
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1,
-            )
-        }
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.headline2,
-            color = Color.White,
-            maxLines = 1,
         )
     }
 }

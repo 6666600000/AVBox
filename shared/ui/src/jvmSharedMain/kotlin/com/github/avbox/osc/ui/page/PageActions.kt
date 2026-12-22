@@ -70,8 +70,7 @@ fun ManageActionIcon(
             painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.size(22.dp),
-        )
+                    )
     }
 }
 

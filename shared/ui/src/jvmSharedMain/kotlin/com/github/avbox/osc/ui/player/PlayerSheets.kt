@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
@@ -62,17 +63,23 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.glassPanel
+import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-// 弹窗面板：miuix-glass dialog 档（60dp blur 材质）+ 大圆角 32dp，
-// backdrop 恒 null 的不透明深色面（视频 SurfaceView 采样不到）。
-private val PanelGlassShape = GlassShape(32.dp)
+// 弹窗面板：官方 GlassDialog 档——dialogGlass 60dp 材质
+// （GlassDialogDefaults.material 内含 dynamicGlassMaterial
+// 染色 α0.72，internal 只能经 Defaults 取）、Small 描边、
+// style 固定浅色低光、圆角 DialogDefaults.CornerRadius 32dp、
+// 宿主背景色官方 background；backdrop 恒 null 的不透明深色面
+// （视频 SurfaceView 采样不到，永不采样）。
+private val PanelGlassShape = GlassShape(DialogDefaults.CornerRadius)
 private val ItemShape = RoundedCornerShape(16.dp)
 
 private const val PANEL_ENTER_SCALE = 0.90f
@@ -125,17 +132,20 @@ fun PlayerDialog(
     PlatformBackHandler { if (!closing) dismissAnimated() }
 
     PlayerDarkTheme {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding(),
-        contentAlignment = alignment,
-    ) {
+    // 尽量官方化（对齐 GlassDialog 宿主数值）：Scrim 黑 20%
+    // （GlassDialogDefaults.ScrimColor）、outsideMargin 12dp、
+    // maxWidth DialogDefaults.MaxWidth 420dp、IME 避让
+    // （imePadding 只作用面板层，Scrim 仍全屏覆盖键盘区外）。
+    // 不直接用 GlassDialog：其 Scaffold-hosted 形态无
+    // CenterEnd 对齐（跳过设置抽屉式贴右）、内容自带面板会与
+    // SheetPanel 双层，且视频之上 backdrop 恒 null 本就走
+    // 不透明回退，自研宿主只保留对齐/退场回调语义。
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = progress.value }
-                .background(MiuixTheme.colorScheme.windowDimming)
+                .background(GlassDialogDefaults.ScrimColor)
                 .clickable(
                     enabled = !closing,
                     interactionSource = remember { MutableInteractionSource() },
@@ -145,20 +155,32 @@ fun PlayerDialog(
         )
         Box(
             modifier = Modifier
-                .graphicsLayer {
-                    val p = progress.value
-                    val scale = PANEL_ENTER_SCALE + (1f - PANEL_ENTER_SCALE) * p
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = p
-                }
-                .pointerInput(Unit) { detectTapGestures { } },
+                .fillMaxSize()
+                .imePadding()
+                .padding(
+                    horizontal = DialogDefaults.outsideMargin.width,
+                    vertical = DialogDefaults.outsideMargin.height,
+                ),
+            contentAlignment = alignment,
         ) {
-            CompositionLocalProvider(
-                LocalPlayerSheetDismiss provides dismissAnimated,
-                LocalPlayerSheetDismissThen provides dismissThen,
-                content = content,
-            )
+            Box(
+                modifier = Modifier
+                    .widthIn(max = DialogDefaults.MaxWidth)
+                    .graphicsLayer {
+                        val p = progress.value
+                        val scale = PANEL_ENTER_SCALE + (1f - PANEL_ENTER_SCALE) * p
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = p
+                    }
+                    .pointerInput(Unit) { detectTapGestures { } },
+            ) {
+                CompositionLocalProvider(
+                    LocalPlayerSheetDismiss provides dismissAnimated,
+                    LocalPlayerSheetDismissThen provides dismissThen,
+                    content = content,
+                )
+            }
         }
         if (closing) {
             Box(
@@ -184,17 +206,17 @@ fun SheetPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     PlayerDarkTheme {
-        val panelColor = MiuixTheme.colorScheme.surfaceContainer
+        val panelColor = GlassDialogDefaults.containerColor()
         Box(
             modifier = modifier
                 .width(width)
                 .glassPanel(
                     backdrop = null,
                     shape = PanelGlassShape,
-                    style = GlassDefaults.style(isDark = true),
+                    style = GlassDefaults.Style,
                     alpha = 1f,
-                    material = GlassMaterials.dialogGlass(isDark = true),
-                    stroke = GlassEdgeStrokes.MiddleDark,
+                    material = GlassDialogDefaults.material(),
+                    stroke = GlassDialogDefaults.stroke(),
                     shading = false,
                     fallback = Modifier
                         .clip(PanelGlassShape)
@@ -229,6 +251,7 @@ fun SheetButton(
     selected: Boolean = false,
     contentPadding: Dp = 0.dp,
     iconRes: DrawableResource? = null,
+    iconSymbol: VariableSymbol? = null,
     onPressChange: ((Boolean) -> Unit)? = null,
 ) {
     // 官方 Miuix Button：按压洗色/语义由组件承担；选中态沿用
@@ -263,9 +286,14 @@ fun SheetButton(
         insideMargin = PaddingValues(horizontal = contentPadding, vertical = 0.dp),
         interactionSource = interactionSource,
     ) {
-        if (iconRes != null) {
+        val iconPainter = when {
+            iconSymbol != null -> rememberSymbolPainter(iconSymbol)
+            iconRes != null -> painterResource(iconRes)
+            else -> null
+        }
+        if (iconPainter != null) {
             Icon(
-                painter = painterResource(iconRes),
+                painter = iconPainter,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
@@ -333,6 +361,7 @@ fun SheetActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconRes: DrawableResource? = null,
+    iconSymbol: VariableSymbol? = null,
 ) {
     var flashing by remember { mutableStateOf(false) }
     LaunchedEffect(flashing) {
@@ -344,6 +373,7 @@ fun SheetActionButton(
     SheetButton(
         text = text,
         iconRes = iconRes,
+        iconSymbol = iconSymbol,
         selected = flashing,
         onClick = {
             flashing = true

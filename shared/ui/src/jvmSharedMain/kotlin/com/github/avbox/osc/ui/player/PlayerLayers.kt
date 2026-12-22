@@ -41,37 +41,45 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.draw.clip
 
 private const val NET_SPEED_CENTER_DELAY_MS = 300L
 
+// 提示胶囊玻璃：官方 bar 档——material 经
+// GlassNavigationBarDefaults.material dynamic 染色取材、style
+// 固定 GlassDefaults.Style、Small 描边。material 按主题判深浅，
+// 故整面包 PlayerDarkTheme（同 PlayerSheets 先例），浅色主题下
+// 亦恒深色面、白字可读；backdrop 恒 null 不采样视频，
+// fallback 深色实色保底。
 @Composable
 private fun HintPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val darkColors = rememberPlayerDarkColors()
-    Row(
-        modifier
-            .glassPanel(
-                backdrop = null,
-                shape = GlassShape(999.dp),
-                style = GlassDefaults.style(isDark = true),
-                alpha = 1f,
-                material = GlassMaterials.puredThinGlass(isDark = true),
-                stroke = GlassEdgeStrokes.MiddleDark,
-                shading = false,
-                fallback = Modifier
-                    .clip(GlassShape(999.dp))
-                    .background(darkColors.surfaceContainer),
-            )
-            .padding(horizontal = playerDim(PlayerDims.VS_20), vertical = playerDim(PlayerDims.VS_5)),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+    PlayerDarkTheme {
+        Row(
+            modifier
+                .glassPanel(
+                    backdrop = null,
+                    shape = GlassShape(999.dp),
+                    style = GlassDefaults.Style,
+                    alpha = 1f,
+                    material = GlassNavigationBarDefaults.material(),
+                    stroke = GlassEdgeStrokes.SmallDark,
+                    shading = false,
+                    fallback = Modifier
+                        .clip(GlassShape(999.dp))
+                        .background(darkColors.surfaceContainer),
+                )
+                .padding(horizontal = playerDim(PlayerDims.VS_20), vertical = playerDim(PlayerDims.VS_5)),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
 }
 
 @Composable

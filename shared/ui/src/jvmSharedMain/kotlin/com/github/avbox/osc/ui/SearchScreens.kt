@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +70,7 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -83,18 +85,13 @@ fun LayoutSwitchAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(
-            onClick = { expanded = true },
-            minWidth = 30.dp,
-            minHeight = 30.dp,
-            cornerRadius = 15.dp,
-        ) {
+        // 官方 IconButton 默认 40x40（恢复，不再缩 30dp）。
+        IconButton(onClick = { expanded = true }) {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
                 contentDescription = stringResource(Res.string.search_result_layout),
                 tint = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
-            )
+                            )
         }
         AnchoredMenu(
             expanded = expanded,
@@ -161,7 +158,7 @@ fun LayoutSwitchCard(
                 } else {
                     MiuixTheme.colorScheme.onSurface
                 },
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
@@ -180,7 +177,7 @@ fun LayoutSwitchCard(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
@@ -363,7 +360,10 @@ private fun RailSiteFilterField(
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceContainerHigh,
+                // tint 不能用 onSurfaceContainerHigh：与底色
+                // surfaceContainerHigh 同族近色，图标不可见；与主
+                // 搜索框 leading 图标统一 onSurfaceVariantActions。
+                tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -415,24 +415,17 @@ fun SearchRailItem(
     icon: VariableSymbol? = null,
     modifier: Modifier = Modifier,
 ) {
-    val contentColor = if (selected) {
-        MiuixTheme.colorScheme.onPrimaryContainer
-    } else {
-        MiuixTheme.colorScheme.onSurface
-    }
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = CardDefaults.CornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = if (selected) {
-                MiuixTheme.colorScheme.primaryContainer
-            } else {
-                MiuixTheme.colorScheme.surfaceContainer
-            },
-            contentColor = contentColor,
-        ),
-        showIndication = true,
+    // 与 chip 同一选中语言：选中白卡 + primary 字/描边，
+    // 未选中灰底，圆角统一 TabRowCornerRadius(12dp)。
+    val colors = MiuixTheme.colorScheme
+    val contentColor = if (selected) colors.primary else colors.onSurface
+    Surface(
         onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius),
+        color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
+        contentColor = contentColor,
+        border = if (selected) BorderStroke(1.dp, colors.primary) else null,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),

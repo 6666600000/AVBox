@@ -90,6 +90,8 @@ internal fun EpisodeRow(
     episodes: List<VodInfo.VodSeries>,
     playIndex: Int,
     currentFlag: String?,
+    // A 白卡流：卡内无分区图标、未选中集卡走卡内嵌灰（白卡上不隐形）。
+    card: Boolean = false,
 ) {
     Column(
         modifier = Modifier
@@ -102,14 +104,16 @@ internal fun EpisodeRow(
                 .padding(start = 16.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Playlist))
+            if (!card) {
+                SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Playlist))
+            }
             Text(
                 text = stringResource(Res.string.detail_episodes),
                 style = MiuixTheme.textStyles.title4,
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 8.dp),
+                    .padding(start = if (card) 0.dp else 8.dp),
             )
             PillAction(
                 icon = if (info.reverseSort) {
@@ -175,6 +179,7 @@ internal fun EpisodeRow(
                             episode = episodeMeta?.getOrNull(index),
                             selected = index == playIndex,
                             onClick = { host.onEpisodeClick(index) },
+                            card = card,
                         )
                     } else if (!info.pic.isNullOrBlank()) {
                         EpisodeCard(
@@ -184,6 +189,7 @@ internal fun EpisodeRow(
                             coverUrl = info.pic,
                             selected = index == playIndex,
                             onClick = { host.onEpisodeClick(index) },
+                            card = card,
                         )
                     } else {
                         EpisodeNameCard(
@@ -191,6 +197,7 @@ internal fun EpisodeRow(
                             selected = index == playIndex,
                             onClick = { host.onEpisodeClick(index) },
                             maxWidth = nameCardMaxWidth,
+                            card = card,
                         )
                     }
                 }
@@ -232,6 +239,7 @@ private fun EpisodeCard(
     selected: Boolean,
     onClick: () -> Unit,
     coverUrl: String? = null,
+    card: Boolean = false,
 ) {
     val stillPath = episode?.stillPath.orEmpty()
     val title = episode?.name?.takeIf { it.isNotBlank() } ?: name
@@ -250,7 +258,9 @@ private fun EpisodeCard(
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(16.dp))
-                .background(detailCardColor())
+                .background(
+                    if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
+                )
                 .then(
                     if (selected) {
                         Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, RoundedCornerShape(16.dp))
@@ -308,6 +318,7 @@ private fun EpisodeNameCard(
     onClick: () -> Unit,
     maxWidth: Dp,
     modifier: Modifier = Modifier,
+    card: Boolean = false,
 ) {
     Card(
         modifier = modifier
@@ -316,10 +327,11 @@ private fun EpisodeNameCard(
         cornerRadius = 16.dp,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         colors = CardDefaults.defaultColors(
-            color = if (selected) {
-                MiuixTheme.colorScheme.primaryContainer
-            } else {
-                detailCardColor()
+            color = when {
+                selected -> MiuixTheme.colorScheme.primaryContainer
+                // 白卡内未选中集卡走卡内嵌灰，否则白上白隐形。
+                card -> MiuixTheme.colorScheme.surfaceContainerHigh
+                else -> detailCardColor()
             },
             contentColor = if (selected) {
                 MiuixTheme.colorScheme.onPrimaryContainer

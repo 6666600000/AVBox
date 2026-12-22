@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal enum class PageState { LOADING, EMPTY, READY }
+internal enum class PageState { LOADING, EMPTY, ERROR, READY }
 
 internal data class ChannelInfoUi(
     val name: String = "",

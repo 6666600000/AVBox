@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
@@ -106,12 +107,12 @@ fun FollowReminderSheet(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                        modifier = Modifier.size(22.dp),
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = timeText,
                         style = MiuixTheme.textStyles.headline1,
+                        fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
@@ -120,7 +121,7 @@ fun FollowReminderSheet(
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(20.dp)
                             .rotate(if (timeMenuOpen) 90f else 0f),
                     )
                 }
@@ -187,6 +188,7 @@ private fun ReminderSectionTitle(titleRes: StringResource) {
     Text(
         text = stringResource(titleRes),
         style = MiuixTheme.textStyles.headline1,
+        fontWeight = FontWeight.Medium,
         color = MiuixTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()

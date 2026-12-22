@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -48,7 +49,8 @@ fun DanmuSettingsScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_danmu_title),
-                style = MiuixTheme.textStyles.title2,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },

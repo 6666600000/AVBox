@@ -45,6 +45,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -52,8 +53,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
-/** 顶栏行高：与旧 M3 小顶栏容器高一致，topPadding 契约不变。 */
-private val TopBarHeight = 64.dp
+/**
+ * 顶栏行高：官方 TopAppBarDefaults.CollapsedHeight（52dp）。
+ * 各页标题统一 title3 + Medium（官方小顶栏标题档；大标题
+ * title1 档本应用无展开式大标题页，不使用）。
+ */
+private val TopBarHeight: Dp = TopAppBarDefaults.CollapsedHeight
 
 /**
  * 边到边顶栏脚手架（feat/miuix）：宿主用 miuix
@@ -71,7 +76,7 @@ private val TopBarHeight = 64.dp
  * titleContent（首页订阅胶囊、搜索框、桌面胶囊等复合控件），
  * bottomContent 又会叠加一整行高度。故宿主换 miuix Scaffold +
  * MiuixScrollBehavior，栏体用 miuix Surface 自组等价行：
- * 几何复刻旧 M3 小顶栏（行高 64dp；无导航图标标题始于
+ * 几何按官方小顶栏（行高 CollapsedHeight 52dp；无导航图标标题始于
  * 16dp、有则导航图标始于 16dp 且标题在其后 4dp、actions
  * 右距 16dp、标题槽横向 4dp 内边距），透明底色、状态栏
  * inset 与 topBarStartInset 语义不变。collapseEnabled 时
@@ -286,7 +291,6 @@ fun TopBarActionBox(
             painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
+                    )
     }
 }

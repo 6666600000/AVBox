@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.state.ToggleableState
@@ -44,14 +45,12 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
-import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.RowLeadingIcon
-import com.github.avbox.osc.ui.components.SegmentOption
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -75,6 +74,7 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -155,7 +155,8 @@ fun ConfigManageScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_config_manage),
-                style = MiuixTheme.textStyles.title2,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },
@@ -237,27 +238,16 @@ fun ConfigManageScreen(
                     detectTapGestures(onTap = { focusManager.clearFocus() })
                 },
         ) {
-            CapsuleSegmentedButton(
-                options = buildList {
-                    add(
-                        SegmentOption(
-                            label = stringResource(Res.string.common_vod),
-                            value = ConfigMode.Vod,
-                            iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Video),
-                        ),
-                    )
-                    if (showLive) {
-                        add(
-                            SegmentOption(
-                                label = stringResource(Res.string.common_live),
-                                value = ConfigMode.Live,
-                                iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Tv),
-                            ),
-                        )
-                    }
+            // 官方 TabRow（页面灰底轨道分段）；纯文本无图标。
+            TabRow(
+                tabs = buildList {
+                    add(stringResource(Res.string.common_vod))
+                    if (showLive) add(stringResource(Res.string.common_live))
                 },
-                selectedValue = mode,
-                onOptionSelected = { rawMode = it },
+                selectedTabIndex = if (mode == ConfigMode.Live && showLive) 1 else 0,
+                onTabSelected = { index ->
+                    rawMode = if (index == 1) ConfigMode.Live else ConfigMode.Vod
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
@@ -701,8 +691,7 @@ private fun AddSubscribeDialog(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
                         contentDescription = stringResource(Res.string.config_pick_local),
                         tint = MiuixTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp),
-                    )
+                                            )
                 }
             }
         },

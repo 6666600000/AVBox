@@ -120,7 +120,7 @@ fun SearchIdleContent(
                         Text(
                             text = stringResource(Res.string.search_history_empty),
                             style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -201,7 +201,7 @@ fun SearchIdleContent(
                     Text(
                         text = stringResource(Res.string.search_hot_empty),
                         style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()

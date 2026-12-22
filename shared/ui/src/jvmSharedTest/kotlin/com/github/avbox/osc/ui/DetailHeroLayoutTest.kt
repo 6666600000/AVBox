@@ -1,5 +1,7 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +31,14 @@ class DetailHeroLayoutTest {
     @Test
     fun flat_offForTabletPortrait() {
         assertFalse(flatHeroLayout(617, 617, 1097))
+    }
+
+    @Test
+    fun heroImageHeight_tallerForWhiteCardFlow() {
+        // A 白卡流海报加高：0.55 屏高，钳制 320..520dp。
+        assertEquals(440.dp, detailHeroImageHeight(800))
+        assertEquals(320.dp, detailHeroImageHeight(400))
+        assertEquals(520.dp, detailHeroImageHeight(1200))
     }
 
     @Test

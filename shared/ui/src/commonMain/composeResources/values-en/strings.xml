@@ -160,6 +160,10 @@
     <string name="common_all">All</string>
     <string name="common_cast">Cast</string>
     <string name="common_refresh">Refresh</string>
+    <string name="pull_refresh_pull">Pull down to refresh</string>
+    <string name="pull_refresh_release">Release to refresh</string>
+    <string name="pull_refresh_refreshing">Refreshing...</string>
+    <string name="pull_refresh_done">Refreshed successfully</string>
     <string name="common_empty_content">Nothing here yet</string>
     <string name="common_load_failed_network">Failed to load. Check your network</string>
     <string name="common_play">Play</string>

@@ -56,6 +56,10 @@ internal class LiveChannelSourceLoader(
             setEmptyLiveChannelList()
         }
 
+        override fun onError() {
+            setErrorLiveChannelList()
+        }
+
         override fun onGroupsLoaded(groups: List<LiveChannelGroup>) {
             applyLiveChannelGroups(groups)
         }
@@ -97,7 +101,7 @@ internal class LiveChannelSourceLoader(
                 host.onSettingsInputsChanged()
             } else {
                 AppLog.e("echo-live-config-error msg=$error")
-                setEmptyLiveChannelList()
+                setErrorLiveChannelList()
             }
         }
     }
@@ -178,7 +182,7 @@ internal class LiveChannelSourceLoader(
         host.onSettingsInputsChanged()
     }
 
-    private fun clearLiveChannelList(releasePlayer: Boolean) {
+    private fun clearLiveChannelList(releasePlayer: Boolean, pageState: PageState = PageState.EMPTY) {
         refreshingLiveChannelList = false
         pendingLiveRefreshChannelName = null
         vm.updateChannelList {
@@ -199,10 +203,14 @@ internal class LiveChannelSourceLoader(
         overlay.hideSwitchChannelSnapshot()
         if (releasePlayer) host.releasePlayerKernel()
         vm.updateChannelInfo(ChannelInfoUi())
-        vm.updateFrame { it.copy(pageState = PageState.EMPTY) }
+        vm.updateFrame { it.copy(pageState = pageState) }
     }
 
     fun setEmptyLiveChannelList(releasePlayer: Boolean = true) {
         clearLiveChannelList(releasePlayer)
+    }
+
+    fun setErrorLiveChannelList(releasePlayer: Boolean = true) {
+        clearLiveChannelList(releasePlayer, PageState.ERROR)
     }
 }

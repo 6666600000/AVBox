@@ -32,6 +32,8 @@ internal class LiveProxyLoader(private val host: Host) {
 
         fun onEmpty()
 
+        fun onError()
+
         fun onGroupsLoaded(groups: List<LiveChannelGroup>)
     }
 
@@ -69,13 +71,13 @@ internal class LiveProxyLoader(private val host: Host) {
         } catch (th: Throwable) {
             if (!realUrl.startsWith("http://127.0.0.1")) {
                 AppLog.e("echo-live-load-fail url=$realUrl err=$th")
-                host.onEmpty()
+                host.onError()
                 return
             }
         }
         if (!isValidProxyUrl(realUrl)) {
             AppLog.e("echo-live-load-fail url=$realUrl err=invalid-url")
-            host.onEmpty()
+            host.onError()
             return
         }
         if (!host.isRefreshing()) {
@@ -91,7 +93,7 @@ internal class LiveProxyLoader(private val host: Host) {
                 }, ApiConfig.get().liveConnectTimeoutSeconds * 1000L, "echo-live-proxy")
                 if (sortJson.isNullOrEmpty()) {
                     AppLog.e("echo-live-load-fail url=$finalUrl err=empty-content")
-                    handler.post { host.onEmpty() }
+                    handler.post { host.onError() }
                     return@Runnable
                 }
                 try {
@@ -108,6 +110,7 @@ internal class LiveProxyLoader(private val host: Host) {
                     }
                 } catch (th: Throwable) {
                     AppLog.e("echo-live-load-fail url=$finalUrl err=$th")
+                    handler.post { host.onError() }
                 }
             }
             Executors.newSingleThreadExecutor().also {
@@ -132,7 +135,7 @@ internal class LiveProxyLoader(private val host: Host) {
                     throw e
                 } catch (e: Exception) {
                     AppLog.e("echo-live-load-fail url=$realUrl err=$e")
-                    handler.post { host.onEmpty() }
+                    handler.post { host.onError() }
                 }
             }
         }

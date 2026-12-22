@@ -160,6 +160,10 @@
     <string name="common_all">全部</string>
     <string name="common_cast">投放</string>
     <string name="common_refresh">重新整理</string>
+    <string name="pull_refresh_pull">下拉重新整理</string>
+    <string name="pull_refresh_release">釋放重新整理</string>
+    <string name="pull_refresh_refreshing">正在重新整理…</string>
+    <string name="pull_refresh_done">重新整理完成</string>
     <string name="common_empty_content">暫無內容</string>
     <string name="common_load_failed_network">載入失敗，請檢查網路</string>
     <string name="common_play">播放</string>

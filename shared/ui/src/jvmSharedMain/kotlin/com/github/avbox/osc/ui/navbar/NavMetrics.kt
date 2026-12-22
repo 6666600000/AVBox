@@ -6,7 +6,8 @@ object NavMetrics {
 
     const val MARGIN_DP = 12
 
-    const val BAR_CROSS_DP = 64
+    /** 玻璃栏高：官方 GlassNavigationBarDefaults.Height（54dp）。 */
+    const val BAR_CROSS_DP = 54
 
     const val SLOT_MAIN_DP = 56
 

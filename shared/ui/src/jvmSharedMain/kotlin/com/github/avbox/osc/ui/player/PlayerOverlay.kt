@@ -53,10 +53,10 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import androidx.compose.ui.draw.clip
 
@@ -151,15 +151,21 @@ fun PlayerOverlay(
                     horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
                 ) {
                     val darkColors = rememberPlayerDarkColors()
+                    // 跳过胶囊玻璃：官方 bar 档——material 经
+                    // GlassNavigationBarDefaults.material dynamic
+                    // 染色、style 固定 GlassDefaults.Style、Small
+                    // 描边；包 PlayerDarkTheme 使 material 恒深色
+                    // 保白字可读，backdrop 恒 null 不采样视频。
+                    PlayerDarkTheme {
                     Box(
                         Modifier
                             .glassPanel(
                                 backdrop = null,
                                 shape = GlassShape(999.dp),
-                                style = GlassDefaults.style(isDark = true),
+                                style = GlassDefaults.Style,
                                 alpha = 1f,
-                                material = GlassMaterials.puredThinGlass(isDark = true),
-                                stroke = GlassEdgeStrokes.MiddleDark,
+                                material = GlassNavigationBarDefaults.material(),
+                                stroke = GlassEdgeStrokes.SmallDark,
                                 shading = false,
                                 fallback = Modifier
                                     .clip(GlassShape(999.dp))
@@ -197,6 +203,7 @@ fun PlayerOverlay(
                                 vertical = playerDim(PlayerDims.VS_12),
                             ),
                         )
+                    }
                     }
                     Text(
                         text = "×",

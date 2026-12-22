@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.core.PlayerScale
 import com.github.avbox.osc.player.effect.anime4k.Anime4kTier
@@ -58,7 +59,8 @@ fun PlaySettingsScreen(
         titleContent = {
             Text(
                 text = stringResource(Res.string.settings_play),
-                style = MiuixTheme.textStyles.title2,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },

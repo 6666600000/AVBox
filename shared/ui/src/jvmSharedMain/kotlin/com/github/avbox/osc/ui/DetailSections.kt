@@ -2,7 +2,10 @@ package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,13 +25,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxOptionMenu
-import com.github.avbox.osc.ui.components.glassSurface
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.platform.htmlToPlainText
 import com.github.avbox.osc.ui.platform.isBlurSupported
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -42,8 +46,7 @@ internal fun SectionTitleIcon(painter: Painter) {
         painter = painter,
         contentDescription = null,
         tint = MiuixTheme.colorScheme.onSurface,
-        modifier = Modifier.size(22.dp),
-    )
+            )
 }
 
 @Composable
@@ -52,8 +55,7 @@ internal fun SectionTitleIcon(imageVector: ImageVector) {
         imageVector = imageVector,
         contentDescription = null,
         tint = MiuixTheme.colorScheme.onSurface,
-        modifier = Modifier.size(22.dp),
-    )
+            )
 }
 
 @Composable
@@ -73,18 +75,33 @@ internal fun detailTopBarFallbackColor(): Color =
     MiuixTheme.colorScheme.surfaceContainer
 
 /**
- * B2 玻璃信息面板分段：信息区/选集/演员/分类各为一段同材料
- * 玻璃面，采样页级 PosterBackdrop 录制层拼成连续面板。无阴影，
- * 分段间靠 2dp 上拉重叠盖住描边接缝（见 DetailContent）。
+ * A 白卡流分段卡：选集/演员/分类各自一张官方 Card（圆角
+ * CardDefaults.CornerRadius 16dp、卡面 surfaceContainer 浅白/
+ * 深 #1C1C1E），横向边距 16dp、与上一张卡间隔 12dp 灰画布。
+ * 内容为空的分区不调用本容器，不留空卡（见 DetailTmdbSections）。
  */
 @Composable
-internal fun Modifier.detailGlassPanel(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    glassSurface(
-        shape = shape,
-        fallbackColor = MiuixTheme.colorScheme.surfaceContainer,
-        pressEffect = false,
-        shadow = false,
-    )
+internal fun DetailWhiteCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = DetailCardHorizontalMargin,
+                end = DetailCardHorizontalMargin,
+                top = DetailCardSpacing,
+            ),
+        cornerRadius = CardDefaults.CornerRadius,
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceContainer,
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ),
+        insideMargin = PaddingValues(0.dp),
+    ) {
+        Column(modifier = Modifier.padding(bottom = 16.dp)) {
+            content()
+        }
+    }
+}
 
 @Composable
 internal fun DetailSourceCapsule(

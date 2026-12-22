@@ -49,7 +49,8 @@ fun AVBoxAlertDialog(
     AVBoxDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        containerColor = colors.surfaceContainer,
+        // 宿主背景色官方（GlassDialogDefaults background），
+        // 不再显式压 surfaceContainer 实色。
         isScrollable = true,
         dismissible = dismissible,
     ) {

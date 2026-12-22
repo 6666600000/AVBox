@@ -47,17 +47,17 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
-import androidx.compose.ui.util.lerp
 import top.yukonga.miuix.kmp.blur.Backdrop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.FloatingNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -108,12 +108,21 @@ private fun NavContainer(
 
 /**
  * 悬浮导航胶囊（feat/miuix）：容器换 miuix-glass 官方导航栏形态
- * ——bar 档 puredThinGlass（20dp blur）、alpha 恒 1、shading=false、
- * GlassNavigationBarDefaults 的 material/stroke/indicator 配色。
+ * ——bar 档 puredThinGlass（20dp blur，经官方
+ * GlassNavigationBarDefaults.material dynamic 染色取材）、alpha 恒 1、
+ * shading=false、style 固定浅色低光 GlassDefaults.Style（不随
+ * 深浅切换，同官方 glassPanel 默认）、Small 描边（官方
+ * GlassNavigationBarDefaults.stroke 为 Middle 档，故按深浅直取
+ * SmallDark/SmallLight）、indicator 配官方默认值。
  * [backdrop] 是宿主 miuix rememberLayerBackdrop 录制的内容层，
  * 本栏在录制层之外采样它得到真实模糊；传 null 走官方
  * 不透明形态。玻璃常开，无开关。
- * 拖拽指示器、阻尼动画、action 槽位与按压生长原样保留。
+ * 规格按官方 FloatingNavigationBar：仅图标（28dp
+ * [FloatingNavigationBarDefaults.IconSize]，无标签，标签只作
+ * 无障碍描述）、未选中 alpha 0.4、玻璃高 54dp
+ * （GlassNavigationBarDefaults.Height）；无按压缩放
+ * （pressScale 已去，指示器只平移 + 按压色）。拖拽指示器、
+ * 阻尼动画与 action 槽位保留。
  */
 @Composable
 fun FloatingNavBar(
@@ -191,7 +200,8 @@ fun FloatingNavBar(
                 valueRange = 0f..maxOf(slotCount - 1, 0).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                pressedScale = 78f / 56f,
+                // 无按压缩放：pressedScale 与 initialScale 同为 1。
+                pressedScale = 1f,
                 canDrag = { layerOffset ->
                     val animation = dampedDragAnimationHolder.instance
                         ?: return@DampedDragAnimation true
@@ -251,13 +261,6 @@ fun FloatingNavBar(
             modifier = Modifier
                 .graphicsLayer {
                     setMainAxisTranslation(axis, panelOffset)
-                    val progress = dampedDragAnimation.pressProgress
-                    val mainAxisExtent = if (isHorizontal) size.width else size.height
-                    if (mainAxisExtent > 0f) {
-                        val scale = lerp(1f, 1f + 16f.dp.toPx() / mainAxisExtent, progress)
-                        scaleX = scale
-                        scaleY = scale
-                    }
                 }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -267,16 +270,16 @@ fun FloatingNavBar(
                 .glassPanel(
                     backdrop = backdrop,
                     shape = GlassShape(999.dp),
-                    style = GlassDefaults.style(isDark),
+                    style = GlassDefaults.Style,
                     alpha = 1f,
                     material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassNavigationBarDefaults.stroke(),
+                    stroke = if (isDark) GlassEdgeStrokes.SmallDark else GlassEdgeStrokes.SmallLight,
                     shading = false,
                     fallback = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(containerColor),
                 )
-                .crossAxisSize(axis, 64.dp)
+                .crossAxisSize(axis, GlassNavigationBarDefaults.Height)
                 .mainAxisStretch(axis)
                 .padding(4.dp),
             horizontalContent = {
@@ -317,18 +320,6 @@ fun FloatingNavBar(
                         axis,
                         if (rtlFlipped) -progressOffset + panelOffset else progressOffset + panelOffset
                     )
-                    scaleX = dampedDragAnimation.scaleX
-                    scaleY = dampedDragAnimation.scaleY
-                    val velocity = dampedDragAnimation.velocity / 10f
-                    val stretch = 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                    val squash = 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                    if (isHorizontal) {
-                        scaleX /= stretch
-                        scaleY *= squash
-                    } else {
-                        scaleY /= stretch
-                        scaleX *= squash
-                    }
                 }
                 .then(dampedDragAnimation.modifier)
                 .clip(RoundedCornerShape(999.dp))
@@ -339,7 +330,8 @@ fun FloatingNavBar(
                         dampedDragAnimation.pressProgress,
                     )
                 )
-                .crossAxisSize(axis, 56.dp)
+                // 指示器高 = 玻璃高 54 - 上下各 4dp 内边距。
+                .crossAxisSize(axis, GlassNavigationBarDefaults.Height - 8.dp)
                 .mainAxisLength(
                     axis,
                     with(density) { ((totalStridePx - 8f.dp.toPx()) / slotCount).toDp() }
@@ -428,9 +420,13 @@ private fun NavTabItem(
     modifier: Modifier,
     role: Role = Role.Tab,
 ) {
-    val iconColor = if (selected) MiuixTheme.colorScheme.onSurface
-    else MiuixTheme.colorScheme.onSurfaceContainerVariant
-    val textColor = iconColor
+    val iconColor = if (selected) {
+        MiuixTheme.colorScheme.onSurface
+    } else {
+        MiuixTheme.colorScheme.onSurface.copy(
+            alpha = FloatingNavigationBarDefaults.UnselectedAlpha,
+        )
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
@@ -446,17 +442,11 @@ private fun NavTabItem(
     ) {
         Icon(
             painter = rememberSymbolPainter(tab.icon),
-            contentDescription = null,
+            contentDescription = tab.label,
             tint = iconColor,
-            modifier = Modifier.size((24 * tab.iconScale).dp)
+            modifier = Modifier.size(
+                FloatingNavigationBarDefaults.IconSize * tab.iconScale,
+            ),
         )
-        if (selected) {
-            Text(
-                text = tab.label,
-                style = MiuixTheme.textStyles.footnote2,
-                color = textColor,
-                maxLines = 1
-            )
-        }
     }
 }

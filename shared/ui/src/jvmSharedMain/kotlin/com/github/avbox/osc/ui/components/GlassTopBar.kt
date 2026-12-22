@@ -8,21 +8,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 玻璃面（feat/miuix）：miuix-glass 官方形态，数值对齐 OneDown
- * 已验证的 rc06 用法——bar 档 puredThinGlass（20dp blur）、alpha
- * 恒 1、shading=false、Middle 描边、GlassDefaults.style(isDark)。
+ * 玻璃面（feat/miuix）：miuix-glass 官方形态——bar 档
+ * puredThinGlass（20dp blur）经官方
+ * [GlassTopAppBarDefaults.buttonMaterial] 取材（内部
+ * dynamicGlassMaterial 染色 α0.6、tint surfaceContainerHigh；
+ * 该函数为 internal，只能经 Defaults 间接取，Monet 动态色时
+ * 才真正染色，HyperOS 固定色板下为原材质）、alpha 恒 1、
+ * shading=false、Small 描边（buttonStroke）、style 固定
+ * 浅色低光 GlassDefaults.Style（不随深浅切换，同官方
+ * glassPanel/GlassPopupDefaults 默认）。
  *
  * 真实模糊的接通方式（官方接线，OneDown 同款）：宿主用 miuix
  * `rememberLayerBackdrop(backgroundColor = …)` 录制内容
@@ -71,17 +74,16 @@ fun Modifier.miuixGlassBar(
     shadow: Boolean = true,
     sampleBackdrop: Boolean = true,
 ): Modifier {
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val backdrop = if (sampleBackdrop) LocalGlassBackdrop.current else null
     val fallback = Modifier.clip(shape).background(fallbackColor.copy(alpha = 1f))
     return if (shadow) {
         glassPanel(
             backdrop = backdrop,
             shape = shape,
-            style = GlassDefaults.style(isDark),
+            style = GlassDefaults.Style,
             alpha = 1f,
-            material = GlassMaterials.puredThinGlass(isDark),
-            stroke = if (isDark) GlassEdgeStrokes.MiddleDark else GlassEdgeStrokes.MiddleLight,
+            material = GlassTopAppBarDefaults.buttonMaterial(),
+            stroke = GlassTopAppBarDefaults.buttonStroke(),
             shading = false,
             fallback = fallback,
         )
@@ -89,10 +91,10 @@ fun Modifier.miuixGlassBar(
         glassPanel(
             backdrop = backdrop,
             shape = shape,
-            style = GlassDefaults.style(isDark),
+            style = GlassDefaults.Style,
             alpha = 1f,
-            material = GlassMaterials.puredThinGlass(isDark),
-            stroke = if (isDark) GlassEdgeStrokes.MiddleDark else GlassEdgeStrokes.MiddleLight,
+            material = GlassTopAppBarDefaults.buttonMaterial(),
+            stroke = GlassTopAppBarDefaults.buttonStroke(),
             shadow = null,
             shading = false,
             fallback = fallback,

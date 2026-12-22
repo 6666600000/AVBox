@@ -57,18 +57,46 @@ private val CastItemWidth = 92.dp
 
 private val CastSheetAvatarSize = 96.dp
 
-private val CastSheetLoadingSize = 40.dp
 
 @Composable
-internal fun TmdbCastSection(state: DetailUiState, host: DetailHost, name: String?, altName: String?, year: Int) {
+internal fun TmdbCastSection(
+    state: DetailUiState,
+    host: DetailHost,
+    name: String?,
+    altName: String?,
+    year: Int,
+    // A 白卡流：有演员数据才成卡，无数据不留空卡。
+    card: Boolean = false,
+) {
     val detail = rememberTmdbDetail(state, host, name, altName, year) ?: return
-    if (detail.cast.isNotEmpty()) TmdbCastBlock(state, host, detail.cast)
+    if (detail.cast.isEmpty()) return
+    if (card) {
+        DetailWhiteCard { TmdbCastBlock(state, host, detail.cast, card = true) }
+    } else {
+        TmdbCastBlock(state, host, detail.cast)
+    }
 }
 
 @Composable
-internal fun TmdbGenreSection(state: DetailUiState, host: DetailHost, name: String?, altName: String?, year: Int) {
+internal fun TmdbGenreSection(
+    state: DetailUiState,
+    host: DetailHost,
+    name: String?,
+    altName: String?,
+    year: Int,
+    card: Boolean = false,
+) {
     val detail = rememberTmdbDetail(state, host, name, altName, year) ?: return
     if (detail.genres.isEmpty()) return
+    if (card) {
+        DetailWhiteCard { TmdbGenreBlock(detail.genres, card = true) }
+    } else {
+        TmdbGenreBlock(detail.genres)
+    }
+}
+
+@Composable
+private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -80,16 +108,18 @@ internal fun TmdbGenreSection(state: DetailUiState, host: DetailHost, name: Stri
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
-            SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Tags))
+            if (!card) {
+                SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Tags))
+            }
             Text(
                 text = stringResource(Res.string.detail_genres),
                 style = MiuixTheme.textStyles.title4,
                 color = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
             )
         }
         val genreState = rememberLazyListState()
-        val genreKeys = remember(detail.genres) { detail.genres.uniqueLazyKeys { it } }
+        val genreKeys = remember(genres) { genres.uniqueLazyKeys { it } }
         LazyRow(
             state = genreState,
             modifier = Modifier.mouseDragScroll(genreState),
@@ -97,18 +127,19 @@ internal fun TmdbGenreSection(state: DetailUiState, host: DetailHost, name: Stri
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(
-                detail.genres,
+                genres,
                 key = { index, _ -> genreKeys.getOrElse(index) { "__idx_$index" } },
-            ) { _, genre -> TmdbGenreChip(genre) }
+            ) { _, genre -> TmdbGenreChip(genre, card = card) }
         }
     }
 }
 
 @Composable
-private fun TmdbGenreChip(label: String) {
+private fun TmdbGenreChip(label: String, card: Boolean = false) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = detailCardColor(),
+        // 白卡内 chip 走卡内嵌灰，否则白上白隐形。
+        color = if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
     ) {
         Text(
             text = label,
@@ -136,7 +167,7 @@ internal fun rememberTmdbDetail(
 }
 
 @Composable
-private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<TmdbCastMember>) {
+private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<TmdbCastMember>, card: Boolean = false) {
     var selected by remember { mutableStateOf<TmdbCastMember?>(null) }
     Column(
         modifier = Modifier
@@ -149,12 +180,14 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
-            SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Contacts))
+            if (!card) {
+                SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Contacts))
+            }
             Text(
                 text = stringResource(Res.string.detail_cast),
                 style = MiuixTheme.textStyles.title4,
                 color = MiuixTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 8.dp),
+                modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
             )
         }
         val castState = rememberLazyListState()
@@ -166,7 +199,7 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(cast, key = { index, _ -> castKeys.getOrElse(index) { "__idx_$index" } }) { _, member ->
-                TmdbCastItem(member, onClick = { selected = member })
+                TmdbCastItem(member, onClick = { selected = member }, card = card)
             }
         }
     }
@@ -176,7 +209,7 @@ private fun TmdbCastBlock(state: DetailUiState, host: DetailHost, cast: List<Tmd
 }
 
 @Composable
-private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit) {
+private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit, card: Boolean = false) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(CastItemWidth),
@@ -184,7 +217,7 @@ private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit) {
         Surface(
             onClick = onClick,
             shape = appBadgeShape(),
-            color = detailCardColor(),
+            color = if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
             modifier = Modifier.size(CastAvatarSize),
         ) {
             AsyncImage(
@@ -291,7 +324,7 @@ private fun TmdbCastSheet(
                         .padding(top = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    PlatformLoadingIndicator(Modifier.size(CastSheetLoadingSize))
+                    PlatformLoadingIndicator()
                 }
             } else {
                 val biography = person?.biography.orEmpty()

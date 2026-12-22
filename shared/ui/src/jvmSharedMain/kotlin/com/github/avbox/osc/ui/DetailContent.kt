@@ -130,9 +130,9 @@ internal fun DetailContent(
         screenHeightDp(),
     )
     val style2 = state.detailStyleCode == 1 && !flat
-    // B2 玻璃面板：样式一竖屏时选集/演员/分类以同材料玻璃分段
-    // 续接 Hero 信息面板；flat（平板横屏）与样式二保持原样。
-    val panel = !style2 && !flat
+    // A 白卡流：样式一竖屏时信息/选集/演员/分类各自成白卡，
+    // 灰画布间隔；flat（平板横屏）与样式二保持原样。
+    val cardFlow = !style2 && !flat
     val progress = LocalDetailPlayProgress.current
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var inlineHeightPx by remember { mutableIntStateOf(0) }
@@ -146,14 +146,17 @@ internal fun DetailContent(
         modifier = Modifier
             .fillMaxSize()
             .then(
-                if (style2) {
-                    Modifier.background(
+                when {
+                    style2 -> Modifier.background(
                         Brush.verticalGradient(
                             listOf(Color(0xFF3A2812), DetailStyle2Bg, Color(0xFF1E1408)),
                         ),
                     )
-                } else {
-                    Modifier
+                    // A 白卡流灰画布：surface 浅 #F7F7F7 / 深纯黑，
+                    // 海报底部渐隐到画布，卡间透出画布色。顶栏玻璃仍
+                    // 采样页级 PosterBackdrop 录制层，不受此底色影响。
+                    cardFlow -> Modifier.background(MiuixTheme.colorScheme.surface)
+                    else -> Modifier
                 },
             ),
         contentPadding = PaddingValues(bottom = 32.dp),
@@ -287,10 +290,12 @@ internal fun DetailContent(
             item(key = "episodes") {
                 if (style2) {
                     DetailStyle2Episodes(state, host, info, episodes, playIndex, currentFlag)
-                } else {
-                    DetailPanelSegment(panel) {
-                        EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
+                } else if (cardFlow) {
+                    DetailWhiteCard {
+                        EpisodeRow(state, host, info, episodes, playIndex, currentFlag, card = true)
                     }
+                } else {
+                    EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
                 }
             }
         }
@@ -299,37 +304,16 @@ internal fun DetailContent(
             if (style2) {
                 DetailStyle2Cast(state, host, info.name, info.en, info.year)
             } else {
-                DetailPanelSegment(panel) {
-                    TmdbCastSection(state, host, info.name, info.en, info.year)
-                }
+                TmdbCastSection(state, host, info.name, info.en, info.year, card = cardFlow)
             }
         }
 
         if (!style2) {
             item(key = "tmdb_genres") {
-                DetailPanelSegment(panel) {
-                    TmdbGenreSection(state, host, info.name, info.en, info.year)
-                }
+                TmdbGenreSection(state, host, info.name, info.en, info.year, card = cardFlow)
             }
         }
 
-        if (panel) {
-            // 面板收尾段：底圆角 + 留白，面板不贴屏幕底边结束。
-            item(key = "panel_footer") {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pullUpOverlap(2.dp)
-                        .height(28.dp)
-                        .detailGlassPanel(
-                            RoundedCornerShape(
-                                bottomStart = DetailPanelRadius,
-                                bottomEnd = DetailPanelRadius,
-                            ),
-                        ),
-                )
-            }
-        }
     }
 
     if (style2 && tmdbSheetOpen) {
@@ -480,23 +464,3 @@ private fun DetailInlineHeader(
     }
 }
 
-/**
- * B2 面板分段容器：[panel] 时以同材料玻璃面承接 Hero 信息面板，
- * 2dp 上拉重叠盖住相邻分段的描边接缝；非面板直接渲染内容。
- * 内容为空（如无演员数据）时分段高度为 0，不留空玻璃条。
- */
-@Composable
-private fun DetailPanelSegment(panel: Boolean, content: @Composable () -> Unit) {
-    if (!panel) {
-        content()
-        return
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pullUpOverlap(2.dp)
-            .detailGlassPanel(RoundedCornerShape(0.dp)),
-    ) {
-        content()
-    }
-}

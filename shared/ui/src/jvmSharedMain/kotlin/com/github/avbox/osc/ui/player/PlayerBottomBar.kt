@@ -59,10 +59,11 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 import androidx.compose.ui.draw.clip
 
@@ -377,16 +378,22 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                 properties = PopupProperties(focusable = true),
             ) {
                 val darkColors = rememberPlayerDarkColors()
+                // 倍速面板玻璃：官方 popup 档——material/stroke 经
+                // GlassPopupDefaults dynamic 染色/Small 描边、style
+                // 固定 GlassDefaults.Style；整面包 PlayerDarkTheme
+                // 使 material 恒深色（浅色主题下白字仍可读），
+                // backdrop 恒 null 不采样视频。
+                PlayerDarkTheme {
                 Column(
                     modifier = Modifier
                         .width(playerDim(90f))
                         .glassPanel(
                             backdrop = null,
                             shape = GlassShape(24.dp),
-                            style = GlassDefaults.style(isDark = true),
+                            style = GlassDefaults.Style,
                             alpha = 1f,
-                            material = GlassMaterials.popupViewGlass(isDark = true),
-                            stroke = GlassEdgeStrokes.SmallDark,
+                            material = GlassPopupDefaults.material(),
+                            stroke = GlassPopupDefaults.stroke(),
                             shading = false,
                             fallback = Modifier
                                 .clip(GlassShape(24.dp))
@@ -413,6 +420,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                         )
                     }
                 }
+                }
             }
         }
         Text(
@@ -425,30 +433,36 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
     }
 }
 
+// 信息胶囊玻璃：官方 bar 档（同 HintPill）——material 经
+// GlassNavigationBarDefaults.material dynamic 染色、style 固定
+// GlassDefaults.Style、Small 描边；整面包 PlayerDarkTheme 使
+// material 恒深色保白字可读，backdrop 恒 null 不采样视频。
 @Composable
 private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val darkColors = rememberPlayerDarkColors()
-    Row(
-        modifier
-            .glassPanel(
-                backdrop = null,
-                shape = GlassShape(999.dp),
-                style = GlassDefaults.style(isDark = true),
-                alpha = 1f,
-                material = GlassMaterials.puredThinGlass(isDark = true),
-                stroke = GlassEdgeStrokes.MiddleDark,
-                shading = false,
-                fallback = Modifier
-                    .clip(GlassShape(999.dp))
-                    .background(darkColors.surfaceContainer),
-            )
-            .padding(
-                horizontal = playerDim(PlayerDims.VS_10),
-                vertical = playerDim(PlayerDims.VS_5),
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+    PlayerDarkTheme {
+        Row(
+            modifier
+                .glassPanel(
+                    backdrop = null,
+                    shape = GlassShape(999.dp),
+                    style = GlassDefaults.Style,
+                    alpha = 1f,
+                    material = GlassNavigationBarDefaults.material(),
+                    stroke = GlassEdgeStrokes.SmallDark,
+                    shading = false,
+                    fallback = Modifier
+                        .clip(GlassShape(999.dp))
+                        .background(darkColors.surfaceContainer),
+                )
+                .padding(
+                    horizontal = playerDim(PlayerDims.VS_10),
+                    vertical = playerDim(PlayerDims.VS_5),
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+    }
 }
 
 @Composable

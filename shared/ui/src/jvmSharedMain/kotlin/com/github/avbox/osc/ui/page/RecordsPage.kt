@@ -26,29 +26,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
-import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
-import com.github.avbox.osc.ui.components.SegmentOption
-import com.github.avbox.osc.ui.components.SegmentStyle
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private enum class RecordsMode {
     History,
@@ -189,7 +187,8 @@ fun RecordsPage(
         titleContent = {
             Text(
                 text = stringResource(Res.string.tab_records),
-                style = MiuixTheme.textStyles.title2,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },
@@ -256,23 +255,16 @@ fun RecordsPage(
         },
     ) { topPad, _ ->
         Column(modifier = Modifier.fillMaxSize()) {
-            CapsuleSegmentedButton(
-                options = listOf(
-                    SegmentOption(
-                        label = stringResource(Res.string.history_title),
-                        value = RecordsMode.History,
-                        iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Recent),
-                    ),
-                    SegmentOption(
-                        label = stringResource(Res.string.common_collect),
-                        value = RecordsMode.Collect,
-                        iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.Bookmark),
-                    ),
+            // 官方 TabRow（页面灰底上的轨道分段，42dp 高）；纯文本无图标。
+            TabRow(
+                tabs = listOf(
+                    stringResource(Res.string.history_title),
+                    stringResource(Res.string.common_collect),
                 ),
-                selectedValue = mode,
-                onOptionSelected = { mode = it },
-                style = SegmentStyle.Track,
-                pressMorph = true,
+                selectedTabIndex = if (mode == RecordsMode.History) 0 else 1,
+                onTabSelected = { index ->
+                    mode = if (index == 0) RecordsMode.History else RecordsMode.Collect
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp + navStart, end = 16.dp, top = topPad + 8.dp),

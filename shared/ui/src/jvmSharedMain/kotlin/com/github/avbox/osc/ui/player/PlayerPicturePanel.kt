@@ -27,6 +27,8 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.*
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -57,7 +59,7 @@ fun PictureParams(state: PictureParamsState) {
                     selected = state.preset == preset,
                     onClick = { state.onPresetSelected(preset) },
                     contentPadding = playerDim(PlayerDims.VS_20),
-                    iconRes = if (preset == PicturePreset.Custom) Res.drawable.ic_edit else null,
+                    iconSymbol = if (preset == PicturePreset.Custom) MiuixIcons.Symbol.Edit else null,
                 )
             }
         }

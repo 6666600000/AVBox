@@ -161,14 +161,17 @@ private val HeroContentHorizontalPadding = 16.dp
 
 private val HeroContentTopPadding = 10.dp
 
-private val HeroContentBottomPadding = 4.dp
+// 艺术字与信息卡顶的净空：白卡少叠海报，艺术字完整露出不被压。
+private val HeroLogoBottomPadding = 24.dp
 
-private val HeroLogoBottomPadding = 16.dp
+/** A 白卡流：信息卡上拉重叠海报渐隐尾部的距离（少叠，保艺术字完整）。 */
+internal val DetailCardOverlap = 12.dp
 
-/** B2 面板上拉重叠海报的距离 / 面板顶圆角。 */
-internal val DetailPanelOverlap = 24.dp
+/** A 白卡流：卡片横向边距（官方页边距 16dp，与设置页分组卡一致）。 */
+internal val DetailCardHorizontalMargin = 16.dp
 
-internal val DetailPanelRadius = 28.dp
+/** A 白卡流：卡与卡之间的纵向间隔（灰画布透出）。 */
+internal val DetailCardSpacing = 12.dp
 
 /** 上拉 [overlap] 并等量扣减测量高度：视觉重叠上方内容且不留空档。 */
 internal fun Modifier.pullUpOverlap(overlap: Dp): Modifier = layout { measurable, constraints ->
@@ -383,7 +386,7 @@ internal fun DetailHero(
                     .padding(
                         start = HeroContentHorizontalPadding,
                         end = HeroContentHorizontalPadding,
-                        bottom = HeroLogoBottomPadding + DetailPanelOverlap,
+                        bottom = HeroLogoBottomPadding + DetailCardOverlap,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -398,37 +401,47 @@ internal fun DetailHero(
                 )
             }
         }
-        // B2 玻璃信息面板：上拉重叠海报渐隐尾部，圆角顶 + 把手；
-        // 选集/演员/分类在 DetailContent 以同材料分段续接。
-        DetailHeroInfoBlock(
-            ratingText = ratingText,
-            doubanRating = doubanRating,
-            metaTail = metaTail,
-            descriptionText = descriptionText,
-            descriptionExpanded = descriptionExpanded,
-            onToggleDescription = { descriptionExpanded = !descriptionExpanded },
-            onPlay = onPlay,
-            collected = collected,
-            onCollect = onCollect,
-            onCast = onCast,
-            onFollow = onFollow,
-            captionColor = captionColor,
-            info = state.info,
-            onLineClick = host::onFlagClick,
-            panel = true,
+        // A 白卡流信息卡：官方 Card（圆角 CardDefaults.CornerRadius、
+        // 卡面 surfaceContainer 浅白/深 #1C1C1E），少叠海报渐隐尾部；
+        // 选集/演员/分类在 DetailContent 各自成卡，灰画布间隔。
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .pullUpOverlap(DetailPanelOverlap)
-                .detailGlassPanel(
-                    RoundedCornerShape(topStart = DetailPanelRadius, topEnd = DetailPanelRadius),
-                )
-                .padding(
-                    start = HeroContentHorizontalPadding,
-                    end = HeroContentHorizontalPadding,
-                    top = HeroContentTopPadding,
-                    bottom = HeroContentBottomPadding,
-                ),
-        )
+                .pullUpOverlap(DetailCardOverlap)
+                .padding(horizontal = DetailCardHorizontalMargin),
+            cornerRadius = CardDefaults.CornerRadius,
+            colors = CardDefaults.defaultColors(
+                color = MiuixTheme.colorScheme.surfaceContainer,
+                contentColor = MiuixTheme.colorScheme.onSurface,
+            ),
+            insideMargin = PaddingValues(0.dp),
+        ) {
+            DetailHeroInfoBlock(
+                ratingText = ratingText,
+                doubanRating = doubanRating,
+                metaTail = metaTail,
+                descriptionText = descriptionText,
+                descriptionExpanded = descriptionExpanded,
+                onToggleDescription = { descriptionExpanded = !descriptionExpanded },
+                onPlay = onPlay,
+                collected = collected,
+                onCollect = onCollect,
+                onCast = onCast,
+                onFollow = onFollow,
+                captionColor = captionColor,
+                info = state.info,
+                onLineClick = host::onFlagClick,
+                card = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = HeroContentHorizontalPadding,
+                        end = HeroContentHorizontalPadding,
+                        top = 16.dp,
+                        bottom = 16.dp,
+                    ),
+            )
+        }
     }
 }
 
@@ -478,7 +491,7 @@ private fun DetailHeroInfoBlock(
     info: VodInfo?,
     onLineClick: (String) -> Unit,
     flat: Boolean = false,
-    panel: Boolean = false,
+    card: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -493,22 +506,18 @@ private fun DetailHeroInfoBlock(
             .clipToBounds(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (panel) {
-            // B2 面板把手
-            Box(
-                modifier = Modifier
-                    .padding(bottom = 10.dp)
-                    .size(width = 45.dp, height = 4.dp) // Miuix BottomSheet 官方把手 45x4
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(captionColor.copy(alpha = 0.25f)),
-            )
-        }
         if (ratingText != null || doubanRating != null || metaTail.isNotEmpty()) {
             DetailHeroRatingLine(
                 rating = ratingText,
                 doubanRating = doubanRating,
                 tail = metaTail,
                 color = captionColor,
+                // A 白卡：元信息行走官方次级色（灰），评分值保持主文字色居中。
+                tailColor = if (card) {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                } else {
+                    captionColor
+                },
             )
         }
         if (!descriptionText.isNullOrEmpty()) {
@@ -518,19 +527,19 @@ private fun DetailHeroInfoBlock(
                 onToggle = onToggleDescription,
                 color = captionColor,
                 flat = flat,
-                collapsedLines = if (panel) 2 else HeroDescriptionCollapsedLines,
+                collapsedLines = if (card) 2 else HeroDescriptionCollapsedLines,
             )
         }
         val hasLines = !info?.seriesFlags.isNullOrEmpty()
         val noLineText = stringResource(Res.string.detail_line_empty)
-        // 面板内圆钮与全站统一：白卡底 + 主文字色（深色自动反转），
-        // 不再用海报种子色；flat 保留种子色方案。
-        val circleContainer = if (panel) {
-            MiuixTheme.colorScheme.surfaceContainer
+        // 白卡内圆钮走卡内嵌灰 surfaceContainerHigh（浅 #F2F2F2 /
+        // 深 #2C2C2E，方案图灰圆钮），不用海报种子色；flat 保留种子色。
+        val circleContainer = if (card) {
+            MiuixTheme.colorScheme.surfaceContainerHigh
         } else {
             expressiveScheme.secondary
         }
-        val circleTint = if (panel) {
+        val circleTint = if (card) {
             MiuixTheme.colorScheme.onSurface
         } else {
             expressiveScheme.onSecondary
@@ -538,11 +547,11 @@ private fun DetailHeroInfoBlock(
         Row(
             modifier = Modifier
                 .padding(top = HeroActionSpacing)
-                .then(if (panel) Modifier.fillMaxWidth() else Modifier),
+                .then(if (card) Modifier.fillMaxWidth() else Modifier),
             horizontalArrangement = Arrangement.spacedBy(HeroPlayRowSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!panel) {
+            if (!card) {
                 HeroCircleButton(
                     icon = MiuixIcons.Symbol.ConnectionSpeed,
                     contentDescription = stringResource(Res.string.detail_line),
@@ -562,7 +571,7 @@ private fun DetailHeroInfoBlock(
                 onClick = onPlay,
                 modifier = Modifier
                     .then(
-                        if (panel) {
+                        if (card) {
                             Modifier.weight(1f)
                         } else {
                             Modifier.widthIn(min = HeroPlayButtonMinWidth)
@@ -594,20 +603,20 @@ private fun DetailHeroInfoBlock(
                     if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                 ),
                 tint = when {
-                    panel && collected -> MiuixTheme.colorScheme.primary
-                    panel -> circleTint
+                    card && collected -> MiuixTheme.colorScheme.primary
+                    card -> circleTint
                     collected -> expressiveScheme.onSecondaryContainer
                     else -> expressiveScheme.onSecondary
                 },
                 shape = CircleShape,
                 onClick = onCollect,
                 containerColor = when {
-                    panel -> circleContainer
+                    card -> circleContainer
                     collected -> expressiveScheme.secondaryContainer
                     else -> expressiveScheme.secondary
                 },
             )
-            if (panel) {
+            if (card) {
                 HeroCircleButton(
                     icon = MiuixIcons.Symbol.ConnectionSpeed,
                     contentDescription = stringResource(Res.string.detail_line),
@@ -628,17 +637,17 @@ private fun DetailHeroInfoBlock(
             onCast = onCast,
             onFollow = onFollow,
             modifier = Modifier.padding(top = HeroButtonRowSpacing, bottom = 10.dp),
-            containerColor = if (panel) {
-                MiuixTheme.colorScheme.surfaceContainer
+            containerColor = if (card) {
+                MiuixTheme.colorScheme.surfaceContainerHigh
             } else {
                 expressiveScheme.secondaryVariant
             },
-            contentColor = if (panel) {
+            contentColor = if (card) {
                 MiuixTheme.colorScheme.onSurface
             } else {
                 expressiveScheme.onSecondaryVariant
             },
-            fullWidth = panel,
+            fullWidth = card,
         )
     }
     val lineInfo = info
@@ -878,7 +887,7 @@ private fun DetailHeroTitleText(title: String, color: Color) {
     Text(
         text = title,
         style = MiuixTheme.textStyles.title2,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         color = color,
         textAlign = TextAlign.Center,
         maxLines = 2,
@@ -893,6 +902,7 @@ private fun DetailHeroRatingLine(
     doubanRating: String?,
     tail: String,
     color: Color,
+    tailColor: Color = color,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (rating != null || doubanRating != null) {
@@ -912,7 +922,7 @@ private fun DetailHeroRatingLine(
             Text(
                 text = tail,
                 style = MiuixTheme.textStyles.headline2,
-                color = color,
+                color = tailColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 6.dp),
@@ -922,7 +932,7 @@ private fun DetailHeroRatingLine(
 }
 
 @Composable
-internal fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
+fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -934,7 +944,7 @@ internal fun RatingBadge(label: String, badgeColor: Color, value: String, color:
                 text = label,
                 color = Color.White,
                 style = MiuixTheme.textStyles.footnote2,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
             )
         }
         Text(
@@ -1113,7 +1123,7 @@ private fun DetailHeroPosterLoading(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        PlatformLoadingIndicator(Modifier.size(64.dp))
+        PlatformLoadingIndicator()
     }
 }
 

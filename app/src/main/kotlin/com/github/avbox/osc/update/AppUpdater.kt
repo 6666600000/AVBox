@@ -40,7 +40,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -252,14 +251,10 @@ object AppUpdater {
                 title = { Text(stringResource(R.string.update_downloading)) },
                 text = {
                     Column {
+                        // 官方默认：高 6dp、primary/secondaryContainer。
                         LinearProgressIndicator(
                             progress = { percent / 100f },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                                foregroundColor = MiuixTheme.colorScheme.primary,
-                                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-                            ),
-                            height = 4.dp,
                         )
                         Spacer(Modifier.height(12.dp))
                         Text("$percent%")

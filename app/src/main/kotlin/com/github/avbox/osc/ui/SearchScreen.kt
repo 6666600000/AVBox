@@ -130,8 +130,7 @@ fun SearchScreen(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
                     contentDescription = stringResource(Res.string.common_back),
                     tint = MiuixTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
+                                    )
             }
         },
     ) { topPad, _ ->

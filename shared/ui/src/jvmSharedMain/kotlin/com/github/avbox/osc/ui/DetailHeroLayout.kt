@@ -5,11 +5,12 @@ import androidx.compose.ui.unit.dp
 
 const val FlatHeroMinSmallestWidthDp = 600
 
-const val DetailHeroImageHeightRatio = 0.50f
+// A 白卡流：海报区加高（0.50→0.55 屏高），艺术字仍完整露出于信息卡上方。
+const val DetailHeroImageHeightRatio = 0.55f
 
-val DetailHeroImageMinHeight = 280.dp
+val DetailHeroImageMinHeight = 320.dp
 
-val DetailHeroImageMaxHeight = 460.dp
+val DetailHeroImageMaxHeight = 520.dp
 
 fun detailHeroImageHeight(screenHeightDp: Int): Dp =
     (screenHeightDp * DetailHeroImageHeightRatio).dp.coerceIn(

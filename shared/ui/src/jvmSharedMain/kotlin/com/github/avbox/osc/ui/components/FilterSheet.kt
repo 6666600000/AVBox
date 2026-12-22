@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,23 +7,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -45,6 +39,19 @@ fun FilterSheet(
         var accepted by remember { mutableStateOf(false) }
         val colors = MiuixTheme.colorScheme
         Column(modifier = Modifier.fillMaxWidth()) {
+            if (sort.filters.isEmpty()) {
+                // 空文案字阶：body2 + 摘要色，与搜索页空提示统一；
+                // 原无空文案，筛选为空时只剩按钮行。
+                Text(
+                    text = stringResource(Res.string.common_empty_content),
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.onSurfaceVariantSummary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                )
+            }
             sort.filters.forEach { filter ->
                 Text(
                     text = filter.name ?: "",
@@ -59,7 +66,9 @@ fun FilterSheet(
                 ) {
                     filter.values.orEmpty().forEach { (valueKey, valueName) ->
                         val selected = selection[filter.key.orEmpty()] == valueKey
-                        Surface(
+                        MiuixChip(
+                            label = valueName,
+                            selected = selected,
                             onClick = {
                                 selection = if (selected) {
                                     selection - filter.key.orEmpty()
@@ -67,24 +76,7 @@ fun FilterSheet(
                                     selection + (filter.key.orEmpty() to valueKey)
                                 }
                             },
-                            modifier = Modifier.semantics {
-                                role = Role.Checkbox
-                                this.selected = selected
-                            },
-                            shape = RoundedCornerShape(ButtonDefaults.CornerRadius),
-                            // 官方 primary 选中语言：白卡 + primary 字/描边，
-                            // 不做 primaryContainer 蓝填充。
-                            color = if (selected) colors.surfaceContainer else colors.surfaceContainerHigh,
-                            contentColor = if (selected) colors.primary else colors.onSurface,
-                            border = if (selected) BorderStroke(1.dp, colors.primary) else null,
-                        ) {
-                            Text(
-                                text = valueName,
-                                style = MiuixTheme.textStyles.body2,
-                                color = if (selected) colors.primary else colors.onSurface,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                            )
-                        }
+                        )
                     }
                 }
             }

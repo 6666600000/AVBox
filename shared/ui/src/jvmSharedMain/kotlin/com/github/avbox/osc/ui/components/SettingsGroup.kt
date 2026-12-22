@@ -8,7 +8,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -155,14 +155,9 @@ fun SettingsGroup(
     // 官方形态：一组一张卡，行间无缝隙（分隔线在 SettingsCard 内）。
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let {
-            // SmallTitle 官方 insideMargin 横向 28dp 以卡片边距 12dp 为前提
-            // （28 = 12 + BasicComponent InsideMargin 16，与行标题左对齐）；
-            // 本站页面边距 16dp，故横向取 16dp 使组标题与行标题同列，
-            // 纵向保持官方 8dp。字阶/色仍全默认（subtitle/onBackgroundVariant）。
-            SmallTitle(
-                text = it,
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            )
+            // SmallTitle 全官方默认：insideMargin (28, 8)dp、
+            // subtitle 字阶、onBackgroundVariant 色。
+            SmallTitle(text = it)
         }
         content()
     }
@@ -249,10 +244,10 @@ fun SettingsRow(
 }
 
 /**
- * 设置行标题/摘要：字阶与色同官方 BasicComponent（headline1/body2、
- * onBackground/onSurfaceVariantSummary、disabled 色），但字重收回 Normal
- * （官方标题为 Medium；ArrowPreference/SwitchPreference 无字重参数，
- * 故走 BasicComponent 内容槽，insideMargin/最小行高 56dp 仍全官方默认）。
+ * 设置行标题/摘要：同官方 BasicComponent（headline1 Medium/body2、
+ * onBackground/onSurfaceVariantSummary、disabled 色）；
+ * ArrowPreference/SwitchPreference 无字重参数，故走 BasicComponent
+ * 内容槽，insideMargin/最小行高 56dp 仍全官方默认。
  */
 @Composable
 private fun SettingsRowText(
@@ -264,6 +259,7 @@ private fun SettingsRowText(
     Text(
         text = title,
         style = MiuixTheme.textStyles.headline1,
+        fontWeight = FontWeight.Medium,
         color = if (enabled) {
             MiuixTheme.colorScheme.onBackground
         } else {
@@ -408,7 +404,7 @@ fun SettingsSliderRow(
     leadingIcon: VariableSymbol? = null,
 ) {
     // 官方 SliderPreference 版式（BasicComponent + bottomAction 官方 Slider、
-    // valueText body2/onSurfaceVariantActions），仅标题字重 Normal（见 SettingsRowText）。
+    // valueText body2/onSurfaceVariantActions），标题字重 Medium（见 SettingsRowText）。
     BasicComponent(
         modifier = modifier,
         startAction = leadingIcon?.let { res ->
@@ -468,7 +464,7 @@ fun SettingsSwitchRow(
     leadingIcon: VariableSymbol? = null,
 ) {
     // 官方 SwitchPreference 版式（value 区右距开关 8dp、Role.Switch、开关自带
-    // 回调 + 整行点击切换），仅标题字重 Normal（见 SettingsRowText）；
+    // 回调 + 整行点击切换），标题字重 Medium（见 SettingsRowText）；
     // summary 限行/只读（onCheckedChange 为空）同版式，开关不可点。
     BasicComponent(
         modifier = modifier,
@@ -522,6 +518,7 @@ fun SettingsOptionRow(
         Text(
             text = title,
             style = MiuixTheme.textStyles.headline1,
+            fontWeight = FontWeight.Medium,
             color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )

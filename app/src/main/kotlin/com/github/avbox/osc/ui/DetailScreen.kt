@@ -370,8 +370,9 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     }
 
     // 宿主录制（miuix）：只录背景层（flatHero 的 DetailFlatBackdrop、
-    // 样式一的 PosterBackdrop 模糊海报），DetailPage 的顶栏/源胶囊/
-    // 玻璃信息面板在录制层之外采样真实模糊，与全站玻璃统一；播放
+    // 样式一的 PosterBackdrop 模糊海报），DetailPage 的顶栏/源胶囊
+    // 在录制层之外采样真实模糊，与全站玻璃统一（A 白卡流信息卡为
+    // 实色官方 Card，不采样）；播放
     // 容器是兄弟节点、不在注入子树内，视频 SurfaceView 永不被采样。
     // 样式二不注入，维持其自有配色不变。此前样式一在 DetailHero 内
     // 录制海报层，海报的 DstIn 渐隐离屏层使录制结果为黑，顶栏两

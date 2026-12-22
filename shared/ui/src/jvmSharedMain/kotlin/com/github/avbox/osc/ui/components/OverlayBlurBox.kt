@@ -5,54 +5,27 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.platform.isOverlayBlurSupported
 
-private const val OverlayBlurRadiusDp = 22f
-
+/**
+ * 历史整页模糊层，已停用：底抽屉/对话框切官方
+ * GlassBottomSheet/GlassDialog 后，遮罩只留官方 dim/Scrim
+ * （黑 20%），不再叠加自研整页 BlurEffect 双重遮罩——旧实现
+ * 与官方 scrim 叠加过暗，且 panelCollapse 迟到值曾导致首页
+ * 展开只剩整页模糊、面板不出现。
+ *
+ * 本组件保留签名作直通容器（MainScreen 等存量调用点不变），
+ * [panelCollapse] 不再被读取；SheetHostState.panelCollapse
+ * 状态本身保留（END 抽屉仍喂入、单测锁定其复位语义）。
+ */
 @Composable
 fun OverlayBlurBox(
     panelCollapse: State<Float>,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val supported = isOverlayBlurSupported() &&
-        LocalOverlayBlurSuppression.current?.suppressed != true
-    // 只在跨过开/关阈值时重组（挂/卸 graphicsLayer）；半径在
-    // graphicsLayer 的绘制阶段读取。若在组合阶段读 panelCollapse
-    // 并用 Modifier.blur(radius)，动画每帧都会重组整个内容子树，
-    // 进而每帧重提 SheetRequest、干扰官方 WindowBottomSheet 的
-    // 入场动画与回调（首页点按钮只剩整页模糊、面板不出现）。
-    val blurActive by remember(panelCollapse, supported) {
-        derivedStateOf { supported && panelCollapse.value < 0.999f }
-    }
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .then(
-                if (blurActive) {
-                    Modifier.graphicsLayer {
-                        val radiusPx = (
-                            OverlayBlurRadiusDp *
-                                (1f - panelCollapse.value).coerceIn(0f, 1f)
-                            ).dp.toPx()
-                        renderEffect = if (radiusPx > 0f) {
-                            BlurEffect(radiusPx, radiusPx, TileMode.Clamp)
-                        } else {
-                            null
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            ),
+        modifier = modifier.fillMaxSize(),
         content = content,
     )
 }

@@ -1,13 +1,11 @@
 package com.github.avbox.osc.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -23,6 +21,7 @@ import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -39,23 +38,26 @@ fun DetailPage(
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when (val page = state.pageState) {
-            DetailPageState.Loading -> {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    PlatformLoadingIndicator(Modifier.size(64.dp))
-                    if (loadingText != null) {
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = loadingText,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                        )
+            DetailPageState.Loading -> LoadStateBox(
+                state = LoadState.Loading,
+                emptyText = "",
+                errorText = "",
+                retryText = "",
+                modifier = Modifier.fillMaxSize(),
+                loadingContent = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlatformLoadingIndicator()
+                        if (loadingText != null) {
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                text = loadingText,
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
                     }
-                }
-            }
+                },
+            )
 
             is DetailPageState.Empty -> {
                 LoadStateBox(
@@ -65,8 +67,14 @@ fun DetailPage(
                     retryText = "",
                     modifier = Modifier.fillMaxSize(),
                     emptyAction = {
-                        Button(onClick = host::onRetry) {
-                            Text(text = stringResource(Res.string.common_retry))
+                        Button(
+                            onClick = host::onRetry,
+                            colors = ButtonDefaults.buttonColorsPrimary(),
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.common_retry),
+                                style = MiuixTheme.textStyles.button,
+                            )
                         }
                     },
                 )

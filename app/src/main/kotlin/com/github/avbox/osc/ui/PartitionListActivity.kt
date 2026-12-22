@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +70,6 @@ import kotlinx.coroutines.withContext
 import com.github.avbox.osc.ui.page.jumpToSearch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -218,7 +218,8 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         titleContent = {
             Text(
                 text = title,
-                style = MiuixTheme.textStyles.title2,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -259,8 +260,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 errorText = "",
                 retryText = "",
                 modifier = Modifier.fillMaxSize(),
-                loadingContent = { CircularProgressIndicator(size = 64.dp) },
-            )
+                            )
 
             ui.state == PartitionListViewModel.State.Empty -> LoadStateBox(
                 state = LoadState.Empty,
@@ -318,8 +318,7 @@ private fun BarActionBox(
             painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
+                    )
     }
 }
 

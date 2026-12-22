@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import top.yukonga.miuix.kmp.basic.Surface
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -32,9 +33,6 @@ import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
 private val SourceCardShapeLeft = RoundedCornerShape(
     topStart = 16.dp,
@@ -82,23 +80,19 @@ fun SearchSettingsSheet(
                     color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                CapsuleSegmentedButton(
-                    options = listOf(
-                        SegmentOption(
-                            label = stringResource(Res.string.search_layout_horizontal),
-                            value = HomeLayout.Horizontal,
-                            iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.HorizontalSplit),
-                        ),
-                        SegmentOption(
-                            label = stringResource(Res.string.search_layout_vertical),
-                            value = HomeLayout.Vertical,
-                            iconPainter = rememberSymbolPainter(MiuixIcons.Symbol.VerticalSplit),
-                        ),
+                // 官方 TabRowWithContour（白卡面上的描边轨道，45dp 高）；
+                // 官方 TabRow 纯文本，原图标随之去掉。
+                TabRowWithContour(
+                    tabs = listOf(
+                        stringResource(Res.string.search_layout_horizontal),
+                        stringResource(Res.string.search_layout_vertical),
                     ),
-                    selectedValue = homeLayout,
-                    onOptionSelected = onHomeLayoutChange,
-                    style = SegmentStyle.Separated,
-                    pressMorph = true,
+                    selectedTabIndex = if (homeLayout == HomeLayout.Horizontal) 0 else 1,
+                    onTabSelected = { index ->
+                        onHomeLayoutChange(
+                            if (index == 0) HomeLayout.Horizontal else HomeLayout.Vertical,
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 4.dp),
@@ -146,9 +140,10 @@ fun SearchSettingsSheet(
                 TextButton(text = stringResource(Res.string.common_invert_selection), onClick = { onApplySelection(allKeys - selected) })
             }
             if (sources.isEmpty()) {
+                // 空文案字阶：body2 + 摘要色，与搜索页空提示统一。
                 Text(
                     text = stringResource(Res.string.search_sites_empty),
-                    style = MiuixTheme.textStyles.body1,
+                    style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )

@@ -70,6 +70,7 @@ import java.util.Date
 import kotlin.math.max
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -102,7 +103,6 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                 errorText = "",
                 retryText = "",
                 modifier = Modifier.fillMaxSize(),
-                loadingContent = { CircularProgressIndicator(size = 64.dp) },
             )
 
             PageState.EMPTY -> LoadStateBox(
@@ -112,13 +112,25 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                 retryText = stringResource(Res.string.common_retry),
                 emptyIcon = MiuixIcons.Symbol.NoContent,
                 emptyAction = {
-                    Button(onClick = actions.page.onRetryLoad) {
+                    Button(
+                        onClick = actions.page.onRetryLoad,
+                        colors = ButtonDefaults.buttonColorsPrimary(),
+                    ) {
                         Text(
                             text = stringResource(Res.string.common_retry),
                             style = MiuixTheme.textStyles.button,
                         )
                     }
                 },
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            PageState.ERROR -> LoadStateBox(
+                state = LoadState.Error(),
+                emptyText = "",
+                errorText = stringResource(Res.string.common_load_failed_network),
+                retryText = stringResource(Res.string.common_retry),
+                onRetry = actions.page.onRetryLoad,
                 modifier = Modifier.fillMaxSize(),
             )
 

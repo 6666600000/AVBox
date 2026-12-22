@@ -215,7 +215,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                             modifier = Modifier.align(Alignment.Center),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            CircularProgressIndicator(size = 64.dp)
+                            CircularProgressIndicator()
                             Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
                             Text(
                                 text = stringResource(Res.string.cast_searching),

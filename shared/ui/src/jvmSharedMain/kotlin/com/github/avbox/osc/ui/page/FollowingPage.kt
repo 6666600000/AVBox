@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -36,6 +37,7 @@ import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
@@ -112,7 +114,8 @@ fun FollowingPage(
         titleContent = {
             Text(
                 text = stringResource(Res.string.tab_following),
-                style = MiuixTheme.textStyles.title2,
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
             )
         },
@@ -187,21 +190,19 @@ fun FollowingPage(
 
                 items.isEmpty() -> Box(modifier = Modifier.fillMaxSize())
 
-                visible.isEmpty() -> Column(
+                visible.isEmpty() -> LoadStateBox(
+                    state = LoadState.Empty,
+                    emptyText = stringResource(Res.string.following_day_empty),
+                    errorText = "",
+                    retryText = "",
+                    emptyAction = {
+                        TextButton(
+                            text = stringResource(Res.string.following_view_week),
+                            onClick = { onSelectDay(null) },
+                        )
+                    },
                     modifier = Modifier.fillMaxSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.following_day_empty),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    )
-                    TextButton(
-                        text = stringResource(Res.string.following_view_week),
-                        onClick = { onSelectDay(null) },
-                    )
-                }
+                )
 
                 else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val columns = WindowSize.rowColumns((maxWidth - 32.dp - navStart).value.toInt(), 3)
