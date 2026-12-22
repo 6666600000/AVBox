@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.material.icons.Icons
@@ -31,9 +31,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.cardContainer
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.shared.ui.resources.*
-import com.github.avbox.osc.ui.theme.continuousCapsule
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -48,20 +47,18 @@ fun SearchField(
     val focusManager = LocalFocusManager.current
     var fieldFocused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    val glass = if (LocalTopBarGlassBackdrop.current != null) {
-        Modifier.glassTopBarSurface(continuousCapsule(), MaterialTheme.colorScheme.cardContainer, pressEffect = false)
-    } else {
-        Modifier.glassSurface(continuousCapsule(), MaterialTheme.colorScheme.cardContainer, pressEffect = false)
-    }
+    // MD3 SearchBar 形态：全圆角 pill + surfaceContainer 容器；
+    // 搜索逻辑/状态（query、IME 动作、清除、trailing）保持不变。
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .then(glass),
+                .clip(FullShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
         )
         Row(
             modifier = Modifier
-                .clip(continuousCapsule())
+                .clip(FullShape)
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -107,7 +104,7 @@ fun SearchField(
                     contentDescription = stringResource(Res.string.common_clear),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(FullShape)
                         .clickable { onQueryChange("") }
                         .padding(4.dp)
                         .size(18.dp),

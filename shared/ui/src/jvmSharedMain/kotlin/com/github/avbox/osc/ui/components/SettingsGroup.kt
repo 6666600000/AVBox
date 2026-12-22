@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -60,7 +61,6 @@ private val RowLeadingIconSize = 24.dp
 
 private val RowLeadingIconGap = 16.dp
 
-private val TextFieldShape = RoundedCornerShape(22.dp)
 
 private val TextFieldHeight = 40.dp
 
@@ -73,11 +73,27 @@ enum class SettingsCardPosition {
     LAST,
 }
 
-private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
-    SettingsCardPosition.SINGLE -> RoundedCornerShape(32.dp)
-    SettingsCardPosition.FIRST -> RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomEnd = 4.dp, bottomStart = 4.dp)
-    SettingsCardPosition.MIDDLE -> RoundedCornerShape(4.dp)
-    SettingsCardPosition.LAST -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomEnd = 32.dp, bottomStart = 32.dp)
+// 分组卡：外侧 large(16)、连接内侧 extraSmall(4)，角尺寸取自形状梯度。
+@Composable
+private fun shapeFor(position: SettingsCardPosition): Shape {
+    val outer = MaterialTheme.shapes.large
+    val inner = MaterialTheme.shapes.extraSmall
+    return when (position) {
+        SettingsCardPosition.SINGLE -> outer
+        SettingsCardPosition.FIRST -> RoundedCornerShape(
+            topStart = outer.topStart,
+            topEnd = outer.topEnd,
+            bottomEnd = inner.bottomEnd,
+            bottomStart = inner.bottomStart,
+        )
+        SettingsCardPosition.MIDDLE -> inner
+        SettingsCardPosition.LAST -> RoundedCornerShape(
+            topStart = inner.topStart,
+            topEnd = inner.topEnd,
+            bottomEnd = outer.bottomEnd,
+            bottomStart = outer.bottomStart,
+        )
+    }
 }
 
 @Composable
@@ -214,7 +230,7 @@ fun SettingsSliderRow(
             if (valueText != null) {
                 Spacer(Modifier.width(16.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
@@ -417,7 +433,7 @@ fun SettingsTextFieldRow(
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
         Surface(
-            shape = TextFieldShape,
+            shape = MaterialTheme.shapes.largeIncreased,
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -503,7 +519,7 @@ private fun TextFieldIcon(
         contentDescription = contentDescription,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(FullShape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(6.dp)
             .size(TextFieldIconSize),

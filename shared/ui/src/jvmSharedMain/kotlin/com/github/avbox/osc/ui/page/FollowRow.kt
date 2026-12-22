@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -59,10 +58,6 @@ import org.jetbrains.compose.resources.stringResource
 private val ScheduleIconSize = 16.dp
 
 private val ScheduleTextIndent = 22.dp
-
-private val FollowCardCorner = 22.dp
-
-private val FollowPosterCorner = 12.dp
 
 private val FollowStatusDotSize = 10.dp
 
@@ -107,12 +102,12 @@ fun FollowRow(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(FollowCardCorner),
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.cardContainer,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(FollowCardCorner))
+                .clip(MaterialTheme.shapes.largeIncreased)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .height(IntrinsicSize.Min),
@@ -130,7 +125,7 @@ fun FollowRow(
                     tmdbCacheOnly = true,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(FollowPosterCorner)),
+                        .clip(MaterialTheme.shapes.medium),
                 )
                 if (editMode) {
                     SelectCircle(

@@ -26,29 +26,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.bean.SourceBean
+import com.github.avbox.osc.ui.theme.AVBoxShapes
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
+// 连接式双卡：外侧 extraLarge(28)、内侧 extraSmall(4)，角尺寸取自形状梯度。
 private val SourceCardShapeLeft = RoundedCornerShape(
-    topStart = 28.dp,
-    bottomStart = 28.dp,
-    topEnd = 4.dp,
-    bottomEnd = 4.dp,
+    topStart = AVBoxShapes.extraLarge.topStart,
+    bottomStart = AVBoxShapes.extraLarge.bottomStart,
+    topEnd = AVBoxShapes.extraSmall.topEnd,
+    bottomEnd = AVBoxShapes.extraSmall.bottomEnd,
 )
 
 private val SourceCardShapeRight = RoundedCornerShape(
-    topStart = 4.dp,
-    bottomStart = 4.dp,
-    topEnd = 28.dp,
-    bottomEnd = 28.dp,
+    topStart = AVBoxShapes.extraSmall.topStart,
+    bottomStart = AVBoxShapes.extraSmall.bottomStart,
+    topEnd = AVBoxShapes.extraLarge.topEnd,
+    bottomEnd = AVBoxShapes.extraLarge.bottomEnd,
 )
 
-private val ExactCardShape = RoundedCornerShape(28.dp)
+private val ExactCardShape = AVBoxShapes.extraLarge
 
 @Composable
 fun SearchSettingsSheet(
@@ -222,10 +223,8 @@ private fun SourceCard(
         ) {
             Text(
                 text = name,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

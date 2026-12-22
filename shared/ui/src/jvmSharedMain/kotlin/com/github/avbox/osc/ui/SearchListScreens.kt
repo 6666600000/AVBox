@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.FilterChip
@@ -90,7 +89,7 @@ fun SearchListResults(
                                     selected = selectedSource == null,
                                     onClick = { onSelectSource(null) },
                                     label = { Text(stringResource(Res.string.common_all)) },
-                                    shape = RoundedCornerShape(20.dp),
+                                    shape = MaterialTheme.shapes.largeIncreased,
                                     colors = MaterialTheme.colorScheme.filterChipColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                                     ),
@@ -106,7 +105,7 @@ fun SearchListResults(
                                         )
                                     },
                                     label = { Text(result.sourceName) },
-                                    shape = RoundedCornerShape(20.dp),
+                                    shape = MaterialTheme.shapes.largeIncreased,
                                     colors = MaterialTheme.colorScheme.filterChipColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                                     ),
@@ -134,7 +133,7 @@ fun SearchListResults(
                     )
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(18.dp))
+                            .clip(MaterialTheme.shapes.largeIncreased)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
                             .clickable {
                                 onOpenAll(result.videos, result.sourceName)

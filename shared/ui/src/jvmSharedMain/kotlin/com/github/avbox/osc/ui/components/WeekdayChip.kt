@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,16 +47,16 @@ fun WeekdayChip(
     Box(modifier = modifier) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(12.dp),
+            shape = MaterialTheme.shapes.small,
             color = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.cardContainer
             },
-            border = if (todayOutline) {
-                BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-            } else {
-                null
+            border = when {
+                todayOutline -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                selected -> null
+                else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             },
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -65,7 +64,7 @@ fun WeekdayChip(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
+                    MaterialTheme.colorScheme.onPrimary
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },

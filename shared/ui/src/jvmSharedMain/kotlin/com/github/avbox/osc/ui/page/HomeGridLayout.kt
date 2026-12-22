@@ -34,8 +34,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,7 +80,8 @@ import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.shared.ui.resources.*
-import com.github.avbox.osc.ui.theme.continuousCapsule
+import com.github.avbox.osc.ui.theme.filterChipBorder
+import com.github.avbox.osc.ui.theme.filterChipColors
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
@@ -96,7 +97,7 @@ private val HomeFilterChipSpacing = 8.dp
 
 private val HomeFilterChipFitSlack = 2.dp
 
-private val HomeFilterChipPadding = 14.dp
+private val HomeFilterChipPadding = 16.dp
 
 private val HomeFilterChipEqualWidthMaxWidth = 600.dp
 
@@ -346,8 +347,8 @@ private fun HomeGridSkeleton(titleLine: Dp) {
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(16.dp)),
-            shape = RoundedCornerShape(16.dp),
+                .clip(MaterialTheme.shapes.medium),
+            shape = MaterialTheme.shapes.medium,
         )
         Spacer(modifier = Modifier.height(6.dp + titleLine))
     }
@@ -606,27 +607,23 @@ private fun HomeFilterChip(
     modifier: Modifier = Modifier,
     textAlign: TextAlign? = null,
 ) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = textAlign,
-        modifier = modifier
-            .clip(continuousCapsule())
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceBright
-                }
+    // MD3 FilterChip：small(8) 圆角、选中 primary、未选 outline 描边。
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        colors = MaterialTheme.colorScheme.filterChipColors(),
+        border = MaterialTheme.colorScheme.filterChipBorder(selected),
+        label = {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = textAlign,
+                modifier = if (textAlign != null) Modifier.fillMaxWidth() else Modifier,
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = HomeFilterChipPadding, vertical = 7.dp),
+        },
     )
 }

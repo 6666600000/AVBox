@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -40,7 +40,10 @@ private val OSD_SAFE_INSET = 40.dp
 fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidth: Dp) {
     val visible = state.infoOsdVisible
     val edge = playerEdgePadding()
-    val corner = playerDim(PlayerDims.VS_8)
+    val cornerShape = RoundedCornerShape(
+        bottomStart = MaterialTheme.shapes.medium.bottomStart,
+        bottomEnd = MaterialTheme.shapes.medium.bottomEnd,
+    )
     val padH = playerDim(PlayerDims.VS_12)
     val padV = playerDim(PlayerDims.VS_10)
     val gap = playerDim(PlayerDims.VS_5)
@@ -78,8 +81,8 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
             .padding(end = edge)
             .widthIn(max = maxWidth - edge)
             .background(
-                Color.Black.copy(alpha = OSD_BG_ALPHA),
-                RoundedCornerShape(bottomStart = corner, bottomEnd = corner),
+                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = OSD_BG_ALPHA),
+                cornerShape,
             )
             .then(tapModifier)
             .padding(start = safeStart, end = padH, top = safeTop, bottom = padV),
@@ -152,7 +155,7 @@ private fun OsdLabel(text: String, size: TextUnit, modifier: Modifier = Modifier
     Text(
         text = text,
         modifier = modifier,
-        color = Color.White.copy(alpha = OSD_LABEL_ALPHA),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = OSD_LABEL_ALPHA + 0.25f),
         fontSize = size,
         maxLines = 1,
     )
@@ -163,7 +166,7 @@ private fun OsdValue(text: String, size: TextUnit, modifier: Modifier = Modifier
     Text(
         text = text,
         modifier = modifier,
-        color = Color.White,
+        color = MaterialTheme.colorScheme.onSurface,
         fontSize = size,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.MovieSort
+import com.github.avbox.osc.ui.theme.filterChipBorder
 import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -62,11 +62,11 @@ fun FilterSheet(
                                 }
                             },
                             label = { Text(valueName) },
-                            shape = RoundedCornerShape(18.dp),
-                            colors = MaterialTheme.colorScheme.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceBright,
+                            shape = MaterialTheme.shapes.small,
+                            colors = MaterialTheme.colorScheme.filterChipColors(),
+                            border = MaterialTheme.colorScheme.filterChipBorder(
+                                selection[filter.key.orEmpty()] == valueKey,
                             ),
-                            border = null,
                         )
                     }
                 }

@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.player
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -10,9 +9,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,7 +49,6 @@ import com.github.avbox.osc.player.gesture.VideoGestureHandler
 import com.github.avbox.osc.player.gesture.VideoGestureSession
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -69,6 +68,7 @@ fun PlayerOverlay(
 ) {
     val screenWidthPx = with(LocalDensity.current) { screenWidthDp().dp.toPx().roundToInt() }
     CompositionLocalProvider(LocalPlayerIconSet provides PlayerIconSet.of(state.playerIconSetCode)) {
+    PlayerDarkTheme {
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -142,9 +142,18 @@ fun PlayerOverlay(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
                 ) {
+                    val scheme = MaterialTheme.colorScheme
                     Box(
                         Modifier
-                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(50))
+                            .background(
+                                scheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                                CircleShape,
+                            )
+                            .border(
+                                1.dp,
+                                scheme.outlineVariant.copy(alpha = 0.35f),
+                                CircleShape,
+                            )
                             .playerPressEffect(onTap = actions::onSkipSegmentClicked),
                     ) {
                         Box(
@@ -152,12 +161,12 @@ fun PlayerOverlay(
                                 .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        0f to Color.White.copy(alpha = 0.35f),
-                                        countdown to Color.White.copy(alpha = 0.35f),
+                                        0f to scheme.primary.copy(alpha = 0.35f),
+                                        countdown to scheme.primary.copy(alpha = 0.35f),
                                         countdown to Color.Transparent,
                                         1f to Color.Transparent,
                                     ),
-                                    RoundedCornerShape(50),
+                                    CircleShape,
                                 ),
                         )
                         Text(
@@ -168,9 +177,11 @@ fun PlayerOverlay(
                                     Res.string.player_skip_outro
                                 },
                             ),
-                            color = Color.White,
-                            fontSize = playerTextSize(PlayerDims.TS_24),
-                            fontWeight = FontWeight.Medium,
+                            color = scheme.onSurface,
+                            style = playerTypeStyle(
+                                MaterialTheme.typography.titleMedium,
+                                PlayerDims.TS_24,
+                            ),
                             maxLines = 1,
                             modifier = Modifier.padding(
                                 horizontal = playerDim(PlayerDims.VS_30),
@@ -178,12 +189,13 @@ fun PlayerOverlay(
                             ),
                         )
                     }
-                    Text(
-                        text = "×",
-                        color = Color.White,
-                        fontSize = playerTextSize(PlayerDims.TS_30),
-                        maxLines = 1,
-                        modifier = Modifier.playerPressEffect(onTap = { dismissedSkipKey = dismissKey }),
+                    PlayerChromeIconButton(
+                        iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.Close),
+                        contentDescription = null,
+                        box = playerDim(PlayerDims.VS_50),
+                        iconSize = playerDim(PlayerDims.VS_24),
+                        onClick = { dismissedSkipKey = dismissKey },
+                        kind = PlayerChromeButtonKind.Tonal,
                     )
                 }
             }
@@ -203,20 +215,16 @@ fun PlayerOverlay(
         PlayerNetSpeedCenter(state)
         PlayerSideButtons(state, actions, iconBox)
         if (state.inlineMode) {
-            Box(
-                Modifier
+            PlayerChromeIconButton(
+                iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.Fullscreen),
+                contentDescription = stringResource(Res.string.player_fullscreen),
+                box = TopBarActionSize,
+                iconSize = TopBarActionIconSize,
+                onClick = actions::onFullscreenClicked,
+                modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = playerEdgePadding(), bottom = 5.dp)
-                    .size(TopBarActionSize)
-                    .playerPressEffect(onTap = actions::onFullscreenClicked),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.Fullscreen)),
-                    contentDescription = stringResource(Res.string.player_fullscreen),
-                    modifier = Modifier.size(TopBarActionIconSize),
-                )
-            }
+                    .padding(end = playerEdgePadding(), bottom = 5.dp),
+            )
         }
         PlayerFadeVisibility(
             visible = state.infoOsdVisible,
@@ -262,6 +270,7 @@ fun PlayerOverlay(
         state.subtitleSearchSheet?.let { sheet ->
             subtitleSearchSheet(sheet) { state.dismissSubtitleSearchSheet() }
         }
+    }
     }
     }
 
@@ -323,10 +332,11 @@ fun PlayerMenuButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    textColor: Color = Color.White,
+    textColor: Color = Color.Unspecified,
     textSizeMm: Float = PlayerDims.TS_20,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
     val buttonModifier = modifier
         .pointerInput(onClick, onLongClick) {
             detectTapGestures(
@@ -340,14 +350,14 @@ fun PlayerMenuButton(
             )
         }
         .background(
-            if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent,
-            RoundedCornerShape(playerDim(PlayerDims.VS_5)),
+            if (pressed) scheme.onSurface.copy(alpha = 0.16f) else Color.Transparent,
+            MaterialTheme.shapes.small,
         )
         .padding(horizontal = playerDim(PlayerDims.VS_10), vertical = playerDim(PlayerDims.VS_5))
     Text(
         text = text,
         color = textColor,
-        fontSize = playerTextSize(textSizeMm),
+        style = playerTypeStyle(MaterialTheme.typography.labelLarge, textSizeMm),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         fontWeight = if (pressed) FontWeight.Bold else FontWeight.Medium,

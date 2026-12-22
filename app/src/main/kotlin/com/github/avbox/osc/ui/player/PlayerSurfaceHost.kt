@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Constraints
@@ -159,9 +158,9 @@ private fun SeekPreviewWindow(
             Modifier
                 .width(windowWidthDp.dp)
                 .height(windowHeightDp.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(Color.Black)
-                .border(2.dp, Color.White, RoundedCornerShape(10.dp)),
+                .border(2.dp, Color.White, MaterialTheme.shapes.medium),
         ) {
             AndroidView(
                 factory = { adopt(controller.seekPreviewTextureView()) },
@@ -173,11 +172,11 @@ private fun SeekPreviewWindow(
             text = PlayerTime.stringForTime(state.seekPreviewPositionMs.toInt()) +
                 " / " + PlayerTime.stringForTime(state.duration),
             color = Color.White,
-            fontSize = 14.sp,
+            style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
             modifier = Modifier
                 .padding(top = 6.dp)
-                .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                .background(Color.Black.copy(alpha = 0.65f), MaterialTheme.shapes.small)
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }

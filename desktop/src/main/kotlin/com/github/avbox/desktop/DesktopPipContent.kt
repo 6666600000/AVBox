@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,7 +53,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.gesture.VideoGestureHandler
 import com.github.avbox.osc.player.gesture.VideoGestureSession
@@ -420,7 +420,7 @@ private fun LoadingLayer(ui: DesktopPlayerUi) {
             Text(
                 text = netSpeed,
                 color = Color.White,
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.offset(y = LoadingRingSize / 2 + 8.dp),
             )
         }
@@ -482,7 +482,7 @@ private fun TitleBar(
             Text(
                 text = titleLine,
                 color = Color.White,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -491,7 +491,7 @@ private fun TitleBar(
                 Text(
                     text = ui.state.videoSize,
                     color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                 )
             }
@@ -553,14 +553,14 @@ private fun ControlBar(
                 Text(
                     text = stringResource(Res.string.common_live),
                     color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(end = 4.dp),
                 )
             } else {
                 Text(
                     text = formatTime(displayedPosition),
                     color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                 )
                 CompactSeekBar(
                     positionMs = ui.positionMs,
@@ -578,7 +578,7 @@ private fun ControlBar(
                 Text(
                     text = formatTime(ui.durationMs),
                     color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }
@@ -700,9 +700,9 @@ private fun TipLayer(ui: DesktopPlayerUi) {
         Text(
             text = ui.tip,
             color = if (ui.tipError) Color(0xFFFFB4AB) else Color.White,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(Color.Black.copy(alpha = 0.66f))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )

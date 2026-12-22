@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
@@ -350,9 +348,6 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
 
 private const val AboutSheetHeightFraction = 0.6f
 
-private val HeaderCardShape = RoundedCornerShape(32.dp)
-
-private val VersionPillShape = RoundedCornerShape(24.dp)
 
 private val AppBadgeSize = 76.dp
 
@@ -365,7 +360,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(HeaderCardShape)
+            .clip(MaterialTheme.shapes.extraLargeIncreased)
             .background(scheme.primaryContainer)
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -390,9 +385,7 @@ private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "OneBox",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = contentColor,
                 )
                 Text(
@@ -413,7 +406,7 @@ private fun VersionPill(versionText: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(VersionPillShape)
+            .clip(FullShape)
             .background(scheme.surfaceContainerLow)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -433,8 +426,7 @@ private fun VersionPill(versionText: String) {
             )
             Text(
                 text = versionText,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.titleMedium,
                 color = contentColor,
             )
         }

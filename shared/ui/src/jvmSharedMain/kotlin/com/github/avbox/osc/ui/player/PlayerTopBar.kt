@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +63,7 @@ val TopBarActionIconSize = 28.dp
 fun PlayerActionIcons(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
+    danmuOpen: Boolean = false,
     size: Dp = playerDim(PlayerDims.VS_60),
     iconSize: Dp = playerDim(PlayerDims.VS_40),
     spread: Boolean = false,
@@ -106,6 +110,7 @@ fun PlayerActionIcons(
             box = size,
             iconSize = iconSize,
             expand = spread,
+            selected = danmuOpen,
             onClick = actions::onDanmuSettingClicked,
             onLongClick = actions::onDanmuSettingLongClicked,
         )
@@ -140,6 +145,7 @@ private fun RowScope.PlayerActionIconButton(
     expand: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    selected: Boolean = false,
 ) {
     val iconSet = LocalPlayerIconSet.current
     Box(
@@ -147,21 +153,39 @@ private fun RowScope.PlayerActionIconButton(
         contentAlignment = Alignment.Center,
     ) {
         if (iconSet == PlayerIconSet.Text) {
+            val scheme = MaterialTheme.colorScheme
             Text(
                 text = textLabel,
-                color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_20),
-                fontWeight = FontWeight.Medium,
+                color = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+                style = playerTypeStyle(MaterialTheme.typography.labelLarge, PlayerDims.TS_20),
                 maxLines = 1,
-                modifier = Modifier.playerPressEffect(onTap = onClick, onLongClick = onLongClick),
+                modifier = Modifier
+                    .then(
+                        if (selected) {
+                            Modifier.background(scheme.secondaryContainer, CircleShape)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .playerPressEffect(onTap = onClick, onLongClick = onLongClick)
+                    .padding(
+                        horizontal = playerDim(PlayerDims.VS_12),
+                        vertical = playerDim(PlayerDims.VS_5),
+                    ),
             )
         } else {
-            Image(
-                painter = painterResource(iconSet.iconRes(icon)),
+            PlayerChromeIconButton(
+                iconRes = iconSet.iconRes(icon),
                 contentDescription = contentDescription,
-                modifier = Modifier
-                    .size(iconSize)
-                    .playerPressEffect(onTap = onClick, onLongClick = onLongClick),
+                box = box,
+                iconSize = iconSize,
+                onClick = onClick,
+                onLongClick = onLongClick,
+                kind = if (selected) {
+                    PlayerChromeButtonKind.TonalSelected
+                } else {
+                    PlayerChromeButtonKind.Standard
+                },
             )
         }
     }
@@ -195,6 +219,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
     } else {
         with(density) { (topInsetPx - barTopPx).coerceIn(0f, topInsetPx.toFloat()).toDp() }
     }
+    PlayerDarkTheme {
     Box(
         Modifier
             .fillMaxWidth()
@@ -229,20 +254,15 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                 ) {
                     if (state.topLeftVisible) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(playerDim(PlayerDims.VS_50))
-                                .playerPressEffect(onTap = { actions.onBackClicked() }),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                painter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.Close)),
-                                contentDescription = stringResource(Res.string.common_back),
-                                modifier = Modifier
-                                    .size(playerDim(PlayerDims.VS_40))
-                                    .testTag(TOP_BAR_BACK_TAG),
-                            )
-                        }
+                        PlayerChromeIconButton(
+                            iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.Close),
+                            contentDescription = stringResource(Res.string.common_back),
+                            box = playerDim(PlayerDims.VS_50),
+                            iconSize = playerDim(PlayerDims.VS_30),
+                            onClick = { actions.onBackClicked() },
+                            kind = PlayerChromeButtonKind.Tonal,
+                            testTag = TOP_BAR_BACK_TAG,
+                        )
                         Column(
                             modifier = Modifier.padding(start = playerDim(PlayerDims.VS_10)),
                         ) {
@@ -254,8 +274,11 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 }
                                 Text(
                                     text = titleLine,
-                                    color = Color.White,
-                                    fontSize = playerTextSize(PlayerDims.TS_26),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = playerTypeStyle(
+                                        MaterialTheme.typography.titleLarge,
+                                        PlayerDims.TS_26,
+                                    ),
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -270,9 +293,11 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                             if (sizeLine.isNotBlank()) {
                                 Text(
                                     text = sizeLine,
-                                    color = Color.White.copy(alpha = 0.72f),
-                                    fontSize = playerTextSize(PlayerDims.TS_18),
-                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = playerTypeStyle(
+                                        MaterialTheme.typography.bodyMedium,
+                                        PlayerDims.TS_18,
+                                    ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(top = 2.dp),
@@ -292,9 +317,11 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                             if (state.batteryPercent in 0..100) {
                                 Text(
                                     text = "${state.batteryPercent}%",
-                                    color = Color.White,
-                                    fontSize = playerTextSize(PlayerDims.TS_18),
-                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = playerTypeStyle(
+                                        MaterialTheme.typography.labelMedium,
+                                        PlayerDims.TS_18,
+                                    ),
                                     maxLines = 1,
                                 )
                                 Image(
@@ -307,19 +334,22 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                             }
                             Text(
                                 text = state.sysTime,
-                                color = Color.White,
-                                fontSize = playerTextSize(PlayerDims.TS_18),
-                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                style = playerTypeStyle(
+                                    MaterialTheme.typography.labelMedium,
+                                    PlayerDims.TS_18,
+                                ),
                                 maxLines = 1,
                             )
                         }
                         if (showActionsInTopBar) {
-                            PlayerActionIcons(actions = actions, showCast = showCast)
+                            PlayerActionIcons(actions = actions, danmuOpen = state.danmuOpen, showCast = showCast)
                         }
                     }
                 }
             }
         }
+    }
     }
 }
 

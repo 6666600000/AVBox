@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.theme.ContinuousMenuContainer
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.theme.ContinuousMenuItem
 import com.github.avbox.osc.ui.theme.LocalGlobalColorScheme
 import com.github.avbox.shared.ui.resources.*
@@ -91,7 +91,7 @@ fun AVBoxOptionMenuAction(
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(FullShape)
                 .clickable { expanded = true }
                 .padding(4.dp)
                 .size(OptionMenuIconSize),

@@ -61,6 +61,7 @@ import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.settings.GlassSettingsActions
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import com.github.avbox.osc.ui.theme.PaletteStyles
 import com.github.avbox.osc.ui.theme.PresetSeeds
@@ -336,7 +337,7 @@ private fun GlassSliderRow(
             )
             Spacer(Modifier.width(16.dp))
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
@@ -517,7 +518,7 @@ private fun PresetSeedCard(
         value = previewThemeScheme(seedArgb, style)
     }
     val borderColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = MaterialTheme.shapes.large
     Surface(
         modifier = modifier
             .aspectRatio(1f)
@@ -542,7 +543,7 @@ private fun PresetSeedCard(
                         .align(Alignment.TopStart)
                         .fillMaxWidth(0.6f)
                         .height(barHeight)
-                        .background(previewScheme.primary, RoundedCornerShape(barHeight / 2)),
+                        .background(previewScheme.primary, FullShape),
                 )
                 if (selected) {
                     Surface(

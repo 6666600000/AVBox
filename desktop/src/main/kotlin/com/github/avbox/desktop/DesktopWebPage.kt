@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -21,9 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import javafx.application.Platform
 import javafx.concurrent.Worker
 import javafx.embed.swing.JFXPanel
@@ -68,7 +67,7 @@ internal fun DesktopWebPage(request: DesktopWebRequest, onClose: () -> Unit) {
             Text(
                 text = url,
                 color = Color(0xFFB9C0CC),
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -88,11 +87,11 @@ internal fun DesktopWebPage(request: DesktopWebRequest, onClose: () -> Unit) {
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("内置网页视图加载失败", color = Color(0xFFE6E9EF), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("内置网页视图加载失败", color = Color(0xFFE6E9EF), style = MaterialTheme.typography.titleLarge)
                     Text(
                         "可点右上角「用浏览器打开」，或检查 JavaFX 运行时是否完整。",
                         color = Color(0xFF9AA3B2),
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
             }

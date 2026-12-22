@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.material.icons.Icons
@@ -70,6 +69,7 @@ import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.osc.ui.platform.PlatformLinearProgress
 import com.github.avbox.osc.ui.theme.ContinuousMenuContainer
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.theme.ContinuousMenuItem
 import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.osc.ui.uniqueLazyKeys
@@ -90,7 +90,7 @@ fun LayoutSwitchAction(
             contentDescription = stringResource(Res.string.search_result_layout),
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .clip(RoundedCornerShape(50))
+                .clip(FullShape)
                 .clickable { expanded = true }
                 .padding(4.dp)
                 .size(22.dp),
@@ -332,8 +332,8 @@ private fun RailSiteFilterField(
         modifier = Modifier
             .fillMaxWidth()
             .height(SearchRailFilterHeight)
-            .glassSurface(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.cardContainer, pressEffect = false)
-            .clip(RoundedCornerShape(16.dp))
+            .glassSurface(MaterialTheme.shapes.large, MaterialTheme.colorScheme.cardContainer, pressEffect = false)
+            .clip(MaterialTheme.shapes.large)
             .clickable { focusRequester.requestFocus() },
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -383,7 +383,7 @@ private fun RailSiteFilterField(
                     contentDescription = stringResource(Res.string.common_clear),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
+                        .clip(FullShape)
                         .clickable { onQueryChange("") }
                         .padding(2.dp)
                         .size(16.dp),
@@ -408,7 +408,7 @@ fun SearchRailItem(
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceBright,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -448,7 +448,7 @@ fun SearchResultRow(
     PressableCard(
         onClick = onClick,
         onLongClick = onLongClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -518,7 +518,7 @@ fun SearchResultRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(MaterialTheme.shapes.small)
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )

@@ -30,9 +30,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -72,6 +72,10 @@ import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.components.VodPoster
+import com.github.avbox.osc.ui.theme.filterChipBorder
+import com.github.avbox.osc.ui.player.PlayerDarkThemeIf
+import com.github.avbox.osc.ui.player.SheetDragHandle
+import com.github.avbox.osc.ui.player.rememberPlayerDarkColorScheme
 import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
@@ -239,18 +243,18 @@ private fun EpisodeCard(
     Column(
         modifier = Modifier
             .width(EpisodeThumbWidth)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .background(detailCardColor())
                 .then(
                     if (selected) {
-                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium)
                     } else {
                         Modifier
                     },
@@ -279,7 +283,7 @@ private fun EpisodeCard(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(horizontal = 7.dp, vertical = 1.dp),
             )
@@ -307,7 +311,7 @@ private fun EpisodeNameCard(
     maxWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = MaterialTheme.shapes.large
     Box(
         modifier = modifier
             .defaultMinSize(minHeight = DetailItemHeight)
@@ -345,7 +349,7 @@ private fun PillAction(iconRes: DrawableResource, text: String, onClick: () -> U
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
@@ -392,20 +396,37 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
     } else {
         emptyList()
     }
+    // 全屏播放选集抽屉恒深色（showQuality 即全屏标记），详情内打开跟随主题；
+    // 宿主机制（右侧滑入/单槽）不变，28dp 圆角以 clip 对齐 shapes.extraLarge。
+    val playerDrawer = showQuality
+    val darkScheme = rememberPlayerDarkColorScheme()
+    val extraLarge = MaterialTheme.shapes.extraLarge
+    val sheetShape = if (slideFromEnd) {
+        RoundedCornerShape(topStart = extraLarge.topStart, bottomStart = extraLarge.bottomStart)
+    } else {
+        RoundedCornerShape(topStart = extraLarge.topStart, topEnd = extraLarge.topEnd)
+    }
     AVBoxBottomSheet(
         onDismissRequest = { host.onEpisodeSheetDismiss() },
-        title = if (info.name.isNullOrEmpty()) {
+        title = if (playerDrawer) {
+            null
+        } else if (info.name.isNullOrEmpty()) {
                 stringResource(Res.string.detail_episodes)
             } else {
                 stringResource(Res.string.detail_episodes_of, info.name.orEmpty())
             },
         isScrollable = false,
         slideFromEnd = slideFromEnd,
-        modifier = if (slideFromEnd) {
-            Modifier
-        } else {
-            Modifier.fillMaxHeight(SheetHeightFraction)
-        },
+        containerColor = if (playerDrawer) darkScheme.surfaceContainer else null,
+        modifier = Modifier
+            .clip(sheetShape)
+            .then(
+                if (slideFromEnd) {
+                    Modifier
+                } else {
+                    Modifier.fillMaxHeight(SheetHeightFraction)
+                }
+            ),
     ) {
         key(currentFlag, playIndex, episodes.size, info.reverseSort) {
             val initialIndex = playIndex.takeIf { it in episodes.indices } ?: 0
@@ -415,7 +436,31 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
             val pagerScope = rememberCoroutineScope()
             val pageAnimationSpec = motionSpatialSpec<Float>()
             val dismissAnimated = LocalSheetDismiss.current
+            PlayerDarkThemeIf(playerDrawer) {
             Column(modifier = Modifier.fillMaxWidth()) {
+                if (playerDrawer) {
+                    if (slideFromEnd) {
+                        SheetDragHandle()
+                    }
+                    Text(
+                        text = if (info.name.isNullOrEmpty()) {
+                            stringResource(Res.string.detail_episodes)
+                        } else {
+                            stringResource(Res.string.detail_episodes_of, info.name.orEmpty())
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = if (slideFromEnd) 0.dp else 8.dp,
+                            bottom = 12.dp,
+                        ),
+                    )
+                }
                 if (showQuality && qualityOptions.size > 1) {
                     val qualityState = rememberLazyListState()
                     val qualityKeys = remember(qualityOptions) { qualityOptions.uniqueLazyKeys { it } }
@@ -433,11 +478,11 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                                 selected = index == qualitySelected,
                                 onClick = { host.onQualitySwitch(index) },
                                 label = { Text(option) },
-                                shape = RoundedCornerShape(20.dp),
-                                colors = MaterialTheme.colorScheme.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                                shape = MaterialTheme.shapes.small,
+                                colors = MaterialTheme.colorScheme.filterChipColors(),
+                                border = MaterialTheme.colorScheme.filterChipBorder(
+                                    index == qualitySelected,
                                 ),
-                                border = null,
                             )
                         }
                     }
@@ -474,11 +519,11 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                                     }
                                 },
                                 label = { Text(label) },
-                                shape = RoundedCornerShape(20.dp),
-                                colors = MaterialTheme.colorScheme.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                                shape = MaterialTheme.shapes.small,
+                                colors = MaterialTheme.colorScheme.filterChipColors(),
+                                border = MaterialTheme.colorScheme.filterChipBorder(
+                                    index == selectedGroup,
                                 ),
-                                border = null,
                             )
                         }
                     }
@@ -492,7 +537,8 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                     .fillMaxWidth()
                     .weight(1f)
                 BoxWithConstraints(modifier = gridModifier) {
-                    val fontSizeDp = with(LocalDensity.current) { EpisodeLabelFontSize.toDp().value }
+                    val labelFontSize = MaterialTheme.typography.labelMedium.fontSize
+                    val fontSizeDp = with(LocalDensity.current) { labelFontSize.toDp().value }
                     val columnCount = episodeGridColumns(
                         maxWidthDp = maxWidth.value,
                         fontSizeDp = fontSizeDp,
@@ -537,29 +583,45 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                                     },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(40.dp),
+                                        .height(if (playerDrawer) 48.dp else 40.dp),
                                     label = {
                                         Text(
                                             text = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
                                             maxLines = 1,
                                             softWrap = false,
                                             textAlign = TextAlign.Center,
-                                            fontSize = EpisodeLabelFontSize,
+                                            style = MaterialTheme.typography.labelMedium,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     },
                                     horizontalArrangement = Arrangement.Start,
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = MaterialTheme.colorScheme.filterChipColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                                    ),
-                                    border = null,
+                                    shape = if (playerDrawer) {
+                                        MaterialTheme.shapes.large
+                                    } else {
+                                        MaterialTheme.shapes.small
+                                    },
+                                    colors = if (playerDrawer) {
+                                        MaterialTheme.colorScheme.filterChipColors(
+                                            containerColor = MaterialTheme.colorScheme
+                                                .surfaceContainerHigh,
+                                        )
+                                    } else {
+                                        MaterialTheme.colorScheme.filterChipColors()
+                                    },
+                                    border = if (playerDrawer) {
+                                        null
+                                    } else {
+                                        MaterialTheme.colorScheme.filterChipBorder(
+                                            index == playIndex,
+                                        )
+                                    },
                                 )
                             }
                         }
                     }
                 }
+            }
             }
         }
     }

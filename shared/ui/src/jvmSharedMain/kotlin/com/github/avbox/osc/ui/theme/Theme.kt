@@ -3,7 +3,7 @@ package com.github.avbox.osc.ui.theme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
@@ -40,9 +40,12 @@ fun AVBoxTheme(
         LocalThemeConfig provides config,
         LocalGlassConfig provides glassConfig,
     ) {
-        MaterialTheme(
+        // MD3 Expressive 入口：动态/自定义配色仍由 colorScheme 传入不改，
+        // 形状走 AVBoxShapes 梯度，字阶走 AVBoxTypography（15+15 emphasized）。
+        MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),
+            shapes = AVBoxShapes,
             typography = AVBoxTypography,
             content = content,
         )
@@ -53,11 +56,13 @@ fun AVBoxTheme(
 @Composable
 private fun rememberRippleConfiguration(): RippleConfiguration = remember {
     RippleConfiguration(
+        // 状态层 alpha 回 MD3 规范值（hover 0.08 / focus·pressed 0.10 / dragged 0.16），
+        // 不再翻倍。
         rippleAlpha = RippleAlpha(
-            hoveredAlpha = 2f * 0.08f,
-            focusedAlpha = 2f * 0.10f,
-            pressedAlpha = 2f * 0.10f,
-            draggedAlpha = 2f * 0.16f,
+            hoveredAlpha = 0.08f,
+            focusedAlpha = 0.10f,
+            pressedAlpha = 0.10f,
+            draggedAlpha = 0.16f,
         ),
     )
 }

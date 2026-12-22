@@ -31,8 +31,11 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -85,7 +88,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.Image
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -128,6 +130,8 @@ import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
+import com.github.avbox.osc.ui.theme.FullShape
+import com.github.avbox.osc.ui.theme.filterChipBorder
 import com.github.avbox.osc.ui.theme.filterChipColors
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.util.TmdbImages
@@ -515,7 +519,6 @@ private fun DetailHeroInfoBlock(
         }
         val playInteraction = remember { MutableInteractionSource() }
         val routeShape = CircleShape
-        val collectShape = CircleShape
         val hasLines = !info?.seriesFlags.isNullOrEmpty()
         val noLineText = stringResource(Res.string.detail_line_empty)
         Row(
@@ -537,25 +540,25 @@ private fun DetailHeroInfoBlock(
                 },
                 containerColor = expressiveScheme.secondary,
             )
-            Row(
+            // MD3 Filled Button：全圆角（FullShape）、primary 容器，回调不变。
+            Button(
+                onClick = onPlay,
                 modifier = Modifier
                     .widthIn(min = HeroPlayButtonMinWidth)
                     .height(HeroPlayButtonHeight)
-                    .pressScale(playInteraction, PLAYER_PRESS_SCALE)
-                    .glassSurface(CircleShape, MaterialTheme.colorScheme.primary)
-                    .clickable(
-                        interactionSource = playInteraction,
-                        indication = LocalIndication.current,
-                        onClick = onPlay,
-                    )
-                    .padding(horizontal = 28.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                    .pressScale(playInteraction, PLAYER_PRESS_SCALE),
+                shape = FullShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                contentPadding = PaddingValues(horizontal = 28.dp),
+                interactionSource = playInteraction,
             ) {
                 Image(
                     painter = painterResource(Res.drawable.player_ic_play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(heroGlassContentColor(MaterialTheme.colorScheme.onPrimary)),
+                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                     modifier = Modifier.size(26.dp),
                 )
                 Spacer(Modifier.width(6.dp))
@@ -563,27 +566,37 @@ private fun DetailHeroInfoBlock(
                     text = stringResource(Res.string.common_play),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium,
-                    color = heroGlassContentColor(MaterialTheme.colorScheme.onPrimary),
+                    color = MaterialTheme.colorScheme.onPrimary,
                 )
             }
-            HeroCircleButton(
-                iconRes = if (collected) Res.drawable.ic_tab_collect_filled else Res.drawable.ic_tab_collect,
-                contentDescription = stringResource(
-                    if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
-                ),
-                tint = if (collected) {
-                    expressiveScheme.onSecondaryContainer
-                } else {
-                    expressiveScheme.onSecondary
-                },
-                shape = collectShape,
+            // MD3 Filled Tonal Icon Button：全圆角，收藏态 secondaryContainer。
+            FilledTonalIconButton(
                 onClick = onCollect,
-                containerColor = if (collected) {
-                    expressiveScheme.secondaryContainer
-                } else {
-                    expressiveScheme.secondary
-                },
-            )
+                modifier = Modifier.size(HeroRouteButtonSize),
+                shape = FullShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (collected) {
+                        expressiveScheme.secondaryContainer
+                    } else {
+                        expressiveScheme.secondary
+                    },
+                    contentColor = if (collected) {
+                        expressiveScheme.onSecondaryContainer
+                    } else {
+                        expressiveScheme.onSecondary
+                    },
+                ),
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (collected) Res.drawable.ic_tab_collect_filled else Res.drawable.ic_tab_collect,
+                    ),
+                    contentDescription = stringResource(
+                        if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
+                    ),
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
         DetailActionRow(
             onMusic = onMusic,
@@ -708,11 +721,9 @@ private fun LineSwitchSheet(
                             )
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = MaterialTheme.colorScheme.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceBright,
-                    ),
-                    border = null,
+                    shape = MaterialTheme.shapes.small,
+                    colors = MaterialTheme.colorScheme.filterChipColors(),
+                    border = MaterialTheme.colorScheme.filterChipBorder(name == current),
                 )
             }
         }
@@ -900,16 +911,14 @@ internal fun RatingBadge(label: String, badgeColor: Color, value: String, color:
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(badgeColor)
                 .padding(horizontal = 5.dp, vertical = 2.dp),
         ) {
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 12.sp,
+                style = MaterialTheme.typography.labelSmallEmphasized,
             )
         }
         Text(
@@ -941,7 +950,7 @@ private fun DetailHeroDescription(
         modifier = Modifier
             .fillMaxWidth(if (flat) HeroFlatDescriptionWidthFraction else 1f)
             .padding(top = HeroDescriptionSpacing)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onToggle),
     )
 }

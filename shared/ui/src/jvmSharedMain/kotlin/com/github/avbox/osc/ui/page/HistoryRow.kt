@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProgressIndicatorDefaults
@@ -71,12 +70,12 @@ fun HistoryRow(
     var progressEntered by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(HistoryCardCorner),
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.cardContainer,
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(HistoryCardCorner))
+                .clip(MaterialTheme.shapes.largeIncreased)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 12.dp, vertical = 12.dp)
                 .height(IntrinsicSize.Min),
@@ -96,7 +95,7 @@ fun HistoryRow(
                     altName = item.en,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(HistoryPosterCorner)),
+                        .clip(MaterialTheme.shapes.medium),
                 )
                 if (editMode) {
                     SelectCircle(
@@ -230,10 +229,6 @@ fun HistoryRow(
         }
     }
 }
-
-private val HistoryCardCorner = 22.dp
-
-private val HistoryPosterCorner = 12.dp
 
 private val HistoryPlayBadgeSize = 34.dp
 

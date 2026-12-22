@@ -3,7 +3,6 @@ package com.github.avbox.desktop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -290,7 +289,7 @@ internal fun DesktopConfigManagePage(
         )
         if (hint.isNotEmpty()) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

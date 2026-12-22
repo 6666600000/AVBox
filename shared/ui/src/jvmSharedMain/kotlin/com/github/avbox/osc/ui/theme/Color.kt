@@ -1,10 +1,12 @@
 package com.github.avbox.osc.ui.theme
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 val ColorScheme.cardContainer: Color
     get() = surfaceBright
@@ -25,10 +27,21 @@ fun ColorScheme.toPureBlack(): ColorScheme = copy(
     surfaceTint = Color.Black,
 )
 
+/**
+ * 筛选 chip 统一配色（MD3 FilterChip 规范）：选中 primary/onPrimary，
+ * 未选透明容器 + onSurfaceVariant 标签，描边见 [filterChipBorder]。
+ * [containerColor] 仅在调用方确需非透明未选容器时传入。
+ */
 @Composable
 fun ColorScheme.filterChipColors(containerColor: Color? = null): SelectableChipColors =
     FilterChipDefaults.filterChipColors(
-        containerColor = containerColor ?: surfaceBright,
-        selectedContainerColor = primaryContainer,
-        selectedLabelColor = onPrimaryContainer,
+        containerColor = containerColor ?: Color.Transparent,
+        labelColor = onSurfaceVariant,
+        selectedContainerColor = primary,
+        selectedLabelColor = onPrimary,
     )
+
+/** 筛选 chip 描边：未选 outline，选中无描边（透明占位保持尺寸不变）。 */
+@Composable
+fun ColorScheme.filterChipBorder(selected: Boolean): BorderStroke =
+    BorderStroke(1.dp, if (selected) Color.Transparent else outline)

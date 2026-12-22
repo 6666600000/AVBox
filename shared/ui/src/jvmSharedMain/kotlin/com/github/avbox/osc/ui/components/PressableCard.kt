@@ -5,14 +5,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.dp
 
 private const val PressableCardPressScale = 0.97f
 
@@ -21,7 +20,7 @@ private const val PressableCardPressScale = 0.97f
 fun PressableCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
@@ -30,7 +29,7 @@ fun PressableCard(
     Box(
         modifier = modifier
             .pressScale(interactionSource, PressableCardPressScale)
-            .clip(shape)
+            .clip(shape ?: MaterialTheme.shapes.medium)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(),

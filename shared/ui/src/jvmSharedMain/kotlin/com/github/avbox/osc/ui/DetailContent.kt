@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -372,7 +371,7 @@ private fun DetailInlineHeader(
         info.year.takeIf { it > 0 }?.toString(),
         info.area?.trim().takeIf { !it.isNullOrEmpty() },
     ).joinToString(" · ")
-    val posterShape = RoundedCornerShape(10.dp)
+    val posterShape = MaterialTheme.shapes.medium
 
     Column(
         modifier = modifier

@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
@@ -95,6 +94,8 @@ import com.github.avbox.osc.ui.components.optionCardPosition
 import com.github.avbox.osc.ui.components.pressScale
 import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.player.PlayerTipState
+import com.github.avbox.osc.ui.theme.AVBoxShapes
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.customScheme
 import com.github.avbox.osc.ui.theme.isDark
@@ -387,26 +388,23 @@ private fun BottomActionItem(
     }
 }
 
-private val SegmentCornerLarge = CornerSize(percent = 50)
-
-private val SegmentCornerSmall = CornerSize(8.dp)
-
+// 连接式分段：外侧 corner-full、内侧 small(8)，角尺寸取自形状梯度。
 private fun segmentShape(index: Int, count: Int): Shape = when (index) {
     0 -> RoundedCornerShape(
-        topStart = SegmentCornerLarge,
-        topEnd = SegmentCornerSmall,
-        bottomEnd = SegmentCornerSmall,
-        bottomStart = SegmentCornerLarge,
+        topStart = FullShape.topStart,
+        topEnd = AVBoxShapes.small.topEnd,
+        bottomEnd = AVBoxShapes.small.bottomEnd,
+        bottomStart = FullShape.bottomStart,
     )
 
     count - 1 -> RoundedCornerShape(
-        topStart = SegmentCornerSmall,
-        topEnd = SegmentCornerLarge,
-        bottomEnd = SegmentCornerLarge,
-        bottomStart = SegmentCornerSmall,
+        topStart = AVBoxShapes.small.topStart,
+        topEnd = FullShape.topEnd,
+        bottomEnd = FullShape.bottomEnd,
+        bottomStart = AVBoxShapes.small.bottomStart,
     )
 
-    else -> RoundedCornerShape(SegmentCornerSmall)
+    else -> AVBoxShapes.small
 }
 
 @Composable
@@ -415,7 +413,7 @@ private fun MusicCover(artwork: String, side: Dp, onSeed: (Int?) -> Unit) {
     Box(
         modifier = Modifier
             .size(side)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
@@ -717,7 +715,7 @@ private fun ScallopControlButton(
     }
 }
 
-private val CapsuleShape = RoundedCornerShape(percent = 50)
+private val CapsuleShape = FullShape
 
 private val PlayButtonShape: Shape = EggShape()
 
@@ -760,7 +758,7 @@ private fun MusicTipOverlay(tip: PlayerTipState) {
     if (tip.msg.isEmpty()) return
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
         ) {
             Row(

@@ -110,9 +110,10 @@ class PlayerActionIconsPlacementTest {
         val moreWidth = rule
             .onNodeWithContentDescription(moreLabel(), useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot.width
+        // MD3 Chip 化后参数 chip 的 leading icon 小于功能图标行图标（VS_30 vs VS_40）。
         assertTrue(
-            "功能图标必须与底部动作行图标等大, 实际 $videoWidth vs $moreWidth",
-            abs(videoWidth - moreWidth) <= moreWidth * 0.15f,
+            "参数 chip 图标应小于功能图标且同量级, 实际 $videoWidth vs $moreWidth",
+            moreWidth < videoWidth && moreWidth >= videoWidth * 0.6f,
         )
     }
 

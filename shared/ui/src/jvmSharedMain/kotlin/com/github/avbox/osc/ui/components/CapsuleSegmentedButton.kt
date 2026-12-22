@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -20,6 +19,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import com.github.avbox.osc.ui.theme.AVBoxShapes
+import com.github.avbox.osc.ui.theme.FullShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -39,7 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-private val TrackShape = RoundedCornerShape(percent = 50)
+private val TrackShape = FullShape
 
 private val CapsuleToggleShapes = ToggleButtonShapes(
     shape = TrackShape,
@@ -49,7 +50,7 @@ private val CapsuleToggleShapes = ToggleButtonShapes(
 
 private val PressMorphCapsuleShapes = ToggleButtonShapes(
     shape = TrackShape,
-    pressedShape = RoundedCornerShape(PressMorphCornerRadius),
+    pressedShape = AVBoxShapes.small,
     checkedShape = TrackShape,
 )
 
@@ -297,7 +298,7 @@ internal fun CapsuleSegmentToggle(
                 }
                 ToggleButtonShapes(
                     shape = base.shape,
-                    pressedShape = RoundedCornerShape(PressMorphCornerRadius),
+                    pressedShape = AVBoxShapes.small,
                     checkedShape = base.checkedShape,
                 )
             } else {

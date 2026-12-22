@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
@@ -67,7 +66,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LiveChannelGroup
@@ -85,6 +83,7 @@ import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.SheetHeightFraction
+import com.github.avbox.osc.ui.theme.FullShape
 import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
 import java.util.ArrayList
@@ -259,13 +258,13 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
         if (state.player.resolutionVisible && state.player.resolutionText.isNotEmpty()) {
             Surface(
                 modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-                shape = RoundedCornerShape(6.dp),
+                shape = MaterialTheme.shapes.small,
                 color = Color.Black.copy(alpha = 0.55f),
             ) {
                 Text(
                     text = state.player.resolutionText,
                     color = Color.White,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
@@ -273,13 +272,13 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
         state.player.gestureHintText?.let { hint ->
             Surface(
                 modifier = Modifier.align(Alignment.Center),
-                shape = RoundedCornerShape(10.dp),
+                shape = MaterialTheme.shapes.medium,
                 color = Color.Black.copy(alpha = 0.6f),
             ) {
                 Text(
                     text = hint,
                     color = Color.White,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
@@ -342,9 +341,9 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
 @Composable
 private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = FullShape,
         color = Color.Black.copy(alpha = 0.4f),
-        modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick),
+        modifier = Modifier.clip(FullShape).clickable(onClick = onClick),
     ) {
         Box(modifier = Modifier.size(34.dp), contentAlignment = Alignment.Center) { icon() }
     }
@@ -383,7 +382,7 @@ private fun TimeshiftBar(
         Text(
             text = LiveEpgParser.durationToString(timeshift.position) + " / " + LiveEpgParser.durationToString(timeshift.duration),
             color = Color.White,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -398,10 +397,10 @@ private fun ChannelInfoSection(
     if (info.name.isEmpty()) return
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
                 Text(
                     text = info.num.toString(),
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -418,19 +417,19 @@ private fun ChannelInfoSection(
                 modifier = Modifier.weight(1f),
             )
             if (timeshift.isBackState) {
-                Text(text = stringResource(Res.string.live_replaying), fontSize = 12.sp, color = MaterialTheme.colorScheme.tertiary)
+                Text(text = stringResource(Res.string.live_replaying), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
             } else {
-                Text(text = stringResource(Res.string.live_on_air), fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                Text(text = stringResource(Res.string.live_on_air), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
             if (info.sourceText.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = info.sourceText, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = info.sourceText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = info.currentEpgTime + "  " + info.currentEpgTitle,
-            fontSize = 13.sp,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -438,7 +437,7 @@ private fun ChannelInfoSection(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = info.nextEpgTime + "  " + info.nextEpgTitle,
-            fontSize = 13.sp,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -450,7 +449,7 @@ private fun ChannelInfoSection(
             if (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty()) parts.add(overlay.netSpeedText)
             Text(
                 text = parts.joinToString("  "),
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -568,13 +567,13 @@ private fun ChannelRow(
     ) {
         Text(
             text = channel.channelNum.toString(),
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(36.dp),
         )
         Text(
             text = channel.channelName ?: "",
-            fontSize = 15.sp,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -636,13 +635,13 @@ private fun EpgSheet(
                 ) {
                     Text(
                         text = item.start + "-" + item.end,
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = item.title.orEmpty(),
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (selected || isNow) FontWeight.Bold else FontWeight.Normal,
                         color = when {
                             selected -> MaterialTheme.colorScheme.primary
@@ -657,12 +656,12 @@ private fun EpgSheet(
                     when {
                         selected -> Text(
                             text = stringResource(Res.string.live_replaying),
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
                         isNow -> Text(
                             text = stringResource(Res.string.live_now_playing),
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }

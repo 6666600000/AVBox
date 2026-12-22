@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.github.avbox.osc.player.effect.PictureEffectUnavailableReason
 import com.github.avbox.osc.player.effect.PicturePreset
@@ -42,8 +41,7 @@ fun PictureParams(state: PictureParamsState) {
             Text(
                 text = stringResource(hintRes),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = playerTextSize(PlayerDims.TS_18),
-                fontWeight = FontWeight.Medium,
+                style = playerTypeStyle(MaterialTheme.typography.bodyMedium, PlayerDims.TS_18),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -55,11 +53,10 @@ fun PictureParams(state: PictureParamsState) {
             verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
         ) {
             PicturePreset.entries.forEach { preset ->
-                SheetButton(
+                SheetFilterChip(
                     text = stringResource(preset.labelRes()),
                     selected = state.preset == preset,
                     onClick = { state.onPresetSelected(preset) },
-                    contentPadding = playerDim(PlayerDims.VS_20),
                     iconRes = if (preset == PicturePreset.Custom) Res.drawable.ic_edit else null,
                 )
             }
@@ -71,19 +68,17 @@ fun PictureParams(state: PictureParamsState) {
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
         ) {
-            SheetButton(
+            SheetFilterChip(
                 text = stringResource(if (state.anime4kEnabled) Res.string.common_on else Res.string.common_off),
                 selected = state.anime4kEnabled,
                 onClick = { state.onAnime4kToggled(!state.anime4kEnabled) },
-                contentPadding = playerDim(PlayerDims.VS_20),
                 modifier = Modifier.weight(1f),
             )
             if (state.anime4kEnabled) {
-                SheetButton(
+                SheetFilterChip(
                     text = stringResource(Res.string.player_anime4k_deblur),
                     selected = state.anime4kDeblur,
                     onClick = { state.onAnime4kDeblurToggled(!state.anime4kDeblur) },
-                    contentPadding = playerDim(PlayerDims.VS_20),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -100,8 +95,7 @@ fun PictureParams(state: PictureParamsState) {
             Text(
                 text = stringResource(Res.string.player_anime4k_unavailable),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = playerTextSize(PlayerDims.TS_18),
-                fontWeight = FontWeight.Medium,
+                style = playerTypeStyle(MaterialTheme.typography.bodyMedium, PlayerDims.TS_18),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )

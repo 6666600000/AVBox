@@ -2,6 +2,7 @@ package com.github.avbox.osc.ui.player
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.Icon
@@ -35,7 +36,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.LockVisibility
 import com.github.avbox.osc.player.state.PlayerActions
@@ -45,15 +45,17 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val PillShape = RoundedCornerShape(50)
+private val PillShape = CircleShape
 private const val NET_SPEED_CENTER_DELAY_MS = 300L
 
 @Composable
 private fun HintPill(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier
             .shadow(4.dp, PillShape)
-            .background(Color.Black.copy(alpha = OVERLAY_PILL_ALPHA), PillShape)
+            .background(scheme.surfaceContainerHigh.copy(alpha = 0.85f), PillShape)
+            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.35f), PillShape)
             .padding(horizontal = playerDim(PlayerDims.VS_20), vertical = playerDim(PlayerDims.VS_5)),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -76,6 +78,7 @@ private fun HintPillLayer(content: @Composable RowScope.() -> Unit) {
 fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
     if (!state.tipVisible) return
     val scaled = indicatorSize != null
+    val scheme = rememberPlayerDarkColorScheme()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -86,14 +89,14 @@ fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
             if (state.tipLoading) {
                 ContainedLoadingIndicator(
                     modifier = if (indicatorSize == null) Modifier else Modifier.size(indicatorSize),
-                    containerColor = Color.White.copy(alpha = 0.2f),
-                    indicatorColor = Color.White,
+                    containerColor = scheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                    indicatorColor = scheme.primary,
                 )
             } else {
                 Icon(
                     painter = painterResource(Res.drawable.ic_warning),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = scheme.onSurface,
                     modifier = Modifier.size(48.dp),
                 )
             }
@@ -101,9 +104,12 @@ fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
                 Spacer(Modifier.height(if (scaled) playerDim(PlayerDims.VS_20) else 12.dp))
                 Text(
                     text = state.tipMsg,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontSize = if (scaled) playerTextSize(PlayerDims.TS_26) else TextUnit.Unspecified,
-                    color = Color.White,
+                    style = if (scaled) {
+                        playerTypeStyle(MaterialTheme.typography.titleLarge, PlayerDims.TS_26)
+                    } else {
+                        MaterialTheme.typography.bodyMedium
+                    },
+                    color = scheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp),
                 )
@@ -121,14 +127,14 @@ fun PlayerSlideHint(state: PlayerUiState) {
                     LocalPlayerIconSet.current.iconRes(if (state.slideHintBrightness) PlayerIcon.Brightness else PlayerIcon.Volume)
                 ),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.size(playerDim(PlayerDims.VS_50)),
             )
             Spacer(Modifier.width(playerDim(PlayerDims.VS_20)))
             Text(
                 text = state.slideHintText,
-                color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_30),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = playerTypeStyle(MaterialTheme.typography.headlineSmall, PlayerDims.TS_30),
             )
         }
     }
@@ -143,14 +149,14 @@ fun PlayerSeekHint(state: PlayerUiState) {
                     LocalPlayerIconSet.current.iconRes(if (state.seekHintForward) PlayerIcon.ParamsTimeEnd else PlayerIcon.ParamsTimeStart)
                 ),
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.White),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
                 modifier = Modifier.size(playerDim(PlayerDims.VS_50)),
             )
             Spacer(Modifier.width(playerDim(PlayerDims.VS_20)))
             Text(
                 text = state.seekHintText,
-                color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_30),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = playerTypeStyle(MaterialTheme.typography.headlineSmall, PlayerDims.TS_30),
             )
         }
     }
@@ -164,14 +170,14 @@ fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVis
             modifier = Modifier
                 .align(Alignment.Center)
                 .size(playerDim(PlayerDims.VS_50)),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.primary,
             strokeWidth = playerDim(PlayerDims.VS_5),
         )
         if (state.netSpeedTopRight.isNotBlank()) {
             Text(
                 text = state.netSpeedTopRight,
-                color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_20),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = playerTypeStyle(MaterialTheme.typography.labelLarge, PlayerDims.TS_20),
                 modifier = Modifier
                     .align(Alignment.Center)
                     .offset(y = playerDim(PlayerDims.VS_50) / 2 + playerDim(PlayerDims.VS_10)),
@@ -196,8 +202,8 @@ fun PlayerNetSpeedCenter(state: PlayerUiState) {
     Box(Modifier.fillMaxSize()) {
         Text(
             text = state.netSpeedCenter,
-            color = Color.White,
-            fontSize = playerTextSize(PlayerDims.TS_20),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = playerTypeStyle(MaterialTheme.typography.labelLarge, PlayerDims.TS_20),
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = playerDim(PlayerDims.VS_40)),
@@ -252,22 +258,18 @@ private fun BoxScope.SideButton(
         modifier = Modifier
             .align(if (startSide) Alignment.CenterStart else Alignment.CenterEnd)
             .padding(start = if (startSide) edge else 0.dp, end = if (startSide) 0.dp else edge)
-            .size(iconSize)
             .playerSideEffect(alpha = sideAlpha, scale = sideScale),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(iconRes),
+        // 旋转/锁定 tonal 圆钮（效果图）；不可见时禁用点击，显隐动画不变。
+        PlayerChromeIconButton(
+            iconRes = iconRes,
             contentDescription = contentDescription,
-            modifier = Modifier
-                .fillMaxSize()
-                .then(
-                    if (visible) {
-                        Modifier.playerPressEffect(onTap = onClick)
-                    } else {
-                        Modifier
-                    }
-                ),
+            box = iconSize * 1.4f,
+            iconSize = iconSize * 0.75f,
+            onClick = onClick,
+            kind = PlayerChromeButtonKind.Tonal,
+            enabled = visible,
         )
     }
 }
@@ -278,8 +280,8 @@ fun PlayerSpeedBoostHint(state: PlayerUiState) {
         HintPillLayer {
             Text(
                 text = "%.1f X".format(state.speedBoostValue),
-                color = Color.White,
-                fontSize = playerTextSize(PlayerDims.TS_26),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = playerTypeStyle(MaterialTheme.typography.titleLarge, PlayerDims.TS_26),
                 fontWeight = FontWeight.Bold,
             )
         }

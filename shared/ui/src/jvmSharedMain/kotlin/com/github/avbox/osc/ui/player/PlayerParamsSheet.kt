@@ -1,6 +1,9 @@
 package com.github.avbox.osc.ui.player
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -24,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.ParamsSheetState
 import com.github.avbox.osc.player.state.ParamsTab
@@ -51,12 +53,23 @@ fun PlayerParamsSheet(
     slideFromEnd: Boolean,
     onDismiss: () -> Unit,
 ) {
+    // 参数面板恒深色：宿主标题色跟随全局主题，故标题改内容区自绘 titleLarge；
+    // 宿主机制（右侧滑入/单槽）不变，28dp 圆角以 clip 对齐 shapes.extraLarge。
+    val darkScheme = rememberPlayerDarkColorScheme()
+    val extraLarge = MaterialTheme.shapes.extraLarge
+    val sheetShape = if (slideFromEnd) {
+        RoundedCornerShape(topStart = extraLarge.topStart, bottomStart = extraLarge.bottomStart)
+    } else {
+        RoundedCornerShape(topStart = extraLarge.topStart, topEnd = extraLarge.topEnd)
+    }
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         slideFromEnd = slideFromEnd,
-        title = stringResource(Res.string.player_menu_more),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        title = null,
+        containerColor = darkScheme.surfaceContainer,
+        modifier = Modifier.clip(sheetShape),
     ) {
+        PlayerDarkTheme {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -66,6 +79,18 @@ fun PlayerParamsSheet(
                     bottom = playerDim(PlayerDims.VS_30),
                 ),
         ) {
+            if (slideFromEnd) {
+                SheetDragHandle()
+            }
+            Text(
+                text = stringResource(Res.string.player_menu_more),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = playerTypeStyle(MaterialTheme.typography.titleLarge, PlayerDims.TS_26),
+                modifier = Modifier.padding(
+                    top = if (slideFromEnd) 0.dp else playerDim(PlayerDims.VS_10),
+                    bottom = playerDim(PlayerDims.VS_20),
+                ),
+            )
             if (sheet.picture != null) {
                 CapsuleSegmentedButton(
                     options = listOf(
@@ -84,7 +109,7 @@ fun PlayerParamsSheet(
                     onOptionSelected = onTabSelected,
                     modifier = Modifier.fillMaxWidth(),
                     style = SegmentStyle.Separated,
-                    containerColor = MaterialTheme.colorScheme.surfaceBright,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     pressMorph = true,
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
@@ -93,6 +118,7 @@ fun PlayerParamsSheet(
                 ParamsTab.Playback -> PlaybackParams(sheet, decodeChoice, osdVisible, onToggleOsd, onDismiss)
                 ParamsTab.Picture -> sheet.picture?.let { PictureParams(it) }
             }
+        }
         }
     }
 }
@@ -154,11 +180,10 @@ private fun ParamsChoiceGroup(
         verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
     ) {
         choice.options.forEachIndexed { index, option ->
-            SheetButton(
+            SheetFilterChip(
                 text = option,
                 selected = index == choice.selected,
                 onClick = { choice.onSelect(index) },
-                contentPadding = playerDim(PlayerDims.VS_20),
             )
         }
     }
@@ -183,16 +208,14 @@ fun ParamsGroupHeader(
         Text(
             text = stringResource(labelRes),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = playerTextSize(PlayerDims.TS_22),
-            fontWeight = FontWeight.Medium,
+            style = playerTypeStyle(MaterialTheme.typography.titleSmall, PlayerDims.TS_22),
             modifier = Modifier.weight(1f),
         )
         valueText?.let {
             Text(
                 text = it,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = playerTextSize(PlayerDims.TS_22),
-                fontWeight = FontWeight.Medium,
+                style = playerTypeStyle(MaterialTheme.typography.titleSmall, PlayerDims.TS_22),
             )
         }
     }

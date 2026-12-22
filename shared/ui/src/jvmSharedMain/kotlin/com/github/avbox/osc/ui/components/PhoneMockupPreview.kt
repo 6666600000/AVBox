@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.CornerSize
 import com.github.avbox.osc.ui.theme.continuousRoundedRectangle
+import com.github.avbox.osc.ui.theme.AVBoxShapes
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.platform.screenWidthDp
 import androidx.compose.ui.unit.Dp
@@ -92,7 +92,7 @@ private val TabGap = 8.dp
 
 private val TabIndicatorHeight = 2.dp
 
-private val PosterShape = RoundedCornerShape(7.dp)
+private val PosterShape = AVBoxShapes.small
 
 private val PosterRowGap = 10.dp
 
