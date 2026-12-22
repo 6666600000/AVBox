@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.github.avbox.osc.ui.components.AnchoredMenu
 import androidx.compose.runtime.Composable
@@ -71,7 +72,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 
@@ -149,6 +149,36 @@ fun LayoutSwitchAction(
 // 原自组 rail 140dp 套官方 pill 标签只剩约 44dp。
 internal val SearchRailWidth = 160.dp
 
+/**
+ * 站点名重复前缀（四页优化图①）：订阅源站点名普遍为
+ * 「初忆 | 4KMP」形态，rail/结果卡标签里每行重复同一
+ * 前缀只会把短名截断。全部命中站点共享同一非空前缀时
+ * 展示去前缀短名（同搜索设置分组短名口径，分隔符
+ * 「|」/「｜」）；混合订阅（前缀不一）保留全名，避免
+ * 不同订阅的同名站点无法区分。仅展示层，筛选/跳转仍
+ * 用全名。
+ */
+internal fun commonSitePrefix(names: List<String>): String? {
+    if (names.isEmpty()) return null
+    val prefixes = names.map { name ->
+        val sep = name.indexOfFirst { it == '|' || it == '｜' }
+        if (sep > 0 && name.substring(sep + 1).isNotBlank()) {
+            name.substring(0, sep).trim().takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+    }
+    val first = prefixes.first() ?: return null
+    return first.takeIf { prefix -> prefixes.all { it == prefix } }
+}
+
+internal fun displaySiteName(name: String, commonPrefix: String?): String {
+    if (commonPrefix == null) return name
+    val sep = name.indexOfFirst { it == '|' || it == '｜' }
+    if (sep <= 0 || name.substring(0, sep).trim() != commonPrefix) return name
+    return name.substring(sep + 1).trim().ifEmpty { name }
+}
+
 
 @Composable
 fun RailResults(
@@ -161,19 +191,33 @@ fun RailResults(
     onCardClick: (Movie.Video) -> Unit,
     onCardLongClick: (Movie.Video) -> Unit,
 ) {
-    val rows = remember(hits, selectedSource) {
+    // 全部命中共享同一站点名前缀时 rail/结果卡标签去前缀
+    // （见 commonSitePrefix）；按全部 hits 算而非筛选后，
+    // 选站点/过滤时标签不跳变。
+    val commonPrefix = remember(hits) {
+        commonSitePrefix(hits.map { it.sourceName })
+    }
+    val rows = remember(hits, selectedSource, commonPrefix) {
         hits
             .filter { selectedSource == null || it.sourceKey == selectedSource }
-            .flatMap { result -> result.videos.map { result.sourceName to it } }
+            .flatMap { result ->
+                val label = displaySiteName(result.sourceName, commonPrefix)
+                result.videos.map { label to it }
+            }
     }
 
     var siteQuery by rememberSaveable { mutableStateOf("") }
-    val visibleSites = remember(hits, siteQuery) {
+    val visibleSites = remember(hits, siteQuery, commonPrefix) {
         val keyword = siteQuery.trim()
         if (keyword.isEmpty()) {
             hits
         } else {
-            hits.filter { it.sourceName.contains(keyword, ignoreCase = true) }
+            // 全名与去前缀短名都可过滤（用户按看到的短名搜）。
+            hits.filter {
+                it.sourceName.contains(keyword, ignoreCase = true) ||
+                    displaySiteName(it.sourceName, commonPrefix)
+                        .contains(keyword, ignoreCase = true)
+            }
         }
     }
 
@@ -222,7 +266,7 @@ fun RailResults(
             )
             visibleSites.forEach { result ->
                 SearchRailItem(
-                    name = result.sourceName,
+                    name = displaySiteName(result.sourceName, commonPrefix),
                     selected = selectedSource == result.sourceKey,
                     onClick = { onSelectSource(result.sourceKey) },
                     icon = MiuixIcons.Symbol.Layers,
@@ -423,9 +467,11 @@ fun SearchResultRow(
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            // 站点标签胶囊形灰底（四页优化图①），
+                            // 同历史 chip 胶囊口径。
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
-                                .squircleClip(8.dp)
+                                .clip(CircleShape)
                                 .background(MiuixTheme.colorScheme.secondaryVariant)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )

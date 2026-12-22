@@ -106,6 +106,7 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -462,7 +463,8 @@ fun HomePage(
             onDismissRequest = { showSourceSheet = false },
             modifier = Modifier.heightIn(max = (screenHeightDp * 0.9f).dp),
             title = stringResource(Res.string.home_subscription_source),
-            // 不覆盖 containerColor，走官方画布色。
+            // 纯色抽屉（同搜索设置口径）：不玻璃采样透海报。
+            solidContainer = true,
             isScrollable = false,
         ) {
             val dismissAnimated = LocalSheetDismiss.current
@@ -621,14 +623,13 @@ private fun PartitionSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                .padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
+            // 分区标题官方 SmallTitle（subtitle Bold，默认
+            // insideMargin 28x8 = 页边距12+卡内距16 文字列）。
+            SmallTitle(
                 text = title,
-                style = MiuixTheme.textStyles.title3,
-                // 分区标题 title3 官方 Normal 字重；画布上主字 onBackground。
-                color = MiuixTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
             )
             if (onOpenAll != null) {
@@ -709,13 +710,9 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    Column(modifier = modifier.padding(top = 12.dp, bottom = 12.dp)) {
-        Text(
-            text = stringResource(Res.string.home_all_categories),
-            style = MiuixTheme.textStyles.title3,
-            color = MiuixTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-        )
+    Column(modifier = modifier.padding(top = 4.dp, bottom = 12.dp)) {
+        // 全部分类标题同分区官方 SmallTitle，默认 28x8 落文字列。
+        SmallTitle(text = stringResource(Res.string.home_all_categories))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -728,6 +725,8 @@ private fun HomeCategoryChips(
                     selected = false,
                     selectable = false,
                     onClick = { onOpenSort(sort) },
+                    // 分类底全改胶囊（用户拍板）。
+                    capsule = true,
                 )
             }
         }
@@ -742,13 +741,13 @@ private fun HomeCapsule(
     trailingArrow: Boolean = false,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    // 并入统一 chip 几何：圆角 Contour 档 8dp、
+    // 分类底全改胶囊：圆角 = 高度一半（40/2=20dp），
     // 内边距 14×8dp、未选中灰底 + onSurface 字（同 MiuixChip）；
     // 首页压 Hero 背景保留玻璃面与尾箭头。
     Row(
         modifier = modifier
             .miuixGlassBar(
-                cornerRadius = 8.dp,
+                cornerRadius = 20.dp,
                 fallbackColor = MiuixTheme.colorScheme.secondaryVariant,
                 shadow = false,
             )

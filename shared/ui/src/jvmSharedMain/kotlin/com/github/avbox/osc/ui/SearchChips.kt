@@ -5,7 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.TextUnit
 import com.github.avbox.osc.ui.components.MiuixChip
 
-/** 历史词 chip：与筛选/Weekday 同一选中语言与圆角（见 MiuixChip）。 */
+/** 历史词 chip：胶囊形灰底（四页优化图④），选中语言同
+ * MiuixChip 未选中档；搜索联想词同走此 chip，形态一致。 */
 @Composable
 fun HistoryChip(
     word: String,
@@ -18,6 +19,7 @@ fun HistoryChip(
         selectable = false,
         onClick = onClick,
         onLongClick = onLongClick,
+        capsule = true,
     )
 }
 
@@ -34,8 +36,10 @@ internal fun MiuixFilterChip(
     modifier: Modifier = Modifier,
     centerLabel: Boolean = false,
     labelFontSize: TextUnit? = null,
+    capsule: Boolean = false,
 ) {
-    // 几何由 MiuixChip 恒定一档。
+    // 几何由 MiuixChip 恒定一档；capsule 仅搜索结果站点
+    // 筛选传 true，详情选集等存量调用保持 Contour 圆角。
     MiuixChip(
         label = label,
         selected = selected,
@@ -43,5 +47,6 @@ internal fun MiuixFilterChip(
         modifier = modifier,
         centerLabel = centerLabel,
         labelFontSize = labelFontSize ?: TextUnit.Unspecified,
+        capsule = capsule,
     )
 }

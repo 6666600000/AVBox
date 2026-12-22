@@ -43,7 +43,7 @@ fun VodCard(
             }
             Text(
                 text = video.name ?: "",
-                style = MiuixTheme.textStyles.title4,
+                style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -77,7 +77,7 @@ fun VodCard(
             Column(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)) {
                 Text(
                     text = video.name ?: "",
-                    style = MiuixTheme.textStyles.title4,
+                    style = MiuixTheme.textStyles.body2,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

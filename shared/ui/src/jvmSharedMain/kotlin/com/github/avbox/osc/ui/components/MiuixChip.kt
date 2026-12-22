@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,9 +44,10 @@ private val MiuixChipMinHeight: Dp = ButtonDefaults.MinHeight
  * selectedBackgroundColor/selectedContentColor）：选中 =
  * surfaceContainer 白卡 + onBackground Bold 字、无描边（不再
  * primary 字/描边）；未选中 = secondaryVariant 灰底（官方 Button 面）+
- * onSecondaryVariant 字、无描边。圆角统一官方 Contour 档
+ * onSecondaryVariant 字、无描边。圆角默认官方 Contour 档
  * [TabRowDefaults.TabRowWithContourCornerRadius]（8dp，
- * TabRowCornerRadius 12dp 为标准档、不用），
+ * TabRowCornerRadius 12dp 为标准档、不用）；capsule=true
+ * 时为胶囊形（搜索历史/搜索结果站点筛选专用），
  * 文字 body2。默认几何一档：内边距 14×8dp、触控高
  * [MiuixChipMinHeight]（40dp）；[contentPadding]/[minHeight]
  * 参数真实生效（调用方显式传值即按传值，触控面与文字
@@ -68,9 +70,17 @@ fun MiuixChip(
     centerLabel: Boolean = false,
     labelFontSize: TextUnit = TextUnit.Unspecified,
     minHeight: Dp = MiuixChipMinHeight,
+    /** 胶囊形（搜索历史/搜索结果站点筛选）：圆角取高度一半，
+     * 同分段 TabRow 胶囊口径；默认仍官方 Contour 8dp，
+     * 筛选/Weekday/首页分类等存量调用形态不变。 */
+    capsule: Boolean = false,
 ) {
     val colors = MiuixTheme.colorScheme
-    val shape = RoundedCornerShape(TabRowDefaults.TabRowWithContourCornerRadius)
+    val shape = if (capsule) {
+        CircleShape
+    } else {
+        RoundedCornerShape(TabRowDefaults.TabRowWithContourCornerRadius)
+    }
     Surface(
         modifier = modifier.heightIn(min = minHeight).semantics {
             // chip 组均为单选（筛选/Weekday/分组），语义 Radio

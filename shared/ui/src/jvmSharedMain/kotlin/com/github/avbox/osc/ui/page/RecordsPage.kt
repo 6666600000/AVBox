@@ -42,12 +42,8 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
@@ -262,39 +258,28 @@ fun RecordsPage(
         },
     ) { topPad, _ ->
         Column(modifier = Modifier.fillMaxSize()) {
-            // 记录分段：白卡承载（页边距 12dp、卡间距 12dp、卡内距 8dp），
-            // 卡内官方 TabRowWithContour 胶囊圆角；轨道 surface 灰、
-            // 选中片 surfaceContainer 白，纯文本无图标。
-            Card(
+            // 记录分段严格照仓库 example：页面灰画布直接放官方
+            // TabRow，不套白卡/白底（TabRowWithContour 只用于
+            // 白卡内描边轨道）；页边距 12dp，胶囊圆角为用户
+            // 拍板的全站分段形态，纯文本无图标。
+            TabRow(
+                tabs = listOf(
+                    stringResource(Res.string.history_title),
+                    stringResource(Res.string.common_collect),
+                ),
+                selectedTabIndex = if (mode == RecordsMode.History) 0 else 1,
+                onTabSelected = { index ->
+                    mode = if (index == 0) RecordsMode.History else RecordsMode.Collect
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         start = 12.dp + navStart,
                         end = 12.dp,
-                        top = topPad + 8.dp,
-                        bottom = 12.dp,
+                        top = topPad + 12.dp,
                     ),
-                cornerRadius = CardDefaults.CornerRadius,
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                    contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-                ),
-                insideMargin = PaddingValues(8.dp),
-            ) {
-                TabRowWithContour(
-                    tabs = listOf(
-                        stringResource(Res.string.history_title),
-                        stringResource(Res.string.common_collect),
-                    ),
-                    selectedTabIndex = if (mode == RecordsMode.History) 0 else 1,
-                    onTabSelected = { index ->
-                        mode = if (index == 0) RecordsMode.History else RecordsMode.Collect
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    // 分段全改胶囊圆角（半径 = 官方高度一半）。
-                    cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
-                )
-            }
+                cornerRadius = TabRowDefaults.TabRowHeight / 2,
+            )
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {

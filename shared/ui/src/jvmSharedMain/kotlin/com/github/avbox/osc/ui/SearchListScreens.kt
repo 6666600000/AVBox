@@ -55,6 +55,12 @@ fun SearchListResults(
     onOpenAll: (List<Movie.Video>, String) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
+    // 同竖版 rail：全部站点共享同一名称前缀时筛选 chip/
+    // 分组标题去前缀短名（见 commonSitePrefix）；「全部」
+    // 跳转目标标题仍传全名。
+    val commonPrefix = remember(done) {
+        commonSitePrefix(done.map { it.sourceName })
+    }
     val shown = if (selectedSource == null) done else done.filter { it.sourceKey == selectedSource }
     val shownKeys = remember(shown) { shown.uniqueLazyKeys { it.sourceKey.orEmpty() } }
     LazyColumn(
@@ -90,6 +96,7 @@ fun SearchListResults(
                                     selected = selectedSource == null,
                                     onClick = { onSelectSource(null) },
                                     label = stringResource(Res.string.common_all),
+                                    capsule = true,
                                 )
                             }
                             itemsIndexed(done, key = { index, _ -> chipKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
@@ -100,7 +107,8 @@ fun SearchListResults(
                                             if (selectedSource == result.sourceKey) null else result.sourceKey,
                                         )
                                     },
-                                    label = result.sourceName,
+                                    label = displaySiteName(result.sourceName, commonPrefix),
+                                    capsule = true,
                                 )
                             }
                         }
@@ -117,7 +125,7 @@ fun SearchListResults(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = result.sourceName,
+                        text = displaySiteName(result.sourceName, commonPrefix),
                         style = MiuixTheme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onBackground,
