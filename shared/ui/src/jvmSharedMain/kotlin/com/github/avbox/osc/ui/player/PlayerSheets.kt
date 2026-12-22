@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.player
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import com.github.avbox.osc.ui.components.GlassOverlayHost
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -120,13 +119,12 @@ fun PlayerDialog(
     PlatformBackHandler(enabled = !closing) { dismissAnimated() }
 
     PlayerDarkTheme {
-        GlassOverlayHost {
-            GlassDialog(
+        GlassDialog(
                 onDismissRequest = { dismissAnimated() },
                 show = entered && !closing,
                 backdrop = null,
                 modifier = Modifier.imePadding(),
-                renderInRootScaffold = false,
+                renderInRootScaffold = true,
                 largeScreen = true,
                 maxWidth = DialogDefaults.MaxWidth,
                 outsideMargin = DialogDefaults.outsideMargin,
@@ -134,12 +132,11 @@ fun PlayerDialog(
                 containerColor = GlassDialogDefaults.containerColor(),
                 onDismissFinished = { finish() },
             ) {
-                CompositionLocalProvider(
-                    LocalPlayerSheetDismiss provides dismissAnimated,
-                    LocalPlayerSheetDismissThen provides dismissThen,
-                    content = content,
-                )
-            }
+            CompositionLocalProvider(
+                LocalPlayerSheetDismiss provides dismissAnimated,
+                LocalPlayerSheetDismissThen provides dismissThen,
+                content = content,
+            )
         }
     }
 }

@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,21 +26,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -44,14 +52,17 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassMotion
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -72,37 +83,49 @@ private val TopBarHeight: Dp = TopAppBarDefaults.CollapsedHeight
  * [LocalSheetBackdrop] 供弹窗/菜单请求发起点捕获同一录制层，
  * 交根级 SheetHost 采样（宿主位在注入子树外）。玻璃常开，
  * 始终录制并注入。
- * 签名、padding
- * 语义与 TopScrim 不变；TopScrim 在录制层之外叠加，不被采样。
- * backgroundColor 被 rememberLayerBackdrop 捕获后不再更新，
- * 故以 containerColor 为 key 重建（OneDown 主题切换同款教训）。
+ * 签名、padding 语义不变；backgroundColor 被
+ * rememberLayerBackdrop 捕获后不再更新，故以 containerColor
+ * 为 key 重建（OneDown 主题切换同款教训）。
  *
- * 顶栏本体自组而非 miuix TopAppBar：miuix 0.9.5-rc06 的
- * TopAppBar/SmallTopAppBar 标题槽是 String，承载不了现有
- * titleContent（首页订阅胶囊、搜索框、桌面胶囊等复合控件），
- * bottomContent 又会叠加一整行高度。故宿主换 miuix Scaffold +
- * MiuixScrollBehavior，栏体用 miuix Surface 自组等价行：
- * 几何按官方小顶栏（行高 CollapsedHeight 52dp；无导航图标标题始于
- * TitlePadding 26dp、有则导航图标始于 NavigationIconPadding
- * 16dp 且标题在其后 TitleControlSpacing 12dp、actions 右距
- * ActionIconPadding 16dp、标题槽尾距保留 4dp 不挤复合槽位），
- * 数值直取 TopAppBarDefaults 公开档位，透明底色、状态栏
- * inset 与 topBarStartInset 语义不变。collapseEnabled 时
- * MiuixScrollBehavior 驱动 heightOffset 整栏折叠隐藏
- * （旧 M3 exitUntilCollapsed 对小顶栏即整栏折叠），栏高与
- * Scaffold 给出的 topPadding 同步收缩、内容居中裁剪；
- * 关闭时不接 nestedScroll，栏体 pinned。栏面拖拽折叠与
- * 空白处点击消费同 miuix TopAppBarLayout 行为。
+ * 纯文本标题页（[largeTitle]）走官方 GlassTopAppBar 本体
+ * （example AdaptiveTopAppBar 玻璃档同款接线）：expandable
+ * 大标题 title1 展开、滚动折叠 title3 居中，subtitle、
+ * progressiveBlur 渐进带、按钮材质/浮起、标题模糊过渡全
+ * 官方；bandBrush 以 containerColor 取官方档（HyperOS
+ * 色板不变）。insets 同 example appPageTopBarInsets 分工：
+ * contentModifier 承担状态栏顶（忽略可见性，保栏高稳定）+
+ * displayCutout/navigationBars 横向 + topBarStartInset
+ * （宽屏竖轨预留），defaultWindowInsetsPadding=false 防
+ * 官方内部横向 inset 重复；玻璃控件横向内缩官方
+ * GlassTopAppBarDefaults.HorizontalPadding（12dp），标题
+ * TitlePadding 26dp。宽屏竖轨收起胶囊压栏时标题让位经
+ * [LocalNavRailChrome]（titleAlpha/centerObstructionStart，
+ * example AppContent 同款）。
+ *
+ * 复合槽位页（首页订阅胶囊、搜索框、日志标题行）官方
+ * 承载不了：GlassTopAppBar 标题槽是 String，bottomContent
+ * 会在 52dp 栏行之下再叠一整行（搜索/首页布局被撑高）。
+ * 故复合槽位保留自组行，但几何/insets 按 GlassTopAppBar
+ * 对齐：行高 CollapsedHeight 52dp、左右内缩
+ * HorizontalPadding 12dp（与页面卡片对齐）、导航钮后
+ * TitleControlSpacing 12dp、标题槽与 actions 间距同档、
+ * 状态栏顶 + displayCutout/navigationBars 横向 inset +
+ * topBarStartInset、渐变带 TopScrim 直取官方 bandBrush 并
+ * 伸出 BandOverhang。collapseEnabled 时
+ * MiuixScrollBehavior 驱动 heightOffset 整栏折叠隐藏，
+ * 栏高与 Scaffold 给出的 topPadding 同步收缩、内容居中
+ * 裁剪；关闭时不接 nestedScroll，栏体 pinned。栏面拖拽
+ * 折叠与空白处点击消费同 miuix TopAppBarLayout 行为。
  */
 @Composable
 fun AppTopBarScaffold(
     titleContent: @Composable () -> Unit = {},
-    // 纯文本标题页传 largeTitle：走官方 TopAppBar expandable
-    // 大标题（example AdaptiveTopAppBar 窄屏形态，title1 展开
-    // 滚动折叠 title3）；复合槽位页（胶囊/搜索框）不传，自组行。
+    // 纯文本标题页传 largeTitle：走官方 GlassTopAppBar
+    // expandable 大标题（title1 展开、滚动折叠 title3）；
+    // 复合槽位页（胶囊/搜索框）不传，自组行（见上）。
     largeTitle: String? = null,
-    // 官方 TopAppBar subtitle（大标题下副标题，如设置页版本号，
-    // example SettingsPage 同款；不再自创头卡承载）。
+    // 官方 GlassTopAppBar subtitle（大标题下副标题，如设置页
+    // 版本号，example SettingsPage 同款；不再自创头卡承载）。
     largeSubtitle: String = "",
     modifier: Modifier = Modifier,
     containerColor: Color = MiuixTheme.colorScheme.surface,
@@ -143,7 +166,7 @@ fun AppTopBarScaffold(
         // GlassDropdownPreference（renderInRootScaffold=false）
         // 的 PopupLayout 挂本页 Scaffold 渲染；SheetHost
         // 抽屉/对话框/AnchoredMenu 管线不变（其 Glass* 以
-        // renderInRootScaffold=false 注册到自带 GlassOverlayHost，
+        // renderInRootScaffold=true 注册根宿主，
         // 不经此处）。此前 popupHost={} 会使官方下拉弹窗
         // 注册后永不渲染。
         // snackbarHost 显式留空：全局 Snackbar 队列只挂根
@@ -155,22 +178,42 @@ fun AppTopBarScaffold(
             LocalGlassBackdrop provides backdrop,
           ) {
             if (largeTitle != null) {
-                TopAppBar(
+                val railChrome = LocalNavRailChrome.current
+                GlassTopAppBar(
                     title = largeTitle,
+                    largeTitle = largeTitle,
                     subtitle = largeSubtitle,
-                    modifier = Modifier
+                    contentModifier = Modifier
                         .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
+                        .windowInsetsPadding(
+                            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
+                        )
+                        .windowInsetsPadding(
+                            WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                        )
                         .padding(start = topBarStartInset),
-                    expandable = true,
-                    color = Color.Transparent,
+                    expandable = collapseEnabled,
+                    progressiveBlur = true,
+                    backdrop = backdrop,
+                    scrollBehavior = scrollBehavior,
+                    bandBrush = remember(containerColor) {
+                        GlassTopAppBarDefaults.bandBrush(containerColor)
+                    },
+                    titleAlpha = railChrome.titleAlpha,
+                    centerObstructionStart = railChrome.centerObstructionStart(),
+                    defaultWindowInsetsPadding = false,
                     navigationIcon = { navigationIcon?.invoke() },
                     actions = actions,
-                    scrollBehavior = scrollBehavior,
-                    defaultWindowInsetsPadding = false,
                 )
             } else Surface(
                 modifier = Modifier
                     .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+                    )
                     .padding(start = topBarStartInset)
                     .then(
                         if (collapseEnabled) {
@@ -238,35 +281,38 @@ fun AppTopBarScaffold(
                         .clipToBounds(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // 几何同 GlassTopAppBar：玻璃控件左右内缩
+                    // HorizontalPadding、控件与标题槽间距
+                    // TitleControlSpacing（官方 TopAppBarLayout
+                    // controlTitleSpacing 同档）。
+                    Spacer(
+                        modifier = Modifier.width(
+                            GlassTopAppBarDefaults.HorizontalPadding,
+                        ),
+                    )
                     if (navigationIcon != null) {
-                        Box(
-                            modifier = Modifier.padding(
-                                start = TopAppBarDefaults.NavigationIconPadding,
+                        navigationIcon()
+                        Spacer(
+                            modifier = Modifier.width(
+                                TopAppBarDefaults.TitleControlSpacing,
                             ),
-                        ) { navigationIcon() }
-                    } else {
-                        Spacer(modifier = Modifier.width(TopAppBarDefaults.TitlePadding))
+                        )
                     }
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(
-                                start = if (navigationIcon != null) {
-                                    TopAppBarDefaults.TitleControlSpacing
-                                } else {
-                                    0.dp
-                                },
-                                end = 4.dp,
-                            ),
+                            .padding(end = TopAppBarDefaults.TitleControlSpacing),
                     ) {
                         titleContent()
                     }
-                    Row(
-                        modifier = Modifier.padding(end = TopAppBarDefaults.ActionIconPadding),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         actions()
                     }
+                    Spacer(
+                        modifier = Modifier.width(
+                            GlassTopAppBarDefaults.HorizontalPadding,
+                        ),
+                    )
                 }
             }
           }
@@ -295,8 +341,15 @@ fun AppTopBarScaffold(
                     )
                 }
             }
-            if (topScrimEnabled) {
-                TopScrim(height = topPadding)
+            // 大标题页渐变带由 GlassTopAppBar 官方 band/
+            // progressiveBlur 承担，不再叠 TopScrim 双层；
+            // 复合槽位自组行保留官方 bandBrush 渐变带，
+            // 伸出栏底 BandOverhang 同官方栏带。
+            if (topScrimEnabled && largeTitle == null) {
+                TopScrim(
+                    height = topPadding + GlassTopAppBarDefaults.BandOverhang,
+                    color = containerColor,
+                )
             }
         }
     }
@@ -314,10 +367,8 @@ fun TopScrim(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            // 复合槽位约束下最接近官方 GlassTopAppBar 的形态：
-            // 栏体本体承载不了复合 titleContent（见上），故渐变
-            // 带直取官方 GlassTopAppBarDefaults.bandBrush，
-            // 不再手写 alpha 档位。
+            // 复合槽位自组行的渐变带：直取官方
+            // GlassTopAppBarDefaults.bandBrush，不手写 alpha。
             .background(GlassTopAppBarDefaults.bandBrush(color)),
     )
 }
@@ -325,8 +376,11 @@ fun TopScrim(
 /**
  * 全站玻璃顶栏钮统一入口：官方 GlassIconButton 一体（玻璃面、
  * 描边、阴影、按压全官方），直径显式取官方
- * [GlassTopAppBarDefaults.ButtonSize]（44dp，不再 40dp 自组
- * 胶囊/IconButton+玻璃面拼装）。无 backdrop 时的 fill 面色
+ * [GlassTopAppBarDefaults.ButtonSize]（44dp），字形 28dp
+ * （example 玻璃顶栏钮同档）；返回钮字形按 example
+ * BackNavigationIcon 玻璃档换 ChevronBackward（调用方传
+ * Back 时在此统一映射，RTL 镜像），不再用非玻璃档 Back。
+ * 无 backdrop 时的 fill 面色
  * 全站统一 surfaceContainerHigh（官方 buttonFill 口径；详情
  * 沉浸压海报时由调用方传深色半透明回退保留）。backdrop 取
  * 宿主注入的录制层真实采样。禁用态官方无 enabled 参数，
@@ -342,6 +396,8 @@ fun TopBarActionBox(
     fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
     enabled: Boolean = true,
 ) {
+    val isBack = icon.name == MiuixIcons.Symbol.Back.name
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlassIconButton(
         onClick = { if (enabled) onClick() },
         modifier = modifier
@@ -358,9 +414,16 @@ fun TopBarActionBox(
         fill = fallbackColor,
     ) {
         Icon(
-            painter = rememberSymbolPainter(icon),
+            painter = rememberSymbolPainter(
+                if (isBack) MiuixIcons.Symbol.ChevronBackward else icon,
+            ),
             contentDescription = contentDescription,
             tint = tint,
+            modifier = Modifier
+                .size(28.dp)
+                .graphicsLayer {
+                    if (isBack && isRtl) scaleX = -1f
+                },
         )
     }
 }

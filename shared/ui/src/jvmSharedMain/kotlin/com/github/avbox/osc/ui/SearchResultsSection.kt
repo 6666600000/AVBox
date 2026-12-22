@@ -69,7 +69,6 @@ fun SearchResultsSection(
         )
         return
     }
-    val railState = rememberLazyListState()
     val railResultState = rememberLazyListState()
     val spatialSpec = motionSpatialSpec<IntOffset>()
     val effectsSpec = motionEffectsSpec<Float>()
@@ -95,7 +94,6 @@ fun SearchResultsSection(
                     selectedSource = selectedSource,
                     onSelectSource = onSelectSource,
                     topPad = topPad,
-                    railState = railState,
                     listState = railResultState,
                     onCardClick = onCardClick,
                     onCardLongClick = onCardLongClick,

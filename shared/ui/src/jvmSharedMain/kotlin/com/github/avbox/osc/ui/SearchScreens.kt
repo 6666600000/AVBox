@@ -48,8 +48,6 @@ import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.PressableCard
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
-import com.github.avbox.osc.ui.components.motionEffectsSpec
-import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.osc.ui.platform.PlatformLinearProgress
 import com.github.avbox.osc.ui.uniqueLazyKeys
@@ -60,11 +58,11 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
+import top.yukonga.miuix.kmp.basic.NavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
@@ -76,7 +74,6 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.BasicComponent
 
 @Composable
 fun LayoutSwitchAction(
@@ -131,7 +128,12 @@ fun LayoutSwitchAction(
     }
 }
 
-internal val SearchRailWidth = 140.dp
+// 官方 NavigationRail expanded 形态在竖版结果页的宽度：
+// 官方 ExpandedWidth 240dp 为宽屏档，手机竖版取 160dp，
+// expanded pill 内标签可用宽约 64dp（160-双侧 margin12-
+// 双侧 content padding14-图标28-间距16），站点名可读；
+// 原自组 rail 140dp 套官方 pill 标签只剩约 44dp。
+internal val SearchRailWidth = 160.dp
 
 
 @Composable
@@ -141,7 +143,6 @@ fun RailResults(
     selectedSource: String?,
     onSelectSource: (String?) -> Unit,
     topPad: Dp,
-    railState: LazyListState,
     listState: LazyListState,
     onCardClick: (Movie.Video) -> Unit,
     onCardLongClick: (Movie.Video) -> Unit,
@@ -162,8 +163,6 @@ fun RailResults(
         }
     }
 
-    val railKeys = remember(visibleSites) { visibleSites.uniqueLazyKeys { "rail_" + it.sourceKey } }
-
     LaunchedEffect(selectedSource) {
         if (rows.isNotEmpty()) listState.scrollToItem(0)
     }
@@ -171,45 +170,51 @@ fun RailResults(
     val focusManager = LocalFocusManager.current
 
     Row(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = railState,
+        // 官方 NavigationRail expanded 形态（rc06 源码
+        // basic/NavigationRail.kt）：expanded pill 选中面
+        // surfaceContainerHigh、图标 28dp、标签 16sp Medium、
+        // 内置分隔线与纵向滚动列；不再自组 LazyColumn +
+        // Card 行 + VerticalDivider。站点筛选进官方 header
+        // 槽（其后 HeaderSpacing 24dp、列 VerticalPadding
+        // 24dp 均官方默认）。defaultWindowInsetsPadding 关：
+        // 顶距已由顶栏宿主 topPad 承担，再叠状态栏 inset
+        // 会双重下沉。color 走 surface 画布（HyperOS 色板），
+        // 与结果区同底、靠官方分隔线分界。
+        NavigationRail(
             modifier = Modifier
-                .width(SearchRailWidth)
+                .padding(top = topPad)
                 .clearFocusOnDrag(focusManager),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPad + 8.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            item(key = "rail_filter") {
+            expanded = true,
+            header = {
                 RailSiteFilterField(
                     query = siteQuery,
                     onQueryChange = { siteQuery = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
                 )
-            }
-            item(key = "rail_all") {
-                SearchRailItem(
-                    name = stringResource(Res.string.common_all),
-                    selected = selectedSource == null,
-                    onClick = { onSelectSource(null) },
-                    icon = MiuixIcons.Symbol.GridView,
-                )
-            }
-            itemsIndexed(visibleSites, key = { index, _ -> railKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
+            },
+            color = MiuixTheme.colorScheme.surface,
+            showDivider = true,
+            defaultWindowInsetsPadding = false,
+            minWidth = SearchRailWidth,
+            expandedWidth = SearchRailWidth,
+        ) {
+            SearchRailItem(
+                name = stringResource(Res.string.common_all),
+                selected = selectedSource == null,
+                onClick = { onSelectSource(null) },
+                icon = MiuixIcons.Symbol.GridView,
+            )
+            visibleSites.forEach { result ->
                 SearchRailItem(
                     name = result.sourceName,
                     selected = selectedSource == result.sourceKey,
                     onClick = { onSelectSource(result.sourceKey) },
-                    modifier = Modifier.animateItem(
-                        fadeInSpec = motionEffectsSpec(),
-                        placementSpec = motionSpatialSpec(),
-                        fadeOutSpec = motionEffectsSpec(),
-                    ),
+                    icon = MiuixIcons.Symbol.Layers,
                 )
             }
         }
-        // 官方默认分隔线色（dividerLine），不再 α0.4 自调。
-        VerticalDivider(
-            modifier = Modifier.padding(top = topPad + 8.dp, bottom = 12.dp),
-        )
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
@@ -278,6 +283,7 @@ fun RailResults(
 private fun RailSiteFilterField(
     query: String,
     onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
     var fieldFocused by remember { mutableStateOf(false) }
@@ -294,8 +300,7 @@ private fun RailSiteFilterField(
         expanded = expanded,
         onExpandedChange = { expanded = it },
         label = stringResource(Res.string.search_site_filter_hint),
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .onFocusChanged { fieldFocused = it.isFocused },
         // leading/trailing 不传自定义：官方默认搜索图标 +
         // 默认清除钮（start16/end8、trailing 8/16 内距与 tint 全官方）。
@@ -310,44 +315,18 @@ fun SearchRailItem(
     icon: VariableSymbol? = null,
     modifier: Modifier = Modifier,
 ) {
-    // 与 chip 同一选中语言（官方 TabRow 语言）：选中
-    // surfaceContainer + onBackground Bold、无描边，未选中
-    // 灰底，圆角统一 Contour 档 TabRowWithContourCornerRadius(8dp)。
-    val colors = MiuixTheme.colorScheme
-    val contentColor = if (selected) colors.onBackground else colors.onSecondaryVariant
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = TabRowDefaults.TabRowWithContourCornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = if (selected) colors.surfaceContainer else colors.secondaryVariant,
-            contentColor = contentColor,
-        ),
-        showIndication = true,
+    // 官方 NavigationRailItem（expanded pill 形态由宿主
+    // NavigationRail expanded=true 提供）：选中面/图标/标签
+    // 字阶全官方默认，不再自组 Card + BasicComponent 行。
+    // 站点无专属图标，统一官方 Layers 符号；「全部」传
+    // GridView。label 超宽由官方 ellipsis 截断。
+    NavigationRailItem(
+        selected = selected,
         onClick = onClick,
-    ) {
-        BasicComponent(
-            startAction = icon?.let {
-                {
-                    Icon(
-                        painter = rememberSymbolPainter(it),
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            },
-            onClick = onClick,
-        ) {
-            Text(
-                text = name,
-                style = MiuixTheme.textStyles.body2,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+        icon = (icon ?: MiuixIcons.Symbol.Layers).toImageVector(),
+        label = name,
+        modifier = modifier,
+    )
 }
 
 @Composable

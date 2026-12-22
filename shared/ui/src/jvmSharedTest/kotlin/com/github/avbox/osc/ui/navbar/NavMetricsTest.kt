@@ -2,8 +2,11 @@ package com.github.avbox.osc.ui.navbar
 
 import com.github.avbox.osc.ui.WindowWidthClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
 
 class NavMetricsTest {
 
@@ -15,76 +18,42 @@ class NavMetricsTest {
     }
 
     @Test
-    fun reserveDp_railAlwaysReservesEvenWithoutGlass() {
-        assertEquals(NavMetrics.FLOATING_OVERLAY_DP, NavMetrics.reserveDp(true, NavAxis.Vertical))
-        assertEquals(NavMetrics.FLOATING_OVERLAY_DP, NavMetrics.reserveDp(false, NavAxis.Vertical))
+    fun railExpandedForWidth_matchesOfficialExampleThreshold() {
+        assertFalse(NavMetrics.railExpandedForWidth(600))
+        assertFalse(NavMetrics.railExpandedForWidth(840))
+        assertFalse(NavMetrics.railExpandedForWidth(1199))
+        assertTrue(NavMetrics.railExpandedForWidth(1200))
+        assertTrue(NavMetrics.railExpandedForWidth(1600))
     }
 
     @Test
-    fun reserveDp_bottomBarOnlyReservesWhenFloating() {
-        assertEquals(NavMetrics.FLOATING_OVERLAY_DP, NavMetrics.reserveDp(true, NavAxis.Horizontal))
-        assertEquals(0, NavMetrics.reserveDp(false, NavAxis.Horizontal))
+    fun railReserveDp_expandedMatchesOfficialPanelGeometry() {
+        val official = GlassNavigationRailDefaults.Margin +
+            GlassNavigationRailDefaults.ExpandedWidth
+        assertEquals(official.value.toInt(), NavMetrics.railReserveDp(expanded = true))
+        // 收起胶囊压顶栏行，不预留起始宽度（负向断言）。
+        assertEquals(0, NavMetrics.railReserveDp(expanded = false))
     }
 
     @Test
-    fun reserveDp_isNonNegativeAndNeverExceedsBand() {
-        for (glass in listOf(true, false)) {
-            for (axis in NavAxis.entries) {
-                val reserve = NavMetrics.reserveDp(glass, axis)
-                assertTrue("reserve 不能为负", reserve >= 0)
-                assertTrue("reserve 不能超出 band", reserve <= NavMetrics.BAND_EXTENT_DP)
-            }
-        }
-    }
-
-
-    @Test
-    fun actionSlotFor_isAtTheEnd() {
-        assertEquals(4, NavMetrics.actionSlotFor(4))
-        assertEquals(5, NavMetrics.actionSlotFor(5))
+    fun bottomReserveDp_onlyHorizontalBarReserves() {
+        assertEquals(
+            NavMetrics.FLOATING_OVERLAY_DP,
+            NavMetrics.bottomReserveDp(NavAxis.Horizontal),
+        )
+        assertEquals(0, NavMetrics.bottomReserveDp(NavAxis.Vertical))
     }
 
     @Test
-    fun slotIndexOfTab_skipsTheActionSlot() {
-        val action = NavMetrics.actionSlotFor(4)
-        assertEquals(0, NavMetrics.slotIndexOfTab(0, action))
-        assertEquals(1, NavMetrics.slotIndexOfTab(1, action))
-        assertEquals(2, NavMetrics.slotIndexOfTab(2, action))
-        assertEquals(3, NavMetrics.slotIndexOfTab(3, action))
-    }
-
-    @Test
-    fun slotIndexOfTab_roundTripsBackToTheSamePage() {
-        val action = NavMetrics.actionSlotFor(4)
-        for (page in 0..3) {
-            assertEquals(
-                "页面 $page 的往返必须闭合",
-                page,
-                NavMetrics.tabIndexOfSlot(NavMetrics.slotIndexOfTab(page, action), action),
-            )
-        }
-    }
-
-    @Test
-    fun slotIndexOfTab_withoutActionSlot_isIdentity() {
-        for (tab in 0..3) {
-            assertEquals(tab, NavMetrics.slotIndexOfTab(tab, null))
-        }
-    }
-
-    @Test
-    fun tabIndexOfSlot_withoutActionSlot_isIdentity() {
-        for (slot in 0..3) {
-            assertEquals(slot, NavMetrics.tabIndexOfSlot(slot, null))
-        }
-    }
-
-    @Test
-    fun actionSlotIsTheOnlySlotWithoutAPage() {
-        val action = NavMetrics.actionSlotFor(4)
-        val pages = (0..4).filter { it != action }.map { NavMetrics.tabIndexOfSlot(it, action) }
-        assertEquals(listOf(0, 1, 2, 3), pages.sorted())
-        assertEquals(4, pages.size)
+    fun barCrossDp_matchesOfficialNavigationBarHeight() {
+        assertEquals(
+            GlassNavigationBarDefaults.Height.value.toInt(),
+            NavMetrics.BAR_CROSS_DP,
+        )
+        assertEquals(
+            GlassNavigationRailDefaults.Margin.value.toInt(),
+            NavMetrics.MARGIN_DP,
+        )
     }
 
     @Test

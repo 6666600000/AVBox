@@ -55,6 +55,11 @@ fun SearchScreen(
         mutableStateOf(initialQuery)
     }
     var selectedSource by remember { mutableStateOf<String?>(null) }
+    // 官方 SearchBar 展开态：聚焦展开（取消钮出现），提交/取消收起。
+    var searchExpanded by remember { mutableStateOf(false) }
+    // 取消后回空闲页（历史/热搜）：VM 结果不清空，仅本地切回
+    // 空闲呈现；再次提交时解除。官方 example 取消即清词收起。
+    var cancelledToIdle by remember { mutableStateOf(false) }
     val history by vm.searchHistory.collectAsState()
     val searchedTitle by vm.searchedTitle.collectAsState()
     val exactMatch by vm.exactMatch.collectAsState()
@@ -86,9 +91,23 @@ fun SearchScreen(
         val t = text.trim()
         if (t.isEmpty()) return
         query = t
+        // 官方 example：onSearch 收起展开态（取消钮随之消失）。
+        searchExpanded = false
+        cancelledToIdle = false
         hideIme(activity)
         selectedSource = null
         vm.search(t)
+    }
+
+    fun cancelSearch() {
+        // 官方 example 取消：清词 + 收起；本页另回空闲页并收键盘。
+        searchExpanded = false
+        cancelledToIdle = true
+        query = ""
+        selectedSource = null
+        vm.clearSuggest()
+        focusManager.clearFocus()
+        hideIme(activity)
     }
 
     AppTopBarScaffold(
@@ -107,6 +126,13 @@ fun SearchScreen(
                         onSelect = vm::setResultLayout,
                     )
                 },
+                expanded = searchExpanded,
+                onExpandedChange = { next ->
+                    // SearchBar 系统返回收起展开态时同取消语义
+                    // （清词回空闲），不只藏取消钮留键盘悬空。
+                    if (next) searchExpanded = true else cancelSearch()
+                },
+                onCancel = { cancelSearch() },
             )
         },
         navigationIcon = {
@@ -127,9 +153,15 @@ fun SearchScreen(
                     detectTapGestures(onTap = { focusManager.clearFocus() })
                 },
         ) {
-            if (results.isEmpty() && !running && sitesEmpty) {
+            // SearchBar 展开内容：展开且词已改离上次提交词时
+            // 显示历史/热搜/建议（官方 expanded content），
+            // 提交收起后才回结果；取消同样回空闲。
+            val showIdle = cancelledToIdle ||
+                (results.isEmpty() && !running) ||
+                (searchExpanded && query.trim() != searchedTitle)
+            if (!showIdle && results.isEmpty() && !running && sitesEmpty) {
                 SearchEmptyBox(text = stringResource(Res.string.search_no_site))
-            } else if (results.isEmpty() && !running) {
+            } else if (showIdle) {
                 SearchIdleContent(
                     history = history,
                     hotSearch = hotSearch,

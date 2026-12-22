@@ -431,6 +431,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     pic = backdropSource,
                     modifier = Modifier.layerBackdrop(pageBackdrop),
                     scrimColor = surfaceColor,
+                    immersiveFade = !style2 && !flatHero,
                     onImage = { image ->
                         scope.launch {
                             val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }

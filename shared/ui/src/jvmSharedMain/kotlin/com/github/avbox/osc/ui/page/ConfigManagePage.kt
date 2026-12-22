@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,10 +25,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,7 @@ import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
+import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
@@ -67,15 +70,17 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.basic.VerticalScrollBar
+import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -89,7 +94,7 @@ private fun badgeText(name: String, url: String, emptyText: String): String = wh
     else -> url.substringAfter("://").substringBefore('/').ifEmpty { url }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalScrollBarApi::class)
 @Composable
 fun ConfigManageScreen(
     state: ConfigManageUiState,
@@ -234,8 +239,9 @@ fun ConfigManageScreen(
                     detectTapGestures(onTap = { focusManager.clearFocus() })
                 },
         ) {
-            // 官方 TabRow（页面灰底轨道分段）；纯文本无图标。
-            TabRowWithContour(
+            // TabRow 变体（官方 example TabRowSection）：页面灰底
+            // 用 TabRow，TabRowWithContour 只用于白卡内描边轨道。
+            TabRow(
                 tabs = buildList {
                     add(stringResource(Res.string.common_vod))
                     if (showLive) add(stringResource(Res.string.common_live))
@@ -246,7 +252,7 @@ fun ConfigManageScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = topPad + 8.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = topPad + 12.dp),
             )
             val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
             val segmentEffectsSpec = motionEffectsSpec<Float>()
@@ -272,6 +278,7 @@ fun ConfigManageScreen(
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (!vodMode) {
                             FollowVodCard(
+                                position = SettingsCardPosition.SINGLE,
                                 checked = state.liveFollow,
                                 subtitle = if (state.activeUrl.isEmpty()) {
                                     stringResource(Res.string.config_no_vod_source)
@@ -300,6 +307,8 @@ fun ConfigManageScreen(
                         }
                     }
                     val orderedKeys = remember(ordered) { ordered.uniqueLazyKeys { "${m.name}#$it" } }
+                    val listState = rememberLazyListState()
+                    Box(modifier = Modifier.fillMaxSize()) {
                     OfficialPullToRefresh(
                         // 配置列表无独立 loading 态，刷新头不驻留。
                         isRefreshing = false,
@@ -307,22 +316,26 @@ fun ConfigManageScreen(
                         enabled = !state.manageMode,
                         modifier = Modifier.fillMaxSize(),
                     ) {
+                    // 订阅源分组拼卡（官方 groupedCardItems）：整组
+                    // 一张卡逐行分段，段间无距无分隔线，首/末段
+                    // 圆角、中间直角，卡外边距 12、首尾距 12。
                     LazyColumn(
-                        state = rememberLazyListState(),
+                        state = listState,
                         modifier = Modifier
                             .fillMaxSize()
+                            .scrollEndHaptic()
+                            .overScrollVertical()
                             .clearFocusOnDrag(focusManager),
+                        overscrollEffect = null,
                         contentPadding = PaddingValues(
-                            start = 12.dp,
-                            end = 12.dp,
                             top = 12.dp,
-                            bottom = 8.dp,
+                            bottom = 12.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (!vodMode) {
                             item(key = "Live#follow") {
                                 FollowVodCard(
+                                    position = SettingsCardPosition.FIRST,
                                     checked = state.liveFollow,
                                     subtitle = if (state.activeUrl.isEmpty()) {
                                         stringResource(Res.string.config_no_vod_source)
@@ -330,15 +343,17 @@ fun ConfigManageScreen(
                                         stringResource(Res.string.config_current_vod_source, vodBadge)
                                     },
                                     onFollow = { actions.followLiveNow() },
-                                    modifier = Modifier.animateItem(
-                                        fadeInSpec = motionEffectsSpec(),
-                                        placementSpec = motionSpatialSpec(),
-                                        fadeOutSpec = motionEffectsSpec(),
-                                    ),
+                                    modifier = Modifier
+                                        .padding(horizontal = 12.dp)
+                                        .animateItem(
+                                            fadeInSpec = motionEffectsSpec(),
+                                            placementSpec = motionSpatialSpec(),
+                                            fadeOutSpec = motionEffectsSpec(),
+                                        ),
                                 )
                             }
                         }
-                        itemsIndexed(ordered, key = { index, _ -> orderedKeys.getOrElse(index) { "__idx_$index" } }) { _, value ->
+                        itemsIndexed(ordered, key = { index, _ -> orderedKeys.getOrElse(index) { "__idx_$index" } }) { index, value ->
                             val item = parseSubscribe(value)
                             val inUse = if (vodMode) {
                                 item.url == state.activeUrl ||
@@ -349,12 +364,22 @@ fun ConfigManageScreen(
                                         HistoryHelper.isLiveApiLineSourceOf(item.url, state.liveActiveUrl)
                                     )
                             }
+                            val segmentCount = ordered.size + if (vodMode) 0 else 1
+                            val segmentIndex = index + if (vodMode) 0 else 1
                             SubscribeCard(
-                                modifier = Modifier.animateItem(
-                                    fadeInSpec = motionEffectsSpec(),
-                                    placementSpec = motionSpatialSpec(),
-                                    fadeOutSpec = motionEffectsSpec(),
-                                ),
+                                position = when {
+                                    segmentCount <= 1 -> SettingsCardPosition.SINGLE
+                                    segmentIndex == 0 -> SettingsCardPosition.FIRST
+                                    segmentIndex == segmentCount - 1 -> SettingsCardPosition.LAST
+                                    else -> SettingsCardPosition.MIDDLE
+                                },
+                                modifier = Modifier
+                                    .padding(horizontal = 12.dp)
+                                    .animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = motionSpatialSpec(),
+                                        fadeOutSpec = motionEffectsSpec(),
+                                    ),
                                 item = item,
                                 active = inUse,
                                 disabled = item.url in state.disabledUrls,
@@ -380,6 +405,14 @@ fun ConfigManageScreen(
                             )
                         }
                     }
+                    }
+                    VerticalScrollBar(
+                        adapter = rememberScrollBarAdapter(listState),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight(),
+                        trackPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
+                    )
                     }
                 }
             }
@@ -515,12 +548,13 @@ private fun RepoSwitchSheet(
 
 @Composable
 private fun FollowVodCard(
+    position: SettingsCardPosition,
     checked: Boolean,
     subtitle: String,
     onFollow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SettingsCard(position = SettingsCardPosition.SINGLE, modifier = modifier) {
+    SettingsCard(position = position, modifier = modifier) {
         SettingsSwitchRow(
             title = stringResource(Res.string.live_follow_vod_source),
             leadingIcon = MiuixIcons.Symbol.Import,
@@ -528,7 +562,6 @@ private fun FollowVodCard(
             subtitleMaxLines = 1,
             checked = checked,
             onCheckedChange = { next -> if (next) onFollow() },
-            modifier = Modifier.padding(vertical = 6.dp),
         )
     }
 }
@@ -536,6 +569,7 @@ private fun FollowVodCard(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SubscribeCard(
+    position: SettingsCardPosition,
     item: SubscribeSource,
     active: Boolean,
     disabled: Boolean,
@@ -546,25 +580,22 @@ private fun SubscribeCard(
     onLongClick: () -> Unit,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = CardDefaults.CornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-        ),
-        showIndication = true,
-        onClick = onClick,
-        onLongPress = onLongClick,
-    ) {
+    // 拼卡段（SettingsCard 组外分段：首/末圆角、中间直角、
+    // 接缝外延）；点击/长按落在行上，同 BasicComponent 行几何
+    // （最小行高 56、InsideMargin 16）。
+    SettingsCard(position = position, modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RowLeadingIcon(MiuixIcons.Symbol.Import, enabled = true)
+            // RowLeadingIcon 自带 8dp（BasicComponent 场景另加 8）；
+            // 本行非 BasicComponent，补齐图标→标题 16dp。
+            Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -687,19 +718,18 @@ private fun AddSubscribeDialog(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            TextField(
-                value = name,
-                onValueChange = { name = it },
+            // 对话框玻璃面官方 GlassTextField（state 版浮动标签）。
+            GlassTextField(
+                state = rememberHoistedTextFieldState(name) { name = it },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 label = stringResource(Res.string.config_field_name),
             )
             Spacer(Modifier.height(12.dp))
-            TextField(
-                value = url,
-                onValueChange = { url = it },
+            GlassTextField(
+                state = rememberHoistedTextFieldState(url) { url = it },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 label = stringResource(Res.string.config_field_url),
             )
             urlHint?.let { hint ->

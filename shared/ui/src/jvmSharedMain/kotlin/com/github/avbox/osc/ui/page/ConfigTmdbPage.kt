@@ -2,19 +2,20 @@ package com.github.avbox.osc.ui.page
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
@@ -23,11 +24,15 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
-import com.github.avbox.osc.ui.components.SettingsTestButton
+import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.components.SettingsTextFieldRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -36,8 +41,6 @@ import top.yukonga.miuix.kmp.icon.symbol.*
 private val SectionSpacing = 12.dp
 
 private val CardContentPadding = 16.dp
-
-private val FieldVerticalPadding = 4.dp
 
 private val TestButtonSpacing = 12.dp
 
@@ -48,11 +51,12 @@ fun ConfigTmdbScreen(
     testing: TmdbTest,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberScrollState()
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(top = 24.dp, bottom = 8.dp),
+            .settingsPageScroll(listState, PaddingValues(top = 12.dp, bottom = 12.dp))
+            .padding(top = 12.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(SectionSpacing),
     ) {
         SettingsGroup(title = null) {
@@ -122,6 +126,7 @@ fun ConfigTmdbScreen(
         SettingsGroup(title = null) {
             SettingsCard(SettingsCardPosition.FIRST) {
                 TmdbTextField(
+                    topPadding = CardContentPadding,
                     label = stringResource(Res.string.tmdb_api_key),
                     value = state.apiKey,
                     onValueChange = actions.setApiKey,
@@ -162,23 +167,30 @@ fun ConfigTmdbScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = CardContentPadding, vertical = TestButtonSpacing),
+                        .padding(
+                            start = CardContentPadding,
+                            end = CardContentPadding,
+                            top = TestButtonSpacing,
+                            bottom = CardContentPadding,
+                        ),
                     horizontalArrangement = Arrangement.spacedBy(TestButtonSpacing),
                 ) {
-                    SettingsTestButton(
+                    TmdbTestButton(
                         text = stringResource(
                             if (testing == TmdbTest.Api) Res.string.tmdb_test_running else Res.string.tmdb_test_api,
                         ),
                         onClick = actions.testApi,
                         loading = testing == TmdbTest.Api,
+                        enabled = testing == TmdbTest.None,
                         modifier = Modifier.weight(1f),
                     )
-                    SettingsTestButton(
+                    TmdbTestButton(
                         text = stringResource(
                             if (testing == TmdbTest.Image) Res.string.tmdb_test_running else Res.string.tmdb_test_image,
                         ),
                         onClick = actions.testImage,
                         loading = testing == TmdbTest.Image,
+                        enabled = testing == TmdbTest.None,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -190,6 +202,7 @@ fun ConfigTmdbScreen(
 @Composable
 private fun TmdbTextField(
     label: String,
+    topPadding: androidx.compose.ui.unit.Dp = TestButtonSpacing,
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String? = null,
@@ -204,7 +217,7 @@ private fun TmdbTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier
-            .padding(horizontal = CardContentPadding, vertical = FieldVerticalPadding)
+            .padding(start = CardContentPadding, end = CardContentPadding, top = topPadding)
             .onFocusChanged { focusState ->
                 if (focused && !focusState.isFocused) onFocusLost()
                 focused = focusState.isFocused
@@ -214,6 +227,42 @@ private fun TmdbTextField(
         clearable = clearable,
         errorText = errorText,
     )
+}
+
+/**
+ * 测试钮官方规格：Miuix Button 默认 InsideMargin(16,13)/
+ * MinHeight 40/CornerRadius 16 + button 字阶（旧自绘
+ * SettingsTestButton 自定义 12/10 内距、无字阶）；任一测试
+ * 进行中两钮全禁用（宿主 beginTmdbTest 本就互斥，UI 同步），
+ * 运行钮带 16dp/2dp 进度环。
+ */
+@Composable
+private fun TmdbTestButton(
+    text: String,
+    onClick: () -> Unit,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = ButtonDefaults.buttonColorsPrimary(),
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                size = 16.dp,
+                strokeWidth = 2.dp,
+                colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = MiuixTheme.colorScheme.onPrimary,
+                    backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text, style = MiuixTheme.textStyles.button)
+    }
 }
 
 @Composable

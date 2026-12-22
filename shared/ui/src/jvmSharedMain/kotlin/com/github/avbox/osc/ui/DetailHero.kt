@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,7 +78,6 @@ import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.PosterSize
-import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.theme.continuousCapsule
@@ -119,6 +117,8 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
@@ -371,7 +371,7 @@ internal fun DetailHero(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             DetailHeroTitle(
@@ -440,21 +440,21 @@ private fun ImmersiveMetaCapsules(
     if (capsules.isEmpty()) return
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         capsules.forEach { label ->
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(7.dp))
-                    .background(Color.Black.copy(alpha = 0.32f))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(7.dp))
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(7.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = label,
                     style = MiuixTheme.textStyles.body2,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     maxLines = 1,
@@ -483,16 +483,16 @@ private fun ImmersivePlayRow(
     }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
-                .weight(1.55f)
+                .weight(1.95f)
                 .height(42.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.30f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.20f), CircleShape)
                 .clickable(onClick = onPlay)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -503,13 +503,13 @@ private fun ImmersivePlayRow(
                 painter = painterResource(Res.drawable.player_ic_play),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 text = continueLabel,
                 style = MiuixTheme.textStyles.title4,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
@@ -521,8 +521,8 @@ private fun ImmersivePlayRow(
                 .weight(1f)
                 .height(42.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.30f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+                .border(0.75.dp, Color.White.copy(alpha = 0.20f), CircleShape)
                 .clickable {
                     if (!info?.seriesFlags.isNullOrEmpty()) {
                         lineSheetOpen = true
@@ -530,14 +530,14 @@ private fun ImmersivePlayRow(
                         PlatformToast.show(noLineText)
                     }
                 }
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = info?.playFlag.orEmpty().ifEmpty { stringResource(Res.string.detail_line) },
                 style = MiuixTheme.textStyles.title4,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
@@ -548,7 +548,7 @@ private fun ImmersivePlayRow(
                 Text(
                     text = " (${episodes.size})",
                     style = MiuixTheme.textStyles.title4,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
@@ -556,10 +556,10 @@ private fun ImmersivePlayRow(
             Spacer(Modifier.width(4.dp))
             // 详情线路胶囊照参考图保留下拉 ∨（其他页面胶囊箭头仍去除）。
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore1),
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore2),
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }
@@ -608,12 +608,12 @@ private fun DetailHeroTopActions(
                 modifier = Modifier
                     .height(44.dp)
                     .glassTopBarSurface(continuousCapsule(), Color.Black.copy(alpha = 0.32f))
-                    .padding(horizontal = 6.dp),
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onTmdbMatch),
                     contentAlignment = Alignment.Center,
@@ -622,12 +622,12 @@ private fun DetailHeroTopActions(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Cut),
                         contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
                         tint = Color.White,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(21.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onRefresh),
                     contentAlignment = Alignment.Center,
@@ -636,12 +636,12 @@ private fun DetailHeroTopActions(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
                         contentDescription = stringResource(Res.string.common_retry),
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(19.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onCollect),
                     contentAlignment = Alignment.Center,
@@ -654,7 +654,7 @@ private fun DetailHeroTopActions(
                             if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                         ),
                         tint = if (collected) MiuixTheme.colorScheme.primary else Color.White,
-                        modifier = Modifier.size(23.dp),
+                        modifier = Modifier.size(21.dp),
                     )
                 }
             }
@@ -866,11 +866,13 @@ private fun LineSwitchSheet(
 ) {
     val lines = info.seriesFlags.orEmpty()
     val current = info.playFlag
+    // 容器色不覆写走宿主官方画布/玻璃；高度内容自适应
+    // （上限 0.9 屏高），线路少时收拢、不再固定 0.6。
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.detail_line),
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
+        modifier = Modifier.heightIn(max = (screenHeightDp() * 0.9f).dp),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         val lineKeys = remember(lines) { lines.uniqueLazyKeys { it.name.orEmpty() } }
@@ -878,7 +880,8 @@ private fun LineSwitchSheet(
             columns = GridCells.Fixed(2),
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                // fill=false：短网格按行数收拢，长网格吃满上限滚动。
+                .weight(1f, fill = false),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -893,14 +896,31 @@ private fun LineSwitchSheet(
                 key = { index, _ -> lineKeys.getOrElse(index) { "__idx_$index" } },
             ) { _, flag ->
                 val name = flag.name.orEmpty()
-                MiuixSelectableCard(
-                    selected = name == current,
+                val selected = name == current
+                // 玻璃抽屉内卡走官方 GlassCard；选中语言与
+                // 16dp 圆角量测保留（选中 surfaceContainer +
+                // onBackground Bold、未选中 secondaryVariant，
+                // 同 MiuixChip/MiuixSelectableCard 原语言）。
+                GlassCard(
                     onClick = {
                         onSelect(name)
                         dismissAnimated()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = CardDefaults.CornerRadius,
+                    colors = GlassCardDefaults.colors(
+                        color = if (selected) {
+                            MiuixTheme.colorScheme.surfaceContainer
+                        } else {
+                            MiuixTheme.colorScheme.secondaryVariant
+                        },
+                        contentColor = if (selected) {
+                            MiuixTheme.colorScheme.onBackground
+                        } else {
+                            MiuixTheme.colorScheme.onSecondaryVariant
+                        },
+                    ),
+                    showIndication = true,
                 ) {
                     Column(
                         modifier = Modifier
@@ -910,7 +930,7 @@ private fun LineSwitchSheet(
                         Text(
                             text = name,
                             style = MiuixTheme.textStyles.body2,
-                            fontWeight = if (name == current) FontWeight.Bold else FontWeight.Normal,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

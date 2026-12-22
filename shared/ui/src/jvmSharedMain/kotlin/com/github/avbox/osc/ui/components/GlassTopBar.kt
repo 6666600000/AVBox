@@ -58,6 +58,22 @@ val LocalGlassBackdrop = compositionLocalOf<Backdrop?> { null }
  */
 val LocalSheetBackdrop = compositionLocalOf<Backdrop?> { null }
 
+/**
+ * 宽屏 GlassNavigationRail 收起胶囊与顶栏的协调通道（官方
+ * example AppContent 同款）：胶囊悬在顶栏行中央时，顶栏标题
+ * 随 rail 展开进度淡入（收起时让位胶囊），折叠标题的居中
+ * 避让起点取胶囊起始边。无竖轨的页面恒为不透明/无避让。
+ * 两个 lambda 在布局/绘制期读取 rail 进度，不触发重组。
+ */
+class NavRailChrome(
+    val titleAlpha: () -> Float,
+    val centerObstructionStart: () -> Dp,
+)
+
+val LocalNavRailChrome = compositionLocalOf {
+    NavRailChrome(titleAlpha = { 1f }, centerObstructionStart = { Dp.Unspecified })
+}
+
 /** 既有 Shape → GlassShape：CornerBasedShape 取四角，其余按胶囊。 */
 internal fun Shape.toGlassShape(): GlassShape = if (this is CornerBasedShape) {
     GlassShape(topStart, topEnd, bottomEnd, bottomStart)

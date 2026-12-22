@@ -6,6 +6,9 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -19,8 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -38,7 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -50,20 +53,21 @@ import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.ui.LivePlayActivity
 import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
+import com.github.avbox.osc.ui.components.LocalNavRailChrome
 import com.github.avbox.osc.ui.components.LocalSheetBackdrop
+import com.github.avbox.osc.ui.components.NavRailChrome
 import com.github.avbox.osc.ui.components.LocalSheetHost
 import com.github.avbox.osc.ui.components.LocalOverlayBlurSuppression
-import com.github.avbox.osc.ui.components.OverlayBlurBox
 import com.github.avbox.osc.ui.components.OverlayBlurSuppressionState
 import com.github.avbox.osc.ui.components.SheetHost
 import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
-import com.github.avbox.osc.ui.navbar.FloatingNavBar
+import com.github.avbox.osc.ui.navbar.GlassNavRailOverlay
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
+import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
-import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.basic.Icon
@@ -71,11 +75,11 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -85,27 +89,27 @@ import top.yukonga.miuix.kmp.icon.symbol.*
 private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
     HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen),
     RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks),
-    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred),
+    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.BookmarkSelected),
     SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile),
 }
 
 /**
  * 导航胶囊内条目：直播与其他 tab 同列（点按打开直播页，不进 pager）。
- * [iconWeight] 为 null 时用字形默认字重；直播 Tv / 追剧 Starred
- * 是描边字形，默认字重下呈线性描边，与首页/记录/我的实心字形
- * 不统一，故传 [SymbolWeights.Max]（700）实心档（同设置徽章
- * 图标口径）。其余条目已实心，保持默认字重不加粗。
+ * 图标全实心字形：Tv / Starred 本身是描边形，Max 字重只加粗
+ * 描边、内孔不闭合（实机仍线性），rc06 字形表亦无 Tv/Star
+ * 实心变体，故直播换实心 ShortVideo（实心屏+播放三角）、
+ * 追剧换实心 BookmarkSelected（实心书签），与首页/记录/我的
+ * 实心字形统一。
  */
 private enum class NavEntry(
     val labelRes: StringResource,
     val icon: VariableSymbol,
     val tab: AppTab?,
-    val iconWeight: Float? = null,
 ) {
     HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen, AppTab.HOME),
-    LIVE(Res.string.common_live, MiuixIcons.Symbol.Tv, null, SymbolWeights.Max),
+    LIVE(Res.string.common_live, MiuixIcons.Symbol.ShortVideo, null),
     RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks, AppTab.RECORDS),
-    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.Starred, AppTab.FOLLOWING, SymbolWeights.Max),
+    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.BookmarkSelected, AppTab.FOLLOWING),
     SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile, AppTab.SETTINGS),
 }
 
@@ -195,7 +199,6 @@ private fun MainContent(bootErrorMsg: String?) {
     val sheetHost = remember { SheetHostState() }
     val overlayBlurSuppression = remember { OverlayBlurSuppressionState() }
     val navAnimationEnabled = !uiSettings.navAnimationDisabled
-    val homeLayout by homeViewModel.homeLayout.collectAsStateWithLifecycle()
 
     val selectTab: (Int) -> Unit = { index ->
         scope.launch {
@@ -228,27 +231,44 @@ private fun MainContent(bootErrorMsg: String?) {
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
-    val navBandExtent = NavMetrics.BAND_EXTENT_DP.dp
-    val navReserve = NavMetrics.reserveDp(blurSupported, navAxis).dp
+    // 宽屏竖轨官方 GlassNavigationRail：窗宽 >= 1200dp 展开
+    // 面板、以下收起为顶部胶囊（example
+    // shouldExpandNavigationRail 同款；跨阈值时回到该默认，
+    // 阈值内用户手动展开/收起保留）。
+    val windowWidthDp = LocalConfiguration.current.screenWidthDp
+    val railExpandedDefault = NavMetrics.railExpandedForWidth(windowWidthDp)
+    val railState = rememberGlassNavigationRailState(
+        initialExpanded = railExpandedDefault,
+    )
+    LaunchedEffect(railExpandedDefault) {
+        railState.expanded = railExpandedDefault
+    }
+    // 内容起始预留随展开/收起动画（300ms 同官方 rail morph
+    // 时长）：展开预留 Margin+ExpandedWidth，收起胶囊压顶栏
+    // 行不预留。PaddingValues 架构下预留值在组合期读取，
+    // morph 期间页面随预留重组（example 以 layout 期 inset
+    // 避免，本地页架构不支持，见汇报取舍）。
+    val railReserve by animateDpAsState(
+        targetValue = NavMetrics.railReserveDp(railState.expanded).dp,
+        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+        label = "railReserve",
+    )
     val pageContentPadding: PaddingValues = when {
         railMode -> PaddingValues(
-            start = navReserve + navBarsPadding.calculateStartPadding(layoutDirection),
+            start = railReserve + navBarsPadding.calculateStartPadding(layoutDirection),
             bottom = navBarsPadding.calculateBottomPadding(),
         )
 
         else -> PaddingValues(
-            bottom = navBarsPadding.calculateBottomPadding() + navReserve,
+            bottom = navBarsPadding.calculateBottomPadding() +
+                NavMetrics.bottomReserveDp(navAxis).dp,
         )
     }
     val entryLabels = visibleEntries.map { stringResource(it.labelRes) }
     val searchActionLabel = stringResource(Res.string.common_search)
     // GlassNavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
-    // 直播/追剧按 iconWeight 静态化实心档，其余字形默认字重。
     val entryIconVectors = remember {
-        NavEntry.entries.associateWith { entry ->
-            entry.iconWeight?.let { entry.icon.toImageVector(weight = it) }
-                ?: entry.icon.toImageVector()
-        }
+        NavEntry.entries.associateWith { entry -> entry.icon.toImageVector() }
     }
     val searchIconVector = remember { MiuixIcons.Symbol.Search.toImageVector() }
     val navItems = remember(visibleEntries, entryLabels) {
@@ -275,17 +295,27 @@ private fun MainContent(bootErrorMsg: String?) {
         }
     }
     CompositionLocalProvider(
+        // 竖轨收起胶囊压顶栏时标题让位（example AppContent
+        // primaryTitleAlpha/centerObstructionStart 同款）；
+        // 横栏模式恒不透明/无避让。
+        LocalNavRailChrome provides NavRailChrome(
+            titleAlpha = { if (railMode) railState.progress else 1f },
+            centerObstructionStart = {
+                if (railMode && !railState.expanded && railState.collapsedWidth > 0.dp) {
+                    railState.collapsedStart
+                } else {
+                    Dp.Unspecified
+                }
+            },
+        ),
         LocalSheetHost provides sheetHost,
         LocalSheetBackdrop provides if (blurSupported) glassBackdrop else null,
         LocalOverlayBlurSuppression provides overlayBlurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            OverlayBlurBox {
-                Scaffold(
+            Scaffold(
                     containerColor = MiuixTheme.colorScheme.surface,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    // 不接管弹窗宿主：SheetHost 为唯一宿主（同 AppTopBarScaffold）。
-                    popupHost = {},
                     bottomBar = {},
                 ) { innerPadding ->
                     Box(
@@ -329,23 +359,17 @@ private fun MainContent(bootErrorMsg: String?) {
                         }
                     }
                 }
-                // 导航直接用官方 GlassNavigationBar（尺寸/动画/指示器/
-                // 拖拽全官方默认），直播在胶囊内与其他 tab 同列，
-                // 搜索走 trailingAction 独立玻璃钮。无模糊时 backdrop=null 官方不透明回退。
-                // 宽屏竖轨暂保留 FloatingNavBar（官方 GlassNavigationRail
-                // 为展开面板形态，与现有竖轨布局不同，未一并替换）。
+                // 导航直接用官方组件（尺寸/动画/指示器/拖拽/
+                // 语义全官方默认）：横栏 GlassNavigationBar，
+                // 直播在胶囊内与其他 tab 同列，搜索走
+                // trailingAction 独立玻璃钮，左右 24dp；宽屏
+                // 竖轨 GlassNavigationRail（展开面板/收起顶部
+                // 胶囊），直播同列入轨，搜索独立钮右下锚定。
+                // 偏好设置导航栏自定义开关过滤 visibleEntries
+                // 两形态共用。无模糊时 backdrop=null 官方不透明回退。
                 if (!railMode) {
-                    val homeHorizontal = homeLayout == HomeLayout.Horizontal
-                    if (!homeHorizontal) {
-                        val scrimColor = MiuixTheme.colorScheme.surface.copy(alpha = 0.9f)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(navBandExtent)
-                                .align(Alignment.BottomCenter)
-                                .background(Brush.verticalGradient(0f to Color.Transparent, 1f to scrimColor)),
-                        )
-                    }
+                    // Snackbar 避让悬浮导航占位（官方 bottomBar 槽语义）。
+                    AppSnackbar.BottomAvoidance(NavMetrics.FLOATING_OVERLAY_DP.dp)
                     GlassNavigationBar(
                         items = navItems,
                         selectedIndex = selectedEntryIndex,
@@ -381,36 +405,19 @@ private fun MainContent(bootErrorMsg: String?) {
                         },
                     )
                 } else {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .windowInsetsPadding(WindowInsets.systemBars)
-                            .padding(vertical = 16.dp)
-                            .padding(start = NavMetrics.MARGIN_DP.dp),
-                    ) {
-                        FloatingNavBar(
-                            backdrop = if (blurSupported) glassBackdrop else null,
-                            axis = navAxis,
-                            selectedTabIndex = { selectedEntryIndex },
-                            onTabSelected = selectEntry,
-                            tabs = visibleEntries.mapIndexed { index, entry ->
-                                // 竖轨同横栏：直播/追剧实心档字重一并传入。
-                                com.github.avbox.osc.ui.navbar.GlassTabItem(
-                                    entry.icon,
-                                    entryLabels[index],
-                                    entry.iconWeight,
-                                )
-                            },
-                            interactive = { true },
-                            actionItem = com.github.avbox.osc.ui.navbar.GlassTabItem(
-                                MiuixIcons.Symbol.Search,
-                                searchActionLabel,
-                            ),
-                            onActionClick = openSearch,
-                        )
-                    }
+                    GlassNavRailOverlay(
+                        items = navItems,
+                        selectedIndex = selectedEntryIndex,
+                        onSelect = selectEntry,
+                        backdrop = if (blurSupported) glassBackdrop else null,
+                        state = railState,
+                        searchIcon = searchIconVector,
+                        searchContentDescription = searchActionLabel,
+                        onSearchClick = openSearch,
+                        expandContentDescription = stringResource(Res.string.detail_expand),
+                        collapseContentDescription = stringResource(Res.string.detail_collapse),
+                    )
                 }
-            }
             SheetHost(sheetHost)
             // 启动错误对话框在注入子树内发起，捕获 pager backdrop
             // 真采样（此前在 MainContent 外、宿主恒 null 不透明）。

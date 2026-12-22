@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,7 +63,6 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
-import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.shared.ui.resources.*
 import java.util.ArrayList
 import java.util.Date
@@ -662,9 +660,13 @@ private fun EpgSheet(
         } else {
             stringResource(Res.string.live_epg_of, channelNameStr)
         },
-        // 不覆盖 containerColor，走官方画布色。
+        // 不覆盖 containerColor，走官方画布色。高度内容
+        // 自适应：上限 0.9 屏高（同首页订阅抽屉先例），
+        // 节目少时收拢、不再固定 0.6 屏高留空。
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
+        modifier = Modifier.heightIn(
+            max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp,
+        ),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         val epgList = epg.epgList
@@ -680,7 +682,9 @@ private fun EpgSheet(
         val canCatchup = epg.canCatchup
         val now = Date()
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            // fill=false：短列表按内容高收拢，长列表吃满
+            // 上限滚动，不被 weight 撑到上限高。
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             itemsIndexed(epgList) { index, item ->

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,12 +27,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -62,7 +62,7 @@ import com.github.avbox.osc.bean.TmdbEpisode
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.SheetHeightFraction
+import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
@@ -251,8 +251,8 @@ private fun ImmersiveEpisodeSection(
     listState: LazyListState,
 ) {
     val primary = MiuixTheme.colorScheme.primary
-    val capsuleColor = Color.Black.copy(alpha = 0.35f)
-    val capsuleBorder = Color.White.copy(alpha = 0.18f)
+    val capsuleColor = Color.White.copy(alpha = 0.12f)
+    val capsuleBorder = Color.White.copy(alpha = 0.20f)
     var tmdbMode by remember { mutableStateOf(true) }
     val tmdbModeText = stringResource(Res.string.detail_episode_tmdb_mode)
     val originalModeText = stringResource(Res.string.detail_episode_original_mode)
@@ -278,7 +278,7 @@ private fun ImmersiveEpisodeSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp),
+            .padding(top = 2.dp),
     ) {
         Row(
             modifier = Modifier
@@ -302,9 +302,6 @@ private fun ImmersiveEpisodeSection(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    if (label == selectedSegment) primary else Color.Transparent,
-                                )
                                 .clickable {
                                     scope.launch {
                                         listState.animateScrollToItem(
@@ -314,10 +311,20 @@ private fun ImmersiveEpisodeSection(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
+                            // 槽距 34dp、选中圆 32dp（参考图量测：圆约
+                            // 72px、槽距约 78px，920px 宽截图口径）。
+                            if (label == selectedSegment) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(primary),
+                                )
+                            }
                             Text(
                                 text = label.toString(),
                                 style = MiuixTheme.textStyles.body1,
-                                fontSize = 16.sp,
+                                fontSize = 15.sp,
                                 fontWeight = if (label == selectedSegment) {
                                     FontWeight.SemiBold
                                 } else {
@@ -501,7 +508,7 @@ private fun ImmersiveEpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(Color.White.copy(alpha = 0.08f)),
         ) {
             if (stillPath.isNotEmpty()) {
@@ -547,7 +554,7 @@ private fun ImmersiveEpisodeCard(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(7.dp)
-                        .size(21.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
                         .background(Color.White),
                     contentAlignment = Alignment.Center,
@@ -565,14 +572,14 @@ private fun ImmersiveEpisodeCard(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .border(2.dp, primary, RoundedCornerShape(10.dp)),
+                        .border(2.dp, primary, RoundedCornerShape(8.dp)),
                 )
             }
         }
         Text(
             text = title,
             style = MiuixTheme.textStyles.body2,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             color = Color.White,
             textAlign = TextAlign.Start,
             maxLines = 1,
@@ -594,7 +601,7 @@ private fun ImmersiveEpisodeNameCard(
         modifier = Modifier
             .width(160.dp)
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(Color.White.copy(alpha = 0.1f))
             .border(
                 width = if (selected) 2.dp else 0.75.dp,
@@ -603,7 +610,7 @@ private fun ImmersiveEpisodeNameCard(
                 } else {
                     Color.White.copy(alpha = 0.15f)
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(8.dp),
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -832,6 +839,24 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
     } else {
         emptyList()
     }
+    // pagerState 上提到 header/content 共同作用域：画质/
+    // 分组行走官方 headerBottomContent 槽（经宿主
+    // headerContent 转发，固定标题区之下），网格留在正文。
+    // 以 remember(keys) 重建 PagerState 保留原 key 重置
+    // 语义（切线路/集数变化整表重置），但不把 key 包到
+    // 宿主外——宿主请求 id 保持稳定，不重播入场动画。
+    val initialIndex = playIndex.takeIf { it in episodes.indices } ?: 0
+    val pagerState = remember(currentFlag, playIndex, episodes.size, info.reverseSort) {
+        PagerState(
+            currentPage = initialIndex / groupCount,
+            pageCount = { groups.size.coerceAtLeast(1) },
+        )
+    }
+    val pagerScope = rememberCoroutineScope()
+    val pageAnimationSpec = motionSpatialSpec<Float>()
+    // 容器色不覆写走宿主官方画布/玻璃；高度内容自适应
+    // （上限 0.9 屏高 + 网格按行数封顶，见下），集少
+    // 时收拢、不再固定 0.6 屏高留空。
     AVBoxBottomSheet(
         onDismissRequest = { host.onEpisodeSheetDismiss() },
         title = if (info.name.isNullOrEmpty()) {
@@ -840,141 +865,161 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                 stringResource(Res.string.detail_episodes_of, info.name.orEmpty())
             },
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
-    ) {
-        key(currentFlag, playIndex, episodes.size, info.reverseSort) {
-            val initialIndex = playIndex.takeIf { it in episodes.indices } ?: 0
-            val pagerState = rememberPagerState(initialPage = initialIndex / groupCount) {
-                groups.size.coerceAtLeast(1)
-            }
-            val pagerScope = rememberCoroutineScope()
-            val pageAnimationSpec = motionSpatialSpec<Float>()
-            val dismissAnimated = LocalSheetDismiss.current
-            Column(modifier = Modifier.fillMaxWidth()) {
-                if (showQuality && qualityOptions.size > 1) {
-                    val qualityState = rememberLazyListState()
-                    val qualityKeys = remember(qualityOptions) { qualityOptions.uniqueLazyKeys { it } }
-                    LazyRow(
-                        state = qualityState,
-                        modifier = Modifier.mouseDragScroll(qualityState),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        itemsIndexed(
-                            qualityOptions,
-                            key = { index, _ -> qualityKeys.getOrElse(index) { "__idx_$index" } },
-                        ) { index, option ->
-                            MiuixFilterChip(
-                                selected = index == qualitySelected,
-                                onClick = { host.onQualitySwitch(index) },
-                                label = option,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-                if (groups.isNotEmpty()) {
-                    val selectedGroup = pagerState.targetPage
-                    val groupState = rememberLazyListState(initialFirstVisibleItemIndex = selectedGroup)
-                    val groupKeys = remember(groups) { groups.uniqueLazyKeys { it } }
-                    LaunchedEffect(selectedGroup) {
-                        val layout = snapshotFlow { groupState.layoutInfo }
-                            .first { it.totalItemsCount == groups.size }
-                        val visible = layout.visibleItemsInfo.any {
-                            it.index == selectedGroup && it.offset >= layout.viewportStartOffset &&
-                                it.offset + it.size <= layout.viewportEndOffset
-                        }
-                        if (!visible) groupState.animateScrollToItem(selectedGroup)
-                    }
-                    LazyRow(
-                        state = groupState,
-                        modifier = Modifier.mouseDragScroll(groupState),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        itemsIndexed(
-                            groups,
-                            key = { index, _ -> groupKeys.getOrElse(index) { "__idx_$index" } },
-                        ) { index, label ->
-                            MiuixFilterChip(
-                                selected = index == selectedGroup,
-                                onClick = {
-                                    pagerScope.launch {
-                                        pagerState.animateScrollToPage(index, animationSpec = pageAnimationSpec)
-                                    }
-                                },
-                                label = label,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-                val maxNameUnits = episodes.mapIndexed { index, ep ->
-                    episodeNameUnits(ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString())
-                }.maxOrNull() ?: 1f
-                val columnUpperBound = 4
-                val gridModifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                BoxWithConstraints(modifier = gridModifier) {
-                    val fontSizeDp = with(LocalDensity.current) {
-                        MiuixTheme.textStyles.body2.fontSize.toDp().value
-                    }
-                    val columnCount = episodeGridColumns(
-                        maxWidthDp = maxWidth.value,
-                        fontSizeDp = fontSizeDp,
-                        maxNameUnits = maxNameUnits,
-                        upperBound = columnUpperBound,
-                    )
-                    val episodeKeys = remember(episodes) { episodes.uniqueLazyKeys { it.name.orEmpty() } }
-                    HorizontalPager(
-                        state = pagerState,
-                        beyondViewportPageCount = groups.size,
-                        userScrollEnabled = groups.isNotEmpty(),
-                        modifier = Modifier.fillMaxSize(),
-                    ) { page ->
-                        val pageStart = page * groupCount
-                        val pageEpisodes = episodes.subList(pageStart, minOf(pageStart + groupCount, episodes.size))
-                        val gridState = rememberLazyGridState(
-                            initialFirstVisibleItemIndex = (initialIndex - pageStart)
-                                .takeIf { it in pageEpisodes.indices } ?: 0,
-                        )
-                        LazyVerticalGrid(
-                            state = gridState,
-                            columns = GridCells.Fixed(columnCount),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = EpisodeGridSidePadding,
-                                end = EpisodeGridSidePadding,
-                                bottom = navigationBarInsetsIgnoringVisibility().asPaddingValues().calculateBottomPadding() + EpisodeGridSidePadding,
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(EpisodeGridSpacing),
-                            verticalArrangement = Arrangement.spacedBy(EpisodeGridSpacing),
+        modifier = Modifier.heightIn(max = (screenHeightDp() * 0.9f).dp),
+        headerContent = if ((showQuality && qualityOptions.size > 1) || groups.isNotEmpty()) {
+            {
+                key(currentFlag, playIndex, episodes.size, info.reverseSort) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (showQuality && qualityOptions.size > 1) {
+                        val qualityState = rememberLazyListState()
+                        val qualityKeys = remember(qualityOptions) { qualityOptions.uniqueLazyKeys { it } }
+                        LazyRow(
+                            state = qualityState,
+                            modifier = Modifier.mouseDragScroll(qualityState),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            gridItemsIndexed(
-                                pageEpisodes,
-                                key = { index, _ -> episodeKeys.getOrElse(pageStart + index) { "__idx_${pageStart + index}" } },
-                            ) { pageIndex, ep ->
-                                val index = pageStart + pageIndex
+                            itemsIndexed(
+                                qualityOptions,
+                                key = { index, _ -> qualityKeys.getOrElse(index) { "__idx_$index" } },
+                            ) { index, option ->
                                 MiuixFilterChip(
-                                    selected = index == playIndex,
-                                    onClick = {
-                                        host.onEpisodeClick(index)
-                                        dismissAnimated()
-                                    },
-                                    label = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
-                                    modifier = Modifier.fillMaxWidth(),
-                                    centerLabel = true,
+                                    selected = index == qualitySelected,
+                                    onClick = { host.onQualitySwitch(index) },
+                                    label = option,
                                 )
                             }
                         }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    if (groups.isNotEmpty()) {
+                        val selectedGroup = pagerState.targetPage
+                        val groupState = rememberLazyListState(initialFirstVisibleItemIndex = selectedGroup)
+                        val groupKeys = remember(groups) { groups.uniqueLazyKeys { it } }
+                        LaunchedEffect(selectedGroup) {
+                            val layout = snapshotFlow { groupState.layoutInfo }
+                                .first { it.totalItemsCount == groups.size }
+                            val visible = layout.visibleItemsInfo.any {
+                                it.index == selectedGroup && it.offset >= layout.viewportStartOffset &&
+                                    it.offset + it.size <= layout.viewportEndOffset
+                            }
+                            if (!visible) groupState.animateScrollToItem(selectedGroup)
+                        }
+                        LazyRow(
+                            state = groupState,
+                            modifier = Modifier.mouseDragScroll(groupState),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            itemsIndexed(
+                                groups,
+                                key = { index, _ -> groupKeys.getOrElse(index) { "__idx_$index" } },
+                            ) { index, label ->
+                                MiuixFilterChip(
+                                    selected = index == selectedGroup,
+                                    onClick = {
+                                        pagerScope.launch {
+                                            pagerState.animateScrollToPage(index, animationSpec = pageAnimationSpec)
+                                        }
+                                    },
+                                    label = label,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+                }
+            }
+        } else {
+            null
+        },
+    ) {
+        val dismissAnimated = LocalSheetDismiss.current
+        val maxNameUnits = episodes.mapIndexed { index, ep ->
+            episodeNameUnits(ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString())
+        }.maxOrNull() ?: 1f
+        val columnUpperBound = 4
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                // fill=false：网格按行数收拢，长网格吃满上限滚动。
+                .weight(1f, fill = false),
+        ) {
+            val fontSizeDp = with(LocalDensity.current) {
+                MiuixTheme.textStyles.body2.fontSize.toDp().value
+            }
+            val columnCount = episodeGridColumns(
+                maxWidthDp = maxWidth.value,
+                fontSizeDp = fontSizeDp,
+                maxNameUnits = maxNameUnits,
+                upperBound = columnUpperBound,
+            )
+            val episodeKeys = remember(episodes) { episodes.uniqueLazyKeys { it.name.orEmpty() } }
+            val gridBottomPadding = navigationBarInsetsIgnoringVisibility()
+                .asPaddingValues().calculateBottomPadding() + EpisodeGridSidePadding
+            // 网格内容高封顶：一页行数 × chip 高（官方最小
+            // 触控高 40dp 与字阶行高取大）+ 行距 + 底距；
+            // 集少时抽屉随之收拢，集多时仍由 0.9 上限截断
+            // 后网格内滚动。量测口径同原网格（边距/行距不变）。
+            val pageRows = ((minOf(episodes.size, groupCount) + columnCount - 1) / columnCount)
+                .coerceAtLeast(1)
+            val chipHeight = maxOf(40f, fontSizeDp * 1.5f + 16f).dp
+            val gridContentHeight = chipHeight * pageRows +
+                EpisodeGridSpacing * (pageRows - 1) + gridBottomPadding
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = groups.size,
+                userScrollEnabled = groups.isNotEmpty(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = gridContentHeight),
+            ) { page ->
+                val pageStart = page * groupCount
+                val pageEpisodes = episodes.subList(pageStart, minOf(pageStart + groupCount, episodes.size))
+                // 同 pagerState：keys 变化重建网格状态，
+                // 保留原 key 整表重置语义。
+                val gridState = remember(
+                    currentFlag, playIndex, episodes.size, info.reverseSort, page,
+                ) {
+                    LazyGridState(
+                        firstVisibleItemIndex = (initialIndex - pageStart)
+                            .takeIf { it in pageEpisodes.indices } ?: 0,
+                    )
+                }
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(columnCount),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = EpisodeGridSidePadding,
+                        end = EpisodeGridSidePadding,
+                        bottom = gridBottomPadding,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(EpisodeGridSpacing),
+                    verticalArrangement = Arrangement.spacedBy(EpisodeGridSpacing),
+                ) {
+                    gridItemsIndexed(
+                        pageEpisodes,
+                        key = { index, _ -> episodeKeys.getOrElse(pageStart + index) { "__idx_${pageStart + index}" } },
+                    ) { pageIndex, ep ->
+                        val index = pageStart + pageIndex
+                        MiuixFilterChip(
+                            selected = index == playIndex,
+                            onClick = {
+                                host.onEpisodeClick(index)
+                                dismissAnimated()
+                            },
+                            label = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
+                            modifier = Modifier.fillMaxWidth(),
+                            centerLabel = true,
+                        )
                     }
                 }
             }
         }
     }
 }
-
 internal val EpisodeGridSidePadding = 16.dp
 
 internal val EpisodeGridSpacing = 8.dp

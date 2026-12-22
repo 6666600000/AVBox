@@ -1,41 +1,55 @@
 package com.github.avbox.osc.ui.page
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
-import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsRow
+import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
+import com.github.avbox.osc.ui.components.settingsPageScroll
+import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.shared.ui.resources.*
@@ -81,10 +95,24 @@ fun SettingsPage(
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
     val openLogs = actions.openLogs
-    var aboutSheet by remember { mutableStateOf(false) }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
     val cacheClearedText = stringResource(Res.string.toast_cache_cleared)
 
     val listState = rememberScrollState()
+
+    // 关于整页形态（官方 example AboutPage 独立页，非底 sheet）：
+    // 宿主无关于路由，在设置页内整页替换，返回键/顶栏返回关闭。
+    PlatformBackHandler(enabled = aboutOpen) { aboutOpen = false }
+    if (aboutOpen) {
+        AboutPage(
+            versionName = ui.versionName,
+            navStart = navStart,
+            navBottom = navBottom,
+            onNavigateBack = { aboutOpen = false },
+            onOpenGithub = actions.openGithub,
+        )
+        return
+    }
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
@@ -100,11 +128,15 @@ fun SettingsPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(listState)
-                .padding(start = navStart, bottom = 8.dp + navBottom),
+                .settingsPageScroll(
+                    listState,
+                    PaddingValues(top = topPad, bottom = navBottom + 12.dp),
+                )
+                .padding(start = navStart, bottom = navBottom + 12.dp),
             // 组距官方 example 12dp（卡底距档）。
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // 首距 12 由 Column spacedBy(12) 承担（Spacer 只补顶栏高）。
             Spacer(Modifier.height(topPad))
 
             // HyperOS 原生色板：彩色图标底降饱和（浅底 + 中饱和字），深色为同色相暗版。
@@ -253,6 +285,8 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_clear_cache),
                             summary = stringResource(Res.string.settings_clear_cache_confirm_text),
                             confirmText = stringResource(Res.string.common_confirm),
+                            // 危险色确认钮：官方 GlassDialogButtonRole.Destructive。
+                            confirmDestructive = true,
                             onConfirm = {
                                 showClearCacheDialog = false
                                 actions.clearCache {
@@ -285,7 +319,7 @@ fun SettingsPage(
                         icon = MiuixIcons.Symbol.NotesFill,
                         iconContainerColor = grey.container,
                         iconTint = grey.tint,
-                        onClick = { aboutSheet = true },
+                        onClick = { aboutOpen = true },
                     )
                 }
 
@@ -330,41 +364,121 @@ fun SettingsPage(
         }
     }
 
-    if (aboutSheet) {
-        AboutSheet(versionName = ui.versionName, onDismiss = { aboutSheet = false })
-    }
 }
 
+/**
+ * 关于整页（官方 example AboutPage 规格）：图标盒 88dp/圆角
+ * 24、应用名 35sp Bold（上距 12/下距 5）、版本 14sp
+ * onSurfaceVariantSummary 居中，其下分组卡（源仓库行）与
+ * 说明卡，卡外边距 12、卡距 12、尾距 12。官方背景特效/
+ * 滚动折叠图标动画依赖其 BgEffect 与整页路由，本站无对应
+ * 宿主，不复刻（见汇报）。
+ */
 @Composable
-private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
-    AVBoxBottomSheet(
-        onDismissRequest = onDismiss,
-        title = stringResource(Res.string.settings_about),
-        modifier = Modifier.fillMaxHeight(AboutSheetHeightFraction),
-    ) {
+private fun AboutPage(
+    versionName: String,
+    navStart: androidx.compose.ui.unit.Dp,
+    navBottom: androidx.compose.ui.unit.Dp,
+    onNavigateBack: () -> Unit,
+    onOpenGithub: () -> Unit,
+) {
+    val listState = rememberScrollState()
+    AppTopBarScaffold(
+        topBarStartInset = navStart,
+        largeTitle = stringResource(Res.string.settings_about),
+        navigationIcon = {
+            TopBarActionBox(
+                MiuixIcons.Symbol.Back,
+                stringResource(Res.string.common_back),
+                onClick = onNavigateBack,
+            )
+        },
+    ) { topPad, _ ->
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp),
+                .fillMaxSize()
+                .settingsPageScroll(
+                    listState,
+                    PaddingValues(top = topPad, bottom = navBottom + 12.dp),
+                )
+                .padding(start = navStart, bottom = navBottom + 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (versionName.isNotEmpty()) {
-                Text(
-                    text = stringResource(Res.string.settings_about_version, versionName),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            Spacer(Modifier.height(topPad + 12.dp))
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .squircleClip(24.dp)
+                    .background(MiuixTheme.colorScheme.surfaceContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(
+                        MiuixIcons.Symbol.Play,
+                        weight = SymbolWeights.Max,
+                    ),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp),
                 )
             }
             Text(
-                text = stringResource(Res.string.settings_about_disclaimer),
-                style = MiuixTheme.textStyles.body1,
+                text = "OneBox",
+                modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
                 color = MiuixTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 8.dp),
+                fontWeight = FontWeight.Bold,
+                fontSize = 35.sp,
+                textAlign = TextAlign.Center,
             )
+            if (versionName.isNotEmpty()) {
+                Text(
+                    text = stringResource(Res.string.settings_about_version, versionName),
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Text(
+                text = stringResource(Res.string.settings_app_tagline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(24.dp))
+            SettingsGroup(title = null) {
+                SettingsCard(SettingsCardPosition.SINGLE) {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_github),
+                        subtitle = stringResource(Res.string.settings_github_subtitle),
+                        icon = Res.drawable.ic_settings_github,
+                        onClick = onOpenGithub,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp),
+                cornerRadius = CardDefaults.CornerRadius,
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainer,
+                ),
+                insideMargin = PaddingValues(16.dp),
+            ) {
+                Text(
+                    text = stringResource(Res.string.settings_about_disclaimer),
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onBackground,
+                )
+            }
         }
     }
 }
-
-private const val AboutSheetHeightFraction = 0.6f
 
 private data class SettingsIconColors(val container: Color, val tint: Color)
 
@@ -384,7 +498,6 @@ private fun settingsIconColors(
     }
 }
 
-@Suppress("DEPRECATION")
 @Composable
 fun TextEditDialog(
     title: String,
@@ -399,13 +512,13 @@ fun TextEditDialog(
         onConfirm = { onConfirm(text.trim()) },
         onDismissRequest = onDismiss,
     ) {
-        TextField(
-            value = text,
-            onValueChange = { text = it },
+        // 对话框玻璃面用官方 GlassTextField（state 版，浮动标签），
+        // 不用已弃用 String 版 TextField。
+        GlassTextField(
+            state = rememberHoistedTextFieldState(text) { text = it },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             label = stringResource(Res.string.dialog_api_url_hint),
-            useLabelAsPlaceholder = true,
         )
     }
 }

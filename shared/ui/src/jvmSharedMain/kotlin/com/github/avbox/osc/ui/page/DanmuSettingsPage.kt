@@ -1,21 +1,18 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -25,6 +22,7 @@ import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.settings.DanmuSettingsActions
 import com.github.avbox.osc.ui.settings.DanmuSettingsUi
 import com.github.avbox.osc.ui.settings.LogVarUiState
@@ -51,13 +49,17 @@ fun DanmuSettingsScreen(
             TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
+        val listState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(top = topPad),
+                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 12.dp))
+                .padding(top = topPad, bottom = 12.dp),
         ) {
-            SettingsGroup(title = null) {
+            // 组标题同其他设置页 SmallTitle 形态；文案复用现有
+            // 字符串（无专用分组文案资源，见汇报未完成项）。
+            Spacer(Modifier.height(12.dp))
+            SettingsGroup(title = stringResource(Res.string.settings_danmu_title)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_danmu_switch),
@@ -83,7 +85,7 @@ fun DanmuSettingsScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            SettingsGroup(title = null) {
+            SettingsGroup(title = stringResource(Res.string.settings_danmu_subtitle)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.settings_danmu_local),
@@ -115,7 +117,7 @@ fun DanmuSettingsScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            SettingsGroup(title = null) {
+            SettingsGroup(title = stringResource(Res.string.player_text_params)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_max_line),
@@ -125,6 +127,7 @@ fun DanmuSettingsScreen(
                         steps = 13,
                         onValueChange = { maxLine = it.roundToInt() },
                         onValueChangeFinished = { actions.setMaxLine(maxLine) },
+                        stackedAboveNext = true,
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
@@ -136,6 +139,7 @@ fun DanmuSettingsScreen(
                         steps = 24,
                         onValueChange = { speed = it },
                         onValueChangeFinished = { actions.setSpeed(speed) },
+                        stackedAboveNext = true,
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
@@ -147,6 +151,7 @@ fun DanmuSettingsScreen(
                         steps = 17,
                         onValueChange = { alpha = it },
                         onValueChangeFinished = { actions.setAlpha(alpha) },
+                        stackedAboveNext = true,
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
@@ -158,6 +163,7 @@ fun DanmuSettingsScreen(
                         steps = 13,
                         onValueChange = { sizeScale = it },
                         onValueChangeFinished = { actions.setSizeScale(sizeScale) },
+                        stackedAboveNext = true,
                     )
                 }
                 SettingsCard(SettingsCardPosition.LAST) {
@@ -168,7 +174,6 @@ fun DanmuSettingsScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(64.dp))
         }
     }
     if (apiDialog) {

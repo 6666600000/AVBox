@@ -4,20 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -60,10 +56,12 @@ fun FollowReminderSheet(
     val dayLabels = WeekdayRes.map { stringResource(it) }
     val daysText = joinedDaysText(dayLabels, selectedDays, separator)
 
+    // 高度内容自适应：不再固定 0.6 屏高，短内容收拢、
+    // 长内容由宿主滚动区封顶（官方 GlassBottomSheet 上限）。
+    // 容器色不覆写，走宿主官方画布/玻璃材质。
     AVBoxBottomSheet(
         onDismissRequest = onDismissRequest,
         title = null,
-        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         ReminderSectionTitle(titleRes = Res.string.follow_update_day)
@@ -96,13 +94,12 @@ fun FollowReminderSheet(
                 .fillMaxWidth()
                 .padding(vertical = 12.dp),
         ) {
-            Card(
+            // 玻璃抽屉内分组卡走官方 GlassCard 全默认档
+            // （20dp 圆角、半透明填充；不透明回退时宿主经
+            // LocalGlassSheetOpaqueCards 给 surfaceContainer），
+            // 不再普通 Card + 自压容器色。
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                cornerRadius = CardDefaults.CornerRadius,
-                colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                    contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-                ),
                 showIndication = true,
                 onClick = { timeMenuOpen = true },
             ) {
@@ -150,15 +147,10 @@ fun FollowReminderSheet(
         }
 
         ReminderGroupDivider()
-        Card(
+        GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 12.dp),
-            cornerRadius = CardDefaults.CornerRadius,
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-            ),
         ) {
             BasicComponent(
                 startAction = {
@@ -195,9 +187,11 @@ fun FollowReminderSheet(
 
 @Composable
 private fun ReminderSectionTitle(titleRes: StringResource) {
+    // 文字列对齐官方 28dp：宿主 insideMargin 12 + 标题
+    // 内距 16，与 GlassCard 内 BasicComponent 文字列同列。
     SmallTitle(
         text = stringResource(titleRes),
-        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 

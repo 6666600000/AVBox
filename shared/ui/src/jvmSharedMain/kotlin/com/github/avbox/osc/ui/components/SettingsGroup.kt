@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,8 +16,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -29,6 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
@@ -44,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
@@ -52,6 +59,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.RadioButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -73,10 +81,17 @@ import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.basic.verticalScrollBar
+import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
+import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 private val RowLeadingIconSize = 24.dp
 
-private val RowLeadingIconGap = 16.dp
+// 官方 example ArrowSection 前置图标 Box padding(end=8.dp)，
+// BasicComponent 布局另加 start 间隔 8dp，合计图标→标题 16dp；
+// 此处只补前一半，旧 16dp 会叠成 24dp 使标题列右偏。
+private val RowLeadingIconGap = 8.dp
 
 // 徽章：Miuix 无官方徽章组件；字形取官方 Icon 默认 24dp，盒 40dp
 // （24 + 两侧 8dp，8dp 为 BasicComponent 官方 start/end 间距单位）。
@@ -90,6 +105,26 @@ private val IconBadgeRadius = 12.dp
 private val TextFieldShape = RoundedCornerShape(TextFieldDefaults.CornerRadius)
 
 private val TextFieldIconSize = 20.dp
+
+/**
+ * 设置页滚动规格（官方 example SettingsPage/ThemeSettingsPage）：
+ * LazyColumn overscrollEffect=null + pageScrollModifiers
+ * （scrollEndHaptic + overScrollVertical）+ VerticalScrollBar。
+ * 本站设置页为 Column（保弹窗/行内状态不随懒列表回收），
+ * 等价接法：滚动条修饰符须在 verticalScroll 之前（官方
+ * verticalScrollBar 文档），overscroll 关闭系统辉光只留
+ * Miuix overScrollVertical 回弹。trackPadding 跳过顶栏区。
+ */
+@OptIn(ExperimentalScrollBarApi::class)
+@Composable
+fun Modifier.settingsPageScroll(
+    state: ScrollState,
+    trackPadding: PaddingValues = PaddingValues(0.dp),
+): Modifier = this
+    .scrollEndHaptic()
+    .overScrollVertical()
+    .verticalScrollBar(state = state, trackPadding = trackPadding)
+    .verticalScroll(state, overscrollEffect = null)
 
 enum class SettingsCardPosition {
     SINGLE,
@@ -131,6 +166,8 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     color: Color? = null,
     shape: Shape? = null,
+    // 玻璃抽屉内单卡走官方 GlassCard（20dp 半透明）；页面档 false。
+    glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val inGroup = LocalSettingsGroupState.current
@@ -141,9 +178,24 @@ fun SettingsCard(
         val container = color ?: MiuixTheme.colorScheme.surfaceContainer
         if (shape == null && position != SettingsCardPosition.SINGLE) {
             val r = CardDefaults.CornerRadius
+            // 官方 example CardSegment 接缝：非末段底边外延 2px
+            // 同色，避免 0.5x 降采样 RenderNode 光栅化 AA 黑缝。
+            val seamBleed = if (position != SettingsCardPosition.LAST && container.alpha == 1f) {
+                Modifier.drawBehind {
+                    val bleedTop = (size.height - 2f).coerceAtLeast(0f)
+                    drawRect(
+                        color = container,
+                        topLeft = Offset(0f, bleedTop),
+                        size = Size(size.width, size.height - bleedTop + 2f),
+                    )
+                }
+            } else {
+                Modifier
+            }
             Column(
                 modifier = modifier
                     .fillMaxWidth()
+                    .then(seamBleed)
                     .squircleSurface(
                         color = container,
                         topStart = if (position == SettingsCardPosition.FIRST) r else 0.dp,
@@ -154,6 +206,11 @@ fun SettingsCard(
             ) {
                 content()
             }
+        } else if (shape == null && glass) {
+            GlassCard(
+                modifier = modifier.fillMaxWidth(),
+                content = content,
+            )
         } else if (shape == null) {
             Card(
                 modifier = modifier.fillMaxWidth(),
@@ -201,6 +258,8 @@ fun SettingsGroup(
     // 文字列）。抽屉内宿主 insideMargin 已给 12，传 0 避免叠加。
     cardHorizontalPadding: androidx.compose.ui.unit.Dp = 12.dp,
     titleInsideMargin: PaddingValues? = null,
+    // 玻璃抽屉内分组走官方 GlassCard；页面档普通 Card。
+    glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     
@@ -212,17 +271,29 @@ fun SettingsGroup(
                 SmallTitle(text = it)
             }
         }
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = cardHorizontalPadding),
-            cornerRadius = CardDefaults.CornerRadius,
-            colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-            ),
-        ) {
-            CompositionLocalProvider(LocalSettingsGroupState provides true) {
-                content()
+        if (glass) {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = cardHorizontalPadding),
+            ) {
+                CompositionLocalProvider(LocalSettingsGroupState provides true) {
+                    content()
+                }
+            }
+        } else {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = cardHorizontalPadding),
+                cornerRadius = CardDefaults.CornerRadius,
+                colors = CardDefaults.defaultColors(
+                    color = MiuixTheme.colorScheme.surfaceContainer,
+                ),
+            ) {
+                CompositionLocalProvider(LocalSettingsGroupState provides true) {
+                    content()
+                }
             }
         }
     }
@@ -463,6 +534,10 @@ fun SettingsSliderRow(
     steps: Int = 0,
     valueText: String? = null,
     leadingIcon: VariableSymbol? = null,
+    // 堆叠距（官方 example SliderSection）：非末行 SliderPreference
+    // insideMargin=(16,16,16,0)，末行默认 (16,16,16,16)；
+    // 否则相邻行底 16 + 次行顶 16 叠成 32dp。
+    stackedAboveNext: Boolean = false,
 ) {
     // 官方 SliderPreference：bottomAction 官方 Slider、valueText
     // body2/onSurfaceVariantActions 右距 8dp、标题/摘要官方字阶。
@@ -483,6 +558,11 @@ fun SettingsSliderRow(
             SliderDefaults.SliderHapticEffect.Step
         } else {
             SliderDefaults.DefaultHapticEffect
+        },
+        insideMargin = if (stackedAboveNext) {
+            PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)
+        } else {
+            PaddingValues(16.dp)
         },
     )
 }
@@ -582,10 +662,9 @@ fun SettingsOptionRow(
     onLongClick: (() -> Unit)? = null,
 ) {
     if (onLongClick == null) {
-        // 官方 RadioButtonPreference：单选钮靠 End（本站形态，
-        // 官方默认 Start 须显式指定）、Role.RadioButton、
-        // Toggle 触觉、选中标题 primary、trailing 右距单选钮
-        // 8dp（官方 endActions 内边距）。
+        // 官方 RadioButtonPreference 默认 RadioButtonLocation.Start
+        // （单选钮在标题前、padding(end=5.dp)）、Role.RadioButton、
+        // Toggle 触觉、选中标题 primary；trailing 走 endActions。
         if (trailing != null) {
             RadioButtonPreference(
                 title = title,
@@ -593,7 +672,7 @@ fun SettingsOptionRow(
                 onClick = onClick,
                 modifier = modifier,
                 endActions = { trailing() },
-                radioButtonLocation = RadioButtonLocation.End,
+                radioButtonLocation = RadioButtonLocation.Start,
             )
         } else {
             RadioButtonPreference(
@@ -601,7 +680,7 @@ fun SettingsOptionRow(
                 selected = selected,
                 onClick = onClick,
                 modifier = modifier,
-                radioButtonLocation = RadioButtonLocation.End,
+                radioButtonLocation = RadioButtonLocation.Start,
             )
         }
         return
@@ -630,6 +709,12 @@ fun SettingsOptionRow(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 同官方 Start：单选钮在前、右距 5dp，trailing 靠末端。
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            modifier = Modifier.padding(end = 5.dp),
+        )
         Text(
             text = title,
             style = MiuixTheme.textStyles.headline1,
@@ -637,11 +722,7 @@ fun SettingsOptionRow(
             color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        trailing?.let {
-            it()
-            Spacer(Modifier.width(8.dp))
-        }
-        RadioButton(selected = selected, onClick = null)
+        trailing?.let { it() }
     }
 }
 
@@ -693,26 +774,19 @@ fun SettingsTextFieldRow(
     var focused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, focused)
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.subtitle,
-            color = MiuixTheme.colorScheme.onBackgroundVariant,
-            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-        )
         if (!masked) {
-            // 官方 Miuix TextField(state) 全默认规格：圆角
-            // TextFieldDefaults.CornerRadius(16dp)、InsideMargin
-            // (16,16)、底 secondaryContainer（色板已补 HyperOS
-            // 卡内嵌灰）、label 色 onSecondaryContainer、聚焦
-            // 2dp primary 边框、main 字阶。清除钮走官方
-            // trailingIcon 槽。
+            // 官方 Miuix TextField(state)：label 为浮动标签
+            // （useLabelAsPlaceholder=false，有值时上浮缩小，
+            // example TextFieldSection "With title" 同款），不再
+            // 外置标题行 + 占位标签双层。提示语无官方槽位，
+            // 落 supporting text（见下）。清除钮走官方
+            // trailingIcon 槽；圆角/InsideMargin/聚焦边框全默认。
             TextField(
                 state = rememberHoistedTextFieldState(value, onValueChange),
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { focused = it.isFocused },
-                label = placeholder.orEmpty(),
-                useLabelAsPlaceholder = true,
+                label = label,
                 enabled = enabled,
                 lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
                 trailingIcon = if (clearable && value.isNotEmpty()) {
@@ -729,10 +803,14 @@ fun SettingsTextFieldRow(
                 },
             )
         } else {
-            // 安全输入：官方 TextField 无 secure 变体，官方文档
-            // 指定 BasicSecureTextField；表面按官方 TextField
-            // chrome 复刻（圆角/InsideMargin/聚焦边框，底色
-            // secondaryContainer 与官方 TextField 一致）。
+            // 安全输入：官方文档指定 BasicSecureTextField，不要
+            // 普通 TextField 加遮罩代替；表面按官方 TextField
+            // chrome 复刻（圆角 16/InsideMargin 16/聚焦 2dp 边框/
+            // secondaryContainer 底/浮动标签 17→10、上浮
+            // InsideMargin.height/2、输入区下移同量）。
+            // 清除钮与显隐钮并列 trailing：旧实现掩码分支吞掉
+            // clearable，TMDB API Key 清除钮根本不渲染（失效根因）。
+            val floating = value.isNotEmpty()
             Surface(
                 shape = TextFieldShape,
                 color = MiuixTheme.colorScheme.secondaryContainer,
@@ -759,41 +837,77 @@ fun SettingsTextFieldRow(
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HoistedBasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { focused = it.isFocused },
-                        enabled = enabled,
-                        textStyle = MiuixTheme.textStyles.main.copy(
-                            color = if (enabled) {
-                                MiuixTheme.colorScheme.onSurface
-                            } else {
-                                MiuixTheme.colorScheme.disabledOnSurface
-                            },
-                        ),
-                        cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                        masked = true,
-                        revealSecret = revealed,
-                        decorator = TextFieldDecorator { inner ->
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                if (value.isEmpty() && placeholder != null) {
-                                    Text(
-                                        text = placeholder,
-                                        style = MiuixTheme.textStyles.main,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = TextFieldLabelNormalSize.value.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MiuixTheme.colorScheme.onSecondaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .layout { measurable, constraints ->
+                                    // 浮动标签不占布局高（同官方
+                                    // DecorationBox 标签与输入同格叠放）。
+                                    val placeable = measurable.measure(constraints)
+                                    layout(placeable.width, 0) {
+                                        placeable.placeRelative(0, -placeable.height / 2)
+                                    }
                                 }
-                                inner()
-                            }
-                        },
-                    )
+                                .graphicsLayer {
+                                    val scale = if (floating) {
+                                        TextFieldLabelFloatingSize.value /
+                                            TextFieldLabelNormalSize.value
+                                    } else {
+                                        1f
+                                    }
+                                    scaleX = scale
+                                    scaleY = scale
+                                    transformOrigin = TransformOrigin(0f, 0f)
+                                    translationY = if (floating) {
+                                        -TextFieldDefaults.InsideMargin.height.toPx() / 2f
+                                    } else {
+                                        0f
+                                    }
+                                },
+                        )
+                        HoistedBasicTextField(
+                            value = value,
+                            onValueChange = onValueChange,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    top = if (floating) {
+                                        TextFieldDefaults.InsideMargin.height / 2
+                                    } else {
+                                        0.dp
+                                    },
+                                )
+                                .onFocusChanged { focused = it.isFocused },
+                            enabled = enabled,
+                            textStyle = MiuixTheme.textStyles.main.copy(
+                                color = if (enabled) {
+                                    MiuixTheme.colorScheme.onSurface
+                                } else {
+                                    MiuixTheme.colorScheme.disabledOnSurface
+                                },
+                            ),
+                            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
+                            masked = true,
+                            revealSecret = revealed,
+                        )
+                    }
+                    if (clearable && value.isNotEmpty()) {
+                        TextFieldIcon(
+                            symbol = MiuixIcons.Symbol.Close1,
+                            contentDescription = stringResource(Res.string.common_clear),
+                            enabled = enabled,
+                            onClick = { onValueChange("") },
+                        )
+                    }
                     TextFieldIcon(
                         symbol = if (revealed) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
                         contentDescription = null,
@@ -803,16 +917,29 @@ fun SettingsTextFieldRow(
                 }
             }
         }
-        if (errorText != null) {
+        // supporting text：错误优先于提示（官方无此槽位，字阶/色
+        // 取 body2 + error/onSurfaceVariantSummary 同摘要档）。
+        val supporting = errorText ?: placeholder
+        if (supporting != null) {
             Text(
-                text = errorText,
+                text = supporting,
                 style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 4.dp),
+                color = if (errorText != null) {
+                    MiuixTheme.colorScheme.error
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                },
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
         }
     }
 }
+
+// 官方 TextFieldDefaults 内部档：LabelFontSizeNormal 17 /
+// LabelFontSizeFloating 10（internal 不可引，数值照源码）。
+private val TextFieldLabelNormalSize = 17.dp
+
+private val TextFieldLabelFloatingSize = 10.dp
 
 @Composable
 private fun TextFieldIcon(

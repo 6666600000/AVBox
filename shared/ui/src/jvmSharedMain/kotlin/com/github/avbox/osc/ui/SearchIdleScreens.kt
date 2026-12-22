@@ -63,6 +63,10 @@ fun SearchIdleContent(
 ) {
     val focusManager = LocalFocusManager.current
     val effectsSpec = motionEffectsSpec<Float>()
+    // 内距单层化：Card insideMargin 归零，标题/热搜行走官方
+    // BasicComponent 默认 InsideMargin(16dp)，chip/空态自带
+    // 16dp 横向内距对齐之；不再 Card 16 + BasicComponent 16
+    // 叠成 32dp。历史/热搜标题同为 headline1 Medium。
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,7 +79,7 @@ fun SearchIdleContent(
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 32.dp, bottom = 12.dp),
             cornerRadius = CardDefaults.CornerRadius,
-            insideMargin = PaddingValues(16.dp),
+            insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -108,7 +112,7 @@ fun SearchIdleContent(
                     retryText = "",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
             } else {
                 AnimatedContent(
@@ -130,13 +134,13 @@ fun SearchIdleContent(
                             retryText = "",
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 8.dp),
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         )
                     } else {
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 4.dp),
+                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -157,7 +161,7 @@ fun SearchIdleContent(
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp),
             cornerRadius = CardDefaults.CornerRadius,
-            insideMargin = PaddingValues(16.dp),
+            insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
                 contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -195,7 +199,7 @@ fun SearchIdleContent(
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 4.dp),
+                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -211,10 +215,10 @@ fun SearchIdleContent(
                         retryText = "",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     )
                 } else {
-                    Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Column {
                         hotSearch.chunked(2).forEachIndexed { rowIdx, pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

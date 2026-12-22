@@ -49,9 +49,12 @@ fun FilterSheet(
                 )
             }
             sort.filters.forEach { filter ->
+                // 文字列对齐官方 28dp：宿主 insideMargin 12 +
+                // 标题内距 16（SmallTitleDefaults 28 为页面档，
+                // 抽屉内直用会叠成 40）。
                 SmallTitle(
                     text = filter.name ?: "",
-                    insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

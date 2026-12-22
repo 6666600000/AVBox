@@ -1,11 +1,8 @@
 package com.github.avbox.osc.update
 
 import android.app.Activity
-import android.app.Dialog
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.view.Window
+import android.view.ViewGroup
 import com.github.avbox.osc.ui.platform.PlatformToast
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -126,7 +123,7 @@ object AppUpdater {
     }
 
     private fun showUpdateDialog(activity: Activity, release: Release) {
-        showComposeDialog(activity) { dialog ->
+        showComposeOverlay(activity) { overlay ->
             AVBoxAlertDialog(
                 title = stringResource(R.string.update_available_title),
                 summary = if (release.notes.isEmpty()) {
@@ -136,20 +133,42 @@ object AppUpdater {
                         "\n\n" + release.notes
                 },
                 confirmText = stringResource(R.string.update_now),
+                // 回调均在官方退场动画结束后触发（宿主
+                // dismissThen/onDismissFinished 语义），此时
+                // 摘除挂载层不截断动画。
                 onConfirm = {
-                    dialog.dismiss()
+                    overlay.dismiss()
                     download(activity, release)
                 },
                 dismissText = stringResource(R.string.update_later),
-                onDismiss = { dialog.dismiss() },
-                onDismissRequest = { dialog.dismiss() },
+                onDismiss = { overlay.dismiss() },
+                onDismissRequest = { overlay.dismiss() },
             )
         }
     }
 
-    private fun showComposeDialog(activity: Activity, content: @Composable (Dialog) -> Unit): Dialog {
-        val dialog = Dialog(activity)
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    /**
+     * 单层挂载：ComposeView 直接挂到 Activity decor 顶层，
+     * AVBoxAlertDialog/AVBoxDialog 内部的官方 GlassDialog
+     * （scrim+面板+预测返回）是唯一弹窗层。不再套原生
+     * android.app.Dialog 窗口——旧形态是原生窗口（透明全屏）
+     * 里再渲染一层 GlassDialog，双层窗口/scrim/返回语义
+     * 叠加。返回键由 GlassDialog 的 NavigationBackHandler
+     * 与宿主 PlatformBackHandler 经 Activity dispatcher 承担，
+     * 与页内弹窗一致。
+     */
+    private class ComposeOverlay(private val view: ComposeView) {
+        fun dismiss() {
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.disposeComposition()
+        }
+    }
+
+    private fun showComposeOverlay(
+        activity: Activity,
+        content: @Composable (ComposeOverlay) -> Unit,
+    ): ComposeOverlay {
+        lateinit var overlay: ComposeOverlay
         val view = ComposeView(activity).apply {
             if (activity is ComponentActivity) {
                 setViewTreeLifecycleOwner(activity)
@@ -158,22 +177,19 @@ object AppUpdater {
             }
             setContent {
                 AppThemeHost(manageStatusBarIcons = false) {
-                    content(dialog)
+                    content(overlay)
                 }
             }
         }
-        dialog.setContentView(view)
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            // AVBoxAlertDialog 自带全屏 scrim+居中面板，窗口须铺满且不再叠加系统 dim。
-            setDimAmount(0f)
-            setLayout(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-        }
-        dialog.show()
-        return dialog
+        overlay = ComposeOverlay(view)
+        (activity.window.decorView as ViewGroup).addView(
+            view,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        return overlay
     }
 
     private fun download(activity: Activity, release: Release) {
@@ -223,8 +239,10 @@ object AppUpdater {
         }
     }
 
-    private fun showProgressDialog(activity: Activity, percentState: MutableIntState): Dialog {
-        val dialog = showComposeDialog(activity) {
+    private fun showProgressDialog(activity: Activity, percentState: MutableIntState): ComposeOverlay {
+        // 不可关闭：dismissible=false 时宿主只回调不关面板，
+        // 返回键不摘层；下载结束由 download() 摘除。
+        return showComposeOverlay(activity) {
             val percent by percentState
             // 官方槽位：title 直达 GlassDialog 官方标题槽，
             // 不再走旧 composable 槽位重载。
@@ -244,8 +262,6 @@ object AppUpdater {
                 }
             }
         }
-        dialog.setCancelable(false)
-        return dialog
     }
 
     private fun install(activity: Activity, file: File) {

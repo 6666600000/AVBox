@@ -9,8 +9,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 单槽宿主状态机语义锁：官方 WindowBottomSheet/WindowDialog 只
- * 提供 show/onDismissFinished，关闭回调时机由 SheetHostState 决定。
+ * 弹窗栈宿主状态机语义锁：官方 GlassBottomSheet/GlassDialog 只
+ * 提供 show/onDismissFinished，栈序与关闭回调时机由
+ * SheetHostState 决定（同官方 dialogStates 列表：后开叠上、
+ * 嵌套不顶替父层）。
  */
 class SheetHostStateTest {
 
@@ -113,23 +115,94 @@ class SheetHostStateTest {
     }
 
     @Test
-    fun submitNewId_replacesSingleSlotAndResetsClosing() {
+    fun submitNewId_stacksAboveExistingInsteadOfReplacing() {
+        val state = SheetHostState()
+        val first = Any()
+        val second = Any()
+        val parent = request(first)
+        state.submit(parent)
+
+        val nested = request(second)
+        state.submit(nested)
+
+        // 嵌套层叠在父层之上，父层保留（官方嵌套 dialog 形态）。
+        assertEquals(2, state.entries.size)
+        assertSame(parent, state.entries[0].request)
+        assertSame(nested, state.entries[1].request)
+        assertSame(nested, state.request)
+        assertFalse(state.closing)
+    }
+
+    @Test
+    fun closeTop_leavesParentOpenAndUnnotified() {
+        val state = SheetHostState()
+        val first = Any()
+        val second = Any()
+        var parentNotified = 0
+        var nestedNotified = 0
+        state.submit(request(first) { parentNotified++ })
+        state.submit(request(second) { nestedNotified++ })
+
+        state.requestDismiss(second)
+        assertTrue(state.closing)
+        assertFalse(state.entries[0].closing)
+        state.finish(second)
+
+        assertEquals(1, nestedNotified)
+        assertEquals(0, parentNotified)
+        assertEquals(1, state.entries.size)
+        assertSame(first, state.request?.id)
+        assertFalse(state.closing)
+    }
+
+    @Test
+    fun submitSameId_updatesInPlaceWithoutReorderingStack() {
+        val state = SheetHostState()
+        val first = Any()
+        val second = Any()
+        state.submit(request(first))
+        state.submit(request(second))
+
+        // 底层请求重组更新不得翻到栈顶（旧单槽互斥的翻转根因）。
+        val updatedParent = request(first)
+        state.submit(updatedParent)
+        assertEquals(2, state.entries.size)
+        assertSame(updatedParent, state.entries[0].request)
+        assertSame(second, state.request?.id)
+    }
+
+    @Test
+    fun lateClearAndFinishForRemovedId_doNotAffectStack() {
         val state = SheetHostState()
         val first = Any()
         val second = Any()
         state.submit(request(first))
         state.requestDismiss(first)
-        assertTrue(state.closing)
+        state.finish(first)
+        assertNull(state.request)
 
         val replacement = request(second)
         state.submit(replacement)
-        assertFalse(state.closing)
-        assertSame(replacement, state.request)
-
-        // 旧请求的迟到 clear/finish 不得影响新请求。
+        // 已移除请求的迟到 clear/finish 不得影响新请求。
         state.clear(first)
         state.finish(first)
         assertSame(replacement, state.request)
         assertFalse(state.closing)
+    }
+
+    @Test
+    fun externalClearMiddleEntry_animatesOutIndependently() {
+        val state = SheetHostState()
+        val first = Any()
+        val second = Any()
+        state.submit(request(first))
+        state.submit(request(second))
+
+        state.clear(first)
+        assertTrue(state.entries[0].closing)
+        assertFalse(state.entries[1].closing)
+        state.finish(first)
+        assertEquals(1, state.entries.size)
+        assertSame(second, state.request?.id)
     }
 }

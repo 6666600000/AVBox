@@ -1,6 +1,8 @@
 package com.github.avbox.osc.ui.components
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -36,6 +39,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
 
 /**
  * 弹窗/抽屉宿主（Miuix 化第 2 项，玻璃全改 A 组）。
@@ -48,15 +52,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * （GlassDialogDefaults.ScrimColor）、SheetMotion/DialogMotion
  * .Glass、拖拽关闭、嵌套滚动、预测返回、IME/导航栏 insets
  * 全由官方承担。遮罩只留官方 dim/Scrim，自研整页模糊
- * （OverlayBlurBox）已停用，不再双重遮罩。
+ * 已删除，不再双重遮罩。
  *
  * Glass* 为 Scaffold-hosted Overlay：必须有 Miuix Scaffold 的
- * MiuixPopupHost 承接。根 Scaffold（AppThemeHost）与
- * MainScreen Scaffold 的 popupHost 均置空不抢宿主、且有
- * 无宿主上下文（播放设置路由、AppUpdater 窗口），
- * 故 SheetHost 自带一个透明全屏 Scaffold 作专用宿主并以
- * renderInRootScaffold=false 注册到它自身，不依赖祖先 Scaffold
- * （首页 MainScreen 的 SheetHost 同理，展开必有面板）。
+ * MiuixPopupHost 承接。官方接法（example + Scaffold 源码）是
+ * 根 Scaffold 自带 popupHost、Overlay 以默认
+ * renderInRootScaffold=true 注册到最外层 Scaffold 的
+ * dialogStates/popupStates 列表渲染。本宿主同此：AppThemeHost
+ * 根 Scaffold 不再关闭 popupHost，抽屉/对话框/菜单一律注册
+ * 根宿主，不再自带临时透明 Scaffold（PlayerDialog 同此）。
+ * 前提是调用方位于根 Scaffold 之内——
+ * 现有全部调用点（各 Activity、播放器、AppUpdater 窗口）均
+ * 经 AppThemeHost，成立；无根 Scaffold 的预览上下文须自备
+ * Scaffold，同官方组件的要求。
  *
  * backdrop 在请求发起点捕获：页宿主经 [LocalSheetBackdrop]
  * 把页级录制注入内容子树（AppTopBarScaffold/MainScreen/
@@ -71,13 +79,18 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * GlassDialogDefaults.containerColor()（background）；调用方
  * 显式 containerColor 仍优先（样式二/播放深色面板等）。
  *
- * 保留自研的只有官方没有的机制：单槽互斥宿主
- * [SheetHostState]：同一时刻只渲染一个请求，外部移除/程序
- * 关闭先播退场动画再回调，[LocalSheetDismissThen] 的「动画后
- * 执行」语义靠官方 onDismissFinished 落地；菜单单槽
- * （MenuHostState）同挂本宿主、渲染在抽屉/对话框之上
- * （见 AnchoredMenu）。原 END 右侧抽屉自研已停用：播放
- * 选集/参数等一律走官方 GlassBottomSheet 底抽屉。
+ * 保留自研的只有调用方 API 形态决定的机制：调用点以条件
+ * 组合出现/消失（无官方 show 参数），故 [SheetHostState] 把
+ * 请求维护成栈（同官方 dialogStates 列表：后开的叠在先开的
+ * 之上，嵌套对话框/抽屉内菜单不顶替父层，旧单槽互斥已
+ * 退役），外部移除/程序关闭先播退场动画再回调，
+ * [LocalSheetDismissThen] 的「动画后执行」语义靠官方
+ * onDismissFinished 落地。菜单仍单槽（MenuHostState，见
+ * AnchoredMenu），经官方 PopupLayout 注册根 popupStates，
+ * 由 MiuixPopupHost 排在 dialogStates 之后渲染，恒在
+ * 抽屉/对话框之上，且其不可见消费层挡住下层点击穿透。
+ * 原 END 右侧抽屉自研已停用：播放选集/参数等一律走官方
+ * GlassBottomSheet 底抽屉。
  */
 
 @Composable
@@ -87,6 +100,11 @@ fun AVBoxBottomSheet(
     title: String? = null,
     containerColor: Color? = null,
     isScrollable: Boolean = true,
+    // 纯色容器：不捕获页级 backdrop，GlassBottomSheet 走官方
+    // 不透明回退（GlassBottomSheetDefaults.containerColor()，
+    // 即仓库 BottomSheetDefaults.backgroundColor() 纯色画布），
+    // 不再透出海报的玻璃采样底。
+    solidContainer: Boolean = false,
     headerContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -98,6 +116,7 @@ fun AVBoxBottomSheet(
         title = title,
         containerColor = containerColor,
         isScrollable = isScrollable,
+        solidContainer = solidContainer,
         headerContent = headerContent,
         variant = SheetVariant.BOTTOM,
         content = content,
@@ -121,14 +140,25 @@ fun OverlayRequest(
     dialogTitle: String? = null,
     dialogSummary: String? = null,
     footerContent: (@Composable () -> Unit)? = null,
+    // 纯色容器（见 AVBoxBottomSheet）：backdrop 置空走官方
+    // 不透明纯色回退，不采样页级录制。
+    solidContainer: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // 无上层宿主时（播放设置路由、AppUpdater 窗口）本地建一个单槽
-    // 宿主，关闭动画/回调语义与有宿主时完全一致；SheetHost 自带
-    // 透明 Scaffold 承接官方 Glass Overlay，不要求祖先 Scaffold。
+    // 无上层 SheetHost 时（播放设置路由、AppUpdater 窗口）本地
+    // 建一个栈宿主，关闭动画/回调语义与有宿主时完全一致；
+    // 渲染仍注册 AppThemeHost 根 Scaffold 的 popupHost（官方
+    // Scaffold-hosted 前提，见文件头）。
     // 发起点捕获页级录制 backdrop（顶栏槽位发起时回退读
     // LocalGlassBackdrop）；宿主渲染位在注入子树外，读不到。
-    val capturedBackdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
+    // 纯色容器不捕获，恒 null。模糊抑制状态同理捕获后随请求
+    // 交内容子树（渲染位在 SheetHostScaffold 注入之外）。
+    val capturedBackdrop = if (solidContainer) {
+        null
+    } else {
+        LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
+    }
+    val capturedBlurSuppression = LocalOverlayBlurSuppression.current
     val parentHost = LocalSheetHost.current
     val localHost = remember { SheetHostState() }
     val host = parentHost ?: localHost
@@ -138,7 +168,7 @@ fun OverlayRequest(
             SheetRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
                 dismissible, capturedBackdrop, dialogTitle, dialogSummary,
-                footerContent, content,
+                footerContent, content, capturedBlurSuppression,
             ),
         )
     }
@@ -173,6 +203,7 @@ fun AVBoxOptionSheet(
             title = null,
             modifier = Modifier.padding(bottom = 16.dp),
             cardHorizontalPadding = 0.dp,
+            glass = true,
         ) {
             options.forEachIndexed { index, option ->
                 SettingsCard(
@@ -202,8 +233,6 @@ fun optionCardPosition(index: Int, size: Int): SettingsCardPosition = when {
     else -> SettingsCardPosition.MIDDLE
 }
 
-const val SheetHeightFraction = 0.6f
-
 // 官方 DialogDefaults.MaxWidth=420dp。
 private val DialogMaxWidth = DialogDefaults.MaxWidth
 
@@ -225,17 +254,27 @@ class SheetRequest(
     val dialogSummary: String? = null,
     val footerContent: (@Composable () -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
+    /** 发起点捕获的模糊抑制状态；内容子树在注入范围外渲染，须随请求带入。 */
+    val blurSuppression: OverlayBlurSuppressionState? = null,
 )
 
 /**
- * 单槽互斥宿主状态机。同一时刻只保留一个 [request]；关闭分三条路：
- * - 用户关闭（scrim/返回/拖拽/[LocalSheetDismiss]）：[requestDismiss]
- *   置 closing 播退场动画，动画结束 [finish] 后才回调 onDismissRequest；
- * - [LocalSheetDismissThen]：[dismissThen] 动画结束后执行 action，
- *   不回调 onDismissRequest（action 负责移除调用方，与旧宿主一致）；
+ * 弹窗栈宿主状态机（同官方 MiuixPopupHost 的 dialogStates
+ * 列表语义）：请求按提交顺序入栈、后开的叠在先开的之上，
+ * 嵌套对话框/抽屉内再开一层不顶替父层；同一 id 的重组更新
+ * 原地替换内容、不改变栈序（旧单槽下两个同时组合的请求会
+ * 互相顶替并在重组时翻转）。关闭分三条路，均按条目独立：
+ * - 用户关闭（scrim/返回/拖拽/[LocalSheetDismiss]）：
+ *   [requestDismiss] 置该条目 closing 播退场动画，动画结束
+ *   [finish] 后才回调 onDismissRequest；
+ * - [LocalSheetDismissThen]：[dismissThen] 动画结束后执行
+ *   action，不回调 onDismissRequest（action 负责移除调用方，
+ *   与旧宿主一致）；
  * - 调用方外部移除：[clear] 先播退场动画再丢弃，不回调。
- * 不可关闭（dismissible=false）时用户关闭只回调 onDismissRequest
- * 不关面板，外部移除立即丢弃（旧宿主语义）。
+ * 不可关闭（dismissible=false）时用户关闭只回调
+ * onDismissRequest 不关面板，外部移除立即丢弃（旧宿主语义）。
+ * 迟到的 clear/finish/requestDismiss 只作用于 id 匹配的条目，
+ * 不影响栈内其他层。
  */
 @Stable
 class SheetHostState {
@@ -246,84 +285,97 @@ class SheetHostState {
 
     fun clearMenu(id: Any) = menuHost.clear(id)
 
-    var request by mutableStateOf<SheetRequest?>(null)
-        private set
+    /** 栈内一条请求及其独立的关闭状态。 */
+    @Stable
+    class Entry internal constructor(initial: SheetRequest) {
+        var request by mutableStateOf(initial)
+            private set
 
-    var closing by mutableStateOf(false)
-        private set
+        var closing by mutableStateOf(false)
+            private set
 
-    private var pendingNotify = false
-    private var pendingAfter: (() -> Unit)? = null
+        internal var pendingNotify = false
+        internal var pendingAfter: (() -> Unit)? = null
+
+        internal fun update(newRequest: SheetRequest) {
+            request = newRequest
+        }
+
+        internal fun beginClosing(notify: Boolean, after: (() -> Unit)?) {
+            closing = true
+            pendingNotify = notify
+            pendingAfter = after
+        }
+    }
+
+    private val entriesState = mutableStateListOf<Entry>()
+
+    /** 当前栈（底→顶）；组合期读取可订阅增删。 */
+    val entries: List<Entry> get() = entriesState
+
+    /** 栈顶请求（兼容旧单槽读法；无请求为 null）。 */
+    val request: SheetRequest? get() = entriesState.lastOrNull()?.request
+
+    /** 栈顶是否正在退场（兼容旧单槽读法）。 */
+    val closing: Boolean get() = entriesState.lastOrNull()?.closing ?: false
 
     fun submit(newRequest: SheetRequest) {
-        val current = request
-        if (current?.id === newRequest.id) {
-            // 同一请求的重组更新：只换内容，不打断正在播的退场动画。
-            request = newRequest
+        val existing = entry(newRequest.id)
+        if (existing != null) {
+            // 同一请求的重组更新：只换内容，不打断退场动画、
+            // 不改变栈序。
+            existing.update(newRequest)
             return
         }
-        // 新请求顶替旧请求（单槽互斥）：旧退场回调作废，调用方已
-        // 自行处理状态切换，不再补发旧 onDismissRequest。
-        request = newRequest
-        closing = false
-        pendingNotify = false
-        pendingAfter = null
+        entriesState.add(Entry(newRequest))
     }
 
     /** 调用方组合移除（外部关闭）。 */
     fun clear(id: Any) {
-        val current = request ?: return
-        if (current.id !== id) return
-        if (closing) return
-        if (current.dismissible) {
-            closing = true
-            pendingNotify = false
-            pendingAfter = null
+        val entry = entry(id) ?: return
+        if (entry.closing) return
+        if (entry.request.dismissible) {
+            entry.beginClosing(notify = false, after = null)
         } else {
-            drop()
+            drop(entry)
         }
     }
 
     /** 用户请求关闭：scrim 点击、返回键、手势、LocalSheetDismiss。 */
     fun requestDismiss(id: Any) {
-        val current = request ?: return
-        if (current.id !== id || closing) return
-        if (!current.dismissible) {
-            current.onDismissRequest()
+        val entry = entry(id) ?: return
+        if (entry.closing) return
+        if (!entry.request.dismissible) {
+            entry.request.onDismissRequest()
             return
         }
-        closing = true
-        pendingNotify = true
-        pendingAfter = null
+        entry.beginClosing(notify = true, after = null)
     }
 
     /** 退场动画结束后执行 [action]（LocalSheetDismissThen）。 */
     fun dismissThen(id: Any, action: () -> Unit) {
-        val current = request ?: return
-        if (current.id !== id || closing) return
-        closing = true
-        pendingNotify = false
-        pendingAfter = action
+        val entry = entry(id) ?: return
+        if (entry.closing) return
+        entry.beginClosing(notify = false, after = action)
     }
 
-    /** 退场动画完成（官方 onDismissFinished）。 */
+    /** 退场动画完成（官方 onDismissFinished 或看门狗）。 */
     fun finish(id: Any) {
-        val current = request ?: return
-        if (current.id !== id) return
-        val notify = pendingNotify
-        val after = pendingAfter
-        drop()
-        if (notify) current.onDismissRequest()
+        val entry = entry(id) ?: return
+        val notify = entry.pendingNotify
+        val after = entry.pendingAfter
+        val dismissed = entry.request
+        drop(entry)
+        if (notify) dismissed.onDismissRequest()
         after?.invoke()
     }
 
-    private fun drop() {
-        request = null
-        closing = false
-        pendingNotify = false
-        pendingAfter = null
-    }
+    private fun entry(id: Any): Entry? =
+        entriesState.firstOrNull { it.request.id === id }
 
+    private fun drop(entry: Entry) {
+        entriesState.remove(entry)
+    }
 }
 
 val LocalSheetHost = staticCompositionLocalOf<SheetHostState?> { null }
@@ -334,23 +386,56 @@ val LocalSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) -> Uni
 
 @Composable
 fun SheetHost(state: SheetHostState) {
-    val req = state.request
+    val entries = state.entries
     val menuRequest = state.menuHost.request
-    if (req == null && menuRequest == null) return
+    if (entries.isEmpty() && menuRequest == null) return
+    // 本 Box 只做注册点：抽屉/对话框/菜单的实际渲染全在根
+    // Scaffold 的 MiuixPopupHost（renderInRootScaffold=true），
+    // 栈序由官方 dialogStates 注册顺序决定，菜单经 popupStates
+    // 排在其后恒在最上。Box 本身不绘制、不消费触摸。
     Box(modifier = Modifier.fillMaxSize()) {
-        if (req != null) {
-            key(req.id) {
-                when (req.variant) {
-                    SheetVariant.BOTTOM -> OfficialBottomSheet(state, req)
-                    SheetVariant.CENTER -> OfficialDialog(state, req)
+        entries.forEach { entry ->
+            key(entry.request.id) {
+                when (entry.request.variant) {
+                    SheetVariant.BOTTOM -> OfficialBottomSheet(state, entry)
+                    SheetVariant.CENTER -> OfficialDialog(state, entry)
                 }
             }
         }
-        // 菜单层在抽屉/对话框之上（抽屉内菜单亦然，无 mask）。
         if (menuRequest != null) {
             key(menuRequest.id) {
-                GlassMenuOverlay(menuRequest)
+                MenuPopupHostLayer(menuRequest)
             }
+        }
+    }
+}
+
+/**
+ * 菜单注册层：官方 [MiuixPopupUtils.PopupLayout]（同
+ * GlassDropdownPreference 内部接法）把 GlassPopup 交根
+ * Scaffold popupStates 渲染——排在 dialogStates 之后，菜单
+ * 恒在抽屉/对话框之上（旧实现菜单画在 SheetHost 的 Box 里，
+ * sheet 改注册根宿主后会被 scrim 盖住）。enableWindowDim=false
+ * 时官方 PopupEntry 垫一层不可见全屏消费层，外点只关菜单、
+ * 不穿透点击下层页面/抽屉行（嵌套双可点）；返回键由
+ * GlassMenuOverlay 自带 BackHandler 处理，故
+ * enableBackHandler=false 防双重消费。visible 在请求存续期
+ * 恒 true，开关 morph 由 GlassPopup 的 show 驱动，请求注销
+ * （退场播完）后本层随之卸载。
+ */
+@Composable
+private fun MenuPopupHostLayer(request: MenuRequest) {
+    val visible = remember(request.id) { mutableStateOf(true) }
+    MiuixPopupUtils.PopupLayout(
+        visible = visible,
+        enableWindowDim = false,
+        enableBackHandler = false,
+        enterTransition = EnterTransition.None,
+        exitTransition = ExitTransition.None,
+        renderInRootScaffold = true,
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            GlassMenuOverlay(request)
         }
     }
 }
@@ -384,128 +469,143 @@ fun SheetHostScaffold(content: @Composable () -> Unit) {
  * 看门狗。
  */
 @Composable
-private fun rememberOfficialSheetShow(state: SheetHostState, req: SheetRequest): Boolean {
-    var entered by remember(req.id) { mutableStateOf(false) }
-    LaunchedEffect(req.id) { entered = true }
-    LaunchedEffect(state.closing, entered) {
-        if (!state.closing) return@LaunchedEffect
+private fun rememberOfficialSheetShow(
+    state: SheetHostState,
+    entry: SheetHostState.Entry,
+): Boolean {
+    val id = entry.request.id
+    var entered by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) { entered = true }
+    LaunchedEffect(entry.closing, entered) {
+        if (!entry.closing) return@LaunchedEffect
         if (!entered) {
-            state.finish(req.id)
+            state.finish(id)
             return@LaunchedEffect
         }
         delay(900L)
-        if (state.request?.id === req.id && state.closing) {
-            state.finish(req.id)
+        if (entry.closing && state.entries.any { it === entry }) {
+            state.finish(id)
         }
     }
-    return entered && !state.closing
+    return entered && !entry.closing
 }
 
-/**
- * 官方 Glass Overlay 的专用宿主：透明全屏 Scaffold 提供
- * MiuixPopupHost，Glass* 以 renderInRootScaffold=false 注册
- * 到它自身。只在有请求时组合；透明底不消费触摸（Scrim/dim
- * 由官方 DialogEntry 与面板布局承担），insets 清零避免与
- * 页面 Scaffold 重复计算。
- */
 @Composable
-internal fun GlassOverlayHost(content: @Composable () -> Unit) {
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        // popupHost 走官方默认 MiuixPopupHost（本宿主的存在
-        // 理由）；snackbarHost 显式留空，全局 Snackbar 只挂
-        // 根 Scaffold 槽（见 AppSnackbar），临时宿主不抢队列。
-        snackbarHost = {},
+private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Entry) {
+    val req = entry.request
+    val backdrop = req.backdrop
+    GlassBottomSheet(
+        onDismissRequest = { state.requestDismiss(req.id) },
+        show = rememberOfficialSheetShow(state, entry),
+        // 有页级录制注入才真采样；无注入/视频之上为 null，
+        // 走官方不透明回退，永不采样 SurfaceView。根 popupHost
+        // 在页级录制层之外渲染，满足官方「backdrop 排除宿主
+        // 与 scrim」要求。
+        backdrop = backdrop,
+        // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准）；
+        // 高度上限走官方 GlassBottomSheet 内部约束，不再自叠
+        // 90% 窗高上限。
+        modifier = req.modifier,
+        title = req.title,
+        // 官方默认：注册最外层 Scaffold（AppThemeHost 根
+        // Scaffold 的 MiuixPopupHost），不再自带临时 Scaffold。
+        renderInRootScaffold = true,
+        sheetMaxWidth = BottomSheetDefaults.maxWidth,
+        // 宿主背景色官方：显式 containerColor 优先，否则同
+        // GlassBottomSheet 默认（有 backdrop 且支持 shader 时
+        // background，否则 GlassBottomSheetDefaults 画布色）。
+        containerColor = req.containerColor ?: if (
+            backdrop != null && isRuntimeShaderSupported()
+        ) {
+            MiuixTheme.colorScheme.background
+        } else {
+            GlassBottomSheetDefaults.containerColor()
+        },
+        // 描边 Middle（官方 GlassBottomSheetDefaults.stroke）；
+        // material/dimColor 走官方默认（60dp dialogGlass
+        // α0.72 染色、黑 20% Scrim）。
+        stroke = GlassBottomSheetDefaults.stroke(),
+        onDismissFinished = { state.finish(req.id) },
+        // insideMargin 官方 Glass 档（12dp，存量 24dp 退役；
+        // 内容自带 padding 不再补偿宿主边距）；outsideMargin 官方。
+        insideMargin = GlassBottomSheetDefaults.InsideMargin,
+        outsideMargin = BottomSheetDefaults.outsideMargin,
+        allowDismiss = req.dismissible,
+        // header 走官方 headerBottomContent 槽（标题行之下固定区），
+        // 宿主 locals 显式带入（同正文）。
+        headerBottomContent = {
+            req.headerContent?.let { header ->
+                SheetRequestLocals(state, req) { header() }
+            }
+        },
     ) {
-        content()
+        SheetRequestContent(state, req)
     }
 }
 
 @Composable
-private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
+private fun OfficialDialog(state: SheetHostState, entry: SheetHostState.Entry) {
+    val req = entry.request
     val backdrop = req.backdrop
-    GlassOverlayHost {
-        GlassBottomSheet(
-            onDismissRequest = { state.requestDismiss(req.id) },
-            show = rememberOfficialSheetShow(state, req),
-            // 有页级录制注入才真采样；无注入/视频之上为 null，
-            // 走官方不透明回退，永不采样 SurfaceView。
-            backdrop = backdrop,
-            // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准）；
-            // 高度上限走官方 GlassBottomSheet 内部约束，不再自叠
-            // 90% 窗高上限。
-            modifier = req.modifier,
-            title = req.title,
-            renderInRootScaffold = false,
-            sheetMaxWidth = BottomSheetDefaults.maxWidth,
-            // 宿主背景色官方：显式 containerColor 优先，否则同
-            // GlassBottomSheet 默认（有 backdrop 且支持 shader 时
-            // background，否则 GlassBottomSheetDefaults 画布色）。
-            containerColor = req.containerColor ?: if (
-                backdrop != null && isRuntimeShaderSupported()
-            ) {
-                MiuixTheme.colorScheme.background
-            } else {
-                GlassBottomSheetDefaults.containerColor()
-            },
-            // 描边 Middle（官方 GlassBottomSheetDefaults.stroke）；
-            // material/dimColor 走官方默认（60dp dialogGlass
-            // α0.72 染色、黑 20% Scrim）。
-            stroke = GlassBottomSheetDefaults.stroke(),
-            onDismissFinished = { state.finish(req.id) },
-            // insideMargin 官方 Glass 档（12dp，存量 24dp 退役；
-            // 内容自带 padding 不再补偿宿主边距）；outsideMargin 官方。
-            insideMargin = GlassBottomSheetDefaults.InsideMargin,
-            outsideMargin = BottomSheetDefaults.outsideMargin,
-            allowDismiss = req.dismissible,
-        ) {
-            SheetRequestContent(state, req, includeHeader = true)
-        }
-    }
-}
-
-@Composable
-private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
-    val backdrop = req.backdrop
-    GlassOverlayHost {
-        GlassDialog(
-            onDismissRequest = { state.requestDismiss(req.id) },
-            show = rememberOfficialSheetShow(state, req),
-            backdrop = backdrop,
-            modifier = req.modifier,
-            renderInRootScaffold = false,
-            // 官方 title/summary 槽（官方字阶/色）；String 版
-            // AVBoxAlertDialog 经此渲染，旧 composable 槽位版
-            // 两者为 null、标题仍在内容区（待调用方迁移）。
-            title = req.dialogTitle,
-            summary = req.dialogSummary,
-            // 宿主背景色官方 background；material/stroke/dimColor
-            // 走官方默认（60dp dialogGlass α0.72、Small 描边、
-            // 黑 20% Scrim）。
-            containerColor = req.containerColor ?: GlassDialogDefaults.containerColor(),
-            onDismissFinished = { state.finish(req.id) },
-            outsideMargin = DialogDefaults.outsideMargin,
-            insideMargin = DialogDefaults.insideMargin,
-            maxWidth = DialogMaxWidth,
-            // largeScreen 走官方默认（DialogDefaults.isLargeScreen
-            // 按窗宽判定：小屏底附着、大屏居中），不再强制居中；
-            // minWidth 亦官方（原自创 280dp 退役）。
-        ) {
-            SheetRequestContent(state, req, includeHeader = false)
-        }
+    GlassDialog(
+        onDismissRequest = { state.requestDismiss(req.id) },
+        show = rememberOfficialSheetShow(state, entry),
+        backdrop = backdrop,
+        modifier = req.modifier,
+        // 官方默认：注册最外层 Scaffold 的 MiuixPopupHost。
+        renderInRootScaffold = true,
+        // 官方 title/summary 槽（官方字阶/色）；String 版
+        // AVBoxAlertDialog 经此渲染，旧 composable 槽位版
+        // 两者为 null、标题仍在内容区（待调用方迁移）。
+        title = req.dialogTitle,
+        summary = req.dialogSummary,
+        // 宿主背景色官方 background；material/stroke/dimColor
+        // 走官方默认（60dp dialogGlass α0.72、Small 描边、
+        // 黑 20% Scrim）。
+        containerColor = req.containerColor ?: GlassDialogDefaults.containerColor(),
+        onDismissFinished = { state.finish(req.id) },
+        outsideMargin = DialogDefaults.outsideMargin,
+        insideMargin = DialogDefaults.insideMargin,
+        maxWidth = DialogMaxWidth,
+        // largeScreen 走官方默认（DialogDefaults.isLargeScreen
+        // 按窗宽判定：小屏底附着、大屏居中），不再强制居中；
+        // minWidth 亦官方（原自创 280dp 退役）。
+    ) {
+        SheetRequestContent(state, req)
     }
 }
 
 /**
  * 请求内容包装：喂 LocalSheetDismiss/LocalSheetDismissThen 与
- * Miuix LocalContentColor，headerContent 固定在滚动区
- * 之上（旧宿主 header 不随内容滚动），isScrollable 时内容区
- * 独立纵滚（与旧宿主一致，LazyColumn 调用点均传 false）。
+ * Miuix LocalContentColor；header 经官方 headerBottomContent
+ * 槽固定在标题区，isScrollable 时内容区独立纵滚（与旧宿主
+ * 一致，LazyColumn 调用点均传 false）。
  */
 @Composable
-private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includeHeader: Boolean) {
+private fun SheetRequestLocals(
+    state: SheetHostState,
+    req: SheetRequest,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        // 内容在根 popupHost 位组合，注册点的 CompositionLocal
+        // 不随行：宿主/关闭回调/backdrop/模糊抑制必须在此
+        // 显式带入。LocalSheetHost 带入后，嵌套请求（抽屉/
+        // 对话框内再开菜单/对话框）注册同一栈宿主叠在父层
+        // 之上（官方嵌套 dialog 形态），菜单不再退到独立
+        // Popup 窗口、嵌套对话框不再另建本地宿主。
+        LocalSheetHost provides state,
+        LocalSheetDismiss provides { state.requestDismiss(req.id) },
+        LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
+        LocalSheetBackdrop provides req.backdrop,
+        LocalOverlayBlurSuppression provides req.blurSuppression,
+        LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+        content = content,
+    )
+}
+
+@Composable
+private fun SheetRequestContent(state: SheetHostState, req: SheetRequest) {
     // GlassDialog 无 allowDismiss 参数：不可关闭时官方预测返回
     // 手势完成后若 show 保持 true，面板缩放/变暗进度不会复位。
     // 内容内后注册的 BackHandler 先于官方 NavigationBackHandler
@@ -513,18 +613,8 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includ
     if (req.variant == SheetVariant.CENTER && !req.dismissible) {
         PlatformBackHandler { req.onDismissRequest() }
     }
-    CompositionLocalProvider(
-        LocalSheetDismiss provides { state.requestDismiss(req.id) },
-        LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
-        // 嵌套请求（抽屉/对话框内再开菜单/对话框）沿用同一
-        // 页级 backdrop，不因宿主位在注入子树外而丢采样。
-        LocalSheetBackdrop provides req.backdrop,
-        LocalContentColor provides MiuixTheme.colorScheme.onSurface,
-    ) {
+    SheetRequestLocals(state, req) {
         Column {
-            if (includeHeader) {
-                req.headerContent?.invoke()
-            }
             if (req.isScrollable) {
                 Column(
                     modifier = Modifier

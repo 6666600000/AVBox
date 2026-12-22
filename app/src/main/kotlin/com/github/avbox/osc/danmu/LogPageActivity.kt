@@ -13,17 +13,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
@@ -45,12 +41,14 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
+import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.theme.AVBoxTheme
 import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.ui.theme.paletteStyleByName
 import java.io.File
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -135,11 +133,10 @@ internal fun DanmuThemeHost(content: @Composable () -> Unit) {
     ) {
         // 官方 Snackbar 接法同 AppThemeHost：挂根 Scaffold 的
         // snackbarHost 槽（日志两页独立 Activity）；透明底 +
-        // insets 清零、popupHost 置空不抢各页弹窗宿主。
+        // insets 清零、popupHost 走官方默认。
         Scaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            popupHost = {},
             snackbarHost = { AppSnackbar.Host() },
         ) {
             content()
@@ -164,33 +161,30 @@ private fun LogPageScreen(
     // null = 读取失败（真 Error 带重试重读）；空串 = 暂无日志（Empty）。
     var displayedLog by remember { mutableStateOf(initialLog) }
     var enabled by remember { mutableStateOf(initialEnabled) }
+    val logScrollState = rememberScrollState()
     // 设置形态：官方顶栏脚手架（返回钮带无障碍名）+ 设置分组卡
     // 开关行 + 官方 Card 日志容器；主题经 DanmuThemeHost 直读
     // ThemeSettingsStore 与主 App 联动（见文件头注释）。
+    // 日志页规格同其他设置子页：官方大标题顶栏（非自组小标题）、
+    // 首距 12、分组卡外边距 12、卡距 12、尾距 12 + 导航栏 inset。
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.title3,
-                color = MiuixTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        },
+        largeTitle = title,
         navigationIcon = {
             TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onBack)
         },
-        collapseEnabled = false,
     ) { topPad, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topPad)
-                .navigationBarsPadding(),
+                .padding(top = topPad + 12.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp),
         ) {
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.SINGLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.logvar_record),
+                        leadingIcon = MiuixIcons.Symbol.Log1,
                         checked = enabled,
                         onCheckedChange = { checked ->
                             enabled = checked
@@ -203,7 +197,7 @@ private fun LogPageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
                     color = MiuixTheme.colorScheme.surfaceContainer,
@@ -233,7 +227,7 @@ private fun LogPageScreen(
                     else -> Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .settingsPageScroll(logScrollState)
                             .padding(16.dp),
                     ) {
                         SelectionContainer {
@@ -248,17 +242,35 @@ private fun LogPageScreen(
                     }
                 }
             }
+            // 按钮行与卡同列宽（外边距 12、间距 12，官方 Button
+            // 默认 InsideMargin/MinHeight/button 字阶）：导出主钮、
+            // 复制次钮、清除危险色（error/onError，同官方
+            // GlassDialogButtonRole.Destructive 取色）；无日志时
+            // 三钮禁用，不再导出/复制空占位文案。
+            val hasLog = !displayedLog.isNullOrEmpty()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Button(onClick = { onExport(displayedLog?.ifEmpty { emptyText } ?: emptyText) }, modifier = Modifier.weight(1f)) {
-                    Text(exportText)
+                Button(
+                    onClick = { onExport(displayedLog.orEmpty()) },
+                    modifier = Modifier.weight(1f),
+                    enabled = hasLog,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(exportText, style = MiuixTheme.textStyles.button)
                 }
-                Button(onClick = { onCopy(displayedLog?.ifEmpty { emptyText } ?: emptyText) }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.logvar_copy_log))
+                Button(
+                    onClick = { onCopy(displayedLog.orEmpty()) },
+                    modifier = Modifier.weight(1f),
+                    enabled = hasLog,
+                ) {
+                    Text(
+                        stringResource(Res.string.logvar_copy_log),
+                        style = MiuixTheme.textStyles.button,
+                    )
                 }
                 Button(
                     onClick = {
@@ -266,11 +278,18 @@ private fun LogPageScreen(
                         displayedLog = ""
                     },
                     modifier = Modifier.weight(1f),
+                    enabled = hasLog,
+                    colors = ButtonDefaults.buttonColors(
+                        color = MiuixTheme.colorScheme.error,
+                        contentColor = MiuixTheme.colorScheme.onError,
+                    ),
                 ) {
-                    Text(stringResource(Res.string.logvar_clear_log))
+                    Text(
+                        stringResource(Res.string.logvar_clear_log),
+                        style = MiuixTheme.textStyles.button,
+                    )
                 }
             }
-            Spacer(Modifier.height(4.dp))
         }
     }
 }

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +43,7 @@ import com.github.avbox.osc.bean.TmdbDetail
 import com.github.avbox.osc.bean.TmdbPerson
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.MiuixChip
-import com.github.avbox.osc.ui.components.SheetHeightFraction
+import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.util.TmdbImages
@@ -56,9 +55,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 
 private val CastAvatarSize = 80.dp
 
@@ -388,20 +384,23 @@ private fun TmdbCastSheet(
     member: TmdbCastMember,
     onDismiss: () -> Unit,
 ) {
+    val personState = rememberCastPerson(state, host, member.id)
+    val person = (personState as? CastPersonState.Ready)?.person
+    // 头像/姓名行走官方 headerBottomContent 槽（经宿主
+    // headerContent 转发）：固定在标题区之下、不随简介
+    // 滚动。容器色不覆写走宿主官方画布/玻璃；高度内容
+    // 自适应（上限 0.9 屏高），简介短时收拢、不再固定 0.6。
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(SheetHeightFraction),
-    ) {
-        val personState = rememberCastPerson(state, host, member.id)
-        val person = (personState as? CastPersonState.Ready)?.person
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // 内容边距与官方宿主 insideMargin 同步 12dp（原 24 双叠）。
-                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        modifier = Modifier.heightIn(max = (screenHeightDp() * 0.9f).dp),
+        headerContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                // 与正文列同几何：宿主 insideMargin 12 之外
+                // 再留 12，头像列与简介列左缘对齐（原量测）。
+                modifier = Modifier.padding(horizontal = 12.dp),
+            ) {
                 AsyncImage(
                     model = TmdbImages.profileUrl(
                         person?.profilePath?.takeIf { it.isNotEmpty() } ?: member.profilePath,
@@ -434,11 +433,17 @@ private fun TmdbCastSheet(
                     }
                 }
             }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp),
+        ) {
             if (personState is CastPersonState.Loading) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
                         .padding(top = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -453,7 +458,9 @@ private fun TmdbCastSheet(
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
+                            // fill=false：短简介按内容收拢，长简介
+                            // 吃满上限滚动。
+                            .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
                             .padding(top = 16.dp),
                     )

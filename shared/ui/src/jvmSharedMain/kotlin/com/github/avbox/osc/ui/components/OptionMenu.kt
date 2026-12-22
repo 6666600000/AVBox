@@ -55,7 +55,9 @@ fun AVBoxOptionMenu(
         sizing = GlassPopupSizing(),
     ) {
         Column(
-            modifier = Modifier.widthIn(
+            // 调用方 modifier 落到菜单面板（此前参数被忽略）；
+            // 官方 sizing 宽度档在其后钳制。
+            modifier = modifier.widthIn(
                 min = GlassPopupDefaults.MinWidth,
                 max = GlassPopupDefaults.MaxWidth,
             ),
@@ -139,13 +141,14 @@ fun SettingsOptionMenuRow(
         // 官方 GlassDropdownPreference：value + CallOutMenu
         // 上下箭头（DropdownArrowEndAction）、Role.DropdownList、
         // holdDownState 随弹窗挂载、禁用标题/摘要/value/箭头
-        // 一并置灰、空选项自动禁用。弹窗经 Scaffold popupHost
-        // 渲染（AppTopBarScaffold 已启用官方 MiuixPopupHost，
-        // renderInRootScaffold=false 挂页面 Scaffold，不与
-        // SheetHost 单槽宿主争抢）；backdrop 取页级录制层
-        // （同 AnchoredMenu 发起点捕获，弹窗不在录制层内，
-        // 不自采样），无注入时官方不透明回退。徽章/前置图标
-        // 经 startAction 原样保留。
+        // 一并置灰、空选项自动禁用。弹窗走官方默认
+        // renderInRootScaffold=true 注册根 Scaffold
+        // popupStates（排在 dialogStates 之后，抽屉内下拉亦
+        // 在抽屉之上；官方 PopupEntry 消费层挡外点穿透，
+        // 行本身在弹窗打开期间不可再点，不双触发）；backdrop
+        // 取页级录制层（同 AnchoredMenu 发起点捕获，弹窗不在
+        // 录制层内，不自采样），无注入时官方不透明回退。
+        // 徽章/前置图标经 startAction 原样保留。
         GlassDropdownPreference(
             onSelectedIndexChange = onSelect,
             items = options,
@@ -155,7 +158,6 @@ fun SettingsOptionMenuRow(
             modifier = modifier,
             enabled = enabled,
             showValue = valueText != null,
-            renderInRootScaffold = false,
             summary = subtitle,
             startAction = startAction,
         )
@@ -194,8 +196,12 @@ fun SettingsOptionMenuRow(
                 }
             },
             onClick = {
-                expanded = !expanded
-                if (expanded) {
+                // 只开不 toggle：菜单打开期间外点由官方
+                // PopupEntry 消费层拦截关闭，行点击若再 toggle
+                // 会与外点关闭双触发（关后立刻重开）。同官方
+                // GlassDropdownPreference 的实际可达语义。
+                if (!expanded) {
+                    expanded = true
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
                 }
             },
