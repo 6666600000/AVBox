@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,7 +50,6 @@ import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.RowLeadingIcon
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
@@ -67,7 +67,6 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox
@@ -76,7 +75,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -106,14 +104,17 @@ fun ConfigManageScreen(
     val isTmdb = mode == ConfigMode.Tmdb
     val currentItems = if (isVod) state.vodItems else state.liveItems
 
-    val configOverlay = if (isVod && currentItems.isEmpty()) {
-        LoadStateOverlayData(
+    val configOverlay = when {
+        state.loadError && currentItems.isEmpty() ->
+            LoadStateOverlayData(state = LoadState.Error())
+
+        isVod && currentItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.config_empty_subscribe),
             emptyIcon = MiuixIcons.Symbol.NoContent,
         )
-    } else {
-        null
+
+        else -> null
     }
 
     LaunchedEffect(state.toastEvent) {
@@ -383,6 +384,9 @@ fun ConfigManageScreen(
         LoadStateOverlay(
             data = configOverlay,
             modifier = Modifier.fillMaxSize(),
+            errorText = stringResource(Res.string.common_load_failed_network),
+            retryText = stringResource(Res.string.common_retry),
+            onRetry = actions.retryLoad,
         )
     }
 
@@ -416,34 +420,13 @@ fun ConfigManageScreen(
     val pending = state.pendingSwitch
     if (pending != null) {
         AVBoxAlertDialog(
+            title = stringResource(Res.string.dialog_source_disabled_title),
+            summary = stringResource(Res.string.dialog_source_disabled_message, pending.item.name),
+            confirmText = stringResource(Res.string.dialog_source_disabled_confirm),
+            onConfirm = { actions.enableAndSwitch() },
+            dismissText = stringResource(Res.string.common_cancel),
+            onDismiss = { actions.cancelPendingSwitch() },
             onDismissRequest = { actions.cancelPendingSwitch() },
-            title = {
-                Text(
-                    stringResource(Res.string.dialog_source_disabled_title),
-                    style = MiuixTheme.textStyles.title2,
-                )
-            },
-            text = {
-                Text(
-                    stringResource(Res.string.dialog_source_disabled_message, pending.item.name),
-                    style = MiuixTheme.textStyles.body2,
-                )
-            },
-            confirmButton = {
-                val dismissThen = LocalSheetDismissThen.current
-                TextButton(
-                    text = stringResource(Res.string.dialog_source_disabled_confirm),
-                    onClick = { dismissThen { actions.enableAndSwitch() } },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
-            },
-            dismissButton = {
-                val dismissAnimated = LocalSheetDismiss.current
-                TextButton(
-                    text = stringResource(Res.string.common_cancel),
-                    onClick = { dismissAnimated() },
-                )
-            },
         )
     }
 
@@ -475,7 +458,8 @@ private fun RepoSwitchSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.config_switch_repo),
-        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        // 不覆盖 containerColor，走官方画布色（同 EpgSheet/
+        // SearchSettingsSheet）；内层白卡浮于画布之上。
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         SettingsGroup(
@@ -560,7 +544,7 @@ private fun SubscribeCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -572,7 +556,8 @@ private fun SubscribeCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RowLeadingIcon(MiuixIcons.Symbol.Import, enabled = true)
@@ -580,7 +565,7 @@ private fun SubscribeCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = item.name,
-                        style = MiuixTheme.textStyles.headline2,
+                        style = MiuixTheme.textStyles.headline1,
                         color = MiuixTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -628,7 +613,7 @@ private fun SubscribeCard(
 @Composable
 private fun DisabledSourceTag() {
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(8.dp),
         color = MiuixTheme.colorScheme.errorContainer,
     ) {
         Text(
@@ -664,17 +649,19 @@ private fun AddSubscribeDialog(
         }
     }
     AVBoxAlertDialog(
+        title = title,
+        confirmText = stringResource(Res.string.common_save),
+        onConfirm = { onSave(name.trim(), url.trim()) },
+        confirmEnabled = url.isNotBlank(),
         onDismissRequest = onDismiss,
-        title = {
+    ) {
+        // 官方 title 槽为纯 String，文件选择图标移入 content
+        // 顶部右对齐行（原标题行右端图标语义不变）。
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
             ) {
-                Text(
-                    text = title,
-                    style = MiuixTheme.textStyles.title2,
-                    modifier = Modifier.weight(1f),
-                )
                 IconButton(
                     onClick = {
                         onPickFile { pickedName, pickedApi ->
@@ -691,40 +678,28 @@ private fun AddSubscribeDialog(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
                         contentDescription = stringResource(Res.string.config_pick_local),
                         tint = MiuixTheme.colorScheme.onSurface,
-                                            )
+                    )
                 }
             }
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                TextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = stringResource(Res.string.config_field_name),
-                )
-                Spacer(Modifier.height(12.dp))
-                TextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    label = stringResource(Res.string.config_field_url),
-                )
-                urlHint?.let { hint ->
-                    Box(modifier = Modifier.padding(start = 4.dp, top = 6.dp)) { hint() }
-                }
-            }
-        },
-        confirmButton = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextButton(
-                text = stringResource(Res.string.common_save),
-                onClick = { dismissThen { onSave(name.trim(), url.trim()) } },
-                enabled = url.isNotBlank(),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
+            Spacer(Modifier.height(12.dp))
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = stringResource(Res.string.config_field_name),
             )
-        },
-    )
+            Spacer(Modifier.height(12.dp))
+            TextField(
+                value = url,
+                onValueChange = { url = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = stringResource(Res.string.config_field_url),
+            )
+            urlHint?.let { hint ->
+                Box(modifier = Modifier.padding(start = 4.dp, top = 6.dp)) { hint() }
+            }
+        }
+    }
 }

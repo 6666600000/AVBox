@@ -68,7 +68,6 @@ fun PlayerOverlay(
     gestureHandler: VideoGestureHandler,
     gestureSession: (width: Int, height: Int, screenWidth: Int, downY: Float) -> VideoGestureSession,
     onTapPending: () -> Unit,
-    tipIndicatorSize: Dp? = null,
     subtitleSheet: @Composable (SubtitleSheetState, () -> Unit) -> Unit = { _, _ -> },
     subtitleSearchSheet: @Composable (SubtitleSearchSheetState, () -> Unit) -> Unit = { _, _ -> },
     loadingVisibleOverride: Boolean? = null,
@@ -95,7 +94,7 @@ fun PlayerOverlay(
             ),
     ) {
         val iconBox = playerIconBox(maxWidth - playerEdgePadding() * 2)
-        PlayerTipLayer(state, tipIndicatorSize)
+        PlayerTipLayer(state)
         PlayerSlideVisibility(
             visible = state.topLeftVisible || (state.topRightVisible && !state.previewMode),
             fromTop = true,

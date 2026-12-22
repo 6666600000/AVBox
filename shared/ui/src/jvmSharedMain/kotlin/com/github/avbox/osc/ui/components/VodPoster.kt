@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.Image
@@ -221,7 +220,6 @@ private fun PosterFallback(name: String?) {
                 color = Color.White,
                 fontSize = charSize,
                 lineHeight = charSize,
-                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 platformStyle = platformTextStyleNoFontPadding(),
             ),

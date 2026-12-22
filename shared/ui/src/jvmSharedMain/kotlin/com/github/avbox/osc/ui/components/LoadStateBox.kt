@@ -32,9 +32,14 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val EmptyIconContainerSize = 96.dp
+// 徽章几何与全站 SettingsIconBadge 同档（官方 Icon 默认 24dp、
+// 盒 40dp、圆角 12dp）；旧 96/40/28 无官方出处已退役，
+// 卡内/面板内空态也因此可直接复用本组件。
+private val EmptyIconContainerSize = 40.dp
 
-private val EmptyIconSize = 40.dp
+private val EmptyIconSize = 24.dp
+
+private val EmptyIconCornerRadius = 12.dp
 
 private const val EmptyIconEnterScale = 0.8f
 
@@ -138,8 +143,8 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
                     scaleY = scale
                     alpha = fade.value
                 }
-                .clip(RoundedCornerShape(28.dp))
-                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                .clip(RoundedCornerShape(EmptyIconCornerRadius))
+                .background(MiuixTheme.colorScheme.dividerLine),
         )
         Icon(
             painter = rememberSymbolPainter(icon),

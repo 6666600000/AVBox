@@ -1,10 +1,7 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -14,12 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
@@ -27,8 +24,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-
-private val OptionMenuIconSize = 22.dp
 
 @Composable
 fun AVBoxOptionMenu(
@@ -81,16 +76,20 @@ fun AVBoxOptionMenuAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
-            contentDescription = contentDescription,
-            tint = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .clickable { expanded = true }
-                .padding(4.dp)
-                .size(OptionMenuIconSize),
-        )
+        // 官方 IconButton：40dp 触控面 + 默认 24dp 图标
+        // （旧自绘 22dp 图标 + 4dp padding = 30dp 触控面退役）。
+        IconButton(
+            onClick = { expanded = true },
+            cornerRadius = 20.dp,
+            minWidth = 40.dp,
+            minHeight = 40.dp,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                contentDescription = contentDescription,
+                tint = MiuixTheme.colorScheme.onSurface,
+            )
+        }
         // 锚点标记对齐图标底末角：面板在图标下方展开、右缘与
         // 图标右缘对齐（官方 placement 夹紧），不覆盖图标。
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {

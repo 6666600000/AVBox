@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,7 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
 import com.github.avbox.osc.dlna.CastDevice
@@ -203,11 +203,11 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                         }
                     }
                     if (!canScan) {
-                        Text(
-                            text = stringResource(Res.string.cast_permission_hint),
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            style = playerTextStyle(PlayerDims.TS_20),
-                            textAlign = TextAlign.Center,
+                        LoadStateBox(
+                            state = LoadState.Error(),
+                            emptyText = "",
+                            errorText = stringResource(Res.string.cast_permission_hint),
+                            retryText = "",
                             modifier = Modifier.align(Alignment.Center),
                         )
                     } else if (deviceList.isEmpty() && !searchFinished) {
@@ -224,10 +224,11 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                             )
                         }
                     } else if (deviceList.isEmpty() && searchFinished) {
-                        Text(
-                            text = stringResource(Res.string.cast_no_device),
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            style = playerTextStyle(PlayerDims.TS_20),
+                        LoadStateBox(
+                            state = LoadState.Empty,
+                            emptyText = stringResource(Res.string.cast_no_device),
+                            errorText = "",
+                            retryText = "",
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }

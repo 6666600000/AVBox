@@ -2,9 +2,11 @@ package com.github.avbox.osc.ui.player
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.platform.DanmuSource
+import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.bean.DanmuSearchResult
 import com.github.avbox.osc.player.state.DanmuSearchSheetState
@@ -189,6 +193,8 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
     var word by remember { mutableStateOf(sheet.searchWord) }
     var results by remember { mutableStateOf(emptyList<DanmuSearchResult>()) }
     var loading by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
+    var searchFailed by remember { mutableStateOf(false) }
 
     val search: (String) -> Unit = { raw ->
         val w = raw.trim()
@@ -196,6 +202,8 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
             PlatformToast.show(emptyTip)
         } else {
             loading = true
+            searched = true
+            searchFailed = false
             results = emptyList()
             scope.launch {
                 val outcome = DanmuSource.search(w, sheet.episode)
@@ -203,14 +211,11 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                 if (list == null) {
                     loading = false
                     results = emptyList()
-                    outcome.exceptionOrNull()?.message?.let { PlatformToast.show(it) }
+                    searchFailed = true
                     return@launch
                 }
                 loading = false
                 results = list
-                if (list.isEmpty()) {
-                    PlatformToast.show(notFoundTip)
-                }
             }
         }
     }
@@ -232,7 +237,9 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                 Row(
                     Modifier
                         .padding(horizontal = playerDim(PlayerDims.VS_30))
-                        .height(playerDim(PlayerDims.VS_50)),
+                        // 官方 TextField InsideMargin 高于旧自组
+                        // 输入框，行高改最小值防裁切。
+                        .heightIn(min = playerDim(PlayerDims.VS_50)),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SheetInput(
@@ -252,7 +259,24 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                         .padding(horizontal = playerDim(PlayerDims.VS_30)),
                 ) {
                     if (loading) {
-                        SheetLoading(size = playerDim(PlayerDims.VS_50))
+                        SheetLoading()
+                    } else if (searchFailed) {
+                        LoadStateBox(
+                            state = LoadState.Error(),
+                            emptyText = "",
+                            errorText = stringResource(Res.string.common_load_failed_network),
+                            retryText = stringResource(Res.string.common_retry),
+                            onRetry = { search(word) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (searched && results.isEmpty()) {
+                        LoadStateBox(
+                            state = LoadState.Empty,
+                            emptyText = notFoundTip,
+                            errorText = "",
+                            retryText = "",
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_5))) {
                             itemsIndexed(results) { _, item ->

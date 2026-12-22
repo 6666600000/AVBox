@@ -1,7 +1,5 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,9 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.BorderStroke
+import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
@@ -23,11 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
@@ -47,8 +45,6 @@ private val SourceCardShapeRight = RoundedCornerShape(
     topEnd = 16.dp,
     bottomEnd = 16.dp,
 )
-
-private val ExactCardShape = RoundedCornerShape(16.dp)
 
 @Composable
 fun SearchSettingsSheet(
@@ -70,7 +66,8 @@ fun SearchSettingsSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.search_settings),
-        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        // 不覆盖 containerColor：走官方 GlassBottomSheet 画布色
+        // （浅灰/深黑），白/深卡浮于其上。
         modifier = modifier.heightIn(max = maxSheetHeight),
         headerContent = if (showPosterStyle) {
             {
@@ -80,7 +77,7 @@ fun SearchSettingsSheet(
                     color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                // 官方 TabRowWithContour（白卡面上的描边轨道，45dp 高）；
+                // 官方 TabRowWithContour（画布色上的描边轨道，45dp 高）；
                 // 官方 TabRow 纯文本，原图标随之去掉。
                 TabRowWithContour(
                     tabs = listOf(
@@ -104,10 +101,10 @@ fun SearchSettingsSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             SettingsGroup(title = null) {
+                // 组单 Card（surfaceContainer 白/深卡）浮于官方
+                // 画布色抽屉之上，不再自压 surfaceContainerHigh。
                 SettingsCard(
                     position = SettingsCardPosition.SINGLE,
-                    color = MiuixTheme.colorScheme.surfaceContainerHigh,
-                    shape = ExactCardShape,
                 ) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.search_exact),
@@ -206,10 +203,17 @@ private fun SourceCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 多选官方形态 Checkbox（不再自绘圆点）；选中语言全站统一：
+    // 白卡 + primary 字 + 1dp primary 描边。未选中底色取
+    // surfaceContainerHighest：抽屉官方灰画布（浅 #F7F7F7）
+    // 上 surfaceContainerHigh（#F2F2F2）层级过近近乎融底，
+    // Highest（#E8E8E8/深 #3A3A3C）与画布可辨。
+    val colors = MiuixTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = shape,
-        color = MiuixTheme.colorScheme.surfaceContainerHigh,
+        color = if (selected) colors.surfaceContainer else colors.surfaceContainerHighest,
+        border = if (selected) BorderStroke(1.dp, colors.primary) else null,
         modifier = modifier,
     ) {
         Box(
@@ -221,28 +225,19 @@ private fun SourceCard(
                 style = MiuixTheme.textStyles.body2.copy(
                     fontWeight = FontWeight.Normal,
                 ),
-                color = MiuixTheme.colorScheme.onSurface,
+                color = if (selected) colors.primary else colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp),
             )
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(if (dotOnLeft) Alignment.CenterStart else Alignment.CenterEnd)
-                        .padding(horizontal = 12.dp)
-                        .size(14.dp)
-                        .border(2.dp, MiuixTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .background(MiuixTheme.colorScheme.primary, CircleShape),
-                    )
-                }
-            }
+            Checkbox(
+                state = if (selected) ToggleableState.On else ToggleableState.Off,
+                onClick = null,
+                modifier = Modifier
+                    .align(if (dotOnLeft) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(horizontal = 12.dp),
+            )
         }
     }
 }

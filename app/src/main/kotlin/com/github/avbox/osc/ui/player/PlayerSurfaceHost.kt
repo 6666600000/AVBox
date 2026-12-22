@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.layout
@@ -174,10 +173,9 @@ private fun SeekPreviewWindow(
                 " / " + PlayerTime.stringForTime(state.duration),
             color = Color.White,
             fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
             modifier = Modifier
                 .padding(top = 6.dp)
-                .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
+                .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }

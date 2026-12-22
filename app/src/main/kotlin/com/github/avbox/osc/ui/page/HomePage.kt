@@ -46,10 +46,12 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -469,7 +471,7 @@ fun HomePage(
             onDismissRequest = { showSourceSheet = false },
             modifier = Modifier.heightIn(max = (screenHeightDp * 0.9f).dp),
             title = stringResource(Res.string.home_subscription_source),
-            containerColor = MiuixTheme.colorScheme.surfaceContainer,
+            // 不覆盖 containerColor，走官方画布色。
             isScrollable = false,
         ) {
             val dismissAnimated = LocalSheetDismiss.current
@@ -635,6 +637,8 @@ private fun PartitionSection(
             Text(
                 text = title,
                 style = MiuixTheme.textStyles.title3,
+                // 分区标题与顶栏标题统一 title3 + Medium 批准档。
+                fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
@@ -650,29 +654,54 @@ private fun PartitionSection(
             HomePartitionState.Idle -> Unit
 
             HomePartitionState.Loading -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                // 与 Ready 真实卡同几何：LazyRow 同 contentPadding/
+                // 间距，骨架宽 = cardWidth(110dp) 而非 weight(1f)
+                // 均分，海报 2:3 + 6dp + subtitle 行高标题条
+                // （同 HomeGridSkeleton），切换真实卡不跳位。
+                val titleMeasurer = rememberTextMeasurer()
+                val titleStyle = MiuixTheme.textStyles.subtitle
+                val density = LocalDensity.current
+                val titleLine = remember(titleMeasurer, density, titleStyle) {
+                    with(density) { titleMeasurer.measure("M", style = titleStyle).size.height.toDp() }
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    userScrollEnabled = false,
                 ) {
-                    repeat(3) {
-                        SkeletonBox(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(2f / 3f)
-                                .clip(RoundedCornerShape(16.dp)),
-                            shape = RoundedCornerShape(16.dp),
-                        )
+                    items(6) {
+                        Column(
+                            modifier = Modifier.width(cardWidth),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(2f / 3f)
+                                    .clip(RoundedCornerShape(16.dp)),
+                                shape = RoundedCornerShape(16.dp),
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.6f)
+                                    .height(titleLine)
+                                    .clip(RoundedCornerShape(4.dp)),
+                                shape = RoundedCornerShape(4.dp),
+                            )
+                        }
                     }
                 }
             }
 
-            HomePartitionState.Empty -> Text(
-                text = stringResource(Res.string.common_empty_content),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(horizontal = 16.dp),
+            HomePartitionState.Empty -> LoadStateBox(
+                state = LoadState.Empty,
+                emptyText = stringResource(Res.string.common_empty_content),
+                errorText = "",
+                retryText = "",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             )
 
             HomePartitionState.Error -> {
@@ -740,6 +769,7 @@ private fun HomeCategoryChips(
         Text(
             text = stringResource(Res.string.home_all_categories),
             style = MiuixTheme.textStyles.title3,
+            fontWeight = FontWeight.Medium,
             color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
         )
@@ -751,7 +781,6 @@ private fun HomeCategoryChips(
                 HomeCapsule(
                     text = sort.name ?: "",
                     onClick = { onOpenSort(sort) },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
@@ -763,33 +792,35 @@ private fun HomeCapsule(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     trailingArrow: Boolean = false,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
+    // 并入统一 chip 几何：圆角 TabRowCornerRadius(12dp)、
+    // 内边距 14×8dp、未选中灰底 + onSurface 字（同 MiuixChip）；
+    // 首页压 Hero 背景保留玻璃面与尾箭头。
     Row(
         modifier = modifier
             .miuixGlassBar(
-                cornerRadius = 999.dp,
+                cornerRadius = 12.dp,
                 fallbackColor = MiuixTheme.colorScheme.surfaceContainerHigh,
                 shadow = false,
             )
             .clickable(onClick = onClick)
-            .padding(contentPadding),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
             style = MiuixTheme.textStyles.body2,
             fontWeight = fontWeight,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            color = MiuixTheme.colorScheme.onSurface,
             maxLines = 1,
         )
         if (trailingArrow) {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                tint = MiuixTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .size(20.dp)
                     .offset(x = HomeCapsuleArrowInset),

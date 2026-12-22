@@ -153,7 +153,7 @@ internal fun DetailContent(
                         ),
                     )
                     // A 白卡流灰画布：surface 浅 #F7F7F7 / 深纯黑，
-                    // 海报底部渐隐到画布，卡间透出画布色。顶栏玻璃仍
+                    // 海报底部圆角直切到画布，卡间透出画布色。顶栏玻璃仍
                     // 采样页级 PosterBackdrop 录制层，不受此底色影响。
                     cardFlow -> Modifier.background(MiuixTheme.colorScheme.surface)
                     else -> Modifier
@@ -263,6 +263,7 @@ internal fun DetailContent(
                     host = host,
                     onFollow = { followScheduleOpen = true },
                     onTmdbMatch = if (style2) openTmdbMatch else null,
+                    cardFlow = cardFlow,
                     posterUrl = LocalDetailHeroImage.current,
                     posterAlpha = if (inlinePosterVisible) 1f else 0f,
                     modifier = Modifier
@@ -372,6 +373,7 @@ private fun DetailInlineHeader(
     host: DetailHost,
     onFollow: () -> Unit,
     onTmdbMatch: (() -> Unit)?,
+    cardFlow: Boolean = false,
     posterUrl: String,
     posterAlpha: Float,
     modifier: Modifier = Modifier,
@@ -386,9 +388,31 @@ private fun DetailInlineHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = DetailInlineHeaderHorizontalPadding,
-                vertical = DetailInlineHeaderVerticalPadding,
+            // 白卡流：卡面 surfaceContainer + dividerLine 描边
+            // （纯黑分界同 DetailWhiteCard）。外边距 8 + 内边距 8
+            // 合计仍为原 16/12，海报坐标不变，飞行落点常量
+            // （DetailInlineHeader*Padding）无需改；样式二/flat
+            // 不进卡，保持原 padding 与透明底。
+            .then(
+                if (cardFlow) {
+                    Modifier
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .background(
+                            MiuixTheme.colorScheme.surfaceContainer,
+                            RoundedCornerShape(16.dp),
+                        )
+                        .border(
+                            1.dp,
+                            MiuixTheme.colorScheme.dividerLine,
+                            RoundedCornerShape(16.dp),
+                        )
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                } else {
+                    Modifier.padding(
+                        horizontal = DetailInlineHeaderHorizontalPadding,
+                        vertical = DetailInlineHeaderVerticalPadding,
+                    )
+                },
             ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -416,7 +440,7 @@ private fun DetailInlineHeader(
                 Text(
                     text = info.name ?: "TVBox",
                     style = MiuixTheme.textStyles.title4,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Normal,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -459,6 +483,18 @@ private fun DetailInlineHeader(
                 onCast = host::onCast,
                 onFollow = onFollow,
                 modifier = Modifier.padding(top = 12.dp),
+                // 白卡内走卡内嵌灰（同 Hero 信息卡），卡外保持默认。
+                containerColor = if (cardFlow) {
+                    MiuixTheme.colorScheme.surfaceContainerHigh
+                } else {
+                    MiuixTheme.colorScheme.secondaryVariant
+                },
+                contentColor = if (cardFlow) {
+                    MiuixTheme.colorScheme.onSurface
+                } else {
+                    MiuixTheme.colorScheme.onSecondaryVariant
+                },
+                fullWidth = cardFlow,
             )
         }
     }

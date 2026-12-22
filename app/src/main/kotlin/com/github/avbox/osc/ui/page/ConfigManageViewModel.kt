@@ -40,11 +40,13 @@ class ConfigManageViewModel(
     private val tmdbClientFactory: () -> TmdbApi.TmdbClient,
 ) : ViewModel() {
 
-    private val _vodItems = MutableStateFlow(loadSubscribes(SubscribeMode.Vod))
+    private val _loadError = MutableStateFlow(false)
+    val loadError = _loadError.asStateFlow()
+    private val _vodItems = MutableStateFlow(loadSubscribesOrEmpty(SubscribeMode.Vod))
     val isLiveApiLineMode: Boolean get() = ApiConfig.get().isLiveApiLineMode()
 
     val vodItems = _vodItems.asStateFlow()
-    private val _liveItems = MutableStateFlow(loadSubscribes(SubscribeMode.Live))
+    private val _liveItems = MutableStateFlow(loadSubscribesOrEmpty(SubscribeMode.Live))
     val liveItems = _liveItems.asStateFlow()
     private val _activeUrl = MutableStateFlow(KV.get(KVKeys.API_URL, ""))
     val activeUrl = _activeUrl.asStateFlow()
@@ -426,6 +428,23 @@ class ConfigManageViewModel(
 
     private fun loadSubscribes(mode: SubscribeMode): List<String> =
         KV.get(subscribeKeyOf(mode), ArrayList<String>()).toList()
+
+    // 初读失败（KV 类型损坏等）走真 Error 形态带重试，不显示成暂无订阅。
+    private fun loadSubscribesOrEmpty(mode: SubscribeMode): List<String> =
+        try {
+            loadSubscribes(mode)
+        } catch (e: Exception) {
+            AppLog.e("ConfigManage", e)
+            _loadError.value = true
+            emptyList()
+        }
+
+    fun retryLoad() {
+        _loadError.value = false
+        _vodItems.value = loadSubscribesOrEmpty(SubscribeMode.Vod)
+        _liveItems.value = loadSubscribesOrEmpty(SubscribeMode.Live)
+        refreshActiveSnapshot()
+    }
 
     private fun saveSubscribe(mode: SubscribeMode, name: String, url: String): List<String> {
         val value = (name.ifEmpty { url }) + SUBSCRIBE_SPLIT + url

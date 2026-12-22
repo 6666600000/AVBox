@@ -9,8 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
-import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.util.AppLanguage
 import com.github.avbox.osc.util.LanguageManager
@@ -18,8 +16,6 @@ import com.github.avbox.osc.util.restartApp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 
@@ -52,25 +48,17 @@ fun PreferenceLanguageRow() {
     }
     pending?.let {
         AVBoxAlertDialog(
+            title = stringResource(Res.string.settings_language_restart_title),
+            summary = stringResource(Res.string.settings_language_restart_message),
+            confirmText = stringResource(Res.string.common_confirm),
+            onConfirm = {
+                pending = null
+                restarting = true
+            },
+            dismissText = stringResource(Res.string.common_cancel),
+            // 取消回滚语言（存量 cancel 语义）；点外/返回同路。
+            onDismiss = cancel,
             onDismissRequest = cancel,
-            title = { Text(stringResource(Res.string.settings_language_restart_title)) },
-            text = { Text(stringResource(Res.string.settings_language_restart_message)) },
-            dismissButton = {
-                val dismissAnimated = LocalSheetDismiss.current
-                TextButton(text = stringResource(Res.string.common_cancel), onClick = { dismissAnimated() })
-            },
-            confirmButton = {
-                val dismissThen = LocalSheetDismissThen.current
-                TextButton(
-                    text = stringResource(Res.string.common_confirm),
-                    onClick = {
-                        dismissThen {
-                            pending = null
-                            restarting = true
-                        }
-                    },
-                )
-            },
         )
     }
     if (restarting) {

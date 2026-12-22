@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -36,7 +36,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import com.github.avbox.osc.data.settings.ThemeSettingsStore
+import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.theme.AVBoxTheme
+import com.github.avbox.osc.ui.theme.ThemeConfig
+import com.github.avbox.osc.ui.theme.paletteStyleByName
 import java.io.File
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Icon
@@ -56,25 +62,27 @@ private const val LogExportText = "导出日志"
  * LogVar 日志页（Miuix 全统一）：原纯原生 View 页 Compose 化，
  * 读日志/导出/复制/清除/记录开关逻辑原样保留（导出与复制仍用
  * 进入页面时读到的日志快照，清除只删文件并清空展示）。
- * 主题用 AVBoxTheme 默认配置（系统动态色/跟随系统）：AppThemeHost
- * 在 ui.settings，danmu 引它会与 DanmuSettingsUiMapper 的
- * ui.settings -> danmu 形成包循环（pkg_cycles 门禁）。
+ * 主题与主 App 联动：直读 ThemeSettingsStore 快照组 ThemeConfig
+ * （AppThemeHost 在 ui.settings，danmu 引它会与
+ * DanmuSettingsUiMapper 的 ui.settings -> danmu 形成包循环）。
  */
 class LogPageActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val log = runCatching {
+        fun readLog(): String? = runCatching {
             File(filesDir, "logvar-node.log").readText().takeLast(60000)
-        }.getOrDefault("").ifEmpty { LogEmptyText }
+        }.getOrNull()
         val prefs = getSharedPreferences("onebox_log", Context.MODE_PRIVATE)
         setContent {
-            AVBoxTheme {
+            val initialLog = remember { readLog() }
+            DanmuThemeHost {
                 LogPageScreen(
-                    initialLog = log,
+                    initialLog = initialLog,
+                    onReload = { readLog() },
                     initialEnabled = prefs.getBoolean("enabled", false),
                     onBack = { finish() },
-                    onExport = {
+                    onExport = { log ->
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_SUBJECT, LogTitle)
@@ -82,7 +90,7 @@ class LogPageActivity : ComponentActivity() {
                         }
                         startActivity(Intent.createChooser(send, LogExportText))
                     },
-                    onCopy = {
+                    onCopy = { log ->
                         val clipboard =
                             getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("log", log))
@@ -101,6 +109,22 @@ class LogPageActivity : ComponentActivity() {
             }
         }
     }
+}
+
+/** danmu 两页共用：主题与主 App 联动（直读 ThemeSettingsStore，避免 ui.settings 包循环）。 */
+@Composable
+internal fun DanmuThemeHost(content: @Composable () -> Unit) {
+    val themeSnapshot by ThemeSettingsStore.state.collectAsState()
+    AVBoxTheme(
+        config = ThemeConfig(
+            source = themeSnapshot.source,
+            mode = themeSnapshot.mode,
+            seedArgb = themeSnapshot.seedArgb,
+            style = paletteStyleByName(themeSnapshot.styleName),
+            pureBlack = themeSnapshot.pureBlack,
+        ),
+        content = content,
+    )
 }
 
 /** danmu 两页共用的 Miuix 顶栏壳（返回键 + 标题）。 */
@@ -140,14 +164,16 @@ internal fun DanmuTopBar(title: String, onBack: () -> Unit) {
 
 @Composable
 private fun LogPageScreen(
-    initialLog: String,
+    initialLog: String?,
     initialEnabled: Boolean,
     onBack: () -> Unit,
-    onExport: () -> Unit,
-    onCopy: () -> Unit,
+    onReload: () -> String?,
+    onExport: (String) -> Unit,
+    onCopy: (String) -> Unit,
     onClear: () -> Unit,
     onToggle: (Boolean) -> Unit,
 ) {
+    // null = 读取失败（真 Error 带重试重读）；空串 = 暂无日志（Empty）。
     var displayedLog by remember { mutableStateOf(initialLog) }
     var enabled by remember { mutableStateOf(initialEnabled) }
     Column(
@@ -160,7 +186,8 @@ private fun LogPageScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -187,20 +214,40 @@ private fun LogPageScreen(
                     RoundedCornerShape(16.dp),
                 ),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            ) {
-                SelectionContainer {
-                    Text(
-                        text = displayedLog,
-                        style = MiuixTheme.textStyles.footnote2.copy(
-                            fontFamily = FontFamily.Monospace,
-                        ),
-                        color = MiuixTheme.colorScheme.onSurface,
-                    )
+            val logText = displayedLog
+            when {
+                logText == null -> LoadStateBox(
+                    state = LoadState.Error(),
+                    emptyText = "",
+                    errorText = "日志读取失败",
+                    retryText = "重试",
+                    onRetry = { displayedLog = onReload() },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                logText.isEmpty() -> LoadStateBox(
+                    state = LoadState.Empty,
+                    emptyText = LogEmptyText,
+                    errorText = "",
+                    retryText = "",
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                else -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                ) {
+                    SelectionContainer {
+                        Text(
+                            text = logText,
+                            style = MiuixTheme.textStyles.footnote2.copy(
+                                fontFamily = FontFamily.Monospace,
+                            ),
+                            color = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -210,16 +257,16 @@ private fun LogPageScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(onClick = onExport, modifier = Modifier.weight(1f)) {
+            Button(onClick = { onExport(displayedLog?.ifEmpty { LogEmptyText } ?: LogEmptyText) }, modifier = Modifier.weight(1f)) {
                 Text(LogExportText)
             }
-            Button(onClick = onCopy, modifier = Modifier.weight(1f)) {
+            Button(onClick = { onCopy(displayedLog?.ifEmpty { LogEmptyText } ?: LogEmptyText) }, modifier = Modifier.weight(1f)) {
                 Text("复制日志")
             }
             Button(
                 onClick = {
                     onClear()
-                    displayedLog = LogEmptyText
+                    displayedLog = ""
                 },
                 modifier = Modifier.weight(1f),
             ) {

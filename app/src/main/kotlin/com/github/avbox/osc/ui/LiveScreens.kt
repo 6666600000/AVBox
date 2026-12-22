@@ -2,6 +2,7 @@ package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +79,6 @@ import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.miuixGlassBar
@@ -167,45 +167,34 @@ private fun LivePasswordDialog(
 ) {
     var password by remember { mutableStateOf("") }
     AVBoxAlertDialog(
+        title = stringResource(Res.string.live_password_title),
+        confirmText = stringResource(Res.string.common_confirm),
+        onConfirm = { onConfirm(password.trim()) },
+        confirmEnabled = password.isNotBlank(),
+        dismissText = stringResource(Res.string.common_cancel),
+        onDismiss = onDismiss,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.live_password_title)) },
-        text = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextField(
-                value = password,
-                onValueChange = { password = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(Res.string.live_password_hint),
-                useLabelAsPlaceholder = true,
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        if (password.isNotBlank()) dismissThen { onConfirm(password.trim()) }
-                    },
-                ),
-            )
-        },
-        confirmButton = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextButton(
-                text = stringResource(Res.string.common_confirm),
-                enabled = password.isNotBlank(),
-                onClick = { dismissThen { onConfirm(password.trim()) } },
-            )
-        },
-        dismissButton = {
-            val dismissAnimated = LocalSheetDismiss.current
-            TextButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = { dismissAnimated() },
-            )
-        },
-    )
+    ) {
+        val dismissThen = LocalSheetDismissThen.current
+        TextField(
+            value = password,
+            onValueChange = { password = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(Res.string.live_password_hint),
+            useLabelAsPlaceholder = true,
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    if (password.isNotBlank()) dismissThen { onConfirm(password.trim()) }
+                },
+            ),
+        )
+    }
 }
 
 @Composable
@@ -263,7 +252,8 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                CircularProgressIndicator(size = 36.dp, strokeWidth = 3.dp)
+                // 官方默认 30dp 环（同全站 LoadStateBox）。
+                CircularProgressIndicator()
             }
         }
         if (!state.player.snapshotVisible &&
@@ -271,7 +261,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center),
-                size = 40.dp,
+                // 官方默认 30dp 环；视频画面上白配色保留。
                 colors = ProgressIndicatorDefaults.progressIndicatorColors(
                     foregroundColor = Color.White,
                     backgroundColor = Color.White.copy(alpha = 0.2f),
@@ -445,7 +435,7 @@ private fun ChannelInfoSection(
                 Text(
                     text = info.num.toString(),
                     style = MiuixTheme.textStyles.footnote2,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Normal,
                     color = MiuixTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
@@ -606,22 +596,45 @@ private fun ChannelRow(
     onSelect: () -> Unit,
 ) {
     val channel = row.channel ?: return
+    // 统一选中语言（同 MiuixChip）：选中白卡 + primary 字 +
+    // 1dp primary 描边（圆角 12 内缩卡），未选中透明同几何
+    // 不跳动；不再灰底整行。
     Surface(
         onClick = onSelect,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RectangleShape,
-        color = if (selected) MiuixTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        1.dp,
+                        MiuixTheme.colorScheme.primary,
+                        RoundedCornerShape(12.dp),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
     ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            // 官方 BasicComponent 行几何：最小行高 56dp
+            // （旧纵边距 10dp 行高约 40dp）。
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = channel.channelNum.toString(),
             style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            color = if (selected) {
+                MiuixTheme.colorScheme.primary
+            } else {
+                MiuixTheme.colorScheme.onSurfaceContainerVariant
+            },
             modifier = Modifier.width(36.dp),
         )
         Text(
@@ -649,7 +662,7 @@ private fun EpgSheet(
         } else {
             stringResource(Res.string.live_epg_of, channelNameStr)
         },
-        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        // 不覆盖 containerColor，走官方画布色。
         isScrollable = false,
         modifier = Modifier.fillMaxHeight(SheetHeightFraction),
     ) {
@@ -737,7 +750,7 @@ private fun SettingsSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.live_settings),
-        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+        // 不覆盖 containerColor，走官方画布色。
         isScrollable = false,
     ) {
         LazyColumn(

@@ -24,13 +24,19 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+private val MiuixChipContentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+
+private val MiuixChipMinHeight = 36.dp
+
 /**
  * 全站 chip 统一选中语言（筛选/Weekday/历史/首页筛选同一套）：
  * 选中 = surfaceContainer 白卡 + primary 字 + 1dp primary 描边
  * （官方 primary 选中语言，容器不做 primary/primaryContainer
  * 蓝填充）；未选中 = surfaceContainerHigh 灰底 + onSurface 字、
  * 无描边。圆角统一 [TabRowDefaults.TabRowCornerRadius]（12dp），
- * 文字 body2、内边距 14×8dp。
+ * 文字 body2。几何全站一档：内边距恒 14×8dp、最小高恒
+ * [MiuixChipMinHeight]；[contentPadding]/[minHeight] 参数仅为
+ * 存量调用签名兼容保留，不再改变几何（五种内边距/最小高收一）。
  */
 @Composable
 fun MiuixChip(
@@ -51,7 +57,7 @@ fun MiuixChip(
     val colors = MiuixTheme.colorScheme
     val shape = RoundedCornerShape(TabRowDefaults.TabRowCornerRadius)
     Surface(
-        modifier = modifier.heightIn(min = minHeight).semantics {
+        modifier = modifier.heightIn(min = MiuixChipMinHeight).semantics {
             role = if (selectable) Role.Checkbox else Role.Button
             if (selectable) this.selected = selected
         },
@@ -73,7 +79,7 @@ fun MiuixChip(
                 .then(if (centerLabel) Modifier.fillMaxWidth() else Modifier)
                 .clip(shape)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(contentPadding),
+                .padding(MiuixChipContentPadding),
         )
     }
 }

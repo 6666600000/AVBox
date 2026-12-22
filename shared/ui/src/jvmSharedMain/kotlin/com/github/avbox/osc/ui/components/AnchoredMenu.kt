@@ -64,9 +64,16 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
  * 表现为行下方右对齐，图标锚点表现为覆盖图标向右下展开
  * （官方 dropdown 覆盖锚点的形态）。
  *
- * [shape]/[modifier] 为存量签名兼容保留：圆角统一官方
- * CornerRadius 24dp，尺寸上限统一官方 sizing（存量
- * heightIn(max=280dp) 之类由 maxHeight 416dp 取代），不再生效。
+ * [shape]/[modifier]/[containerColor] 为存量签名兼容保留：
+ * 圆角统一官方 CornerRadius 24dp，尺寸上限统一官方 sizing
+ * （存量 heightIn(max=280dp) 之类由 maxHeight 416dp 取代），
+ * 底色统一官方 GlassPopupDefaults.containerColor()（两菜单
+ * 不再一处官方一处 surfaceContainer），均不再生效。
+ *
+ * backdrop 在发起点捕获 [LocalSheetBackdrop]（页级录制，
+ * 内容内玻璃面不读该通道防自采样；顶栏槽位发起回退
+ * [LocalGlassBackdrop]），随请求交根宿主采样；无注入
+ * （播放/直播/独立 Popup 窗口）恒 null 官方不透明回退。
  */
 @Composable
 fun AnchoredMenu(
@@ -79,7 +86,7 @@ fun AnchoredMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalSheetHost.current
-    val backdrop = LocalGlassBackdrop.current
+    val backdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
     val id = remember { Any() }
     var anchorBounds by remember { mutableStateOf(Rect.Zero) }
     // 曾经展开过才注册：设置页常驻的十余个未展开菜单不占宿主；
@@ -113,7 +120,6 @@ fun AnchoredMenu(
                     anchorBounds = bounds,
                     backdrop = backdrop,
                     sizing = sizing,
-                    containerColor = containerColor,
                     content = content,
                 ),
             )
@@ -145,8 +151,7 @@ fun AnchoredMenu(
                         anchorBounds = anchorBounds,
                         backdrop = null,
                         sizing = sizing,
-                        containerColor = containerColor,
-                        content = content,
+                            content = content,
                     ),
                 )
             }
@@ -173,7 +178,6 @@ class MenuRequest(
     val anchorBounds: Rect,
     val backdrop: Backdrop?,
     val sizing: GlassPopupSizing,
-    val containerColor: Color,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -208,7 +212,7 @@ fun BoxScope.GlassMenuOverlay(request: MenuRequest) {
         anchorBounds = request.anchorBounds,
         backdrop = request.backdrop,
         sizing = request.sizing,
-        visuals = GlassPopupDefaults.visuals(containerColor = request.containerColor),
+        visuals = GlassPopupDefaults.visuals(containerColor = GlassPopupDefaults.containerColor()),
         cornerRadius = GlassPopupDefaults.CornerRadius,
         horizontalAlignment = Alignment.Start,
         content = request.content,

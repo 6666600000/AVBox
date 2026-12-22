@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -40,7 +41,6 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.SheetHeightFraction
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
-import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -136,16 +136,18 @@ private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
 
 @Composable
 private fun TmdbGenreChip(label: String, card: Boolean = false) {
+    // 并入统一 chip 几何：圆角 TabRowCornerRadius(12dp)、
+    // 内边距 14×8dp（同 MiuixChip）；无点击语义故不走
+    // MiuixChip 本体，未选中灰底同语言。
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        // 白卡内 chip 走卡内嵌灰，否则白上白隐形。
-        color = if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
+        shape = RoundedCornerShape(12.dp),
+        color = MiuixTheme.colorScheme.surfaceContainerHigh,
     ) {
         Text(
             text = label,
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
@@ -214,9 +216,10 @@ private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit, card: Bool
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(CastItemWidth),
     ) {
+        // 演员头像官方圆形（不再 squircle appBadgeShape）。
         Surface(
             onClick = onClick,
-            shape = appBadgeShape(),
+            shape = CircleShape,
             color = if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
             modifier = Modifier.size(CastAvatarSize),
         ) {
@@ -226,7 +229,7 @@ private fun TmdbCastItem(member: TmdbCastMember, onClick: () -> Unit, card: Bool
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(CastAvatarSize)
-                    .clip(appBadgeShape()),
+                    .clip(CircleShape),
             )
         }
         Text(
@@ -292,7 +295,7 @@ private fun TmdbCastSheet(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(CastSheetAvatarSize)
-                        .clip(appBadgeShape())
+                        .clip(CircleShape)
                         .background(detailCardColor()),
                 )
                 Spacer(Modifier.width(16.dp))

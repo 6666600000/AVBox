@@ -45,6 +45,19 @@ import top.yukonga.miuix.kmp.material.GlassShape
  */
 val LocalGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
+/**
+ * 页级录制 backdrop 的「宿主捕获」通道：页宿主（AppTopBarScaffold、
+ * MainScreen、DetailScreen）把录制层 backdrop 经此注入内容子树，
+ * 仅供 OverlayRequest/AnchoredMenu 在请求发起点捕获、交给根级
+ * SheetHost 渲染 GlassBottomSheet/GlassDialog/GlassPopup 时采样
+ * （宿主位在注入子树之外，直接读 [LocalGlassBackdrop] 恒 null）。
+ * 内容内的玻璃面不得读它——它们在录制层之内，读到会自采样；
+ * 它们继续读 [LocalGlassBackdrop]（内容内恒 null、不透明回退）。
+ * 播放/直播页不注入（视频 SurfaceView 不在录制层，恒 null
+ * 不透明）；详情样式二不注入，维持其自有配色。
+ */
+val LocalSheetBackdrop = compositionLocalOf<Backdrop?> { null }
+
 /** 既有 Shape → GlassShape：CornerBasedShape 取四角，其余按胶囊。 */
 internal fun Shape.toGlassShape(): GlassShape = if (this is CornerBasedShape) {
     GlassShape(topStart, topEnd, bottomEnd, bottomStart)

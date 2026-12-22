@@ -149,7 +149,7 @@ fun HomeGridLayout(
                 .fillMaxSize()
                 .padding(top = topPadding),
         ) {
-            HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f))
+            HorizontalDivider()
             HomeSortTabRow(
                 sorts = sorts,
                 selectedId = selectedSortId,
@@ -158,7 +158,7 @@ fun HomeGridLayout(
                 onFilter = { filterOpen = true },
                 startInset = navStart,
             )
-            HorizontalDivider(color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f))
+            HorizontalDivider()
             Crossfade(
                 targetState = selectedSortId,
                 animationSpec = motionEffectsSpec<Float>(),
@@ -318,7 +318,9 @@ fun HomeGridLayout(
 
 @Composable
 private fun HomeGridSkeleton(titleLine: Dp) {
-    Column {
+    // 与真实 Stacked 卡同几何：海报占满格宽 2:3 + 6dp + 居中标题条
+    // （高 = subtitle 行高），切换到真实卡不跳位。
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         SkeletonBox(
             modifier = Modifier
                 .fillMaxWidth()
@@ -326,7 +328,14 @@ private fun HomeGridSkeleton(titleLine: Dp) {
                 .clip(RoundedCornerShape(16.dp)),
             shape = RoundedCornerShape(16.dp),
         )
-        Spacer(modifier = Modifier.height(6.dp + titleLine))
+        Spacer(modifier = Modifier.height(6.dp))
+        SkeletonBox(
+            modifier = Modifier
+                .fillMaxWidth(0.6f)
+                .height(titleLine)
+                .clip(RoundedCornerShape(4.dp)),
+            shape = RoundedCornerShape(4.dp),
+        )
     }
 }
 

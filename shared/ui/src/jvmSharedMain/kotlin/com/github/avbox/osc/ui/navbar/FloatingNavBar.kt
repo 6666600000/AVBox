@@ -65,7 +65,6 @@ import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 data class GlassTabItem(
     val icon: VariableSymbol,
     val label: String,
-    val iconScale: Float = 1f
 )
 
 private fun Modifier.crossAxisSize(axis: NavAxis, length: Dp): Modifier =
@@ -445,7 +444,7 @@ private fun NavTabItem(
             contentDescription = tab.label,
             tint = iconColor,
             modifier = Modifier.size(
-                FloatingNavigationBarDefaults.IconSize * tab.iconScale,
+                FloatingNavigationBarDefaults.IconSize,
             ),
         )
     }

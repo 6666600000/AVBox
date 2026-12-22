@@ -17,7 +17,9 @@ import com.github.avbox.osc.data.VodFollow
 import com.github.avbox.osc.event.UiChange
 import com.github.avbox.osc.event.UiEvents
 import com.github.avbox.osc.data.settings.UiSettingsStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -52,6 +54,9 @@ internal class FollowingViewModel(
     val loading = _loading.asStateFlow()
     private val _items = MutableStateFlow<List<FollowEntry>>(emptyList())
     val items = _items.asStateFlow()
+    private val _loadError = MutableStateFlow(false)
+    val loadError = _loadError.asStateFlow()
+    private var observeJobs: List<Job> = emptyList()
     private val entries = MutableStateFlow<List<FollowEntry>>(emptyList())
     private val _episodeTotals = MutableStateFlow<Map<String, Int>>(emptyMap())
     val episodeTotals = _episodeTotals.asStateFlow()
@@ -71,23 +76,7 @@ internal class FollowingViewModel(
 
     init {
         observeHistoryChanges()
-        viewModelScope.launch(Dispatchers.IO) {
-            combine(follows.observeAll(), historyTick) { list, _ -> list }
-                .map { list -> list.map { follow -> FollowEntry(follow.toRowModel(), resolveHistory(follow), emptySet()) } }
-                .collect {
-                    entries.value = it
-                    _episodeTotals.value = EpisodeTotals.snapshot()
-                }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            combine(entries, FollowWatched.state) { list, watched ->
-                list.map { entry ->
-                    entry.copy(
-                        watchedDays = watched[FollowWatched.ownerOf(entry.follow.sourceKey, entry.follow.vodId)].orEmpty(),
-                    )
-                }
-            }.collect { _items.value = it; _loading.value = false }
-        }
+        startObserving()
         viewModelScope.launch(Dispatchers.IO) {
             PlaybackProgress.percents.collect { map ->
                 _playedPercents.value = if (UiSettingsStore.current.incognito) emptyMap() else map
@@ -101,6 +90,53 @@ internal class FollowingViewModel(
                 if (boot is AppBootstrap.Boot.Ready) historyTick.value++
             }
         }
+    }
+
+    fun retryLoad() {
+        if (_items.value.isEmpty()) _loading.value = true
+        startObserving()
+    }
+
+    private fun startObserving() {
+        observeJobs.forEach { it.cancel() }
+        observeJobs = listOf(
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    combine(follows.observeAll(), historyTick) { list, _ -> list }
+                        .map { list -> list.map { follow -> FollowEntry(follow.toRowModel(), resolveHistory(follow), emptySet()) } }
+                        .collect {
+                            entries.value = it
+                            _episodeTotals.value = EpisodeTotals.snapshot()
+                            _loadError.value = false
+                        }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // 读库失败走真 Error 形态（带重试），不再显示成空/永转。
+                    _loadError.value = true
+                    _loading.value = false
+                }
+            },
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    combine(entries, FollowWatched.state) { list, watched ->
+                        list.map { entry ->
+                            entry.copy(
+                                watchedDays = watched[FollowWatched.ownerOf(entry.follow.sourceKey, entry.follow.vodId)].orEmpty(),
+                            )
+                        }
+                    }.collect {
+                        _items.value = it
+                        _loading.value = false
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _loadError.value = true
+                    _loading.value = false
+                }
+            },
+        )
     }
 
     private fun observeHistoryChanges() {

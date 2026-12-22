@@ -2,7 +2,7 @@ package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,10 +22,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldDecorator
 import com.github.avbox.osc.ui.components.AnchoredMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,20 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.components.ClearFocusOnImeDismiss
-import com.github.avbox.osc.ui.components.HoistedBasicTextField
+import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.PressableCard
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
@@ -67,7 +61,7 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.SearchBarDefaults
+import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
@@ -97,7 +91,8 @@ fun LayoutSwitchAction(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = ContinuousMenuContainer,
-            containerColor = MiuixTheme.colorScheme.surfaceContainer,
+            // 官方画布色，不再 surfaceContainer 白卡覆盖。
+            containerColor = MiuixTheme.colorScheme.surface,
         ) {
             Column(
                 modifier = Modifier
@@ -135,12 +130,34 @@ fun LayoutSwitchCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    // 统一选中语言（同 MiuixChip）：选中白卡 + primary 字/图标
+    // + 1dp primary 描边，未选中灰底 + onSurface 字。
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        1.dp,
+                        MiuixTheme.colorScheme.primary,
+                        RoundedCornerShape(CardDefaults.CornerRadius),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            color = if (selected) {
+                MiuixTheme.colorScheme.surfaceContainer
+            } else {
+                MiuixTheme.colorScheme.surfaceContainerHigh
+            },
+            contentColor = if (selected) {
+                MiuixTheme.colorScheme.primary
+            } else {
+                MiuixTheme.colorScheme.onSurface
+            },
         ),
         showIndication = true,
         onClick = onClick,
@@ -149,7 +166,7 @@ fun LayoutSwitchCard(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 选中态官方语言（RadioButtonPreference）：标题/图标 primary + 对勾 primary。
+            // 选中 primary 标题/图标 + 对勾，描边见上。
             Icon(
                 painter = rememberSymbolPainter(icon),
                 contentDescription = null,
@@ -259,9 +276,9 @@ fun RailResults(
                 )
             }
         }
+        // 官方默认分隔线色（dividerLine），不再 α0.4 自调。
         VerticalDivider(
             modifier = Modifier.padding(top = topPad + 8.dp, bottom = 12.dp),
-            color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.4f),
         )
         BoxWithConstraints(
             modifier = Modifier
@@ -311,11 +328,11 @@ fun RailResults(
                 }
                 if (rows.isEmpty() && !running) {
                     item(key = "rail_empty") {
-                        Text(
-                            text = stringResource(Res.string.search_site_empty),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            textAlign = TextAlign.Center,
+                        LoadStateBox(
+                            state = LoadState.Empty,
+                            emptyText = stringResource(Res.string.search_site_empty),
+                            errorText = "",
+                            retryText = "",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 32.dp),
@@ -332,79 +349,44 @@ private fun RailSiteFilterField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     var fieldFocused by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    // 官方 SearchBar InputField 形态：CircleShape 胶囊、最小高度
-    // SearchBarDefaults.InputFieldMinHeight(45dp)、底 surfaceContainerHigh、
-    // 前置 Search 图标 20dp；rail 窄宽（140dp）内边距较官方 16/8 收紧。
-    Surface(
+    // 官方 InputField（同主搜索框 SearchField 接线）：45dp
+    // 最小高/胶囊/底色/内边距全官方默认，不再自组
+    // Surface+BasicTextField 胶囊；expanded 承接官方
+    // tap-to-expand 聚焦流程，提交清焦点（存量语义）。
+    InputField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = { focusManager.clearFocus() },
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        label = stringResource(Res.string.search_site_filter_hint),
         modifier = Modifier
             .fillMaxWidth()
-            .height(SearchBarDefaults.InputFieldMinHeight),
-        shape = CircleShape,
-        color = MiuixTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable { focusRequester.requestFocus() },
-            contentAlignment = Alignment.CenterStart,
-        ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+            .onFocusChanged { fieldFocused = it.isFocused },
+        leadingIcon = {
             Icon(
                 painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
                 contentDescription = null,
-                // tint 不能用 onSurfaceContainerHigh：与底色
-                // surfaceContainerHigh 同族近色，图标不可见；与主
-                // 搜索框 leading 图标统一 onSurfaceVariantActions。
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 modifier = Modifier.size(20.dp),
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            HoistedBasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { fieldFocused = it.isFocused },
-                textStyle = MiuixTheme.textStyles.body2.copy(
-                    color = MiuixTheme.colorScheme.onSurface,
-                ),
-                cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = { focusManager.clearFocus() },
-                decorator = TextFieldDecorator { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = stringResource(Res.string.search_site_filter_hint),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        inner()
-                    }
-                },
-            )
-            if (query.isNotEmpty()) {
+        },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
                 // 官方搜索清除钮（20dp 灰圆叉）。
                 SearchClearButton(
                     onClick = { onQueryChange("") },
                     contentDescription = stringResource(Res.string.common_clear),
                 )
             }
-        }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
@@ -428,7 +410,10 @@ fun SearchRailItem(
         border = if (selected) BorderStroke(1.dp, colors.primary) else null,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            modifier = Modifier
+                // 官方 BasicComponent 行几何：最小行高 56dp。
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {

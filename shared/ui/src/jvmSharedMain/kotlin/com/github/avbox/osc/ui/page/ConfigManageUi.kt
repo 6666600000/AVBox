@@ -50,6 +50,7 @@ data class ConfigManageUiState(
     ),
     val tmdbTesting: TmdbTest = TmdbTest.None,
     val liveApiLineMode: Boolean = false,
+    val loadError: Boolean = false,
 )
 
 @Immutable
@@ -70,4 +71,5 @@ data class ConfigManageUiActions(
     val commitEdit: (Boolean, SubscribeSource, String, String) -> Unit,
     val tmdb: ConfigTmdbActions,
     val pickLocalFile: ((name: String, api: String) -> Unit) -> Unit,
+    val retryLoad: () -> Unit = {},
 )

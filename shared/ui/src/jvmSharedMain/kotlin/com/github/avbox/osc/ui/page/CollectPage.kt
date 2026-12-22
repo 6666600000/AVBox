@@ -142,7 +142,7 @@ private fun CollectCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f),
-            cornerRadius = 16.dp,
+            cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = Color.Transparent,
                 contentColor = MiuixTheme.colorScheme.onSurface,

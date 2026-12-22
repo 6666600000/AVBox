@@ -20,8 +20,6 @@ import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -60,23 +58,16 @@ fun DetailPage(
             )
 
             is DetailPageState.Empty -> {
+                // enterEmpty 全为加载失败路径（源无详情/切换
+                // 回滚失败/接口 msg），走真 Error 形态+重试，
+                // 不再 Empty 形态冒充。
                 LoadStateBox(
-                    state = LoadState.Empty,
-                    emptyText = page.msg ?: stringResource(Res.string.detail_empty_source),
-                    errorText = "",
-                    retryText = "",
+                    state = LoadState.Error(page.msg),
+                    emptyText = "",
+                    errorText = stringResource(Res.string.detail_empty_source),
+                    retryText = stringResource(Res.string.common_retry),
+                    onRetry = host::onRetry,
                     modifier = Modifier.fillMaxSize(),
-                    emptyAction = {
-                        Button(
-                            onClick = host::onRetry,
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.common_retry),
-                                style = MiuixTheme.textStyles.button,
-                            )
-                        }
-                    },
                 )
                 if (state.currentSourceName != null ||
                     state.sourceChips.isNotEmpty() ||

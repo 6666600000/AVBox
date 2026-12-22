@@ -70,7 +70,7 @@ fun HistoryRow(
     var progressEntered by rememberSaveable { mutableStateOf(false) }
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = HistoryCardCorner,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -82,7 +82,7 @@ fun HistoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -229,7 +229,6 @@ fun HistoryRow(
     }
 }
 
-private val HistoryCardCorner = 16.dp
 
 private val HistoryPosterCorner = 12.dp
 

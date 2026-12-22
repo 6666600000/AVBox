@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.shared.ui.resources.*
@@ -40,13 +39,11 @@ fun FilterSheet(
         val colors = MiuixTheme.colorScheme
         Column(modifier = Modifier.fillMaxWidth()) {
             if (sort.filters.isEmpty()) {
-                // 空文案字阶：body2 + 摘要色，与搜索页空提示统一；
-                // 原无空文案，筛选为空时只剩按钮行。
-                Text(
-                    text = stringResource(Res.string.common_empty_content),
-                    style = MiuixTheme.textStyles.body2,
-                    color = colors.onSurfaceVariantSummary,
-                    textAlign = TextAlign.Center,
+                LoadStateBox(
+                    state = LoadState.Empty,
+                    emptyText = stringResource(Res.string.common_empty_content),
+                    errorText = "",
+                    retryText = "",
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 12.dp),

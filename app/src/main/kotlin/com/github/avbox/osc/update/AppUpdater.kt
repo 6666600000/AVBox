@@ -25,8 +25,6 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
-import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.R
 import com.github.avbox.osc.net.HttpClients
@@ -41,8 +39,6 @@ import okhttp3.Request
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 object AppUpdater {
 
@@ -131,37 +127,21 @@ object AppUpdater {
     private fun showUpdateDialog(activity: Activity, release: Release) {
         showComposeDialog(activity) { dialog ->
             AVBoxAlertDialog(
+                title = stringResource(R.string.update_available_title),
+                summary = if (release.notes.isEmpty()) {
+                    activity.getString(R.string.update_available_message, release.name)
+                } else {
+                    activity.getString(R.string.update_available_message, release.name) +
+                        "\n\n" + release.notes
+                },
+                confirmText = stringResource(R.string.update_now),
+                onConfirm = {
+                    dialog.dismiss()
+                    download(activity, release)
+                },
+                dismissText = stringResource(R.string.update_later),
+                onDismiss = { dialog.dismiss() },
                 onDismissRequest = { dialog.dismiss() },
-                title = { Text(stringResource(R.string.update_available_title)) },
-                text = {
-                    Text(
-                        if (release.notes.isEmpty()) {
-                            activity.getString(R.string.update_available_message, release.name)
-                        } else {
-                            activity.getString(R.string.update_available_message, release.name) +
-                                "\n\n" + release.notes
-                        },
-                    )
-                },
-                confirmButton = {
-                    val dismissThen = LocalSheetDismissThen.current
-                    TextButton(
-                        text = stringResource(R.string.update_now),
-                        onClick = {
-                            dismissThen {
-                                dialog.dismiss()
-                                download(activity, release)
-                            }
-                        },
-                    )
-                },
-                dismissButton = {
-                    val dismissAnimated = LocalSheetDismiss.current
-                    TextButton(
-                        text = stringResource(R.string.update_later),
-                        onClick = { dismissAnimated() },
-                    )
-                },
             )
         }
     }

@@ -60,7 +60,6 @@ private val ScheduleIconSize = 16.dp
 
 private val ScheduleTextIndent = 22.dp
 
-private val FollowCardCorner = 16.dp
 
 private val FollowPosterCorner = 12.dp
 
@@ -107,7 +106,7 @@ fun FollowRow(
     }
     Card(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = FollowCardCorner,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -119,7 +118,7 @@ fun FollowRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {

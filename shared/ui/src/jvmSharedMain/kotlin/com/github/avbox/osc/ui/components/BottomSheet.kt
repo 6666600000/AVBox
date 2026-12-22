@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
 import top.yukonga.miuix.kmp.layout.DialogDefaults
@@ -92,11 +93,15 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * renderInRootScaffold=false 注册到它自身，不依赖祖先 Scaffold
  * （首页 MainScreen 的 SheetHost 同理，展开必有面板）。
  *
- * backdrop 取宿主位 [LocalGlassBackdrop]：有页级录制注入时
- * 真采样模糊；无注入（当前各页录制只喂顶栏/导航、内容内
- * 玻璃面防自采样而不注入）或叠在视频 SurfaceView 上时为
- * null，走官方不透明回退（containerColor + 描边 + Scrim），
- * 永不采样视频。宿主背景色官方：底抽屉
+ * backdrop 在请求发起点捕获：页宿主经 [LocalSheetBackdrop]
+ * 把页级录制注入内容子树（AppTopBarScaffold/MainScreen/
+ * DetailScreen），OverlayRequest 捕获后随请求交给本宿主渲染
+ * 时采样——宿主位本身在注入子树之外，直接读恒 null。内容内
+ * 玻璃面不读该通道（防自采样，见 GlassTopBar）。无注入
+ * （播放/直播页叠在视频 SurfaceView 上、AppUpdater 独立窗口、
+ * 详情样式二）时为 null，走官方不透明回退（containerColor +
+ * 描边 + Scrim），永不采样视频；END 右侧抽屉恒不透明（叠在
+ * 播放页之上）。宿主背景色官方：底抽屉
  * GlassBottomSheetDefaults.containerColor()（浅色灰画布、
  * 深色黑画布，白/深卡浮于其上）、对话框
  * GlassDialogDefaults.containerColor()（background）；调用方
@@ -151,12 +156,22 @@ fun OverlayRequest(
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
     endMaxWidth: Dp = Dp.Unspecified,
+    // CENTER 官方槽位：title/summary 直达 GlassDialog 官方
+    // title/summary（官方字阶/色），footer 固定在滚动区之下
+    // （按钮不随长内容滚动消失）。BOTTOM 的 title 走底抽屉
+    // 官方标题槽，footer 同理固定。
+    dialogTitle: String? = null,
+    dialogSummary: String? = null,
+    footerContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val resolvedEndMaxWidth = resolveEndMaxWidth(endMaxWidth)
     // 无上层宿主时（播放设置路由、AppUpdater 窗口）本地建一个单槽
     // 宿主，关闭动画/回调语义与有宿主时完全一致；SheetHost 自带
     // 透明 Scaffold 承接官方 Glass Overlay，不要求祖先 Scaffold。
+    // 发起点捕获页级录制 backdrop（顶栏槽位发起时回退读
+    // LocalGlassBackdrop）；宿主渲染位在注入子树外，读不到。
+    val capturedBackdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
     val parentHost = LocalSheetHost.current
     val localHost = remember { SheetHostState() }
     val host = parentHost ?: localHost
@@ -165,7 +180,8 @@ fun OverlayRequest(
         host.submit(
             SheetRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                dismissible, resolvedEndMaxWidth, content,
+                dismissible, resolvedEndMaxWidth, capturedBackdrop, dialogTitle, dialogSummary,
+                footerContent, content,
             ),
         )
     }
@@ -265,6 +281,11 @@ class SheetRequest(
     val variant: SheetVariant,
     val dismissible: Boolean,
     val endMaxWidth: Dp,
+    /** 发起点捕获的页级录制 backdrop；null=官方不透明回退。 */
+    val backdrop: Backdrop? = null,
+    val dialogTitle: String? = null,
+    val dialogSummary: String? = null,
+    val footerContent: (@Composable () -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -477,7 +498,7 @@ private fun GlassOverlayHost(content: @Composable () -> Unit) {
 @Composable
 private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
     val windowHeight = LocalWindowInfo.current.containerDpSize.height
-    val backdrop = LocalGlassBackdrop.current
+    val backdrop = req.backdrop
     GlassOverlayHost {
         GlassBottomSheet(
             onDismissRequest = { state.requestDismiss(req.id) },
@@ -519,7 +540,7 @@ private fun OfficialBottomSheet(state: SheetHostState, req: SheetRequest) {
 
 @Composable
 private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
-    val backdrop = LocalGlassBackdrop.current
+    val backdrop = req.backdrop
     GlassOverlayHost {
         GlassDialog(
             onDismissRequest = { state.requestDismiss(req.id) },
@@ -527,8 +548,11 @@ private fun OfficialDialog(state: SheetHostState, req: SheetRequest) {
             backdrop = backdrop,
             modifier = Modifier.widthIn(min = DialogMinWidth).then(req.modifier),
             renderInRootScaffold = false,
-            // 标题/正文/按钮由 AVBoxAlertDialog 内容自绘，官方
-            // title/summary 槽位不启用，避免双份排版。
+            // 官方 title/summary 槽（官方字阶/色）；String 版
+            // AVBoxAlertDialog 经此渲染，旧 composable 槽位版
+            // 两者为 null、标题仍在内容区（待调用方迁移）。
+            title = req.dialogTitle,
+            summary = req.dialogSummary,
             // 宿主背景色官方 background；material/stroke/dimColor
             // 走官方默认（60dp dialogGlass α0.72、Small 描边、
             // 黑 20% Scrim）。
@@ -565,6 +589,9 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includ
     CompositionLocalProvider(
         LocalSheetDismiss provides { state.requestDismiss(req.id) },
         LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
+        // 嵌套请求（抽屉/对话框内再开菜单/对话框）沿用同一
+        // 页级 backdrop，不因宿主位在注入子树外而丢采样。
+        LocalSheetBackdrop provides req.backdrop,
         LocalContentColor provides MiuixTheme.colorScheme.onSurface,
     ) {
         Column {
@@ -581,6 +608,9 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest, includ
             } else {
                 Column(modifier = Modifier.weight(1f, fill = false), content = req.content)
             }
+            // footer（对话框按钮行）固定在滚动区之下，长内容
+            // 滚动时按钮不消失。
+            req.footerContent?.invoke()
         }
     }
 }
@@ -676,6 +706,9 @@ private fun EndDrawerOverlay(state: SheetHostState, req: SheetRequest) {
                 CompositionLocalProvider(
                     LocalSheetDismiss provides { state.requestDismiss(req.id) },
                     LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
+                    // END 抽屉叠在播放页视频之上：嵌套菜单/对话框
+                    // 同样不采样，恒不透明。
+                    LocalSheetBackdrop provides null,
                     LocalContentColor provides MiuixTheme.colorScheme.onSurface,
                             ) {
                     Column(modifier = Modifier.clip(sheetShape)) {

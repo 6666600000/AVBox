@@ -21,6 +21,7 @@ import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.SubscribeList
 import com.github.avbox.osc.util.TrackMemory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,9 @@ class HistoryViewModel(
     val loading = _loading.asStateFlow()
     private val _items = MutableStateFlow<List<VodInfo>>(emptyList())
     val items = _items.asStateFlow()
+    private val _loadError = MutableStateFlow(false)
+    val loadError = _loadError.asStateFlow()
+    private var observeJob: Job? = null
     private val _episodeTotals = MutableStateFlow<Map<String, Int>>(emptyMap())
     val episodeTotals = _episodeTotals.asStateFlow()
     private val _playedPercents = MutableStateFlow<Map<String, Int>>(emptyMap())
@@ -53,21 +57,7 @@ class HistoryViewModel(
 
     init {
         observeUiEvents()
-        viewModelScope.launch(Dispatchers.IO) {
-            combine(
-                SearchSettingsStore.state.map { HistoryHelper.getHisNum(it.historyNumIndex) }
-                    .distinctUntilChanged()
-                    .flatMapLatest { limit -> history.observeAllVodRecords(limit) },
-                UiSettingsStore.state.map { it.incognito }.distinctUntilChanged(),
-            ) { list, hidden -> list to hidden }
-                .collect { (list, hidden) ->
-                    _incognito.value = hidden
-                    _items.value = if (hidden) emptyList() else list
-                    _episodeTotals.value = if (hidden) emptyMap() else EpisodeTotals.snapshot()
-                    resolveSourceNames()
-                    _loading.value = false
-                }
-        }
+        startObserving()
         viewModelScope.launch {
             PlaybackProgress.percents.collect { map ->
                 _playedPercents.value = if (UiSettingsStore.current.incognito) emptyMap() else map
@@ -79,6 +69,39 @@ class HistoryViewModel(
                     _episodeTotals.value = EpisodeTotals.snapshot()
                     resolveSourceNames()
                 }
+            }
+        }
+    }
+
+    fun retryLoad() {
+        if (_items.value.isEmpty()) _loading.value = true
+        startObserving()
+    }
+
+    private fun startObserving() {
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                combine(
+                    SearchSettingsStore.state.map { HistoryHelper.getHisNum(it.historyNumIndex) }
+                        .distinctUntilChanged()
+                        .flatMapLatest { limit -> history.observeAllVodRecords(limit) },
+                    UiSettingsStore.state.map { it.incognito }.distinctUntilChanged(),
+                ) { list, hidden -> list to hidden }
+                    .collect { (list, hidden) ->
+                        _incognito.value = hidden
+                        _items.value = if (hidden) emptyList() else list
+                        _episodeTotals.value = if (hidden) emptyMap() else EpisodeTotals.snapshot()
+                        resolveSourceNames()
+                        _loadError.value = false
+                        _loading.value = false
+                    }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 读库失败走真 Error 形态（带重试），不再显示成空/永转。
+                _loadError.value = true
+                _loading.value = false
             }
         }
     }

@@ -19,11 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
@@ -46,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
-import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -270,31 +267,19 @@ fun SettingsPage(
                         onClick = { showClearCacheDialog = true },
                     )
                     if (showClearCacheDialog) {
-                        val dismissThen = LocalSheetDismissThen.current
                         AVBoxAlertDialog(
+                            title = stringResource(Res.string.settings_clear_cache),
+                            summary = stringResource(Res.string.settings_clear_cache_confirm_text),
+                            confirmText = stringResource(Res.string.common_confirm),
+                            onConfirm = {
+                                showClearCacheDialog = false
+                                actions.clearCache {
+                                    PlatformToast.show(cacheClearedText, true)
+                                }
+                            },
+                            dismissText = stringResource(Res.string.common_cancel),
+                            onDismiss = { showClearCacheDialog = false },
                             onDismissRequest = { showClearCacheDialog = false },
-                            title = { Text(stringResource(Res.string.settings_clear_cache)) },
-                            text = { Text(stringResource(Res.string.settings_clear_cache_confirm_text)) },
-                            dismissButton = {
-                                TextButton(
-                                    text = stringResource(Res.string.common_cancel),
-                                    onClick = { showClearCacheDialog = false },
-                                )
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    text = stringResource(Res.string.common_confirm),
-                                    onClick = {
-                                        showClearCacheDialog = false
-                                        dismissThen {
-                                            actions.clearCache {
-                                                PlatformToast.show(cacheClearedText, true)
-                                            }
-                                        }
-                                    },
-                                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                                )
-                            },
                         )
                     }
                 }
@@ -511,25 +496,18 @@ fun TextEditDialog(
 ) {
     var text by rememberSaveable { mutableStateOf(initialText) }
     AVBoxAlertDialog(
+        title = title,
+        confirmText = stringResource(Res.string.common_confirm),
+        onConfirm = { onConfirm(text.trim()) },
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = stringResource(Res.string.dialog_api_url_hint),
-                useLabelAsPlaceholder = true,
-            )
-        },
-        confirmButton = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextButton(
-                text = stringResource(Res.string.common_confirm),
-                onClick = { dismissThen { onConfirm(text.trim()) } },
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        },
-    )
+    ) {
+        TextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = stringResource(Res.string.dialog_api_url_hint),
+            useLabelAsPlaceholder = true,
+        )
+    }
 }

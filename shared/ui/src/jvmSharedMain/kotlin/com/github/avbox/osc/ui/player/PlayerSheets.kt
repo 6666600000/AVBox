@@ -1,7 +1,7 @@
 package com.github.avbox.osc.ui.player
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import com.github.avbox.osc.ui.components.HoistedBasicTextField
+import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import top.yukonga.miuix.kmp.basic.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,10 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import org.jetbrains.compose.resources.painterResource
@@ -62,6 +61,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
 import top.yukonga.miuix.kmp.glass.GlassMotion
@@ -80,7 +80,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 // 宿主背景色官方 background；backdrop 恒 null 的不透明深色面
 // （视频 SurfaceView 采样不到，永不采样）。
 private val PanelGlassShape = GlassShape(DialogDefaults.CornerRadius)
-private val ItemShape = RoundedCornerShape(16.dp)
 
 private const val PANEL_ENTER_SCALE = 0.90f
 
@@ -197,8 +196,6 @@ fun PlayerDialog(
     }
 }
 
-private val FocusStroke = 2.dp
-
 @Composable
 fun SheetPanel(
     width: Dp,
@@ -254,17 +251,19 @@ fun SheetButton(
     iconSymbol: VariableSymbol? = null,
     onPressChange: ((Boolean) -> Unit)? = null,
 ) {
-    // 官方 Miuix Button：按压洗色/语义由组件承担；选中态沿用
-    // primaryContainer + onPrimaryContainer（与详情可选卡/chip 同语言），
-    // 未选中 surfaceContainerHighest + onSurface。高度/圆角保持播放
-    // 面板原尺寸（VS_40 缩放高、16dp 圆角），字阶 body2 Normal。
+    // 官方 Miuix Button：按压洗色/语义由组件承担；选中态全站
+    // 统一语言（同 MiuixChip）：白卡 surfaceContainer + primary
+    // 字 + 1dp primary 描边，不再 primaryContainer 蓝填充；
+    // 未选中 surfaceContainerHighest + onSurface。高度保持
+    // 播放面板原尺寸（VS_40 缩放高），圆角引官方
+    // ButtonDefaults.CornerRadius。
     val container = if (selected) {
-        MiuixTheme.colorScheme.primaryContainer
+        MiuixTheme.colorScheme.surfaceContainer
     } else {
         MiuixTheme.colorScheme.surfaceContainerHighest
     }
     val contentColor = if (selected) {
-        MiuixTheme.colorScheme.onPrimaryContainer
+        MiuixTheme.colorScheme.primary
     } else {
         MiuixTheme.colorScheme.onSurface
     }
@@ -275,8 +274,19 @@ fun SheetButton(
         onClick = onClick,
         modifier = modifier
             .semantics { this.selected = selected }
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        1.dp,
+                        MiuixTheme.colorScheme.primary,
+                        RoundedCornerShape(ButtonDefaults.CornerRadius),
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .height(playerDim(PlayerDims.VS_40)),
-        cornerRadius = 16.dp,
+        cornerRadius = ButtonDefaults.CornerRadius,
         minWidth = 0.dp,
         minHeight = 0.dp,
         colors = ButtonDefaults.buttonColors(
@@ -455,56 +465,33 @@ fun SheetInput(
     modifier: Modifier = Modifier,
     onSubmit: (() -> Unit)? = null,
 ) {
-    var focused by remember { mutableStateOf(false) }
-    Box(
-        modifier = modifier
-            .background(MiuixTheme.colorScheme.surfaceContainerHighest, ItemShape)
-            .border(
-                if (focused) FocusStroke else 1.dp,
-                if (focused) {
-                    MiuixTheme.colorScheme.primary
-                } else {
-                    MiuixTheme.colorScheme.dividerLine
-                },
-                ItemShape,
-            )
-            .padding(horizontal = playerDim(PlayerDims.VS_20), vertical = playerDim(PlayerDims.VS_10)),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        HoistedBasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            textStyle = playerTextStyle(PlayerDims.TS_26)
-                .copy(color = MiuixTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = onSubmit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused },
-            decorator = TextFieldDecorator { inner ->
-                Box {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = hint,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            style = playerTextStyle(PlayerDims.TS_26),
-                            maxLines = 1,
-                        )
-                    }
-                    inner()
-                }
-            },
-        )
-    }
+    // 官方 Miuix TextField(state) 全默认规格：圆角
+    // TextFieldDefaults.CornerRadius、InsideMargin(16,16)、
+    // 底 secondaryContainer、聚焦 2dp primary 边框、label
+    // 作 placeholder；不再自组底/边框/内边距。唯字号保留
+    // 播放面板缩放体系 playerTextStyle(TS_26)：面板控件
+    // 尺寸随 1280 设计宽缩放，套固定 sp 字阶会与缩放后的
+    // 按钮/面板脱节（同 playerTextStyle 注释口径）。
+    TextField(
+        state = rememberHoistedTextFieldState(value, onValueChange),
+        modifier = modifier,
+        label = hint,
+        useLabelAsPlaceholder = true,
+        textStyle = playerTextStyle(PlayerDims.TS_26)
+            .copy(color = MiuixTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        onKeyboardAction = onSubmit?.let { submit ->
+            KeyboardActionHandler { submit() }
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
+    )
 }
 
 @Composable
-fun SheetLoading(size: Dp, modifier: Modifier = Modifier) {
+fun SheetLoading(modifier: Modifier = Modifier) {
+    // 全站统一官方默认 30dp 环（不再随播放面板 VS 缩放）。
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
-            size = size,
-            strokeWidth = playerDim(PlayerDims.VS_2),
             colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
                 .progressIndicatorColors(
                     foregroundColor = MiuixTheme.colorScheme.primary,

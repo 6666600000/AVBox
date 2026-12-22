@@ -29,7 +29,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.LockVisibility
 import com.github.avbox.osc.player.state.PlayerActions
@@ -95,9 +94,8 @@ private fun HintPillLayer(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
+fun PlayerTipLayer(state: PlayerUiState) {
     if (!state.tipVisible) return
-    val scaled = indicatorSize != null
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -106,8 +104,8 @@ fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (state.tipLoading) {
+                // 全站统一官方默认 30dp 环。
                 CircularProgressIndicator(
-                    size = indicatorSize ?: 48.dp,
                     colors = ProgressIndicatorDefaults.progressIndicatorColors(
                         foregroundColor = Color.White,
                         backgroundColor = Color.White.copy(alpha = 0.2f),
@@ -122,11 +120,10 @@ fun PlayerTipLayer(state: PlayerUiState, indicatorSize: Dp? = null) {
                 )
             }
             if (state.tipMsg.isNotEmpty()) {
-                Spacer(Modifier.height(if (scaled) playerDim(PlayerDims.VS_20) else 12.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = state.tipMsg,
                     style = MiuixTheme.textStyles.body2,
-                    fontSize = if (scaled) playerTextSize(PlayerDims.TS_26) else TextUnit.Unspecified,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp),
@@ -184,10 +181,9 @@ fun PlayerSeekHint(state: PlayerUiState) {
 fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVisible) {
     if (!visible) return
     Box(Modifier.fillMaxSize()) {
+        // 全站统一官方默认 30dp 环。
         CircularProgressIndicator(
             modifier = Modifier.align(Alignment.Center),
-            size = playerDim(PlayerDims.VS_50),
-            strokeWidth = playerDim(PlayerDims.VS_5),
             colors = ProgressIndicatorDefaults.progressIndicatorColors(
                 foregroundColor = Color.White,
                 backgroundColor = Color.White.copy(alpha = 0.2f),
@@ -200,7 +196,7 @@ fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVis
                 style = playerTextStyle(PlayerDims.TS_20),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = playerDim(PlayerDims.VS_50) / 2 + playerDim(PlayerDims.VS_10)),
+                    .offset(y = 25.dp),
             )
         }
     }

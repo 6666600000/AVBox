@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.SourceSubtitle
@@ -242,6 +245,8 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
     var word by remember { mutableStateOf("") }
     var items by remember { mutableStateOf(emptyList<SourceSubtitle>()) }
     var loading by remember { mutableStateOf(false) }
+    var searched by remember { mutableStateOf(false) }
+    var searchFailed by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf("search") }
     var page by remember { mutableIntStateOf(1) }
     var canLoadMore by remember { mutableStateOf(false) }
@@ -259,6 +264,8 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
             release = null
             items = emptyList()
             loading = true
+            searched = true
+            searchFailed = false
             word = w
             page = 1
             viewModel.searchResult(w, 1)
@@ -273,7 +280,7 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                     val result = data
                     val list = result?.subtitleList
                     if (result == null || list == null) {
-                        PlatformToast.show(context.getString(R.string.toast_subtitle_not_found))
+                        searchFailed = true
                         return@post
                     }
                     if (list.isNotEmpty()) {
@@ -364,7 +371,24 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                         .padding(horizontal = playerDim(PlayerDims.VS_30)),
                 ) {
                     if (loading) {
-                        SheetLoading(size = playerDim(PlayerDims.VS_50))
+                        SheetLoading()
+                    } else if (searchFailed) {
+                        LoadStateBox(
+                            state = LoadState.Error(),
+                            emptyText = "",
+                            errorText = stringResource(Res.string.common_load_failed_network),
+                            retryText = stringResource(Res.string.common_retry),
+                            onRetry = { search(word) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else if (searched && items.isEmpty()) {
+                        LoadStateBox(
+                            state = LoadState.Empty,
+                            emptyText = stringResource(Res.string.toast_subtitle_not_found),
+                            errorText = "",
+                            retryText = "",
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     } else {
                         LazyColumn(
                             state = listState,

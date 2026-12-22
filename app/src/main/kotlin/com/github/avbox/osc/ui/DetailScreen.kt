@@ -58,6 +58,7 @@ import com.github.avbox.osc.ui.player.CastSheet
 import com.github.avbox.osc.ui.components.HomeBackdrop
 import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalGlassBackdrop
+import com.github.avbox.osc.ui.components.LocalSheetBackdrop
 import com.github.avbox.osc.ui.components.PosterBackdrop
 import com.github.avbox.osc.ui.components.RegisterOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.VodCardMenu
@@ -84,6 +85,15 @@ private const val ContentSlideRatio = 0.2f
 // 复位落位时飞行海报淡出的进度跨度：与 hero 同图同位置，淡出过程画面本身无变化，
 // 只是把 hero 的标题 logo / 渐变平滑溶出来；起飞方向不淡入（实体交接，见 alpha 分支）。
 private const val MorphPosterFadeIn = DetailHeroImageRetireProgress
+
+// 样式二保留原海报渐隐转场，不随样式一 A 白卡流改直切。
+private val DetailStyle2MorphFadeStops = arrayOf(
+    0.75f to 0.05f,
+    0.84f to 0.40f,
+    0.90f to 0.72f,
+    0.96f to 0.92f,
+    1f to 1f,
+)
 
 @Composable
 fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
@@ -431,6 +441,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
             ) {
                 CompositionLocalProvider(
                     LocalGlassBackdrop provides if (style2) null else pageBackdrop,
+                    LocalSheetBackdrop provides if (style2 || full || fullBox) null else pageBackdrop,
                     LocalDetailPlayProgress provides morphProgress,
                     LocalDetailHeroImage provides morphImage,
                 ) {
@@ -513,6 +524,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     target = targetRect,
                     imageUrl = morphImage,
                     entering = playMode == DetailPlayMode.Inline,
+                    style2 = style2,
                 )
             }
 
@@ -531,8 +543,18 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
             }
         }
 
-        EpisodeSheet(uiState, host, slideFromEnd = fullBox && isLandscapeNow, showQuality = full)
-        VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
+        // 弹窗/菜单宿主捕获位：页级背景录制（海报/扁平背景层）
+        // 经 LocalSheetBackdrop 注入，EpisodeSheet/VodCardMenu
+        // 发起的请求捕获后交 SheetHost 真采样；录制层只有背景
+        // 层，播放容器是兄弟节点，视频 SurfaceView 永不进录制。
+        // 样式二不注入（自有配色）；全屏播放时不注入，避免菜单
+        // 采样海报层盖在视频之上（END 抽屉恒不透明，见宿主）。
+        CompositionLocalProvider(
+            LocalSheetBackdrop provides if (style2 || full || fullBox) null else pageBackdrop,
+        ) {
+            EpisodeSheet(uiState, host, slideFromEnd = fullBox && isLandscapeNow, showQuality = full)
+            VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
+        }
 }
 
 private data class DpRect(
@@ -552,6 +574,7 @@ private fun DetailMorphPoster(
     target: DpRect,
     imageUrl: String,
     entering: Boolean,
+    style2: Boolean,
 ) {
     val density = LocalDensity.current
     val context = LocalPlatformContext.current
@@ -589,26 +612,57 @@ private fun DetailMorphPoster(
                     else -> (p / MorphPosterFadeIn).coerceIn(0f, 1f)
                 }
                 clip = true
-                shape = RoundedCornerShape(10.dp * inlineSettleProgress(p))
-                compositingStrategy = if (p < DetailHeroFadeOutProgress) {
-                    CompositingStrategy.Offscreen
+                if (style2) {
+                    shape = RoundedCornerShape(10.dp * inlineSettleProgress(p))
+                    compositingStrategy = if (p < DetailHeroFadeOutProgress) {
+                        CompositingStrategy.Offscreen
+                    } else {
+                        CompositingStrategy.Auto
+                    }
                 } else {
-                    CompositingStrategy.Auto
+                    // 起始帧与详情海报同为底部 28dp 圆角直切，落位时四角
+                    // 一并收敛到内联缩略图的 10dp，避免接管瞬间边缘跳变。
+                    val settle = inlineSettleProgress(p)
+                    val topRadius = 10.dp * settle
+                    val bottomRadius = DetailHeroBottomCornerRadius +
+                        (10.dp - DetailHeroBottomCornerRadius) * settle
+                    shape = RoundedCornerShape(
+                        topStart = topRadius,
+                        topEnd = topRadius,
+                        bottomEnd = bottomRadius,
+                        bottomStart = bottomRadius,
+                    )
                 }
             }
             .drawWithContent {
                 drawContent()
                 val fade = (1f - progress() / DetailHeroFadeOutProgress).coerceIn(0f, 1f)
                 if (fade > 0f) {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            *DetailHeroFadeStops
-                                .map { (position, value) -> position to Color.White.copy(alpha = 1f - value) }
-                                .toTypedArray(),
-                        ),
-                        alpha = fade,
-                        blendMode = BlendMode.DstIn,
-                    )
+                    if (style2) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                *DetailStyle2MorphFadeStops
+                                    .map { (position, value) ->
+                                        position to Color.White.copy(alpha = 1f - value)
+                                    }
+                                    .toTypedArray(),
+                            ),
+                            alpha = fade,
+                            blendMode = BlendMode.DstIn,
+                        )
+                    } else {
+                        // 同步详情海报的深色压暗并随转场退场，不再做白色渐隐。
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                *DetailHeroScrimStops
+                                    .map { (position, alpha) ->
+                                        position to Color.Black.copy(alpha = alpha)
+                                    }
+                                    .toTypedArray(),
+                            ),
+                            alpha = fade,
+                        )
+                    }
                 }
             },
     ) {

@@ -26,6 +26,7 @@ fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
     val toastEvent by vm.toastEvent.collectAsState()
     val tmdbState by vm.tmdbState().collectAsState()
     val tmdbTesting by vm.tmdbTesting().collectAsState()
+    val loadError by vm.loadError.collectAsState()
 
     ConfigManageScreen(
         state = ConfigManageUiState(
@@ -43,6 +44,7 @@ fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
             tmdb = tmdbState,
             tmdbTesting = tmdbTesting,
             liveApiLineMode = vm.isLiveApiLineMode,
+            loadError = loadError,
         ),
         actions = ConfigManageUiActions(
             clearToast = { vm.clearToast() },
@@ -60,6 +62,7 @@ fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
             commitAdd = { vod, name, url -> vm.commitAdd(vod, name, url) },
             commitEdit = { vod, target, name, url -> vm.commitEdit(vod, target, name, url) },
             tmdb = remember(vm) { vm.tmdbActions() },
+            retryLoad = { vm.retryLoad() },
             pickLocalFile = { onPicked ->
                 (context as? ConfigManageActivity)?.launchLocalConfig { pickedName, pickedApi ->
                     onPicked(pickedName, pickedApi)

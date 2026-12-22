@@ -4,14 +4,10 @@ import android.content.Context
 import android.content.Intent
 import com.github.avbox.osc.ui.platform.PlatformToast
 import androidx.activity.OnBackPressedCallback
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,7 +23,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
@@ -71,6 +66,7 @@ import com.github.avbox.osc.ui.page.jumpToSearch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -205,11 +201,16 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
             PlatformToast.show(msg)
         }
     }
-    val searchVideos by produceState<List<Movie.Video>>(emptyList(), videosJson) {
-        val json = videosJson ?: return@produceState
+    val searchVideos by produceState<List<Movie.Video>?>(null, videosJson) {
+        val json = videosJson ?: run {
+            value = emptyList()
+            return@produceState
+        }
         value = withContext(Dispatchers.IO) {
-            val type = object : TypeToken<List<Movie.Video>>() {}.type
-            Gson().fromJson<List<Movie.Video>>(json, type)
+            runCatching {
+                val type = object : TypeToken<List<Movie.Video>>() {}.type
+                Gson().fromJson<List<Movie.Video>>(json, type) ?: emptyList()
+            }.getOrDefault(emptyList())
         }
     }
 
@@ -244,9 +245,25 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         },
     ) { topPad, _ ->
         when {
+            mode == PartitionListActivity.MODE_SEARCH && searchVideos == null -> LoadStateBox(
+                state = LoadState.Loading,
+                emptyText = "",
+                errorText = "",
+                retryText = "",
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            mode == PartitionListActivity.MODE_SEARCH && searchVideos.isNullOrEmpty() -> LoadStateBox(
+                state = LoadState.Empty,
+                emptyText = stringResource(Res.string.common_empty_content),
+                errorText = "",
+                retryText = "",
+                modifier = Modifier.fillMaxSize(),
+            )
+
             mode == PartitionListActivity.MODE_SEARCH -> ProvideTmdbPosterLookup(vm) {
                 VideoGrid(
-                    videos = searchVideos,
+                    videos = searchVideos.orEmpty(),
                     onCardClick = { video -> context.openVodCardOrDetail(video) },
                     onCardLongClick = { video -> vodMenu.show(video) },
                     onLoadMore = {},
@@ -261,6 +278,15 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 retryText = "",
                 modifier = Modifier.fillMaxSize(),
                             )
+
+            ui.state == PartitionListViewModel.State.Error -> LoadStateBox(
+                state = LoadState.Error(),
+                emptyText = "",
+                errorText = stringResource(Res.string.common_load_failed_network),
+                retryText = stringResource(Res.string.common_retry),
+                onRetry = { vm.refresh() },
+                modifier = Modifier.fillMaxSize(),
+            )
 
             ui.state == PartitionListViewModel.State.Empty -> LoadStateBox(
                 state = LoadState.Empty,
@@ -307,18 +333,24 @@ private fun BarActionBox(
     tint: Color = MiuixTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .glassTopBarSurface(CircleShape, MiuixTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    // 官方 IconButton 承担 Role/按压洗色（圆形裁剪不溢出），
+    // 玻璃面仍由 glassTopBarSurface 提供。
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.glassTopBarSurface(
+            CircleShape,
+            MiuixTheme.colorScheme.surfaceContainerHigh,
+        ),
+        backgroundColor = Color.Transparent,
+        cornerRadius = 20.dp,
+        minWidth = 40.dp,
+        minHeight = 40.dp,
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
-                    )
+        )
     }
 }
 

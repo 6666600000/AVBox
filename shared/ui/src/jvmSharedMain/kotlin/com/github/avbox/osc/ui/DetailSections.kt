@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxOptionMenu
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.platform.htmlToPlainText
-import com.github.avbox.osc.ui.platform.isBlurSupported
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -66,9 +67,11 @@ internal val DetailItemHeight = 70.dp
 internal val DetailItemMinWidth = 160.dp
 
 /**
- * 详情顶栏玻璃控件的不透明回退色（无 backdrop 注入或系统不支持
- * 模糊时）：与全站玻璃回退一致取 surfaceContainer。此前是黑色
- * 38%，但 miuixGlassBar 回退会把 alpha 强制为 1，成了纯黑块。
+ * 详情顶栏玻璃控件的不透明回退色（无 backdrop 注入或 API<31
+ * 不支持模糊时）：surfaceContainer（浅白/深 #1C1C1E），控件
+ * 字色恒 onSurface 跟随（见 DetailHeroTopActions 与下方源
+ * 胶囊），不再无模糊时强制白字压白底。纯黑模式回退为黑，
+ * 白字仍可读，边界靠玻璃描边。
  */
 @Composable
 internal fun detailTopBarFallbackColor(): Color =
@@ -78,7 +81,9 @@ internal fun detailTopBarFallbackColor(): Color =
  * A 白卡流分段卡：选集/演员/分类各自一张官方 Card（圆角
  * CardDefaults.CornerRadius 16dp、卡面 surfaceContainer 浅白/
  * 深 #1C1C1E），横向边距 16dp、与上一张卡间隔 12dp 灰画布。
- * 内容为空的分区不调用本容器，不留空卡（见 DetailTmdbSections）。
+ * 纯黑模式卡面与画布同为 #000，靠 1dp dividerLine 官方描边
+ * 分界（深浅档同描边，浅色 #EDEDED 不抢眼）。内容为空的
+ * 分区不调用本容器，不留空卡（见 DetailTmdbSections）。
  */
 @Composable
 internal fun DetailWhiteCard(content: @Composable () -> Unit) {
@@ -89,6 +94,11 @@ internal fun DetailWhiteCard(content: @Composable () -> Unit) {
                 start = DetailCardHorizontalMargin,
                 end = DetailCardHorizontalMargin,
                 top = DetailCardSpacing,
+            )
+            .border(
+                1.dp,
+                MiuixTheme.colorScheme.dividerLine,
+                RoundedCornerShape(CardDefaults.CornerRadius),
             ),
         cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
@@ -121,9 +131,10 @@ internal fun DetailSourceCapsule(
             addAll(sourceChips)
         }
     }
-    val glassActive = isBlurSupported()
-    val contentColor = if (glassActive) MiuixTheme.colorScheme.onSurface else Color.White
-    val iconColor = if (glassActive) MiuixTheme.colorScheme.onSurfaceContainerVariant else Color.White.copy(alpha = 0.85f)
+    // 字色恒跟随主题 onSurface：有模糊时压玻璃、无模糊时压
+    // surfaceContainer 回退底，深浅/纯黑都可读（不再白字白底）。
+    val contentColor = MiuixTheme.colorScheme.onSurface
+    val iconColor = MiuixTheme.colorScheme.onSurfaceContainerVariant
     val label = currentSourceName
         ?: if (sourcesSearching) {
             stringResource(Res.string.detail_finding_source)

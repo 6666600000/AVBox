@@ -26,10 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.SettingsIconBadge
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.motionEffectsSpec
@@ -95,11 +96,11 @@ fun SearchIdleContent(
                 )
             }
             if (incognito) {
-                Text(
-                    text = stringResource(Res.string.search_incognito),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    textAlign = TextAlign.Center,
+                LoadStateBox(
+                    state = LoadState.Empty,
+                    emptyText = stringResource(Res.string.search_incognito),
+                    errorText = "",
+                    retryText = "",
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp),
@@ -117,11 +118,11 @@ fun SearchIdleContent(
                     label = "searchHistory",
                 ) { list ->
                     if (list.isEmpty()) {
-                        Text(
-                            text = stringResource(Res.string.search_history_empty),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            textAlign = TextAlign.Center,
+                        LoadStateBox(
+                            state = LoadState.Empty,
+                            emptyText = stringResource(Res.string.search_history_empty),
+                            errorText = "",
+                            retryText = "",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp),
@@ -198,11 +199,11 @@ fun SearchIdleContent(
                         }
                     }
                 } else if (hotSearch.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.search_hot_empty),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        textAlign = TextAlign.Center,
+                    LoadStateBox(
+                        state = LoadState.Empty,
+                        emptyText = stringResource(Res.string.search_hot_empty),
+                        errorText = "",
+                        retryText = "",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 8.dp),

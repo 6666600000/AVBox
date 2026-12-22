@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,8 +21,6 @@ import com.github.avbox.osc.player.core.PlayerScale
 import com.github.avbox.osc.player.effect.anime4k.Anime4kTier
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
-import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -255,28 +252,16 @@ fun PlaySettingsScreen(
 
     if (showPrewarmWarning) {
         AVBoxAlertDialog(
+            title = stringResource(Res.string.dialog_kernel_prewarm_title),
+            summary = stringResource(Res.string.dialog_kernel_prewarm_message),
+            confirmText = stringResource(Res.string.dialog_kernel_prewarm_confirm),
+            onConfirm = {
+                actions.setKernelPrewarm(true)
+                showPrewarmWarning = false
+            },
+            dismissText = stringResource(Res.string.dialog_kernel_prewarm_cancel),
+            onDismiss = { showPrewarmWarning = false },
             onDismissRequest = { showPrewarmWarning = false },
-            title = { Text(stringResource(Res.string.dialog_kernel_prewarm_title)) },
-            text = { Text(stringResource(Res.string.dialog_kernel_prewarm_message)) },
-            dismissButton = {
-                val dismiss = LocalSheetDismiss.current
-                TextButton(
-                    text = stringResource(Res.string.dialog_kernel_prewarm_cancel),
-                    onClick = { dismiss() },
-                )
-            },
-            confirmButton = {
-                val dismissThen = LocalSheetDismissThen.current
-                TextButton(
-                    text = stringResource(Res.string.dialog_kernel_prewarm_confirm),
-                    onClick = {
-                        dismissThen {
-                            actions.setKernelPrewarm(true)
-                            showPrewarmWarning = false
-                        }
-                    },
-                )
-            },
         )
     }
 }

@@ -11,7 +11,9 @@ import com.github.avbox.osc.data.CollectRepository
 import com.github.avbox.osc.data.VodCollect
 import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.util.SubscribeList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +49,9 @@ class CollectViewModel(
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
     private val _items = MutableStateFlow<List<CollectRowModel>>(emptyList())
     val items: StateFlow<List<CollectRowModel>> = _items.asStateFlow()
+    private val _loadError = MutableStateFlow(false)
+    val loadError: StateFlow<Boolean> = _loadError.asStateFlow()
+    private var observeJob: Job? = null
 
     private val _unavailableKeys = MutableStateFlow<Set<String>>(emptySet())
     val unavailableKeys: StateFlow<Set<String>> = _unavailableKeys.asStateFlow()
@@ -60,18 +65,37 @@ class CollectViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             AppBootstrap.subscriptionCid.drop(1).collect { recomputeUnavailableNow() }
         }
-        viewModelScope.launch(Dispatchers.IO) {
-            collect.observeAll().collect { list ->
-                _items.value = list.map { it.toRowModel() }
-                recomputeUnavailableNow()
-                _loading.value = false
-            }
-        }
+        startObserving()
         viewModelScope.launch {
             AppBootstrap.state.collect { boot ->
                 if (boot is AppBootstrap.Boot.Ready) {
                     viewModelScope.launch(Dispatchers.IO) { recomputeUnavailableNow() }
                 }
+            }
+        }
+    }
+
+    fun retryLoad() {
+        if (_items.value.isEmpty()) _loading.value = true
+        startObserving()
+    }
+
+    private fun startObserving() {
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                collect.observeAll().collect { list ->
+                    _items.value = list.map { it.toRowModel() }
+                    recomputeUnavailableNow()
+                    _loadError.value = false
+                    _loading.value = false
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // 读库失败走真 Error 形态（带重试），不再显示成空/永转。
+                _loadError.value = true
+                _loading.value = false
             }
         }
     }

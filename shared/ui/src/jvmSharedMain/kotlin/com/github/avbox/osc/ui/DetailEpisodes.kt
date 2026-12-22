@@ -245,7 +245,7 @@ private fun EpisodeCard(
     val title = episode?.name?.takeIf { it.isNotBlank() } ?: name
     Card(
         modifier = Modifier.width(EpisodeThumbWidth),
-        cornerRadius = 16.dp,
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = Color.Transparent,
             contentColor = MiuixTheme.colorScheme.onSurface,
@@ -257,16 +257,21 @@ private fun EpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(CardDefaults.CornerRadius))
                 .background(
                     if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
                 )
-                .then(
+                // 选集三形态统一选中语言：选中 1dp primary 描边 +
+                // primary 标题（同名卡/sheet chip）；未选中
+                // dividerLine 边界，纯黑模式占位底与画布可分。
+                .border(
+                    1.dp,
                     if (selected) {
-                        Modifier.border(1.5.dp, MiuixTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                        MiuixTheme.colorScheme.primary
                     } else {
-                        Modifier
+                        MiuixTheme.colorScheme.dividerLine
                     },
+                    RoundedCornerShape(CardDefaults.CornerRadius),
                 ),
         ) {
             if (stillPath.isNotEmpty()) {
@@ -320,36 +325,38 @@ private fun EpisodeNameCard(
     modifier: Modifier = Modifier,
     card: Boolean = false,
 ) {
+    // 统一选中语言（同 MiuixChip/剧照卡/sheet chip）：选中白卡
+    // + primary 字 + 1dp primary 描边，不再 primaryContainer
+    // 蓝填充；未选中卡内嵌灰（白卡内）/白卡（卡外），纯黑下
+    // 选中黑卡靠 primary 描边、未选中靠 dividerLine 描边分界。
+    val colors = MiuixTheme.colorScheme
     Card(
         modifier = modifier
             .defaultMinSize(minHeight = DetailItemHeight)
-            .widthIn(min = DetailItemMinWidth, max = maxWidth),
-        cornerRadius = 16.dp,
+            .widthIn(min = DetailItemMinWidth, max = maxWidth)
+            .border(
+                1.dp,
+                if (selected) colors.primary else colors.dividerLine,
+                RoundedCornerShape(CardDefaults.CornerRadius),
+            ),
+        cornerRadius = CardDefaults.CornerRadius,
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         colors = CardDefaults.defaultColors(
             color = when {
-                selected -> MiuixTheme.colorScheme.primaryContainer
+                selected -> colors.surfaceContainer
                 // 白卡内未选中集卡走卡内嵌灰，否则白上白隐形。
-                card -> MiuixTheme.colorScheme.surfaceContainerHigh
+                card -> colors.surfaceContainerHigh
                 else -> detailCardColor()
             },
-            contentColor = if (selected) {
-                MiuixTheme.colorScheme.onPrimaryContainer
-            } else {
-                MiuixTheme.colorScheme.onSurfaceContainer
-            },
+            contentColor = if (selected) colors.primary else colors.onSurface,
         ),
         showIndication = true,
         onClick = onClick,
     ) {
         Text(
             text = name,
-            style = MiuixTheme.textStyles.headline2,
-            color = if (selected) {
-                MiuixTheme.colorScheme.onPrimaryContainer
-            } else {
-                MiuixTheme.colorScheme.onSurface
-            },
+            style = MiuixTheme.textStyles.body2,
+            color = if (selected) colors.primary else colors.onSurface,
             maxLines = Int.MAX_VALUE,
             softWrap = true,
             textAlign = TextAlign.Center,
@@ -550,11 +557,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, slideFromEnd: Boolean, 
                                         dismissAnimated()
                                     },
                                     label = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(40.dp),
-                                    cornerRadius = 12.dp,
-                                    minHeight = 40.dp,
+                                    modifier = Modifier.fillMaxWidth(),
                                     centerLabel = true,
                                 )
                             }

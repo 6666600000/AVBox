@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,7 +53,7 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.ui.LivePlayActivity
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
-import com.github.avbox.osc.ui.components.LocalSheetDismissThen
+import com.github.avbox.osc.ui.components.LocalSheetBackdrop
 import com.github.avbox.osc.ui.components.LocalSheetHost
 import com.github.avbox.osc.ui.components.LocalOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.OverlayBlurBox
@@ -73,8 +75,6 @@ import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail
 import top.yukonga.miuix.kmp.basic.NavigationRailItem
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -97,39 +97,30 @@ fun MainScreen() {
     LaunchedEffect(Unit) { AppBootstrap.start() }
     val boot by AppBootstrap.state.collectAsState()
     Box(modifier = Modifier.fillMaxSize()) {
-        MainContent()
-        if (boot is AppBootstrap.Boot.Error) {
-            BootErrorDialog((boot as AppBootstrap.Boot.Error).msg)
-        }
+        MainContent(
+            bootErrorMsg = (boot as? AppBootstrap.Boot.Error)?.msg,
+        )
     }
 }
 
 @Composable
 private fun BootErrorDialog(msg: String) {
+    // 官方槽位版：GlassDialog title/summary + GlassDialogButton
+    // （确认 primary），按钮固定 footer 不随长错误信息滚动。
     AVBoxAlertDialog(
+        title = stringResource(Res.string.config_load_failed),
+        summary = msg,
+        confirmText = stringResource(Res.string.common_retry),
+        onConfirm = { AppBootstrap.retry() },
+        dismissText = stringResource(Res.string.common_cancel),
+        onDismiss = { AppBootstrap.continueOffline() },
         onDismissRequest = {},
         dismissible = false,
-        title = { Text(text = stringResource(Res.string.config_load_failed)) },
-        text = { Text(text = msg) },
-        confirmButton = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextButton(
-                text = stringResource(Res.string.common_retry),
-                onClick = { dismissThen { AppBootstrap.retry() } },
-            )
-        },
-        dismissButton = {
-            val dismissThen = LocalSheetDismissThen.current
-            TextButton(
-                text = stringResource(Res.string.common_cancel),
-                onClick = { dismissThen { AppBootstrap.continueOffline() } },
-            )
-        },
     )
 }
 
 @Composable
-private fun MainContent() {
+private fun MainContent(bootErrorMsg: String?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val homeViewModel: HomeViewModel = viewModel()
@@ -200,6 +191,10 @@ private fun MainContent() {
     // 避免主题切换后录制层仍涂旧色（OneDown 同款教训）。
     // 不向 pager 注入 LocalGlassBackdrop：内容内的玻璃面维持
     // 不透明回退、不自采样；各页顶栏由 AppTopBarScaffold 自行录制。
+    // pager backdrop 经 LocalSheetBackdrop 注入，供弹窗/菜单
+    // 请求发起点捕获交 SheetHost 采样（各页 AppTopBarScaffold
+    // 会以其页级录制覆盖；无顶栏脚手架的页回退到此 pager 录制）。
+    // 系统不支持模糊时 pager 未录制，注入 null 走不透明回退。
     val glassBackdropBgColor = MiuixTheme.colorScheme.surface
     val glassBackdrop = key(glassBackdropBgColor) {
         rememberLayerBackdrop(backgroundColor = glassBackdropBgColor)
@@ -226,7 +221,9 @@ private fun MainContent() {
     }
     val tabLabels = visibleTabs.map { stringResource(it.labelRes) }
     val glassTabs = remember(tabLabels) {
-        visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index], if (tab == AppTab.RECORDS) 1.18f else 1f) }
+        // 全 tab 图标同档官方 FloatingNavigationBarDefaults.IconSize(28dp)，
+        // Records 不再 1.18× 放大。
+        visibleTabs.mapIndexed { index, tab -> GlassTabItem(tab.icon, tabLabels[index]) }
     }
     val liveActionLabel = stringResource(Res.string.common_live)
     val liveActionItem = remember(liveActionLabel) { GlassTabItem(MiuixIcons.Symbol.Tv, liveActionLabel) }
@@ -238,6 +235,7 @@ private fun MainContent() {
     }
     CompositionLocalProvider(
         LocalSheetHost provides sheetHost,
+        LocalSheetBackdrop provides if (blurSupported) glassBackdrop else null,
         LocalOverlayBlurSuppression provides overlayBlurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -251,9 +249,8 @@ private fun MainContent() {
                         if (surfaceNavVisible && !railMode) {
                             // 窄屏实色底栏（系统不支持模糊时）：Miuix basic
                             // NavigationBar，替代 MD3 ShortNavigationBar。
-                            // IconWithSelectedLabel 与旧形态一致（仅选中
-                            // 项显标签）；直播 action 槽位永不选中、标签
-                            // 不显（语义树保留名称）。图标为 Miuix Symbol
+                            // IconOnly 与玻璃栏一致仅图标（label 参数
+                            // 保留，语义树仍有名称）；图标为 Miuix Symbol
                             // 静态化的 ImageVector（tabIconVectors 缓存），
                             // 同宽屏 NavigationRail 接线；底色取 miuix
                             // surfaceContainerHigh，无分隔线，导航栏
@@ -261,7 +258,7 @@ private fun MainContent() {
                             NavigationBar(
                                 color = MiuixTheme.colorScheme.surfaceContainerHigh,
                                 showDivider = false,
-                                mode = NavigationBarDisplayMode.IconWithSelectedLabel,
+                                mode = NavigationBarDisplayMode.IconOnly,
                             ) {
                                 visibleTabs.forEachIndexed { index, tab ->
                                     if (!navLiveHidden && index == NavMetrics.actionSlotFor(visibleTabs.size)) {
@@ -366,10 +363,13 @@ private fun MainContent() {
                 }
                 if (surfaceNavVisible && railMode) {
                     // 宽屏实色轨（系统不支持模糊时）：Miuix basic NavigationRail
-                    // 形态，替代 MD3 NavigationRail。非展开态（图标+标签），
-                    // minWidth 锁 NavMetrics 预留宽度，布局契约不变；
-                    // 图标为 Miuix Symbol 静态化的 ImageVector（tabIconVectors 缓存），
-                    // 直播 action 槽位与选中语义原样保留。insets 由父级
+                    // 形态，替代 MD3 NavigationRail。仅图标与玻璃栏
+                    // 一致：官方 Rail 无 IconOnly 模式，label 传空
+                    // 不显文字，名称经 semantics contentDescription
+                    // 保留无障碍。minWidth 锁 NavMetrics 预留宽度，
+                    // 布局契约不变；图标为 Miuix Symbol 静态化的
+                    // ImageVector（tabIconVectors 缓存），直播 action
+                    // 槽位与选中语义原样保留。insets 由父级
                     // windowInsetsPadding 处理，故关默认 insets padding。
                     NavigationRail(
                         modifier = Modifier
@@ -387,20 +387,32 @@ private fun MainContent() {
                                     selected = false,
                                     onClick = openLive,
                                     icon = liveIconVector,
-                                    label = liveActionItem.label,
+                                    label = "",
+                                    modifier = Modifier.semantics {
+                                        contentDescription = liveActionItem.label
+                                    },
                                 )
                             }
+                            val tabLabel = stringResource(tab.labelRes)
                             NavigationRailItem(
                                 selected = pagerState.currentPage == index,
                                 onClick = { selectTab(index) },
                                 icon = tabIconVectors.getValue(tab),
-                                label = stringResource(tab.labelRes),
+                                label = "",
+                                modifier = Modifier.semantics {
+                                    contentDescription = tabLabel
+                                },
                             )
                         }
                     }
                 }
             }
             SheetHost(sheetHost)
+            // 启动错误对话框在注入子树内发起，捕获 pager backdrop
+            // 真采样（此前在 MainContent 外、宿主恒 null 不透明）。
+            if (bootErrorMsg != null) {
+                BootErrorDialog(bootErrorMsg)
+            }
         }
     }
 }

@@ -79,6 +79,8 @@ data class RecordsUiState(
     val collectColumns: Int = 3,
     val collectEdit: Boolean = false,
     val collectSelected: Set<Int> = emptySet(),
+    val historyLoadError: Boolean = false,
+    val collectLoadError: Boolean = false,
 )
 
 @Immutable
@@ -96,6 +98,8 @@ data class RecordsUiActions(
     val clearCollect: () -> Unit,
     val openHistoryItem: (VodInfo) -> Unit,
     val openCollectItem: (CollectRowModel) -> Unit,
+    val retryHistoryLoad: () -> Unit = {},
+    val retryCollectLoad: () -> Unit = {},
 )
 
 @Composable
@@ -135,6 +139,9 @@ fun RecordsPage(
             emptyIcon = MiuixIcons.Symbol.NoContent,
         )
 
+        isHistory && state.historyLoadError && state.historyItems.isEmpty() ->
+            LoadStateOverlayData(state = LoadState.Error())
+
         isHistory && state.historyLoading -> LoadStateOverlayData(state = LoadState.Loading)
 
         isHistory && state.historyItems.isEmpty() -> LoadStateOverlayData(
@@ -142,6 +149,9 @@ fun RecordsPage(
             emptyText = stringResource(Res.string.history_empty),
             emptyIcon = MiuixIcons.Symbol.NoContent,
         )
+
+        !isHistory && state.collectLoadError && state.collectItems.isEmpty() ->
+            LoadStateOverlayData(state = LoadState.Error())
 
         !isHistory && state.collectLoading -> LoadStateOverlayData(state = LoadState.Loading)
 
@@ -342,6 +352,9 @@ fun RecordsPage(
         LoadStateOverlay(
             data = overlayData,
             modifier = Modifier.fillMaxSize(),
+            errorText = stringResource(Res.string.common_load_failed_network),
+            retryText = stringResource(Res.string.common_retry),
+            onRetry = if (isHistory) actions.retryHistoryLoad else actions.retryCollectLoad,
         )
     }
 

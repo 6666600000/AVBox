@@ -28,6 +28,9 @@ data class LoadStateOverlayData(
 fun LoadStateOverlay(
     data: LoadStateOverlayData?,
     modifier: Modifier = Modifier,
+    errorText: String = "",
+    retryText: String = "",
+    onRetry: (() -> Unit)? = null,
 ) {
     val effectsSpec = motionEffectsSpec<Float>()
     AnimatedContent(
@@ -43,8 +46,9 @@ fun LoadStateOverlay(
             LoadStateBox(
                 state = current.state,
                 emptyText = current.emptyText,
-                errorText = "",
-                retryText = "",
+                errorText = errorText,
+                retryText = retryText,
+                onRetry = onRetry,
                 emptyIcon = current.emptyIcon,
                 modifier = Modifier.fillMaxSize(),
             )

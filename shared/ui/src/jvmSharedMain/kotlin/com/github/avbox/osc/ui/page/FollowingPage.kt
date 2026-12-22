@@ -68,6 +68,8 @@ fun FollowingPage(
     playedPercents: Map<String, Int>,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     tmdbLookup: TmdbPosterCache? = null,
+    loadError: Boolean = false,
+    onRetryLoad: () -> Unit = {},
     onSelectDay: (Int?) -> Unit,
     onEnterEdit: (Int?) -> Unit,
     onExitEdit: () -> Unit,
@@ -95,6 +97,7 @@ fun FollowingPage(
     val dayLabels = WeekdayRes.map { stringResource(it) }
 
     val followingOverlay = when {
+        loadError && items.isEmpty() -> LoadStateOverlayData(state = LoadState.Error())
         loading -> LoadStateOverlayData(state = LoadState.Loading)
         items.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
@@ -264,6 +267,9 @@ fun FollowingPage(
         LoadStateOverlay(
             data = followingOverlay,
             modifier = Modifier.fillMaxSize(),
+            errorText = stringResource(Res.string.common_load_failed_network),
+            retryText = stringResource(Res.string.common_retry),
+            onRetry = onRetryLoad,
         )
     }
 

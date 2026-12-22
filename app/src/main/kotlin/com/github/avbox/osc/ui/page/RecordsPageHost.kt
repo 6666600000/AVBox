@@ -35,6 +35,8 @@ fun RecordsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val collectColumns by collectVm.collectColumns.collectAsStateWithLifecycle()
     val collectEdit by collectVm.editMode.collectAsStateWithLifecycle()
     val collectSelected by collectVm.selected.collectAsStateWithLifecycle()
+    val historyLoadError by historyVm.loadError.collectAsStateWithLifecycle()
+    val collectLoadError by collectVm.loadError.collectAsStateWithLifecycle()
 
     val state = RecordsUiState(
         historyItems = historyItems,
@@ -52,6 +54,8 @@ fun RecordsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
         collectColumns = collectColumns,
         collectEdit = collectEdit,
         collectSelected = collectSelected,
+        historyLoadError = historyLoadError,
+        collectLoadError = collectLoadError,
     )
 
     val actions = RecordsUiActions(
@@ -91,6 +95,8 @@ fun RecordsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
                 else -> context.jumpToSearch(item.name.orEmpty())
             }
         },
+        retryHistoryLoad = { historyVm.retryLoad() },
+        retryCollectLoad = { collectVm.retryLoad() },
         openCollectItem = { item ->
             val cid = item.cid.orEmpty()
             when {

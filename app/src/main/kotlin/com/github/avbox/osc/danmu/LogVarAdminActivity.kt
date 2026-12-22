@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.bean.LogVarRuntime
-import com.github.avbox.osc.ui.theme.AVBoxTheme
 import java.io.File
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -56,7 +55,7 @@ class LogVarAdminActivity : ComponentActivity() {
             }
         }
         setContent {
-            AVBoxTheme {
+            DanmuThemeHost {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()

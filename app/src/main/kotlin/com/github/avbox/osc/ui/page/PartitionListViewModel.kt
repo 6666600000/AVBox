@@ -35,6 +35,7 @@ class PartitionListViewModel : ViewModel(), TmdbPosterCache {
     sealed interface State {
         data object Loading : State
         data object Empty : State
+        data object Error : State
         data object Ready : State
     }
 
@@ -208,8 +209,16 @@ class PartitionListViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun applyResult(page: Int, abs: AbsXml?) {
-        val videos = abs?.movie?.videoList ?: emptyList()
-        val maxPage = abs?.movie?.pagecount ?: 0
+        // abs 为 null = 请求失败（ListLoader 各失败路径 postValue(null)），
+        // 与真空列表区分：首页走 Error 形态带重试，翻页失败保留已有列表。
+        if (abs == null) {
+            if (page == FIRST_PAGE) {
+                _ui.value = UiState(State.Error, emptyList(), FIRST_PAGE, 0)
+            }
+            return
+        }
+        val videos = abs.movie?.videoList ?: emptyList()
+        val maxPage = abs.movie?.pagecount ?: 0
         val cur = _ui.value
         _ui.value = when {
             videos.isEmpty() && page == FIRST_PAGE -> UiState(State.Empty, emptyList(), FIRST_PAGE, maxPage)

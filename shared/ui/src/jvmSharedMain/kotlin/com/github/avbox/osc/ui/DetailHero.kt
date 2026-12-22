@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,13 +54,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -96,7 +94,6 @@ import com.github.avbox.osc.ui.page.TmdbPosterStyle
 import com.github.avbox.osc.ui.platform.PlatformLoadingIndicator
 import com.github.avbox.osc.ui.platform.PlatformStartedEffect
 import com.github.avbox.osc.ui.platform.PlatformToast
-import com.github.avbox.osc.ui.platform.isBlurSupported
 import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
 import com.github.avbox.osc.ui.platform.screenHeightDp
@@ -124,9 +121,9 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.IconButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalDivider
-import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -136,13 +133,17 @@ private const val HERO_ROLL_INTERVAL_MS = 5000L
 
 
 
-/** hero 图片底部渐隐的关键点，飞行海报起始帧复用同一组停靠点以保证无缝接管。 */
-val DetailHeroFadeStops = arrayOf(
-    0.75f to 0.05f,
-    0.84f to 0.40f,
-    0.90f to 0.72f,
-    0.96f to 0.92f,
-    1f to 1f,
+/**
+ * A 白卡流海报底部圆角：海报直切收口，不再用 alpha 渐隐露出浅色画布，
+ * 避免大面积奶白雾带；飞行海报起始帧复用同一圆角无缝接管。
+ */
+val DetailHeroBottomCornerRadius = 28.dp
+
+/** 海报底部深色压暗关键点：只托艺术字/标题可读性，不改变海报边缘形态。 */
+val DetailHeroScrimStops = arrayOf(
+    0.58f to 0f,
+    0.82f to 0.18f,
+    1f to 0.42f,
 )
 
 private const val HERO_TMDB_LOADING_TIMEOUT_MS = 1200L
@@ -164,7 +165,7 @@ private val HeroContentTopPadding = 10.dp
 // 艺术字与信息卡顶的净空：白卡少叠海报，艺术字完整露出不被压。
 private val HeroLogoBottomPadding = 24.dp
 
-/** A 白卡流：信息卡上拉重叠海报渐隐尾部的距离（少叠，保艺术字完整）。 */
+/** A 白卡流：信息卡上拉重叠海报底边的距离（少叠，保艺术字完整）。 */
 internal val DetailCardOverlap = 12.dp
 
 /** A 白卡流：卡片横向边距（官方页边距 16dp，与设置页分组卡一致）。 */
@@ -182,9 +183,9 @@ internal fun Modifier.pullUpOverlap(overlap: Dp): Modifier = layout { measurable
     }
 }
 
-private val HeroPlayButtonHeight = 52.dp
-
-private val HeroPlayButtonMinWidth = 120.dp
+// 播放钮官方 Button 尺寸：MinHeight 40dp / CornerRadius 16dp
+// （ButtonDefaults），图标 24dp；不再 52 高全胶囊。
+private val HeroPlayButtonHeight = ButtonDefaults.MinHeight
 
 private val HeroActionSpacing = 16.dp
 
@@ -192,7 +193,8 @@ private val DetailActionGroupMaxWidth = 320.dp
 
 private val HeroButtonRowSpacing = 16.dp
 
-private val HeroRouteButtonSize = 52.dp
+// 圆钮官方 IconButton 尺寸：MinWidth/MinHeight 40dp。
+private val HeroRouteButtonSize = IconButtonDefaults.MinWidth
 
 private val HeroPlayRowSpacing = 12.dp
 
@@ -333,46 +335,52 @@ internal fun DetailHero(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(imageHeight)
-                .clipToBounds(),
+                .clip(
+                    RoundedCornerShape(
+                        bottomStart = DetailHeroBottomCornerRadius,
+                        bottomEnd = DetailHeroBottomCornerRadius,
+                    ),
+                ),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithContent {
                         if (playProgress() <= DetailHeroImageRetireProgress) drawContent()
-                    }
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                *DetailHeroFadeStops
-                                    .map { (position, alpha) -> position to Color.White.copy(alpha = 1f - alpha) }
-                                    .toTypedArray(),
-                            ),
-                            blendMode = BlendMode.DstIn,
-                        )
                     },
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    DetailHeroPoster(
-                        state = state,
-                        host = host,
-                        title = title,
-                        altTitle = altTitle,
-                        picture = picture,
-                        year = year,
-                        onImage = { image ->
-                            scope.launch {
-                                val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
-                                onSeed(seed)
-                            }
-                        },
-                        onBackdropPic = onPosterPic,
-                        paused = rollPaused,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                DetailHeroPoster(
+                    state = state,
+                    host = host,
+                    title = title,
+                    altTitle = altTitle,
+                    picture = picture,
+                    year = year,
+                    onImage = { image ->
+                        scope.launch {
+                            val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
+                            onSeed(seed)
+                        }
+                    },
+                    onBackdropPic = onPosterPic,
+                    paused = rollPaused,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                // 深色压暗只覆盖海报下段托艺术字；边缘由上方圆角直切收口，
+                // 不再把海报 alpha 渐隐到浅色画布形成白色雾带。
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                *DetailHeroScrimStops
+                                    .map { (position, alpha) ->
+                                        position to Color.Black.copy(alpha = alpha)
+                                    }
+                                    .toTypedArray(),
+                            ),
+                        ),
+                )
             }
             DetailHeroTopActions(
                 onBack = onBack,
@@ -397,18 +405,27 @@ internal fun DetailHero(
                     altTitle = altTitle,
                     year = year,
                     widthFraction = HeroLogoWidthFraction,
-                    color = captionColor,
+                    // 艺术字/标题回退字恒在海报压暗层上，深浅主题都用白色；
+                    // captionColor 只供下方信息卡文字跟随主题。
+                    color = Color.White,
                 )
             }
         }
         // A 白卡流信息卡：官方 Card（圆角 CardDefaults.CornerRadius、
-        // 卡面 surfaceContainer 浅白/深 #1C1C1E），少叠海报渐隐尾部；
+        // 卡面 surfaceContainer 浅白/深 #1C1C1E），少叠海报底边；
         // 选集/演员/分类在 DetailContent 各自成卡，灰画布间隔。
         Card(
             modifier = Modifier
                 .fillMaxWidth()
                 .pullUpOverlap(DetailCardOverlap)
-                .padding(horizontal = DetailCardHorizontalMargin),
+                .padding(horizontal = DetailCardHorizontalMargin)
+                // 纯黑卡面与画布同色，dividerLine 描边分界
+                // （同 DetailWhiteCard，深浅档一致）。
+                .border(
+                    1.dp,
+                    MiuixTheme.colorScheme.dividerLine,
+                    RoundedCornerShape(CardDefaults.CornerRadius),
+                ),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = MiuixTheme.colorScheme.surfaceContainer,
@@ -452,7 +469,9 @@ private fun DetailHeroTopActions(
     topInset: Dp = 0.dp,
     sourceCapsule: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val actionTint = if (isBlurSupported()) MiuixTheme.colorScheme.onSurface else Color.White
+    // 字色恒 onSurface 跟随：API<31 无模糊时回退底为
+    // surfaceContainer（浅白/深黑），不再强制白字压白底。
+    val actionTint = MiuixTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -525,7 +544,13 @@ private fun DetailHeroInfoBlock(
                 text = descriptionText,
                 expanded = descriptionExpanded,
                 onToggle = onToggleDescription,
-                color = captionColor,
+                // 白卡内简介走官方次级色角色，不再 caption α0.82；
+                // flat 压海报保留白色（alpha 在组件内仅 flat 生效）。
+                color = if (card) {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                } else {
+                    captionColor
+                },
                 flat = flat,
                 collapsedLines = if (card) 2 else HeroDescriptionCollapsedLines,
             )
@@ -570,25 +595,18 @@ private fun DetailHeroInfoBlock(
             Button(
                 onClick = onPlay,
                 modifier = Modifier
-                    .then(
-                        if (card) {
-                            Modifier.weight(1f)
-                        } else {
-                            Modifier.widthIn(min = HeroPlayButtonMinWidth)
-                        },
-                    )
+                    .then(if (card) Modifier.weight(1f) else Modifier)
                     .height(HeroPlayButtonHeight),
-                cornerRadius = HeroPlayButtonHeight / 2,
-                minWidth = HeroPlayButtonMinWidth,
-                minHeight = HeroPlayButtonHeight,
+                cornerRadius = ButtonDefaults.CornerRadius,
+                minHeight = ButtonDefaults.MinHeight,
                 colors = ButtonDefaults.buttonColorsPrimary(),
-                insideMargin = PaddingValues(horizontal = 28.dp, vertical = 0.dp),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             ) {
                 Image(
                     painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
@@ -676,9 +694,9 @@ private fun HeroCircleButton(
             .size(HeroRouteButtonSize)
             .clip(shape),
         backgroundColor = containerColor,
-        cornerRadius = HeroRouteButtonSize / 2,
-        minWidth = HeroRouteButtonSize,
-        minHeight = HeroRouteButtonSize,
+        cornerRadius = IconButtonDefaults.CornerRadius,
+        minWidth = IconButtonDefaults.MinWidth,
+        minHeight = IconButtonDefaults.MinHeight,
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),
@@ -737,7 +755,7 @@ private fun LineSwitchSheet(
                         dismissAnimated()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 16.dp,
+                    cornerRadius = CardDefaults.CornerRadius,
                 ) {
                     Column(
                         modifier = Modifier
@@ -756,7 +774,7 @@ private fun LineSwitchSheet(
                                 info.seriesMap?.get(name)?.size ?: 0,
                             ),
                             style = MiuixTheme.textStyles.footnote2,
-                            color = LocalContentColor.current.copy(alpha = LineSheetCountAlpha),
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             maxLines = 1,
                             modifier = Modifier.padding(top = 4.dp),
                         )
@@ -766,8 +784,6 @@ private fun LineSwitchSheet(
         }
     }
 }
-
-private const val LineSheetCountAlpha = 0.7f
 
 val LocalDetailSeed = staticCompositionLocalOf<Int?> { null }
 
@@ -796,6 +812,8 @@ internal fun DetailActionRow(
             ),
         )
     }
+    // 官方行高：BasicComponent 最小行高 56dp，圆角
+    // CardDefaults.CornerRadius(16dp)；每项图标+文字标签。
     Card(
         modifier = modifier
             .then(
@@ -805,8 +823,8 @@ internal fun DetailActionRow(
                     Modifier.widthIn(max = DetailActionGroupMaxWidth).fillMaxWidth(0.5f)
                 },
             )
-            .height(50.dp),
-        cornerRadius = 25.dp,
+            .height(56.dp),
+        cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = containerColor,
             contentColor = contentColor,
@@ -819,9 +837,9 @@ internal fun DetailActionRow(
             actions.forEachIndexed { index, item ->
                 if (index > 0) {
                     VerticalDivider(
-                        modifier = Modifier.height(28.dp),
+                        modifier = Modifier.height(24.dp),
                         thickness = 1.dp,
-                        color = contentColor.copy(alpha = 0.25f),
+                        color = MiuixTheme.colorScheme.dividerLine,
                     )
                 }
                 IconButton(
@@ -829,15 +847,25 @@ internal fun DetailActionRow(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                    cornerRadius = 25.dp,
+                    cornerRadius = CardDefaults.CornerRadius,
                     minWidth = 0.dp,
-                    minHeight = 50.dp,
+                    minHeight = 56.dp,
                 ) {
-                    Icon(
-                        painter = rememberSymbolPainter(item.icon),
-                        contentDescription = item.contentDescription,
-                        tint = contentColor,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = rememberSymbolPainter(item.icon),
+                            contentDescription = null,
+                            tint = contentColor,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = item.contentDescription,
+                            style = MiuixTheme.textStyles.body2,
+                            color = contentColor,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
@@ -887,7 +915,7 @@ private fun DetailHeroTitleText(title: String, color: Color) {
     Text(
         text = title,
         style = MiuixTheme.textStyles.title2,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         color = color,
         textAlign = TextAlign.Center,
         maxLines = 2,
@@ -921,7 +949,7 @@ private fun DetailHeroRatingLine(
         if (tail.isNotEmpty()) {
             Text(
                 text = tail,
-                style = MiuixTheme.textStyles.headline2,
+                style = MiuixTheme.textStyles.body2,
                 color = tailColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -934,22 +962,25 @@ private fun DetailHeroRatingLine(
 @Composable
 fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
+        // 徽标官方 Badge 胶囊形态（全圆角），不再圆角 4 方块。
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(4.dp))
+                .clip(CircleShape)
                 .background(badgeColor)
-                .padding(horizontal = 5.dp, vertical = 2.dp),
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         ) {
             Text(
                 text = label,
                 color = Color.White,
                 style = MiuixTheme.textStyles.footnote2,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Normal,
             )
         }
+        // 评分值 Medium 为 B 组有意保留（核对后决定），勿回 Normal。
         Text(
             text = value,
-            style = MiuixTheme.textStyles.headline2,
+            style = MiuixTheme.textStyles.body2,
+            fontWeight = FontWeight.Medium,
             color = color,
             modifier = Modifier.padding(start = 6.dp),
         )
@@ -968,7 +999,8 @@ private fun DetailHeroDescription(
     Text(
         text = text,
         style = MiuixTheme.textStyles.body2,
-        color = color.copy(alpha = HeroDescriptionAlpha),
+        // 次级色角色已由调用方给色；alpha 压暗仅 flat 海报态。
+        color = if (flat) color.copy(alpha = HeroDescriptionAlpha) else color,
         textAlign = if (flat) TextAlign.Center else TextAlign.Start,
         maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
         overflow = TextOverflow.Ellipsis,

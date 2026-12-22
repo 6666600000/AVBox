@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Surface
@@ -64,8 +64,11 @@ private val TopBarHeight: Dp = TopAppBarDefaults.CollapsedHeight
  * 边到边顶栏脚手架（feat/miuix）：宿主用 miuix
  * rememberLayerBackdrop 录制内容，顶栏槽位（小控件、搜索框）
  * 在录制层之外经 [LocalGlassBackdrop] 采样，得到真实模糊；
- * 内容本身不注入 backdrop，内容内的玻璃面维持不透明回退、
- * 不自采样（见 GlassTopBar）。玻璃常开，始终录制并注入。
+ * 内容本身不注入 [LocalGlassBackdrop]，内容内的玻璃面维持
+ * 不透明回退、不自采样（见 GlassTopBar）。内容子树另注入
+ * [LocalSheetBackdrop] 供弹窗/菜单请求发起点捕获同一录制层，
+ * 交根级 SheetHost 采样（宿主位在注入子树外）。玻璃常开，
+ * 始终录制并注入。
  * 签名、padding
  * 语义与 TopScrim 不变；TopScrim 在录制层之外叠加，不被采样。
  * backgroundColor 被 rememberLayerBackdrop 捕获后不再更新，
@@ -237,10 +240,14 @@ fun AppTopBarScaffold(
                     // containerColor 重组即时重绘当前画布色。
                     .background(containerColor),
             ) {
-                content(
-                    topPadding,
-                    padding.calculateBottomPadding(),
-                )
+                CompositionLocalProvider(
+                    LocalSheetBackdrop provides backdrop,
+                ) {
+                    content(
+                        topPadding,
+                        padding.calculateBottomPadding(),
+                    )
+                }
             }
             if (topScrimEnabled) {
                 TopScrim(height = topPadding)
@@ -280,17 +287,21 @@ fun TopBarActionBox(
     tint: Color = MiuixTheme.colorScheme.onSurface,
     fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainerHighest,
 ) {
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .glassTopBarSurface(CircleShape, fallbackColor)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+    // 官方 IconButton 承担 Role/圆形按压洗色（同
+    // PageActions.ManageActionIcon 接线），玻璃面仍由
+    // glassTopBarSurface 提供；一处覆盖全部顶栏钮调用方。
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.glassTopBarSurface(CircleShape, fallbackColor),
+        backgroundColor = Color.Transparent,
+        cornerRadius = 20.dp,
+        minWidth = 40.dp,
+        minHeight = 40.dp,
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = contentDescription,
             tint = tint,
-                    )
+        )
     }
 }
