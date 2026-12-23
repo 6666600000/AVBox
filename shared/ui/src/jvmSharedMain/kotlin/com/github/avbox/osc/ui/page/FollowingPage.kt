@@ -256,8 +256,10 @@ fun FollowingPage(
                             }
                         }
                     }
+                    // isRefreshing 恒 false 同搜索页：绑 loading 锁
+                    // 滚动且与覆盖层圆环重复，进度只留覆盖层一处。
                     OfficialPullToRefresh(
-                        isRefreshing = loading,
+                        isRefreshing = false,
                         onRefresh = onRefresh,
                         enabled = !editMode,
                         modifier = Modifier.fillMaxSize(),

@@ -243,9 +243,16 @@ fun SearchScreen(
                             onRemoveHistory = { word -> vm.removeSearchHistory(word) },
                         )
                     } else {
+                        // isRefreshing 恒 false：官方 PullToRefresh 在
+                        // Refreshing 态 onPreScroll 全量消费滚动（rc06
+                        // PullToRefresh.kt），绑 running 会让多站搜索
+                        // 全程结果/左栏都滑不动；搜索进度只留结果区
+                        // 线性进度条一处，不再与刷新头圆环+「正在
+                        // 刷新…」重复。下拉手势仍可重搜，搜索中
+                        // 拉下不重复提交。
                         OfficialPullToRefresh(
-                            isRefreshing = running,
-                            onRefresh = { submit(searchedTitle) },
+                            isRefreshing = false,
+                            onRefresh = { if (!running) submit(searchedTitle) },
                             enabled = searchedTitle.isNotBlank(),
                             modifier = Modifier.fillMaxSize(),
                         ) {

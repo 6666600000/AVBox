@@ -287,7 +287,9 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
             )
 
             else -> OfficialPullToRefresh(
-                isRefreshing = ui.state == PartitionListViewModel.State.Loading,
+                // Loading 分支不进此宿主、原值恒 false；显式写死防
+                // 后续分支调整时绑 loading 锁滚动（同搜索页）。
+                isRefreshing = false,
                 onRefresh = { vm.refresh() },
                 modifier = Modifier.fillMaxSize(),
             ) {

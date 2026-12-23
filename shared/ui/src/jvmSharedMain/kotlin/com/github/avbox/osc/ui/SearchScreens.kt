@@ -54,13 +54,11 @@ import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.NavigationRail
-import top.yukonga.miuix.kmp.basic.NavigationRailItem
 import top.yukonga.miuix.kmp.basic.SearchClearButton
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
@@ -146,9 +144,9 @@ fun LayoutSwitchAction(
 // 登记偏离（用户 2026-12-23 拍板案A）：官方 ExpandedWidth
 // 240dp（rc06 basic/NavigationRail.kt）为宽屏档，390dp 竖屏
 // 只剩约 150dp 内容区不可用，故保留 160dp，
-// expanded pill 内标签可用宽约 64dp（160-双侧 margin12-
-// 双侧 content padding14-图标28-间距16），站点名可读；
-// 原自组 rail 140dp 套官方 pill 标签只剩约 44dp。
+// 无图标行标签可用宽约 108dp（160-双侧 margin12-
+// 双侧 content padding14），14sp 下「初忆｜天堂4K」
+// 一类站点名可完整显示、不再截成「初忆｜…」。
 internal val SearchRailWidth = 160.dp
 
 /**
@@ -230,11 +228,13 @@ fun RailResults(
     val focusManager = LocalFocusManager.current
 
     Row(modifier = Modifier.fillMaxSize()) {
-        // 官方 NavigationRail expanded 形态（rc06 源码
-        // basic/NavigationRail.kt）：expanded pill 选中面
-        // surfaceContainerHigh、图标 28dp、标签 16sp Medium、
-        // 内置分隔线与纵向滚动列；不再自组 LazyColumn +
-        // Card 行 + VerticalDivider。站点筛选进官方 header
+        // 官方 NavigationRail expanded 宿主（rc06 源码
+        // basic/NavigationRail.kt）：内置分隔线与纵向滚动列；
+        // 行不用官方 NavigationRailItem——其 icon 为必填参数，
+        // 用户要求左栏图标全删，行按官方 expanded pill 几何
+        // （margin12/圆角16/content padding14、选中面
+        // surfaceContainerHigh）自组无图标左对齐行，登记偏离。
+        // 站点筛选进官方 header
         // 槽（其后 HeaderSpacing 24dp、列 VerticalPadding
         // 24dp 均官方默认）。defaultWindowInsetsPadding 关：
         // 顶距已由顶栏宿主 topPad 承担，再叠状态栏 inset
@@ -264,14 +264,12 @@ fun RailResults(
                 name = stringResource(Res.string.common_all),
                 selected = selectedSource == null,
                 onClick = { onSelectSource(null) },
-                icon = MiuixIcons.Symbol.GridView,
             )
             visibleSites.forEach { result ->
                 SearchRailItem(
                     name = displaySiteName(result.sourceName, commonPrefix),
                     selected = selectedSource == result.sourceKey,
                     onClick = { onSelectSource(result.sourceKey) },
-                    icon = MiuixIcons.Symbol.Layers,
                 )
             }
         }
@@ -372,21 +370,49 @@ fun SearchRailItem(
     name: String,
     selected: Boolean,
     onClick: () -> Unit,
-    icon: VariableSymbol? = null,
     modifier: Modifier = Modifier,
 ) {
-    // 官方 NavigationRailItem（expanded pill 形态由宿主
-    // NavigationRail expanded=true 提供）：选中面/图标/标签
-    // 字阶全官方默认，不再自组 Card + BasicComponent 行。
-    // 站点无专属图标，统一官方 Layers 符号；「全部」传
-    // GridView。label 超宽由官方 ellipsis 截断。
-    NavigationRailItem(
-        selected = selected,
+    // 无图标左对齐行（用户 2026-12-23 定：左栏图标全删）：
+    // 官方 NavigationRailItem icon 必填无法无图标，故行自组，
+    // 几何照 rc06 NavigationRailDefaults expanded pill
+    // （横 margin 12dp、圆角 16dp、content padding 14dp、
+    // 选中面 surfaceContainerHigh、字重 Medium）。字阶由
+    // 官方 expanded 标签 16sp 降 body2 14sp：删图标后标签
+    // 可用宽约 108dp，14sp 下常见站点名完整显示不截断，
+    // 行高约 49dp 仍达触控下限。label 超宽 ellipsis。
+    PressableCard(
         onClick = onClick,
-        icon = (icon ?: MiuixIcons.Symbol.Layers).toImageVector(),
-        label = name,
-        modifier = modifier,
-    )
+        cornerRadius = 16.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .then(
+                    if (selected) {
+                        Modifier.background(
+                            MiuixTheme.colorScheme.surfaceContainerHigh,
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 14.dp, vertical = 16.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = name,
+                style = MiuixTheme.textStyles.body2,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable

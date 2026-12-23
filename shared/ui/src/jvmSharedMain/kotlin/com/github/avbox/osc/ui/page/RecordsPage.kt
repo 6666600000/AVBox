@@ -323,7 +323,9 @@ fun RecordsPage(
                             )
                         }
                         OfficialPullToRefresh(
-                            isRefreshing = state.historyLoading && state.historyItems.isNotEmpty(),
+                            // isRefreshing 恒 false 同搜索页：绑 loading 锁滚动
+                            // 且与覆盖层圆环重复，进度只留覆盖层一处。
+                            isRefreshing = false,
                             onRefresh = actions.retryHistoryLoad,
                             enabled = !state.historyEdit,
                             modifier = Modifier.fillMaxSize(),
@@ -355,7 +357,7 @@ fun RecordsPage(
                             )
                         }
                         OfficialPullToRefresh(
-                            isRefreshing = state.collectLoading && state.collectItems.isNotEmpty(),
+                            isRefreshing = false,
                             onRefresh = actions.retryCollectLoad,
                             enabled = !state.collectEdit,
                             modifier = Modifier.fillMaxSize(),
