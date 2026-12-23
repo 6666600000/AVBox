@@ -298,7 +298,7 @@ object TraktApi {
             if (existing == null) TraktSettingsStore.putTraktId(sourceKey, vodId, traktId)
             addToWatchlist(traktId)
             TraktSettingsStore.markSynced()
-        }.onFailure { AppLog.e("TraktApi", "follow sync failed: " + it.javaClass.simpleName) }
+        }.onFailure { AppLog.e("TraktApi", "follow sync failed: " + it.javaClass.simpleName, it) }
     }
 
     /** 取消追更后：同步移除 Watchlist（可关），并清本地 traktId 映射。 */
@@ -310,7 +310,7 @@ object TraktApi {
         runCatching {
             removeFromWatchlist(traktId)
             TraktSettingsStore.markSynced()
-        }.onFailure { AppLog.e("TraktApi", "unfollow sync failed: " + it.javaClass.simpleName) }
+        }.onFailure { AppLog.e("TraktApi", "unfollow sync failed: " + it.javaClass.simpleName, it) }
     }
 
     /** 追更页标记已看后：开关开启才同步到 Trakt 观看历史。 */
@@ -320,7 +320,7 @@ object TraktApi {
         runCatching {
             markShowWatched(traktId)
             TraktSettingsStore.markSynced()
-        }.onFailure { AppLog.e("TraktApi", "watched sync failed: " + it.javaClass.simpleName) }
+        }.onFailure { AppLog.e("TraktApi", "watched sync failed: " + it.javaClass.simpleName, it) }
     }
 
     // ---- HTTP 基础 ----
