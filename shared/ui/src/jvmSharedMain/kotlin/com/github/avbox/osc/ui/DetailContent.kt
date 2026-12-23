@@ -184,6 +184,9 @@ internal fun DetailContent(
     ) {
     LazyColumn(
         state = listState,
+        // 顶端钳制：关 overscroll 拉伸，下拉 hero 不位移不露空档
+        // （详情无下拉刷新，同首页钳制口径）。
+        overscrollEffect = null,
         modifier = Modifier
             .fillMaxSize()
             .then(

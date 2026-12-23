@@ -167,11 +167,14 @@ fun HomeGridLayout(
                 isRefreshing = pullRefreshing,
                 onRefresh = { onPullRefresh?.invoke() },
                 enabled = pullEnabled,
+                // 顶端钳制：下拉不推网格、不露空档（同横版首页）。
+                clampContent = true,
                 modifier = Modifier.fillMaxSize(),
             ) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(gridColumns),
                 state = tabGridState,
+                overscrollEffect = null,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 12.dp + navStart,

@@ -235,6 +235,11 @@ fun TopBarActionBox(
     enabled: Boolean = true,
     size: Dp = GlassTopAppBarDefaults.ButtonSize,
     iconSize: Dp = 28.dp,
+    // 透传官方 GlassIconButton 同名参数：默认继承顶栏材质
+    // （含 underlay 遮罩，压纯色画布无碍）；压海报的首页
+    // 两钮传 false，去 underlay 洗白、用按钮自身柔光玻璃
+    // 直接采样 backdrop，与左胶囊同材质。
+    inheritTopBarMaterial: Boolean = true,
 ) {
     val isBack = icon.name == MiuixIcons.Symbol.Back.name
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -249,6 +254,7 @@ fun TopBarActionBox(
                     Modifier.semantics { disabled() }
                 },
             ),
+        inheritTopBarMaterial = inheritTopBarMaterial,
         backdrop = LocalGlassBackdrop.current,
         size = size,
         fill = fallbackColor,

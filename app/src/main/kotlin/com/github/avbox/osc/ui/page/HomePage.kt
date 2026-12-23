@@ -282,8 +282,11 @@ fun HomePage(
                 }
             },
             actions = {
-                // 两个官方 GlassIconButton 一体钮（柔光玻璃采样
-                // 顶栏 backdrop），直径与左侧订阅源胶囊同高；
+                // 两个官方 GlassIconButton 一体钮，直径与左侧
+                // 订阅源胶囊同高；inheritTopBarMaterial=false
+                // 去顶栏 underlay 洗白、自身柔光玻璃直接采样
+                // hero 海报，与左胶囊同材质（其他页顶栏钮压
+                // 纯色画布保持默认继承）；
                 // 右钮切换订阅配置：按钮下方锚定小弹窗点选
                 // （不整页跳转、不开抽屉），与左胶囊的配置内
                 // 站点切换分工：左换站点、右换配置（搜索入口
@@ -294,6 +297,7 @@ fun HomePage(
                         contentDescription = stringResource(Res.string.home_search_settings_title),
                         onClick = { showSearchSettings = true },
                         size = HomeTopBarControlHeight,
+                        inheritTopBarMaterial = false,
                     )
                     Box {
                         TopBarActionBox(
@@ -305,6 +309,7 @@ fun HomePage(
                             },
                             size = HomeTopBarControlHeight,
                             iconSize = 26.dp,
+                            inheritTopBarMaterial = false,
                         )
                         // 锚点对齐钮底末角、面板右缘对齐钮右缘：
                         // 小弹窗在右钮正下方展开（官方 GlassPopup
@@ -438,11 +443,15 @@ fun HomePage(
                     // isRefreshing 恒 false 同旧 dragPullRefresh。
                     isRefreshing = false,
                     onRefresh = { vm.reload() },
+                    // 顶端钳制：下拉不推 hero、不露 backdrop 空档。
+                    clampContent = true,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = topPad),
                 ) {
                 LazyColumn(
                     state = listState,
+                    // 关系统 overscroll 拉伸，顶端下拉只走钳制刷新。
+                    overscrollEffect = null,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 0.dp,

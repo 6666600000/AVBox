@@ -27,18 +27,21 @@ private const val HOME_HERO_BACKDROP_MIN_SCRIM = 0.44f
 // 官方默认模糊档 BlurDefaults.BlurRadius（20dp），不再自创 24dp。
 private val HomeHeroBackdropBlurRadius = top.yukonga.miuix.kmp.blur.BlurDefaults.BlurRadius.dp
 
-// B 案（2026-12-23 用户选定）：种子色晕越过 hero 底边延入
-// 内容区约 200dp 淡至 surface，分区不再自带不透明底，
-// hero 与内容区之间无硬分界（旧形态种子晕在 hero 底边收
-// 至不透明、与分区 surface 底相接成一条横线）。短屏剩余
-// 高度不足 200dp 时在剩余高度内淡完。
-private const val HOME_HERO_TINT_FADE_DP = 200f
+// B 案（2026-12-23 用户选定）+ 延满慢曲线（同日用户
+// 实机后定）：种子色晕越过 hero 底边延满剩余屏高淡至
+// surface（原 200dp 到分类区已全白、延入感只有一小段），
+// 分区不带不透明底，hero 与内容区无硬分界。淡出长度即
+// 剩余高度（下方 minOf 以 1-heroFraction 钳制），常量取
+// 足够大只作上限保留形态。
+private const val HOME_HERO_TINT_FADE_DP = 10000f
 
 // 色晕淡出曲线：(淡出进度, 种子色→surface 混合比)，
-// 前段稍快收、尾段缓入 surface，避免尾端再现色阶线。
+// 慢曲线：前段缓收（推荐标题处仍保留约八成种子色）、
+// 后段渐入 surface，尾端不现色阶线。
 private val HomeHeroTintFadeStops = arrayOf(
     0f to 0f,
-    0.5f to 0.55f,
+    0.35f to 0.18f,
+    0.7f to 0.55f,
     1f to 1f,
 )
 
