@@ -443,9 +443,9 @@ private fun ImmersiveMetaCapsules(
         capsules.forEach { label ->
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(Color.White.copy(alpha = 0.10f))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(7.dp))
+                    // 元信息胶囊接柔光玻璃+Regular 阴影（采样页级
+                    // 海报 backdrop；无模糊回退深灰、白字可读）。
+                    .glassTopBarSurface(RoundedCornerShape(7.dp), Color(0xFF26262A))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -487,9 +487,8 @@ private fun ImmersivePlayRow(
             modifier = Modifier
                 .weight(1.95f)
                 .height(42.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.20f), CircleShape)
+                // 立即播放胶囊接柔光玻璃+Regular 阴影（同元信息）。
+                .glassTopBarSurface(CircleShape, Color(0xFF26262A))
                 .clickable(onClick = onPlay)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -517,9 +516,8 @@ private fun ImmersivePlayRow(
             modifier = Modifier
                 .weight(1f)
                 .height(42.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
-                .border(0.75.dp, Color.White.copy(alpha = 0.20f), CircleShape)
+                // 线路胶囊接柔光玻璃+Regular 阴影（同播放胶囊）。
+                .glassTopBarSurface(CircleShape, Color(0xFF26262A))
                 .clickable {
                     if (!info?.seriesFlags.isNullOrEmpty()) {
                         lineSheetOpen = true

@@ -88,16 +88,20 @@ internal fun Shape.toGlassShape(): GlassShape = if (this is CornerBasedShape) {
  * [sampleBackdrop]=true 时采样宿主注入的 [LocalGlassBackdrop]
  * （无注入则不透明回退）；视频之上的控件传 false，永不采样。
  *
- * [shadow] 默认 false：官方玻璃按钮（GlassIconButton）无钮下
- * 阴影，自组按钮/胶囊/搜索面同口径不加影；仅非按钮的浮动
- * 标签面（如直播分辨率/手势提示）显式传 true 保留分离感。
+ * [shadow] 默认 true：官方玻璃按钮（GlassIconButton）默认带
+ * GlassShadows.Regular 阴影（黑 alpha 0.05、offsetY 2、radius
+ * 64，源密度 3 下外扩约 21dp，rc06 GlassShadow.kt），自组
+ * 按钮/胶囊/搜索面同口径带影统一。宿主须防裁切：scrollable
+ * 视口（LazyRow 等）会裁掉视口外阴影，胶囊行须以
+ * contentPadding 纵向预留（首页分类行同口径）；普通 Column/Row
+ * 无 clip 时阴影可画出 bounds，仅会被后绘兄弟覆盖尾部。
  * 悬浮导航栏 Float、官方 sheet/dialog/popup 阴影不在此列。
  */
 @Composable
 fun Modifier.miuixGlassBar(
     cornerRadius: Dp,
     fallbackColor: Color,
-    shadow: Boolean = false,
+    shadow: Boolean = true,
     sampleBackdrop: Boolean = true,
 ): Modifier = miuixGlassBar(GlassShape(cornerRadius), fallbackColor, shadow, sampleBackdrop)
 
@@ -105,7 +109,7 @@ fun Modifier.miuixGlassBar(
 fun Modifier.miuixGlassBar(
     shape: GlassShape,
     fallbackColor: Color,
-    shadow: Boolean = false,
+    shadow: Boolean = true,
     sampleBackdrop: Boolean = true,
 ): Modifier {
     val backdrop = if (sampleBackdrop) LocalGlassBackdrop.current else null
@@ -142,7 +146,7 @@ fun Modifier.glassTopBarSurface(
     fallbackColor: Color,
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
-    shadow: Boolean = false,
+    shadow: Boolean = true,
 ): Modifier = glassSurface(shape, fallbackColor, pressEffect, sampleBackdrop, shadow)
 
 @Composable
@@ -151,7 +155,7 @@ fun Modifier.glassSurface(
     fallbackColor: Color,
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
-    shadow: Boolean = false,
+    shadow: Boolean = true,
 ): Modifier {
     // pressEffect 参数保留只为签名兼容；按压反馈由调用方
     // clickable 的 Miuix indication 按压洗色承担。

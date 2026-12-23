@@ -163,7 +163,7 @@ fun PlayerOverlay(
                     // 描边（bar 档官方档位，恒深色经官方 forTheme(isDark=true) 取 Middle 档）；
                     // 包 PlayerDarkTheme 使 material 恒深色
                     // 保白字可读，backdrop 恒 null 不采样视频；
-                    // 跳过钮无钮下阴影（shadow=null，同官方玻璃钮）。
+                    // 跳过钮带官方 Regular 阴影（glassPanel 默认，同全站玻璃钮）。
                     PlayerDarkTheme {
                     Box(
                         Modifier
@@ -174,7 +174,6 @@ fun PlayerOverlay(
                                 alpha = 1f,
                                 material = GlassNavigationBarDefaults.material(),
                                 stroke = GlassEdgeStrokes.forTheme(isDark = true),
-                                shadow = null,
                                 shading = false,
                                 fallback = Modifier
                                     .clip(GlassShape(999.dp))

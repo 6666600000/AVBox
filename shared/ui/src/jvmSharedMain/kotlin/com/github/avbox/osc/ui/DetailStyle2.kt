@@ -62,6 +62,7 @@ import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.isRatingNote
+import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.platform.screenHeightDp
@@ -248,8 +249,9 @@ internal fun DetailStyle2Header(
                     .statusBarsPadding()
                     .padding(start = 18.dp, top = 8.dp + topInset)
                     .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.28f))
+                    // 样式二返回钮接玻璃面+Regular 阴影（样式二无
+                    // backdrop 注入，走深棕回退+玻璃描边，白字可读）。
+                    .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A))
                     .clickable { host.onBack() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -415,8 +417,9 @@ private fun DetailStyle2PlayRow(
             modifier = Modifier
                 .weight(0.95f)
                 .height(46.dp)
-                .clip(CircleShape)
-                .background(Brush.horizontalGradient(listOf(Color(0xFFE7E1F6), Color(0xFFD5EAF9))))
+                // 样式二播放胶囊接玻璃面+Regular 阴影（浅色回退
+                // 保持原渐变浅端、黑字不变）。
+                .glassTopBarSurface(CircleShape, Color(0xFFE7E1F6))
                 .clickable(onClick = onPlay),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -459,9 +462,8 @@ internal fun DetailStyle2IconGroup(
     Row(
             modifier = modifier
                 .height(46.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+                // 样式二图标组胶囊接玻璃面+Regular 阴影（深棕回退）。
+                .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Style2IconAction(
@@ -779,8 +781,8 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
         modifier = Modifier
             .height(26.dp)
             .widthIn(max = 220.dp)
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.16f))
+            // 样式二源胶囊接玻璃面+Regular 阴影（深棕回退）。
+            .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A))
             .clickable(enabled = entries.isNotEmpty()) {
                 host.onSourceSheetOpen()
                 sheetOpen = true
@@ -1503,8 +1505,8 @@ internal fun DetailStyle2Episodes(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
+                        // 样式二集数范围胶囊接玻璃面+Regular 阴影。
+                        .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A))
                         .clickable(enabled = ranges.isNotEmpty()) { rangeMenuOpen = true }
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {

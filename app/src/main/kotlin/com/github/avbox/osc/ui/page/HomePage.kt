@@ -731,7 +731,9 @@ private fun PartitionSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 16.dp, bottom = 8.dp),
+                // 底距 8→12：「全部」胶囊阴影下扩预留，避免影尾
+                // 被下方海报卡盖切。
+                .padding(end = 16.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 分区标题 title4 18sp Bold onBackground，与分类
@@ -825,15 +827,20 @@ private fun HomeCategoryChips(
 ) {
     if (sorts.isEmpty()) return
     // B 案：同分区去不透明底，压在色晕淡出段上（晕至此已浅）。
-    Column(modifier = modifier.padding(top = 16.dp)) {
+    // 顶距 16→10、标题下距 8→2：给下方 LazyRow 纵向阴影
+    // 预留让位，胶囊视觉位置不变（10+2+12=16+8）。
+    Column(modifier = modifier.padding(top = 10.dp)) {
         // 全部分类小标题保留官方 SmallTitle（subtitle 14sp 灰），
-        // insideMargin 左 28→16 与胶囊首项对齐，标题下距 8dp。
+        // insideMargin 左 28→16 与胶囊首项对齐。
         SmallTitle(
             text = stringResource(Res.string.home_all_categories),
-            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 2.dp),
         )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
+            // 纵向 contentPadding 12dp：LazyRow 视口裁切，分类
+            // 胶囊玻璃阴影（外扩约 21dp、可见段约 10dp）须在
+            // 视口内预留，否则上下影被行边缘切平。
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(sorts) { sort ->
@@ -867,7 +874,7 @@ private fun HomeCapsule(
             .miuixGlassBar(
                 cornerRadius = 20.dp,
                 fallbackColor = MiuixTheme.colorScheme.secondaryVariant,
-                shadow = false,
+                shadow = true,
             )
             .heightIn(min = 30.dp)
             .clickable(

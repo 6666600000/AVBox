@@ -67,6 +67,7 @@ import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.miuixChipHeightDp
+import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.util.EpisodeMatcher
@@ -252,8 +253,9 @@ private fun ImmersiveEpisodeSection(
     listState: LazyListState,
 ) {
     val primary = MiuixTheme.colorScheme.primary
-    val capsuleColor = Color.White.copy(alpha = 0.12f)
-    val capsuleBorder = Color.White.copy(alpha = 0.20f)
+    // 集数范围/工具胶囊接柔光玻璃+Regular 阴影（采样页级海报
+    // backdrop；无模糊回退深灰、白字可读，同 hero 胶囊）。
+    val capsuleFallback = Color(0xFF26262A)
     var tmdbMode by remember { mutableStateOf(true) }
     val tmdbModeText = stringResource(Res.string.detail_episode_tmdb_mode)
     val originalModeText = stringResource(Res.string.detail_episode_original_mode)
@@ -279,7 +281,10 @@ private fun ImmersiveEpisodeSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 2.dp),
+            // 顶距 2→10：给范围/工具胶囊阴影上扩预留，避免与
+            // hero 底边相接处影被切平（LazyColumn 内无 clip，
+            // 预留后影落在深色画布上完整渐隐）。
+            .padding(top = 10.dp),
     ) {
         Row(
             modifier = Modifier
@@ -292,9 +297,7 @@ private fun ImmersiveEpisodeSection(
                 Row(
                     modifier = Modifier
                         .height(42.dp)
-                        .clip(CircleShape)
-                        .background(capsuleColor)
-                        .border(0.75.dp, capsuleBorder, CircleShape)
+                        .glassTopBarSurface(CircleShape, capsuleFallback)
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -342,9 +345,7 @@ private fun ImmersiveEpisodeSection(
                 modifier = Modifier
                     .weight(1f)
                     .height(42.dp)
-                    .clip(CircleShape)
-                    .background(capsuleColor)
-                    .border(0.75.dp, capsuleBorder, CircleShape)
+                    .glassTopBarSurface(CircleShape, capsuleFallback)
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly,
