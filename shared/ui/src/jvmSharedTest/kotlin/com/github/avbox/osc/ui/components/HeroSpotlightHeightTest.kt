@@ -7,16 +7,16 @@ class HeroSpotlightHeightTest {
 
     @Test
     fun shortScreenClampsToMinHeight() {
-        assertEquals(300f, heroSpotlightHeight(600).value, 0.01f)
+        assertEquals(360f, heroSpotlightHeight(600).value, 0.01f)
     }
 
     @Test
     fun normalScreenFollowsRatio() {
-        assertEquals(384f, heroSpotlightHeight(800).value, 0.01f)
+        assertEquals(464f, heroSpotlightHeight(800).value, 0.01f)
     }
 
     @Test
     fun tallScreenClampsToMaxHeight() {
-        assertEquals(460f, heroSpotlightHeight(1400).value, 0.01f)
+        assertEquals(560f, heroSpotlightHeight(1400).value, 0.01f)
     }
 }

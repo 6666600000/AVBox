@@ -67,7 +67,7 @@ import com.github.avbox.osc.ui.PartitionListActivity
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.TopBarActionBox
-import com.github.avbox.osc.ui.components.AVBoxOptionMenuAction
+import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.HeroSpotlight
 import com.github.avbox.osc.ui.components.HomeHeroBackdrop
@@ -102,6 +102,9 @@ import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
@@ -173,7 +176,10 @@ fun HomePage(
     }
 
     var showSourceSheet by remember { mutableStateOf(false) }
+    var showConfigMenu by remember { mutableStateOf(false) }
     var showSearchSettings by remember { mutableStateOf(false) }
+    val subscribes by vm.subscribeItems.collectAsStateWithLifecycle()
+    val activeSubscribeIndex by vm.activeSubscribeIndex.collectAsStateWithLifecycle()
     var backdropSeed by remember { mutableStateOf<Int?>(null) }
     var backdropPic by remember { mutableStateOf("") }
     val heroBackdropEnabled = homeLayout == HomeLayout.Horizontal &&
@@ -278,9 +284,10 @@ fun HomePage(
             actions = {
                 // 两个官方 GlassIconButton 一体钮（柔光玻璃采样
                 // 顶栏 backdrop），直径与左侧订阅源胶囊同高；
-                // 右钮切换订阅配置（直达配置管理页点选切换），
-                // 与左胶囊的配置内站点切换分工：左换站点、
-                // 右换配置（搜索入口保留在底部导航独立钮）。
+                // 右钮切换订阅配置：按钮下方锚定小弹窗点选
+                // （不整页跳转、不开抽屉），与左胶囊的配置内
+                // 站点切换分工：左换站点、右换配置（搜索入口
+                // 保留在底部导航独立钮）。
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TopBarActionBox(
                         icon = MiuixIcons.Symbol.More,
@@ -288,13 +295,73 @@ fun HomePage(
                         onClick = { showSearchSettings = true },
                         size = HomeTopBarControlHeight,
                     )
-                    TopBarActionBox(
-                        icon = MiuixIcons.Symbol.Replace,
-                        contentDescription = stringResource(Res.string.home_switch_config),
-                        onClick = { ConfigManageActivity.start(context) },
-                        size = HomeTopBarControlHeight,
-                        iconSize = 26.dp,
-                    )
+                    Box {
+                        TopBarActionBox(
+                            icon = MiuixIcons.Symbol.Replace,
+                            contentDescription = stringResource(Res.string.home_switch_config),
+                            onClick = {
+                                vm.refreshSubscribes()
+                                showConfigMenu = true
+                            },
+                            size = HomeTopBarControlHeight,
+                            iconSize = 26.dp,
+                        )
+                        // 锚点对齐钮底末角、面板右缘对齐钮右缘：
+                        // 小弹窗在右钮正下方展开（官方 GlassPopup
+                        // 经 AnchoredMenu 根宿主，行用官方
+                        // GlassPopupItem，当前配置勾选）。
+                        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                            AnchoredMenu(
+                                expanded = showConfigMenu,
+                                onDismissRequest = { showConfigMenu = false },
+                                sizing = GlassPopupSizing(),
+                                horizontalAlignment = Alignment.End,
+                            ) {
+                                Column(
+                                    modifier = Modifier.widthIn(
+                                        min = GlassPopupDefaults.MinWidth,
+                                        max = GlassPopupDefaults.MaxWidth,
+                                    ),
+                                ) {
+                                    if (subscribes.isEmpty()) {
+                                        GlassPopupItem(
+                                            text = stringResource(Res.string.config_empty_subscribe),
+                                            selected = false,
+                                            onClick = { showConfigMenu = false },
+                                        )
+                                    }
+                                    subscribes.forEachIndexed { index, item ->
+                                        GlassPopupItem(
+                                            text = item.name.ifEmpty { item.url },
+                                            selected = index == activeSubscribeIndex,
+                                            onClick = {
+                                                showConfigMenu = false
+                                                when {
+                                                    vm.isSubscribeDisabled(item) ->
+                                                        PlatformToast.show(
+                                                            context.getString(R.string.toast_source_auto_disabled),
+                                                            true,
+                                                        )
+                                                    index != activeSubscribeIndex ->
+                                                        vm.switchSubscribe(item)
+                                                }
+                                            },
+                                        )
+                                    }
+                                    // 添加/删除仍走整页：底部小行进
+                                    // 配置管理（点播/直播分段在该页）。
+                                    GlassPopupItem(
+                                        text = stringResource(Res.string.settings_config_manage),
+                                        selected = false,
+                                        onClick = {
+                                            showConfigMenu = false
+                                            ConfigManageActivity.start(context)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             },
         ) { topPad, _ ->
@@ -508,23 +575,12 @@ fun HomePage(
             val dismissAnimated = LocalSheetDismiss.current
             val keyboard = LocalSoftwareKeyboardController.current
             val focusManager = LocalFocusManager.current
-            val subscribes by vm.subscribeItems.collectAsStateWithLifecycle()
-            val activeSubscribeIndex by vm.activeSubscribeIndex.collectAsStateWithLifecycle()
             var query by remember { mutableStateOf("") }
             val filtered = remember(sources, query) { SiteSearch.filter(sources, query) }
-            val subscribeOptions = remember(subscribes) { subscribes.map { it.name.ifEmpty { it.url } } }
             val listState = rememberLazyListState()
             val selectedIndex = filtered.indexOfFirst { it.key == currentSource?.key }
             LaunchedEffect(query.isEmpty()) {
                 if (query.isEmpty() && selectedIndex > 0) listState.scrollToItem(selectedIndex)
-            }
-            fun switchSubscribe(item: SubscribeSource) {
-                if (vm.isSubscribeDisabled(item)) {
-                    PlatformToast.show(context.getString(R.string.toast_source_auto_disabled), true)
-                } else {
-                    dismissAnimated()
-                    vm.switchSubscribe(item)
-                }
             }
             SearchField(
                 query = query,
@@ -538,18 +594,9 @@ fun HomePage(
                     // 胶囊形（SearchField 内 CircleShape 等价 50%）、
                     // 最小高度 SearchBarDefaults.InputFieldMinHeight(45dp)。
                     .height(SearchBarDefaults.InputFieldMinHeight),
-                trailing = if (subscribeOptions.isEmpty()) {
-                    null
-                } else {
-                    {
-                        AVBoxOptionMenuAction(
-                            options = subscribeOptions,
-                            selectedIndex = activeSubscribeIndex,
-                            onSelect = { index -> subscribes.getOrNull(index)?.let(::switchSubscribe) },
-                            contentDescription = stringResource(Res.string.home_subscription_source),
-                        )
-                    }
-                },
+                // 配置切换已收至顶栏右钮小弹窗，站点抽屉只管
+                // 配置内站点（搜索框尾部订阅下拉已删，与小弹窗
+                // 重复、原版亦已删）。
             )
             LazyColumn(
                 state = listState,
