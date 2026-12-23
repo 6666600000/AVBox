@@ -1,5 +1,8 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,31 +22,40 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-// 搜索设置布局（仓库规范内优化密度）：
-// - 海报样式/精准搜索随内容滚动，不再固定在 header 占高，
-//   滚到站点区时整屏都给站点；抽屉上限 0.88 屏高。
-// - 站点按名称前缀（「初忆 | 4KMP」的「初忆」）分组，组名
-//   作 SmallTitle、行内只留短名，去掉 90 行重复前缀；
-//   组内双列官方 CheckboxPreference 行（勾选靠左 Start
-//   默认、整行点击），单列 90 行压到约 45 行。
-// - 官方 InputField 过滤框按名称/key
-//   过滤；全选/反选仍官方双 TextButton 等宽行，作用于
-//   全部站点不受过滤影响。
+// 首页和搜索抽屉（2026-12-23 用户参考图照抄）：
+// - 固定头行：取消胶囊 / 居中标题「首页和搜索」/ 确定胶囊；
+//   海报样式、精准搜索、站点勾选全部先落草稿，点确定才
+//   回调应用，取消/下滑/点遮罩直接丢弃草稿。
+// - 海报样式小灰标 + 胶囊分段；精准搜索单行白卡（无副标题）；
+//   搜索站点大标题 + 已选副标题，右侧蓝字全选/反选。
+// - 站点单列全名白卡，行间分隔线，右侧圆角方框勾选
+//   （Miuix Checkbox 为圆形，与参考不符，故本抽屉行内自绘
+//   方框，整行 toggleable + Role.Checkbox 语义不变）。
+// - 抽屉走柔光玻璃采样首页海报（不再纯色），白卡浮于其上；
+//   深色主题卡面/文字随主题槽位走，不硬编码浅色。
 
 @Composable
 fun SearchSettingsSheet(
@@ -56,229 +71,239 @@ fun SearchSettingsSheet(
     onHomeLayoutChange: (HomeLayout) -> Unit = {},
 ) {
     val allKeys = remember(sources) { sources.map { it.key.orEmpty() }.toSet() }
-    var query by remember { mutableStateOf("") }
-    var filterExpanded by remember { mutableStateOf(false) }
+    // 草稿态：打开时以当前值起步，确定前不回调父级。
+    var draftSelected by remember { mutableStateOf(selected) }
+    var draftExact by remember { mutableStateOf(exactMatch) }
+    var draftLayout by remember { mutableStateOf(homeLayout) }
+    var accepted by remember { mutableStateOf(false) }
 
-    // 前缀分组：名称含「|」/「｜」/「丨」时拆组名与短名（订阅配置常用「丨」作分隔，漏了它分组与去前缀全失效、行内全名换行），
-    // 无分隔符归入无题组；过滤同时匹配全名与 key。
-    val groups = remember(sources, query) {
-        val q = query.trim()
-        sources
-            .filter { source ->
-                q.isEmpty() ||
-                    source.name.orEmpty().contains(q, ignoreCase = true) ||
-                    source.key.orEmpty().contains(q, ignoreCase = true)
-            }
-            .groupBy { source ->
-                val name = source.name.orEmpty()
-                val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
-                if (sep > 0) name.substring(0, sep).trim() else ""
-            }
-    }
-
-    val maxSheetHeight = (screenHeightDp() * 0.88f).dp
+    val maxSheetHeight = (screenHeightDp() * 0.82f).dp
 
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
-        title = stringResource(Res.string.search_settings),
-        // 抽屉背景仓库纯色：solidContainer 不捕获 backdrop，
-        // 走官方不透明回退 GlassBottomSheetDefaults
-        // .containerColor()（= BottomSheetDefaults
-        // .backgroundColor()，浅灰/深黑画布），不再玻璃采样
-        // 透出海报色；白/深卡浮于纯色画布之上。
-        solidContainer = true,
+        // 标题进固定头行与取消/确定同排，官方标题槽留空。
+        title = null,
         modifier = modifier.heightIn(max = maxSheetHeight),
+        headerContent = {
+            val dismissAnimated = LocalSheetDismiss.current
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    text = stringResource(Res.string.common_cancel),
+                    onClick = { dismissAnimated() },
+                    cornerRadius = 999.dp,
+                    minWidth = 64.dp,
+                    minHeight = 38.dp,
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        color = MiuixTheme.colorScheme.surfaceContainer,
+                        textColor = MiuixTheme.colorScheme.onSurface,
+                    ),
+                )
+                Text(
+                    text = stringResource(Res.string.home_search_settings_title),
+                    style = MiuixTheme.textStyles.title3,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    text = stringResource(Res.string.common_confirm),
+                    onClick = {
+                        if (!accepted) {
+                            accepted = true
+                            if (showPosterStyle && draftLayout != homeLayout) {
+                                onHomeLayoutChange(draftLayout)
+                            }
+                            if (draftExact != exactMatch) {
+                                onExactMatchChange(draftExact)
+                            }
+                            if (draftSelected != selected) {
+                                onApplySelection(draftSelected)
+                            }
+                            dismissAnimated()
+                        }
+                    },
+                    cornerRadius = 999.dp,
+                    minWidth = 64.dp,
+                    minHeight = 38.dp,
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        color = MiuixTheme.colorScheme.surfaceContainer,
+                        textColor = MiuixTheme.colorScheme.onSurface,
+                    ),
+                )
+            }
+        },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (showPosterStyle) {
-                SmallTitle(
+                Text(
                     text = stringResource(Res.string.search_home_poster),
-                    insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp),
                 )
-                // 官方 TabRowWithContour 直接落在纯色画布上，
-                // 不再套外层白卡。默认轨道色 surface 与画布同色
-                // 融为一体，未选中项看不清（2026-12-23 实机），
-                // 轨道改官方 tabRowColors 的 surfaceContainerHighest
-                // 灰面（同播放器参数分段先例），选中片
-                // surfaceContainer 白片浮起；纯文本无图标。
                 TabRowWithContour(
                     tabs = listOf(
                         stringResource(Res.string.search_layout_horizontal),
                         stringResource(Res.string.search_layout_vertical),
                     ),
-                    selectedTabIndex = if (homeLayout == HomeLayout.Horizontal) 0 else 1,
+                    selectedTabIndex = if (draftLayout == HomeLayout.Horizontal) 0 else 1,
                     onTabSelected = { index ->
-                        onHomeLayoutChange(
-                            if (index == 0) HomeLayout.Horizontal else HomeLayout.Vertical,
-                        )
+                        draftLayout = if (index == 0) {
+                            HomeLayout.Horizontal
+                        } else {
+                            HomeLayout.Vertical
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 12.dp),
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
                     colors = TabRowDefaults.tabRowColors(
                         backgroundColor =
                             MiuixTheme.colorScheme.surfaceContainerHighest,
                     ),
-                    // 分段全改胶囊圆角（半径 = 官方高度一半）。
                     cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
                 )
             }
-            SettingsGroup(title = null, cardHorizontalPadding = 0.dp, glass = true) {
-                // 组单 Card（surfaceContainer 白/深卡）浮于官方
-                // 画布色抽屉之上，不再自压 surfaceContainerHigh。
-                SettingsCard(
-                    position = SettingsCardPosition.SINGLE,
-                ) {
+            SettingsGroup(title = null, cardHorizontalPadding = 0.dp) {
+                SettingsCard(position = SettingsCardPosition.SINGLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.search_exact),
-                        subtitle = stringResource(Res.string.search_exact_summary),
-                        checked = exactMatch,
-                        onCheckedChange = onExactMatchChange,
+                        checked = draftExact,
+                        onCheckedChange = { draftExact = it },
                     )
                 }
             }
-            // 站点标题与已选计数同行，省一行纵向空间。
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 20.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SmallTitle(
-                    text = stringResource(Res.string.search_sites),
-                    insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = if (selected.isEmpty()) {
-                        stringResource(Res.string.search_sites_none_hint)
-                    } else {
-                        stringResource(
-                            Res.string.search_sites_selected_hint,
-                            selected.size,
-                            allKeys.size,
-                        )
-                    },
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
-            if (sources.isNotEmpty()) {
-                // 官方 InputField 直用（同搜索 rail 过滤框接线）：
-                // 45dp 最小高/胶囊/底色/默认搜索图标与清除钮
-                // 全官方默认，落在纯色抽屉上不叠玻璃面。
-                InputField(
-                    query = query,
-                    onQueryChange = { query = it },
-                    onSearch = {},
-                    expanded = filterExpanded,
-                    onExpandedChange = { filterExpanded = it },
-                    label = stringResource(Res.string.search_site_filter_hint),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            // 全选/反选官方形态（仓库 example ButtonSection）：双
-            // TextButton 等宽 weight(1f) + 12dp 间距、默认色
-            // （secondaryVariant 灰面）。
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            ) {
-                TextButton(
-                    text = stringResource(Res.string.common_select_all),
-                    onClick = { onApplySelection(allKeys) },
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(12.dp))
-                TextButton(
-                    text = stringResource(Res.string.common_invert_selection),
-                    onClick = { onApplySelection(allKeys - selected) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            if (sources.isEmpty() || groups.isEmpty()) {
-                Text(
-                    text = stringResource(
-                        if (sources.isEmpty()) {
-                            Res.string.search_sites_empty
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.search_sites),
+                        style = MiuixTheme.textStyles.title4,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (draftSelected.isEmpty()) {
+                            stringResource(Res.string.search_sites_none_hint)
                         } else {
-                            Res.string.search_sites_filter_empty
+                            stringResource(
+                                Res.string.search_sites_selected_all_hint,
+                                draftSelected.size,
+                                allKeys.size,
+                            )
                         },
-                    ),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(Res.string.common_select_all),
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clickable { draftSelected = allKeys }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+                Text(
+                    text = stringResource(Res.string.common_invert_selection),
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clickable { draftSelected = allKeys - draftSelected }
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+            if (sources.isEmpty()) {
+                Text(
+                    text = stringResource(Res.string.search_sites_empty),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                 )
-                Spacer(Modifier.height(8.dp))
             } else {
-                groups.forEach { (prefix, groupSources) ->
-                    if (prefix.isNotEmpty()) {
-                        val groupSelected = groupSources.count {
-                            it.key.orEmpty() in selected
-                        }
-                        SmallTitle(
-                            text = stringResource(
-                                Res.string.search_sites_group_selected,
-                                prefix,
-                                groupSelected,
-                                groupSources.size,
-                            ),
-                            insideMargin = PaddingValues(
-                                horizontal = 0.dp,
-                                vertical = 8.dp,
-                            ),
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = if (prefix.isEmpty()) 12.dp else 0.dp),
-                    ) {
-                        SettingsGroup(
-                            title = null,
-                            cardHorizontalPadding = 0.dp,
-                            glass = true,
+                SettingsGroup(
+                    title = null,
+                    modifier = Modifier.padding(top = 12.dp),
+                    cardHorizontalPadding = 0.dp,
+                ) {
+                    sources.forEachIndexed { index, source ->
+                        val key = source.key.orEmpty()
+                        val checked = key in draftSelected
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .toggleable(
+                                    value = checked,
+                                    role = Role.Checkbox,
+                                ) { nowChecked ->
+                                    draftSelected = if (nowChecked) {
+                                        draftSelected + key
+                                    } else {
+                                        draftSelected - key
+                                    }
+                                }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            groupSources.chunked(2).forEach { pair ->
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    pair.forEach { source ->
-                                        val key = source.key.orEmpty()
-                                        val fullName = source.name
-                                            ?.takeIf { it.isNotEmpty() } ?: key
-                                        val sepIndex = fullName.indexOfFirst {
-                                            it == '|' || it == '｜' || it == '丨'
-                                        }
-                                        val shortName = if (
-                                            prefix.isEmpty() || sepIndex < 0
-                                        ) {
-                                            fullName
+                            Text(
+                                text = source.name?.takeIf { it.isNotEmpty() } ?: key,
+                                style = MiuixTheme.textStyles.headline1,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(
+                                        if (checked) {
+                                            MiuixTheme.colorScheme.primary
                                         } else {
-                                            fullName.substring(sepIndex + 1)
-                                                .trim()
-                                                .ifEmpty { fullName }
-                                        }
-                                        CheckboxPreference(
-                                            title = shortName,
-                                            checked = key in selected,
-                                            onCheckedChange = { checked ->
-                                                onApplySelection(
-                                                    if (checked) {
-                                                        selected + key
-                                                    } else {
-                                                        selected - key
-                                                    },
-                                                )
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    if (pair.size == 1) {
-                                        Spacer(Modifier.weight(1f))
-                                    }
+                                            MiuixTheme.colorScheme.secondaryVariant
+                                        },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (checked) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(
+                                            MiuixIcons.Symbol.Ok,
+                                        ),
+                                        contentDescription = null,
+                                        tint = MiuixTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.size(16.dp),
+                                    )
                                 }
                             }
                         }
+                        if (index != sources.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MiuixTheme.colorScheme.dividerLine,
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(20.dp))
             }
+            Spacer(Modifier.height(20.dp))
         }
     }
 }

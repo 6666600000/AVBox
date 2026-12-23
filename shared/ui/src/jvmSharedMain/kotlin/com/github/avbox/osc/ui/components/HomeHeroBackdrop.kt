@@ -26,9 +26,11 @@ private const val HOME_HERO_BACKDROP_MIN_SCRIM = 0.44f
 // 官方默认模糊档 BlurDefaults.BlurRadius（20dp），不再自创 24dp。
 private val HomeHeroBackdropBlurRadius = top.yukonga.miuix.kmp.blur.BlurDefaults.BlurRadius.dp
 
+// Hero 以下收至不透明画布：此前 0.62 透出海报，分区标题/
+// 剧名压在海报色上对比度漂移看不清（2026-12-23 实机）。
 private val HomeHeroBackdropRevealStops = arrayOf(
-    0.33f to 0.64f,
-    1f to 0.62f,
+    0.33f to 1f,
+    1f to 1f,
 )
 
 val homeHeroBackdropSupported: Boolean

@@ -99,13 +99,17 @@ fun MiuixChip(
     /** 等宽窄格紧凑档（星期格）：横内距 4dp、minWidth 0、
      * body2 字阶，其余官方默认。 */
     compact: Boolean = false,
+    /** 小号档（首页分类胶囊）：高约 30dp、body2 字阶。 */
+    small: Boolean = false,
 ) {
     val cornerRadius = if (capsule) {
         MiuixChipCapsuleCornerRadius
     } else {
         ButtonDefaults.CornerRadius
     }
-    val insideMargin = if (compact) {
+    val insideMargin = if (small) {
+        PaddingValues(horizontal = 14.dp, vertical = 5.dp)
+    } else if (compact) {
         PaddingValues(
             horizontal = 4.dp,
             vertical = ButtonDefaults.InsideMargin.calculateTopPadding(),
@@ -113,7 +117,7 @@ fun MiuixChip(
     } else {
         ButtonDefaults.InsideMargin
     }
-    val minWidth: Dp = if (compact) 0.dp else ButtonDefaults.MinWidth
+    val minWidth: Dp = if (compact || small) 0.dp else ButtonDefaults.MinWidth
     val colors = if (selected && selectable) {
         ButtonDefaults.buttonColorsPrimary()
     } else {
@@ -131,8 +135,9 @@ fun MiuixChip(
                 minWidth = minWidth,
                 colors = colors,
                 insideMargin = insideMargin,
+                minHeight = if (small) 30.dp else ButtonDefaults.MinHeight,
             ) {
-                ChipLabel(label, compact)
+                ChipLabel(label, compact || small)
             }
         }
         onClick != null -> {

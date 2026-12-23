@@ -64,7 +64,6 @@ import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.util.SiteSearch
 import com.github.avbox.osc.ui.ConfigManageActivity
 import com.github.avbox.osc.ui.PartitionListActivity
-import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -125,6 +124,10 @@ private const val HomeBackdropTintBlend = 0.35f
 private const val CapsuleLogoZoom = 1.0f
 
 private val HomeTopBarControlSpacing = 8.dp
+
+// 首页顶栏左右控件同高：左侧订阅源胶囊与右侧圆形钮共用官方
+// GlassTopAppBar 按钮高，避免胶囊与圆钮上下边错位。
+private val HomeTopBarControlHeight = GlassTopAppBarDefaults.ButtonSize
 
 private val HomeCapsuleArrowInset = 5.dp
 
@@ -223,10 +226,11 @@ fun HomePage(
                                 ),
                             )
                             // 源胶囊含 logo+文字无法换 GlassIconButton，
-                            // 保留自组胶囊但高度/面色与玻璃顶栏钮统一：
-                            // 官方 ButtonSize 44dp + surfaceContainerHigh。
+                            // 保留自组胶囊但与右侧圆钮共用同一高度和
+                            // 柔光玻璃面（glassTopBarSurface 采样顶栏
+                            // backdrop），上下边严格对齐。
                             .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh)
-                            .heightIn(min = GlassTopAppBarDefaults.ButtonSize)
+                            .height(HomeTopBarControlHeight)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = LocalIndication.current,
@@ -235,7 +239,7 @@ fun HomePage(
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.onebox_icon) }
@@ -270,20 +274,26 @@ fun HomePage(
                 }
             },
             actions = {
-                // 原自组双钮玻璃胶囊（40dp Row + 两个 40dp Box）
-                // 拆为两个官方 GlassIconButton 一体钮（44dp、
-                // 面色统一 surfaceContainerHigh），间距 8dp
-                // 同顶栏管理钮组。
+                // 两个官方 GlassIconButton 一体钮（柔光玻璃采样
+                // 顶栏 backdrop），直径与左侧订阅源胶囊同高；
+                // 右钮由搜索改换源，打开与左胶囊同一订阅源/
+                // 站点抽屉（搜索入口保留在底部导航独立钮）。
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TopBarActionBox(
                         icon = MiuixIcons.Symbol.More,
-                        contentDescription = stringResource(Res.string.search_settings),
+                        contentDescription = stringResource(Res.string.home_search_settings_title),
                         onClick = { showSearchSettings = true },
+                        size = HomeTopBarControlHeight,
                     )
                     TopBarActionBox(
-                        icon = MiuixIcons.Symbol.Search,
-                        contentDescription = stringResource(Res.string.common_search),
-                        onClick = { PageRoute.SEARCH.start(context) },
+                        icon = MiuixIcons.Symbol.Refresh,
+                        contentDescription = stringResource(Res.string.detail_switch_source),
+                        onClick = {
+                            vm.refreshSubscribes()
+                            showSourceSheet = true
+                        },
+                        size = HomeTopBarControlHeight,
+                        iconSize = 26.dp,
                     )
                 }
             },
@@ -635,7 +645,7 @@ private fun PartitionSection(
     cardWidth: Dp = 110.dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(vertical = 6.dp)) {
+    Column(modifier = modifier.background(MiuixTheme.colorScheme.surface).padding(vertical = 6.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -678,7 +688,7 @@ private fun PartitionSection(
                 retryText = "",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp),
             )
 
             HomePartitionState.Error -> LoadStateBox(
@@ -689,7 +699,7 @@ private fun PartitionSection(
                 onRetry = onRetry,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp),
             )
 
             HomePartitionState.Ready -> {
@@ -726,7 +736,7 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    Column(modifier = modifier.padding(top = 4.dp, bottom = 12.dp)) {
+    Column(modifier = modifier.background(MiuixTheme.colorScheme.surface).padding(top = 4.dp, bottom = 12.dp)) {
         // 全部分类标题同分区官方 SmallTitle，默认 28x8 落文字列。
         SmallTitle(text = stringResource(Res.string.home_all_categories))
         LazyRow(
@@ -744,6 +754,7 @@ private fun HomeCategoryChips(
                     onClick = { onOpenSort(sort) },
                     // 分类底全改胶囊（用户拍板）。
                     capsule = true,
+                    small = true,
                 )
             }
         }
@@ -771,14 +782,14 @@ private fun HomeCapsule(
                 fallbackColor = MiuixTheme.colorScheme.secondaryVariant,
                 shadow = false,
             )
-            .heightIn(min = 40.dp)
+            .heightIn(min = 30.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -794,7 +805,7 @@ private fun HomeCapsule(
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSecondaryVariant,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(16.dp)
                     .offset(x = HomeCapsuleArrowInset),
             )
         }

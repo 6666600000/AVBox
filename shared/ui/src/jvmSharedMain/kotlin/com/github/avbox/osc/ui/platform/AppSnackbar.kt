@@ -1,6 +1,10 @@
 package com.github.avbox.osc.ui.platform
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -11,7 +15,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -21,6 +30,8 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 全站唯一消息反馈通道：Miuix 官方 Snackbar（SnackbarHostState +
@@ -137,7 +148,7 @@ object AppSnackbar {
 
     /**
      * Scaffold snackbarHost 槽内容：官方 [SnackbarHost] 默认
-     * content 即官方 Snackbar 小胶囊，不自绘、不改规格。根
+     * content 即官方宿主 + 自绘小胶囊 content（见下）。根
      * Scaffold insets 清零（边到边由各页自理），故宿主自带
      * 底部避让：系统导航栏/IME union + 本根 [BottomAvoidance]
      * 注册高度；官方 Snackbar 自带 OuterPadding（底边为 0），
@@ -159,8 +170,33 @@ object AppSnackbar {
                     .windowInsetsPadding(
                         WindowInsets.navigationBars.union(WindowInsets.ime),
                     )
-                    .padding(bottom = avoidance),
-            )
+                    .padding(bottom = avoidance + 12.dp),
+            ) { data ->
+                // 官方默认 content 是全宽条（miuix Snackbar.kt
+                // 默认 Snackbar(it) 撑满宿主宽、反色面），实机成
+                // 全宽黑条；仓库无小胶囊形态，按用户效果图自绘
+                // content：居中 wrap-content 深灰半透明胶囊白字，
+                // 宿主/队列/滑动关闭仍官方。无描边。
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(max = 520.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0xE62C2C2E))
+                            .padding(horizontal = 18.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = data.visuals.message,
+                            style = MiuixTheme.textStyles.body2,
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
         }
     }
 }

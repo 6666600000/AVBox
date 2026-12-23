@@ -120,6 +120,7 @@
     <string name="home_all_categories">全部分類</string>
 
     <string name="search_settings">搜尋設定</string>
+    <string name="home_search_settings_title">首頁和搜尋</string>
     <string name="search_no_site">未選擇搜尋站點，請到首頁「搜尋設定」裡勾選</string>
     <string name="search_history">搜尋紀錄</string>
     <string name="search_history_clear">清除搜尋紀錄</string>
@@ -324,6 +325,7 @@
     <string name="search_sites">搜尋站點</string>
     <string name="search_sites_none_hint">未選擇站點，將搜尋不到結果</string>
     <string name="search_sites_selected_hint">已選 %1$d/%2$d</string>
+    <string name="search_sites_selected_all_hint">已選 %1$d/%2$d，全選即搜尋全部站點</string>
     <string name="search_sites_group_selected">%1$s · 已選 %2$d/%3$d</string>
     <string name="search_sites_empty">暫無可用站點</string>
     <string name="search_sites_filter_empty">無匹配站點</string>
