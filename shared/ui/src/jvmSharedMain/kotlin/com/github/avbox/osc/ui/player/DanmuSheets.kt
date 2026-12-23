@@ -60,7 +60,6 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
             SheetActionRow {
                 SheetTextAction(
                     text = stringResource(Res.string.theme_reset),
-                    fontSizeMm = PlayerDims.TS_22,
                     onClick = {
                         sheet.onReset()
                         val reset = sheet.settings()

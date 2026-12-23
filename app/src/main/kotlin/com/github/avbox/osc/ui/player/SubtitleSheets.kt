@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.platform.LocalContext
@@ -81,20 +81,19 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         SheetButton(stringResource(Res.string.subtitle_builtin), onClick = {
                             dismissThen { sheet.onSelectInternal() }
                         }, modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+                        Spacer(Modifier.height(8.dp))
                     }
                     SheetButton(stringResource(Res.string.subtitle_local), onClick = {
                         dismissThen { sheet.onSelectLocal() }
                     }, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+                    Spacer(Modifier.height(8.dp))
                     SheetButton(stringResource(Res.string.subtitle_online), onClick = {
                         dismissThen { sheet.onSelectRemote() }
                     }, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = playerDim(PlayerDims.VS_60)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(stringResource(Res.string.subtitle_size_minus), onClick = {
@@ -109,7 +108,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 actions.setTextSize(next)
                                 sheet.onTextSizeChange()
                             }
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
+                        }, modifier = Modifier.width(92.dp), contentPadding = 6.dp)
                         Text(
                             text = sizeText,
                             color = MiuixTheme.colorScheme.onSurface,
@@ -117,7 +116,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = playerDim(PlayerDims.VS_10)),
+                                .padding(horizontal = 6.dp),
                         )
                         SheetButton(stringResource(Res.string.subtitle_size_plus), onClick = {
                             if (exo) {
@@ -131,13 +130,12 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 actions.setTextSize(next)
                                 sheet.onTextSizeChange()
                             }
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
+                        }, modifier = Modifier.width(92.dp), contentPadding = 6.dp)
                     }
-                    Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = playerDim(PlayerDims.VS_60)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(
@@ -153,15 +151,15 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                     PlatformToast.show(context.getString(R.string.toast_subtitle_style_ok))
                                 }
                             },
-                            modifier = Modifier.width(playerDim(PlayerDims.VS_140)),
-                            // 固定宽窄钮横内距 VS_10 防截断（同 SheetChipRow 登记）。
-                            contentPadding = playerDim(PlayerDims.VS_10),
+                            modifier = Modifier.width(92.dp),
+                            // 固定宽窄钮横内距 6dp（紧凑档登记见 SheetButton）。
+                            contentPadding = 6.dp,
                         )
                         SheetTextAction(
                             text = stringResource(Res.string.theme_reset),
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = playerDim(PlayerDims.VS_10)),
+                                .padding(horizontal = 6.dp),
                             onClick = {
                                 sheet.onReset()
                                 val reset = sheet.settings()
@@ -184,9 +182,9 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                     PlatformToast.show(context.getString(R.string.toast_subtitle_style_ok))
                                 }
                             },
-                            modifier = Modifier.width(playerDim(PlayerDims.VS_140)),
-                            // 固定宽窄钮横内距 VS_10 防截断（同 SheetChipRow 登记）。
-                            contentPadding = playerDim(PlayerDims.VS_10),
+                            modifier = Modifier.width(92.dp),
+                            // 固定宽窄钮横内距 6dp（紧凑档登记见 SheetButton）。
+                            contentPadding = 6.dp,
                         )
                     }
                     if (exo) {
@@ -200,7 +198,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 .padding(top = playerDim(PlayerDims.VS_5)),
                         )
                     }
-                    Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = stringResource(if (exo) Res.string.subtitle_delay_exo_hint else Res.string.subtitle_delay_hint),
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
@@ -208,18 +206,17 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = playerDim(PlayerDims.VS_60)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(stringResource(Res.string.subtitle_advance), onClick = {
                             var time = (delayText.toDoubleOrNull() ?: 0.0) - 0.5
                             actions.setTimeDelay((time * 1000).toInt())
                             delayText = if (time == 0.0) "0" else time.toString()
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
+                        }, modifier = Modifier.width(92.dp), contentPadding = 6.dp)
                         Text(
                             text = delayText,
                             color = MiuixTheme.colorScheme.onSurface,
@@ -227,13 +224,13 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = playerDim(PlayerDims.VS_10)),
+                                .padding(horizontal = 6.dp),
                         )
                         SheetButton(stringResource(Res.string.subtitle_delay), onClick = {
                             var time = (delayText.toDoubleOrNull() ?: 0.0) + 0.5
                             actions.setTimeDelay((time * 1000).toInt())
                             delayText = if (time == 0.0) "0" else time.toString()
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
+                        }, modifier = Modifier.width(92.dp), contentPadding = 6.dp)
                     }
                 }
             }

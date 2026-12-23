@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import androidx.compose.ui.unit.dp
 
@@ -26,10 +27,18 @@ private const val HOME_HERO_BACKDROP_MIN_SCRIM = 0.44f
 // 官方默认模糊档 BlurDefaults.BlurRadius（20dp），不再自创 24dp。
 private val HomeHeroBackdropBlurRadius = top.yukonga.miuix.kmp.blur.BlurDefaults.BlurRadius.dp
 
-// Hero 以下收至不透明画布：此前 0.62 透出海报，分区标题/
-// 剧名压在海报色上对比度漂移看不清（2026-12-23 实机）。
-private val HomeHeroBackdropRevealStops = arrayOf(
-    0.33f to 1f,
+// B 案（2026-12-23 用户选定）：种子色晕越过 hero 底边延入
+// 内容区约 200dp 淡至 surface，分区不再自带不透明底，
+// hero 与内容区之间无硬分界（旧形态种子晕在 hero 底边收
+// 至不透明、与分区 surface 底相接成一条横线）。短屏剩余
+// 高度不足 200dp 时在剩余高度内淡完。
+private const val HOME_HERO_TINT_FADE_DP = 200f
+
+// 色晕淡出曲线：(淡出进度, 种子色→surface 混合比)，
+// 前段稍快收、尾段缓入 surface，避免尾端再现色阶线。
+private val HomeHeroTintFadeStops = arrayOf(
+    0f to 0f,
+    0.5f to 0.55f,
     1f to 1f,
 )
 
@@ -40,18 +49,32 @@ val homeHeroBackdropSupported: Boolean
 fun HomeHeroBackdrop(
     pic: String,
     scrimColor: Color,
+    surfaceColor: Color,
     modifier: Modifier = Modifier,
+    // 列表滚动进度 0..1（hero 滚出比例）：backdrop 固定不随
+    // 列表滚，分区去不透明底后滚动态内容会压到固定海报晕
+    // 上，故随 hero 滚出把 backdrop 整体淡至 surface，滚过
+    // hero 后内容区即纯 surface（防分区标题压海报色对比漂移
+    // 回潮）。lambda 在本组合内求值，滚动重组只及 backdrop。
+    scrollFade: () -> Float = { 0f },
 ) {
     val screenHeightDp = screenHeightDp()
     val heroFraction = heroSpotlightHeight(screenHeightDp).value / screenHeightDp
-    val scrimStops = remember(heroFraction) {
-        arrayOf(0f to HOME_HERO_BACKDROP_TOP_SCRIM) +
+    val colorStops = remember(heroFraction, screenHeightDp, scrimColor, surfaceColor) {
+        val tintFadeFraction = minOf(
+            HOME_HERO_TINT_FADE_DP / screenHeightDp,
+            (1f - heroFraction).coerceAtLeast(0f),
+        )
+        val heroStops = (arrayOf(0f to HOME_HERO_BACKDROP_TOP_SCRIM) +
             HeroSpotlightFadeStops.map { (position, alpha) ->
                 position * heroFraction to alpha.coerceAtLeast(HOME_HERO_BACKDROP_MIN_SCRIM)
-            } +
-            HomeHeroBackdropRevealStops.map { (position, alpha) ->
-                heroFraction + (1f - heroFraction) * position to alpha
-            }
+            }).map { (position, alpha) -> position to scrimColor.copy(alpha = alpha) }
+        val tintStops = HomeHeroTintFadeStops.map { (progress, blend) ->
+            heroFraction + tintFadeFraction * progress to lerp(scrimColor, surfaceColor, blend)
+        }
+        (heroStops + tintStops + (1f to surfaceColor))
+            .distinctBy { it.first }
+            .toTypedArray()
     }
     Box(
         modifier = modifier
@@ -81,13 +104,15 @@ fun HomeHeroBackdrop(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        *scrimStops
-                            .map { (position, alpha) -> position to scrimColor.copy(alpha = alpha) }
-                            .toTypedArray(),
-                    ),
-                ),
+                .background(Brush.verticalGradient(*colorStops)),
         )
+        val fade = scrollFade().coerceIn(0f, 1f)
+        if (fade > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(surfaceColor.copy(alpha = fade)),
+            )
+        }
     }
 }

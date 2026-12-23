@@ -112,6 +112,7 @@
     <string name="toast_danmu_not_found">未查询到匹配弹幕</string>
 
     <string name="home_subscription_source">订阅源</string>
+    <string name="home_switch_config">切换配置</string>
     <string name="home_site_search_hint">搜索站点名称或地址</string>
     <string name="home_site_search_empty">没有匹配的站点</string>
     <string name="home_no_source">尚未配置订阅接口</string>

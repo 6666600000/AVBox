@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import com.github.avbox.osc.ui.components.LoadState
@@ -232,10 +233,10 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_20)))
-                // M3：行高不钳 VS_50，按钮官方 MinHeight 撑高。
+                // 紧凑档按钮高 36dp（登记见 SheetButton）。
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     SheetButton(text = stringResource(Res.string.common_refresh), onClick = {
                         tvboxDevices = emptyList()

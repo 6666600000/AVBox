@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -147,6 +148,12 @@ fun HomePage(
     )
 
     val listState = rememberLazyListState()
+    // hero 滚出进度供 backdrop 淡至 surface（B 案分区去底后
+    // 滚动态内容不压固定海报晕）；像素高随屏高/密度算一次。
+    val density = LocalDensity.current
+    val heroHeightPx = remember(screenHeightDp, density) {
+        with(density) { heroSpotlightHeight(screenHeightDp).toPx() }
+    }
 
     val pageLoading by vm.pageLoading.collectAsStateWithLifecycle()
     val sortLoadFailed by vm.sortLoadFailed.collectAsStateWithLifecycle()
@@ -271,8 +278,9 @@ fun HomePage(
             actions = {
                 // 两个官方 GlassIconButton 一体钮（柔光玻璃采样
                 // 顶栏 backdrop），直径与左侧订阅源胶囊同高；
-                // 右钮由搜索改换源，打开与左胶囊同一订阅源/
-                // 站点抽屉（搜索入口保留在底部导航独立钮）。
+                // 右钮切换订阅配置（直达配置管理页点选切换），
+                // 与左胶囊的配置内站点切换分工：左换站点、
+                // 右换配置（搜索入口保留在底部导航独立钮）。
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TopBarActionBox(
                         icon = MiuixIcons.Symbol.More,
@@ -281,12 +289,9 @@ fun HomePage(
                         size = HomeTopBarControlHeight,
                     )
                     TopBarActionBox(
-                        icon = MiuixIcons.Symbol.Refresh,
-                        contentDescription = stringResource(Res.string.detail_switch_source),
-                        onClick = {
-                            vm.refreshSubscribes()
-                            showSourceSheet = true
-                        },
+                        icon = MiuixIcons.Symbol.Replace,
+                        contentDescription = stringResource(Res.string.home_switch_config),
+                        onClick = { ConfigManageActivity.start(context) },
                         size = HomeTopBarControlHeight,
                         iconSize = 26.dp,
                     )
@@ -294,7 +299,19 @@ fun HomePage(
             },
         ) { topPad, _ ->
             if (heroBackdropEnabled && backdropPic.isNotEmpty()) {
-                HomeHeroBackdrop(pic = backdropPic, scrimColor = backdropContainer)
+                HomeHeroBackdrop(
+                    pic = backdropPic,
+                    scrimColor = backdropContainer,
+                    surfaceColor = surfaceColor,
+                    scrollFade = {
+                        when {
+                            listState.firstVisibleItemIndex > 0 -> 1f
+                            heroHeightPx > 0f ->
+                                listState.firstVisibleItemScrollOffset / heroHeightPx
+                            else -> 0f
+                        }
+                    },
+                )
             }
             when {
                 pageLoading -> LoadStateBox(
@@ -640,7 +657,10 @@ private fun PartitionSection(
     cardWidth: Dp = 110.dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.background(MiuixTheme.colorScheme.surface).padding(vertical = 6.dp)) {
+    // B 案：分区不带不透明底，种子色晕由 backdrop 延入内容区
+    // 淡至 surface；滚过 hero 后 backdrop 已淡至 surface，
+    // 标题/剧名不压海报色。
+    Column(modifier = modifier.padding(vertical = 6.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -731,7 +751,8 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    Column(modifier = modifier.background(MiuixTheme.colorScheme.surface).padding(top = 4.dp, bottom = 12.dp)) {
+    // B 案：同分区去不透明底，压在色晕淡出段上（晕至此已浅）。
+    Column(modifier = modifier.padding(top = 4.dp, bottom = 12.dp)) {
         // 全部分类标题同分区官方 SmallTitle，默认 28x8 落文字列。
         SmallTitle(text = stringResource(Res.string.home_all_categories))
         LazyRow(

@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.SkipSegmentKind
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
@@ -120,23 +121,25 @@ private fun SkipManualRow(
             .padding(vertical = playerDim(PlayerDims.VS_5)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // 紧凑档同 SheetButton 登记：标签列固定 72dp
+        // （五字 13sp 约 65dp）、输入框吃剩余宽、「设为…」
+        // 走 SheetTextAction 紧凑档同高 36dp。
         Text(
             text = label,
             color = MiuixTheme.colorScheme.onSurface,
-            style = playerTextStyle(PlayerDims.TS_20),
-            modifier = Modifier.width(playerDim(130f)),
+            style = MiuixTheme.textStyles.footnote1,
+            modifier = Modifier.width(72.dp),
         )
         SheetInput(
             value = value,
             onValueChange = onValueChange,
             hint = "00:00",
-            modifier = Modifier.width(playerDim(140f)),
+            modifier = Modifier.weight(1f),
             onSubmit = onSubmit,
         )
-        Spacer(Modifier.width(playerDim(PlayerDims.VS_10)))
+        Spacer(Modifier.width(8.dp))
         SheetTextAction(
             text = stringResource(Res.string.player_skip_set_current),
-            fontSizeMm = PlayerDims.TS_18,
             onClick = onSetCurrent,
         )
     }

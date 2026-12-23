@@ -211,7 +211,7 @@ fun ConfigManageScreen(
                         if (!isTmdb) {
                             if (canSwitchRepo) {
                                 TopBarActionBox(
-                                    icon = MiuixIcons.Symbol.Refresh,
+                                    icon = MiuixIcons.Symbol.Replace,
                                     contentDescription = stringResource(Res.string.config_switch_repo),
                                     onClick = { repoSheetOpen = true },
                                 )

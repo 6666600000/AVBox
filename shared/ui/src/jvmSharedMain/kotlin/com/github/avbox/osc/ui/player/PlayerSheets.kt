@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
@@ -175,12 +176,14 @@ fun SheetButton(
     // 官方 Miuix Button：选中 buttonColorsPrimary（primary
     // 填充 + onPrimary 字）、未选中 buttonColors 默认
     // （secondaryVariant + onSecondaryVariant），无自创描边/色。
-    // M3：尺寸回官方固定 dp——不再以 VS_40 精确高钳制
-    // （手机约 27-30dp < 官方 MinHeight 40dp），minWidth/
-    // minHeight 走官方默认 58/40dp（rc06 basic/Button.kt
-    // ButtonDefaults）；insideMargin 纵向回官方 13dp，
-    // 横向官方 16dp（调用方显式 contentPadding 时保留其
-    // 缩放横距）。面板内 playerDim 只留叠字层/间距。
+    // 紧凑档偏离登记（用户 2026-12-23 拍板 A 案）：官方
+    // Button 默认 MinH40/insideMargin 纵13 横16/圆角16/
+    // button 字阶 17sp（rc06 basic/Button.kt ButtonDefaults
+    // + theme/TextStyles.kt），且官方无小号档、example 为
+    // 两枚并排铺满的宽幅动作钮；塞进播放器面板 3-4 钮/行
+    // 窄格近方形显胖。故面板钮统一紧凑档：MinH36/
+    // insideMargin 纵8/圆角12/字 footnote1 13sp/minWidth48；
+    // 横内距全宽钮保留官方 16dp，窄钮调用方传 6dp。
     val colors = if (selected) {
         ButtonDefaults.buttonColorsPrimary()
     } else {
@@ -195,9 +198,12 @@ fun SheetButton(
         modifier = modifier
             .semantics { this.selected = selected },
         colors = colors,
+        cornerRadius = 12.dp,
+        minWidth = 48.dp,
+        minHeight = 36.dp,
         insideMargin = PaddingValues(
             horizontal = if (contentPadding > 0.dp) contentPadding else 16.dp,
-            vertical = 13.dp,
+            vertical = 8.dp,
         ),
         interactionSource = interactionSource,
     ) {
@@ -211,14 +217,14 @@ fun SheetButton(
                 painter = iconPainter,
                 contentDescription = null,
                 tint = contentColor,
-                modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
+                modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(playerDim(PlayerDims.VS_8)))
+            Spacer(Modifier.width(6.dp))
         }
         Text(
             text = text,
             color = contentColor,
-            style = playerTextStyle(PlayerDims.TS_20),
+            style = MiuixTheme.textStyles.footnote1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -319,12 +325,14 @@ fun SheetTextAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = false,
-    fontSizeMm: Float = PlayerDims.TS_20,
 ) {
     // 官方 GlassDialogButton：普通动作 Normal（半透明 tonal
-    // 底 + onBackground 字）、主动作 Primary（primary 填充）；
-    // 圆角/最小高 50dp/横距 24dp 全官方默认。字号保留播放
-    // 缩放体系 playerTextStyle，颜色走组件 LocalContentColor。
+    // 底 + onBackground 字）、主动作 Primary（primary 填充），
+    // 颜色走组件 LocalContentColor。尺寸同 SheetButton 紧凑
+    // 档（偏离登记见 SheetButton）：官方默认圆角16/最小高
+    // 50dp/横距24dp，面板内「重置」「设为…」收至圆角12/
+    // 最小高36/内距横16 纵8/字 footnote1 13sp，与同排
+    // SheetButton 同高同档，不再单独胖一圈。
     GlassDialogButton(
         onClick = onClick,
         modifier = modifier,
@@ -333,10 +341,13 @@ fun SheetTextAction(
         } else {
             GlassDialogButtonRole.Normal
         },
+        cornerRadius = 12.dp,
+        minHeight = 36.dp,
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = text,
-            style = playerTextStyle(fontSizeMm),
+            style = MiuixTheme.textStyles.footnote1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -391,32 +402,33 @@ fun SheetActionButton(
 @Composable
 fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
     // 官方 BasicComponent 本体：标签作 startAction、控件区作
-    // 内容槽；面板缩放内距保留（VS 体系），行高由官方
-    // BasicComponent 最小高与控件高共同决定。
+    // 内容槽。紧凑档（偏离登记见 SheetButton）：标签列由
+    // VS_120 缩放宽（横屏约 83dp）收至固定 64dp、标签与
+    // 控件间隙由 VS_20（约 14dp）收至 10dp、标签字
+    // footnote1 13sp，把宽度还给控件区（速度四钮截断的
+    // 主因之一）；纵距 4dp，相邻行按钮间隙 8dp。
     BasicComponent(
         modifier = Modifier.fillMaxWidth(),
         // 横距由官方 insideMargin 24dp 提供，此处只留纵距。
         insideMargin = PaddingValues(
-            vertical = playerDim(PlayerDims.VS_5),
+            vertical = 4.dp,
             horizontal = 0.dp,
         ),
         startAction = {
             Text(
                 text = label,
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                style = playerTextStyle(PlayerDims.TS_20),
+                style = MiuixTheme.textStyles.footnote1,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(playerDim(PlayerDims.VS_120)),
+                modifier = Modifier.width(64.dp),
             )
         },
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = playerDim(PlayerDims.VS_20))
-                // M3：内容行高不钳 VS_50（约 35dp），官方
-                // Button MinHeight 40dp 为下限，控件自然撑高。
-                .heightIn(min = ButtonDefaults.MinHeight),
+                .padding(start = 10.dp)
+                .heightIn(min = 36.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }
@@ -429,17 +441,17 @@ fun SheetChipRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10))) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEachIndexed { idx, label ->
             SheetButton(
                 text = label,
                 selected = idx == selected,
                 onClick = { onSelect(idx) },
                 modifier = Modifier.weight(1f),
-                // 窄钮偏离登记：多钮均分行宽，官方横内距
-                // 16dp×2 挤截文字（弹幕速度钮实机），窄钮
-                // 横内距收 VS_10；全宽钮保留官方 16dp。
-                contentPadding = playerDim(PlayerDims.VS_10),
+                // 窄钮横内距 6dp（紧凑档，偏离登记见
+                // SheetButton）：多钮均分行宽，官方横内距
+                // 16dp×2 挤截文字（弹幕速度钮实机截断）。
+                contentPadding = 6.dp,
             )
         }
     }
@@ -453,15 +465,15 @@ fun SheetStepper(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SheetButton("-", onClick = onMinus, modifier = Modifier.width(ButtonDefaults.MinWidth), contentPadding = playerDim(PlayerDims.VS_10))
+        SheetButton("-", onClick = onMinus, modifier = Modifier.width(48.dp), contentPadding = 6.dp)
         Text(
             text = valueText,
             color = MiuixTheme.colorScheme.onSurface,
-            style = playerTextStyle(PlayerDims.TS_20),
+            style = MiuixTheme.textStyles.footnote1,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        SheetButton("+", onClick = onPlus, modifier = Modifier.width(ButtonDefaults.MinWidth), contentPadding = playerDim(PlayerDims.VS_10))
+        SheetButton("+", onClick = onPlus, modifier = Modifier.width(48.dp), contentPadding = 6.dp)
     }
 }
 
@@ -473,19 +485,20 @@ fun SheetInput(
     modifier: Modifier = Modifier,
     onSubmit: (() -> Unit)? = null,
 ) {
-    // 官方 Miuix TextField(state) 全默认规格：圆角
-    // TextFieldDefaults.CornerRadius、InsideMargin(16,16)、
-    // 底 secondaryContainer、聚焦 2dp primary 边框、label
-    // 作 placeholder；不再自组底/边框/内边距。唯字号保留
-    // 播放面板缩放体系 playerTextStyle(TS_26)：面板控件
-    // 尺寸随 1280 设计宽缩放，套固定 sp 字阶会与缩放后的
-    // 按钮/面板脱节（同 playerTextStyle 注释口径）。
+    // 官方 Miuix TextField(state)：底 secondaryContainer、
+    // 聚焦 2dp primary 边框、label 作 placeholder，不自组
+    // 底/边框。尺寸随面板紧凑档（登记见 SheetButton）：
+    // 官方默认圆角16/InsideMargin(16,16) 收至圆角12/
+    // InsideMargin(12,8)、字 footnote1 13sp，与同排
+    // 36dp 按钮（跳过手动行、搜索行）同高不违和。
     TextField(
         state = rememberHoistedTextFieldState(value, onValueChange),
         modifier = modifier,
+        insideMargin = DpSize(12.dp, 8.dp),
+        cornerRadius = 12.dp,
         label = hint,
         useLabelAsPlaceholder = true,
-        textStyle = playerTextStyle(PlayerDims.TS_26)
+        textStyle = MiuixTheme.textStyles.footnote1
             .copy(color = MiuixTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = onSubmit?.let { submit ->

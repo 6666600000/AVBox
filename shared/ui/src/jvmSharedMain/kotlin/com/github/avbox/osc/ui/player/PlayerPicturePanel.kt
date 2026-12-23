@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import com.github.avbox.osc.player.effect.PictureEffectUnavailableReason
 import com.github.avbox.osc.player.effect.PicturePreset
@@ -49,15 +50,15 @@ fun PictureParams(state: PictureParamsState) {
         }
         ParamsGroupHeader(Res.string.player_picture_preset, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsPreset))
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
-            verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             PicturePreset.entries.forEach { preset ->
                 SheetButton(
                     text = stringResource(preset.labelRes()),
                     selected = state.preset == preset,
                     onClick = { state.onPresetSelected(preset) },
-                    contentPadding = playerDim(PlayerDims.VS_20),
+                    contentPadding = 12.dp,
                     iconSymbol = if (preset == PicturePreset.Custom) MiuixIcons.Symbol.Edit else null,
                 )
             }
@@ -67,13 +68,13 @@ fun PictureParams(state: PictureParamsState) {
         ParamsGroupHeader(Res.string.player_anime4k_title, valueText = stringResource(state.anime4kTierText))
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SheetButton(
                 text = stringResource(if (state.anime4kEnabled) Res.string.common_on else Res.string.common_off),
                 selected = state.anime4kEnabled,
                 onClick = { state.onAnime4kToggled(!state.anime4kEnabled) },
-                contentPadding = playerDim(PlayerDims.VS_20),
+                contentPadding = 12.dp,
                 modifier = Modifier.weight(1f),
             )
             if (state.anime4kEnabled) {
@@ -81,7 +82,7 @@ fun PictureParams(state: PictureParamsState) {
                     text = stringResource(Res.string.player_anime4k_deblur),
                     selected = state.anime4kDeblur,
                     onClick = { state.onAnime4kDeblurToggled(!state.anime4kDeblur) },
-                    contentPadding = playerDim(PlayerDims.VS_20),
+                    contentPadding = 12.dp,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -189,7 +190,7 @@ fun PictureParams(state: PictureParamsState) {
         }
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             HoldCompareButton(state, Modifier.weight(1f))
             SheetActionButton(

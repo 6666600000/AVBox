@@ -112,6 +112,7 @@
     <string name="toast_danmu_not_found">No matching danmaku found</string>
 
     <string name="home_subscription_source">Subscriptions</string>
+    <string name="home_switch_config">Switch Config</string>
     <string name="home_site_search_hint">Search site name or URL</string>
     <string name="home_site_search_empty">No matching sites</string>
     <string name="home_no_source">No subscription configured</string>

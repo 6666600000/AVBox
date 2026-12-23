@@ -163,15 +163,15 @@ private fun ParamsChoiceGroup(
 ) {
     ParamsGroupHeader(labelRes, iconRes)
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
-        verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         choice.options.forEachIndexed { index, option ->
             SheetButton(
                 text = option,
                 selected = index == choice.selected,
                 onClick = { choice.onSelect(index) },
-                contentPadding = playerDim(PlayerDims.VS_20),
+                contentPadding = 12.dp,
             )
         }
     }
@@ -260,7 +260,7 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
     val endActive = sheet.timeEndText.isNotEmpty()
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10)),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         SheetButton(
             text = timeMarkText(sheet.timeStartText, Res.string.player_time_start, Res.string.player_params_set_start),
@@ -268,8 +268,8 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
             selected = startActive,
             onClick = sheet.onSetTimeStart,
             modifier = Modifier.weight(1f),
-            // 三钮均分窄钮：横内距 VS_10 防截断（同 SheetChipRow 登记）。
-            contentPadding = playerDim(PlayerDims.VS_10),
+            // 三钮均分窄钮：横内距 6dp（紧凑档登记见 SheetButton）。
+            contentPadding = 6.dp,
         )
         SheetButton(
             text = timeMarkText(sheet.timeEndText, Res.string.player_time_end, Res.string.player_params_set_end),
@@ -277,14 +277,14 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
             selected = endActive,
             onClick = sheet.onSetTimeEnd,
             modifier = Modifier.weight(1f),
-            contentPadding = playerDim(PlayerDims.VS_10),
+            contentPadding = 6.dp,
         )
         SheetActionButton(
             text = stringResource(Res.string.common_clear),
             iconSymbol = MiuixIcons.Symbol.Delete,
             onClick = sheet.onResetTime,
             modifier = Modifier.weight(1f),
-            contentPadding = playerDim(PlayerDims.VS_10),
+            contentPadding = 6.dp,
         )
     }
 }
