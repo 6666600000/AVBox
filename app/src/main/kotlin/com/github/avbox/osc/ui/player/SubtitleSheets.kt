@@ -93,7 +93,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(stringResource(Res.string.subtitle_size_minus), onClick = {
@@ -135,7 +135,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(
@@ -209,7 +209,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Row(
                         Modifier
-                            .fillMaxWidth()
+                            .fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(stringResource(Res.string.subtitle_advance), onClick = {
