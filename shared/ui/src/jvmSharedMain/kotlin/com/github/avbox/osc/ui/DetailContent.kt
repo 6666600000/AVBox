@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.FollowReminderSheet
+import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
@@ -51,6 +53,8 @@ import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -159,6 +163,24 @@ internal fun DetailContent(
         derivedStateOf { progress() >= DetailInlineSettleProgress }
     }
 
+    // 详情顶栏固定层：顶栏不再放进滚动列表的 Hero 里（此前随
+    // 页面滑走），改页级 overlay 固定在顶部；列表内容录制为
+    // contentBackdrop，顶栏玻璃（返回钮 GlassIconButton + 右上
+    // 胶囊 glassTopBarSurface）采样滚动内容得到柔光模糊，海报/
+    // 选集/演职员滚到顶栏下都会透出。录制底色透明：沉浸式列表
+    // 本身透明、透出页级 PosterBackdrop，录制层不得以不透明
+    // 画布盖掉它；透明区采样只剩玻璃材质染色，底下本就是已
+    // 模糊的海报背景，观感连续。列表内部玻璃面不读
+    // contentBackdrop（只注入 overlay 子树），仍采样页级海报
+    // backdrop，不自采样。样式二保留原顶栏，不进固定层。
+    val contentBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
+    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            // 样式二不录制、不进固定层，维持原样。
+            .then(if (style2) Modifier else Modifier.layerBackdrop(contentBackdrop)),
+    ) {
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -227,13 +249,11 @@ internal fun DetailContent(
                     collected = state.collected,
                     onPosterPic = host::onPosterPicture,
                     onSeed = host::onSeedColor,
-                    onBack = host::onBack,
                     onPlay = host::onPlay,
                     onCollect = host::onCollectToggle,
                     state = state,
                     host = host,
                     rollPaused = state.fullScreen || state.playMode == DetailPlayMode.Inline,
-                    topInset = topInset,
                     canvasColor = canvasColor,
                     scrollProgress = rememberHeroScrollProgress(listState),
                     onTmdbMatch = openTmdbMatch,
@@ -329,6 +349,36 @@ internal fun DetailContent(
             }
         }
 
+    }
+
+    }
+    if (!style2 && heroActive) {
+        CompositionLocalProvider(LocalGlassBackdrop provides contentBackdrop) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        // 小窗/全屏转场与 Hero 同步淡出，heroActive
+                        // 关闭后整层卸载，不挡播放器触摸。
+                        alpha = (1f - progress() / DetailHeroFadeOutProgress)
+                            .coerceIn(0f, 1f)
+                    },
+            ) {
+                DetailHeroTopActions(
+                    onBack = host::onBack,
+                    fallbackColor = detailTopBarFallbackColor(),
+                    topInset = topInset,
+                    immersive = immersive,
+                    collected = state.collected,
+                    followed = state.followed,
+                    onTmdbMatch = openTmdbMatch,
+                    onFollow = { followScheduleOpen = true },
+                    onCollect = host::onCollectToggle,
+                )
+            }
+        }
+    }
     }
 
     if ((style2 || immersive) && tmdbSheetOpen) {

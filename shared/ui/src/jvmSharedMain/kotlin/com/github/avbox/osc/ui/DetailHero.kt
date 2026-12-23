@@ -205,14 +205,12 @@ internal fun DetailHero(
     collected: Boolean,
     onPosterPic: (String) -> Unit,
     onSeed: (Int?) -> Unit,
-    onBack: () -> Unit,
     onPlay: () -> Unit,
     onCollect: () -> Unit,
     state: DetailUiState,
     host: DetailHost,
     rollPaused: Boolean = false,
     modifier: Modifier = Modifier,
-    topInset: Dp = 0.dp,
     canvasColor: Color = Color.Black,
     scrollProgress: () -> Float = { 0f },
     onTmdbMatch: () -> Unit = {},
@@ -222,7 +220,6 @@ internal fun DetailHero(
     // 顶栏/面板玻璃采样页级 PosterBackdrop 录制层（DetailScreen
     // 注入 LocalGlassBackdrop）；不在此录制海报层——海报的 DstIn
     // 渐隐离屏层会让录制结果为黑，顶栏控件成黑块。
-    val circleColor = detailTopBarFallbackColor()
     val detail = rememberTmdbDetail(state, host, title, altTitle, year)
     val doubanRating = ratingBadgeText(note)?.takeIf { it.toFloatOrNull() != null }
     val ratingText = detail?.rating
@@ -259,11 +256,6 @@ internal fun DetailHero(
                 .heightIn(min = screenHeight.dp)
                 .clipToBounds(),
         ) {
-            DetailHeroTopActions(
-                onBack = onBack,
-                fallbackColor = circleColor,
-                topInset = topInset,
-            )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -372,16 +364,6 @@ internal fun DetailHero(
                     ),
             )
         }
-        DetailHeroTopActions(
-            onBack = onBack,
-            fallbackColor = circleColor,
-            topInset = topInset,
-            immersive = true,
-            collected = collected,
-            onTmdbMatch = onTmdbMatch,
-            onRefresh = host::onRetry,
-            onCollect = onCollect,
-        )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -589,14 +571,15 @@ private fun ImmersivePlayRow(
 }
 
 @Composable
-private fun DetailHeroTopActions(
+internal fun DetailHeroTopActions(
     onBack: () -> Unit,
     fallbackColor: Color,
     topInset: Dp = 0.dp,
     immersive: Boolean = false,
     collected: Boolean = false,
+    followed: Boolean = false,
     onTmdbMatch: () -> Unit = {},
-    onRefresh: () -> Unit = {},
+    onFollow: () -> Unit = {},
     onCollect: () -> Unit = {},
 ) {
     // 沉浸式恒白字压海报/深色画布；flat 跟随主题。
@@ -614,21 +597,26 @@ private fun DetailHeroTopActions(
             onClick = onBack,
             tint = actionTint,
             fallbackColor = if (immersive) Color.Black.copy(alpha = 0.32f) else fallbackColor,
+            // 详情顶栏固定层（DetailContent 页级 overlay，不随列表
+            // 滚动）：按钮高按用户要求缩四分之一 44dp -> 33dp，
+            // 字形同比 28dp -> 21dp。
+            size = 33.dp,
+            iconSize = 21.dp,
         )
         Spacer(Modifier.weight(1f))
         if (immersive) {
-            // 参考图右上动作胶囊：手动匹配 / 刷新 / 收藏，玻璃采样
-            // 页级海报录制层，无模糊时深色半透明回退。
+            // 参考图右上动作胶囊：手动匹配 / 追更 / 收藏，玻璃采样
+            // DetailContent 注入的滚动内容录制层，无模糊时深色半透明回退。
             Row(
                 modifier = Modifier
-                    .height(44.dp)
+                    .height(33.dp)
                     .glassTopBarSurface(continuousCapsule(), Color.Black.copy(alpha = 0.32f))
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onTmdbMatch),
                     contentAlignment = Alignment.Center,
@@ -637,26 +625,29 @@ private fun DetailHeroTopActions(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Cut),
                         contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
                         tint = Color.White,
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
-                        .clickable(onClick = onRefresh),
+                        .clickable(onClick = onFollow),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Refresh),
-                        contentDescription = stringResource(Res.string.common_retry),
-                        tint = Color.White,
-                        modifier = Modifier.size(19.dp),
+                        painter = rememberSymbolPainter(
+                            if (followed) MiuixIcons.Symbol.BookmarkSelected
+                            else MiuixIcons.Symbol.Bookmark,
+                        ),
+                        contentDescription = stringResource(Res.string.tab_following),
+                        tint = if (followed) MiuixTheme.colorScheme.primary else Color.White,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(28.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onCollect),
                     contentAlignment = Alignment.Center,
@@ -669,7 +660,7 @@ private fun DetailHeroTopActions(
                             if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                         ),
                         tint = if (collected) MiuixTheme.colorScheme.primary else Color.White,
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }

@@ -231,6 +231,8 @@ fun TopBarActionBox(
     tint: Color = MiuixTheme.colorScheme.onSurface,
     fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
     enabled: Boolean = true,
+    size: Dp = GlassTopAppBarDefaults.ButtonSize,
+    iconSize: Dp = 28.dp,
 ) {
     val isBack = icon.name == MiuixIcons.Symbol.Back.name
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -246,7 +248,7 @@ fun TopBarActionBox(
                 },
             ),
         backdrop = LocalGlassBackdrop.current,
-        size = GlassTopAppBarDefaults.ButtonSize,
+        size = size,
         fill = fallbackColor,
     ) {
         Icon(
@@ -256,7 +258,7 @@ fun TopBarActionBox(
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier
-                .size(28.dp)
+                .size(iconSize)
                 .graphicsLayer {
                     if (isBack && isRtl) scaleX = -1f
                 },
