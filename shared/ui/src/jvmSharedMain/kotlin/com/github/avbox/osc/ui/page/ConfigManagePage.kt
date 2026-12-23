@@ -71,6 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
@@ -245,6 +246,11 @@ fun ConfigManageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
+                // 胶囊分段同记录页口径（轨道 Highest 防与画布同色）。
+                colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                ),
+                cornerRadius = 17.5.dp,
             )
         },
     ) { topPad, _ ->

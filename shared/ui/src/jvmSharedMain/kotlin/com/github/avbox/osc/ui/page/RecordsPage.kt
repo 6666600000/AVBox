@@ -42,6 +42,7 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -257,7 +258,9 @@ fun RecordsPage(
         },
         // 分段钉顶栏下（官方 bottomContent，padding top6/bottom12；
         // 横向页边距 12，navStart 已由 topBarStartInset 承担不重复加）。
-        // A 案（2026-12-23 拍板）：官方 TabRowWithContour 全默认
+        // 胶囊分段（2026-12-23 拍板不要圆角矩形）：cornerRadius 17.5 全胶囊
+        // （外轨 22.5），轨道覆写 surfaceContainerHighest——官方默认轨道 surface
+        // 与本页画布同色会被吃掉（example 放白卡上才可见）；其余官方默认。
         // （rc06 高 45dp、contourPadding 5、圆角 8+5、间距 5、
         // 选中 surfaceContainer+Bold），无计数徽标，纯文本无图标。
         bottomContent = {
@@ -273,6 +276,10 @@ fun RecordsPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
+                colors = TabRowDefaults.tabRowColors(
+                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                ),
+                cornerRadius = 17.5.dp,
             )
         },
     ) { topPad, _ ->

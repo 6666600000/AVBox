@@ -264,8 +264,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
         ) {
             if (tmdbRating > 0.0) {
                 RatingBadge(
-                    label = "TMDB",
-                    badgeColor = Color(0xFF01B4E4),
+                    kind = RatingBadgeKind.Tmdb,
                     value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
                     // 评分行压 hero 底部种子色晕（浅色为浅色晕），
                     // 白字不可读，改 onSurface（深色下即白）。
@@ -274,8 +273,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
             }
             if (!noteRating.isNullOrBlank()) {
                 RatingBadge(
-                    label = "豆", // i18n: keep(豆瓣评分徽标)
-                    badgeColor = Color(0xFF00B51D),
+                    kind = RatingBadgeKind.Douban,
                     value = noteRating,
                     color = MiuixTheme.colorScheme.onSurface,
                 )

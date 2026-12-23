@@ -3,4 +3,6 @@
 <string name="app_name">OneBox</string>
 <string name="logvar_service_not_started">LogVar service is not running</string>
 <string name="logvar_no_log">(No logs)</string>
+    <string name="trakt_auth_success">Connected to Trakt</string>
+    <string name="trakt_auth_failed">Trakt connection failed, please retry</string>
 </resources>

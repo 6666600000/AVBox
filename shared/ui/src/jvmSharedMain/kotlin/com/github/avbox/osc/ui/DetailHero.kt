@@ -84,6 +84,8 @@ import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import org.jetbrains.compose.resources.painterResource
 import com.github.avbox.osc.ui.components.VodPoster
+import com.github.avbox.osc.ui.components.RatingBadgeKind
+import com.github.avbox.osc.ui.components.RatingEmblemBadge
 import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
@@ -1029,10 +1031,10 @@ private fun DetailHeroRatingLine(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (rating != null) {
-                    RatingBadge(label = "TMDB", badgeColor = Color(0xFF01B4E4), value = rating, color = color)
+                    RatingBadge(kind = RatingBadgeKind.Tmdb, value = rating, color = color)
                 }
                 if (doubanRating != null) {
-                    RatingBadge(label = "豆", badgeColor = Color(0xFF00B51D), value = doubanRating, color = color) // i18n: keep(豆瓣评分徽标)
+                    RatingBadge(kind = RatingBadgeKind.Douban, value = doubanRating, color = color)
                 }
             }
         }
@@ -1050,31 +1052,9 @@ private fun DetailHeroRatingLine(
 }
 
 @Composable
-fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // 徽标官方 Badge 胶囊形态（全圆角），不再圆角 4 方块。
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(badgeColor)
-                .padding(horizontal = 6.dp, vertical = 2.dp),
-        ) {
-            Text(
-                text = label,
-                color = Color.White,
-                style = MiuixTheme.textStyles.footnote2,
-                fontWeight = FontWeight.Normal,
-            )
-        }
-        // 评分值 Medium 为 B 组有意保留（核对后决定），勿回 Normal。
-        Text(
-            text = value,
-            style = MiuixTheme.textStyles.body2,
-            fontWeight = FontWeight.Medium,
-            color = color,
-            modifier = Modifier.padding(start = 6.dp),
-        )
-    }
+fun RatingBadge(kind: RatingBadgeKind, value: String, color: Color) {
+    // Marco 铭牌形态：无框徽记 + 粗体分数，原位替换旧文字胶囊。
+    RatingEmblemBadge(kind = kind, value = value, color = color)
 }
 
 @Composable

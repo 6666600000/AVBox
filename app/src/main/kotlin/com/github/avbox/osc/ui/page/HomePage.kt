@@ -102,6 +102,7 @@ import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
@@ -116,6 +117,7 @@ import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.squircle.squircleClip
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
@@ -323,10 +325,10 @@ fun HomePage(
                                 horizontalAlignment = Alignment.End,
                             ) {
                                 Column(
-                                    modifier = Modifier.widthIn(
-                                        min = GlassPopupDefaults.MinWidth,
-                                        max = GlassPopupDefaults.MaxWidth,
-                                    ),
+                                    // 固定宽 260dp（官方档 200-288 内）：长 URL 走
+                                    // 副行截断不再撑满 288；双行名称+URL 副行
+                                    // （官方 summary 14sp），配置管理分隔+图标区分。
+                                    modifier = Modifier.width(260.dp),
                                 ) {
                                     if (subscribes.isEmpty()) {
                                         GlassPopupItem(
@@ -338,6 +340,7 @@ fun HomePage(
                                     subscribes.forEachIndexed { index, item ->
                                         GlassPopupItem(
                                             text = item.name.ifEmpty { item.url },
+                                            summary = if (item.name.isNotEmpty()) item.url else null,
                                             selected = index == activeSubscribeIndex,
                                             onClick = {
                                                 showConfigMenu = false
@@ -353,10 +356,16 @@ fun HomePage(
                                             },
                                         )
                                     }
-                                    // 添加/删除仍走整页：底部小行进
-                                    // 配置管理（点播/直播分段在该页）。
+                                    // 添加/删除仍走整页：分隔线+齿轮图标+箭头
+                                    // 与配置列表行区分，进配置管理整页。
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 7.75.dp),
+                                        thickness = 0.5.dp,
+                                    )
                                     GlassPopupItem(
                                         text = stringResource(Res.string.settings_config_manage),
+                                        icon = MiuixIcons.Symbol.AppSettings.toImageVector(),
+                                        showArrow = true,
                                         selected = false,
                                         onClick = {
                                             showConfigMenu = false
@@ -716,18 +725,26 @@ private fun PartitionSection(
     // B 案：分区不带不透明底，种子色晕由 backdrop 延入内容区
     // 淡至 surface；滚过 hero 后 backdrop 已淡至 surface，
     // 标题/剧名不压海报色。
-    Column(modifier = modifier.padding(vertical = 6.dp)) {
+    // 对齐层次：分区上距 16dp，标题/卡首张/卡标题左 inset
+    // 统一 16dp 一条线，「全部」右 inset 同为 16dp。
+    Column(modifier = modifier.padding(top = 16.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 12.dp),
+                .padding(end = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 分区标题官方 SmallTitle（subtitle Bold，默认
-            // insideMargin 28x8 = 页边距12+卡内距16 文字列）。
-            SmallTitle(
+            // 分区标题 title4 18sp Bold onBackground，与分类
+            // 小标题 subtitle 14sp 灰、卡名 body2 14sp 拉开层次。
+            Text(
                 text = title,
-                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.title4,
+                fontWeight = FontWeight.Bold,
+                color = MiuixTheme.colorScheme.onBackground,
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 16.dp),
             )
             if (onOpenAll != null) {
                 // 胶囊尾箭头全站去除（M9）：「全部」只留文字。
@@ -759,7 +776,7 @@ private fun PartitionSection(
                 retryText = "",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp),
             )
 
             HomePartitionState.Error -> LoadStateBox(
@@ -770,13 +787,13 @@ private fun PartitionSection(
                 onRetry = onRetry,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp),
             )
 
             HomePartitionState.Ready -> {
                 val videoKeys = remember(videos) { videos.uniqueLazyKeys { it.id.orEmpty() } }
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(
@@ -789,6 +806,7 @@ private fun PartitionSection(
                             onLongClick = { onCardLongClick(video) },
                             modifier = Modifier.width(cardWidth),
                             style = VodCardStyle.Stacked,
+                                showRatingBadges = true,
                         )
                     }
                     item(key = "more_$title") {
@@ -808,11 +826,15 @@ private fun HomeCategoryChips(
 ) {
     if (sorts.isEmpty()) return
     // B 案：同分区去不透明底，压在色晕淡出段上（晕至此已浅）。
-    Column(modifier = modifier.padding(top = 4.dp, bottom = 12.dp)) {
-        // 全部分类标题同分区官方 SmallTitle，默认 28x8 落文字列。
-        SmallTitle(text = stringResource(Res.string.home_all_categories))
+    Column(modifier = modifier.padding(top = 16.dp)) {
+        // 全部分类小标题保留官方 SmallTitle（subtitle 14sp 灰），
+        // insideMargin 左 28→16 与胶囊首项对齐，标题下距 8dp。
+        SmallTitle(
+            text = stringResource(Res.string.home_all_categories),
+            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        )
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(sorts) { sort ->

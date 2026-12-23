@@ -14,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -23,7 +21,6 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
-import com.github.avbox.osc.ui.components.SettingsTextFieldRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.shared.ui.resources.*
@@ -37,13 +34,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-enum class TraktConnectError { None, Failed, Expired, Denied }
+enum class TraktConnectError { None, Failed, Denied }
 
 /** Trakt 设置页状态（ViewModel 暴露，Composable 只渲染）。 */
 @Immutable
 data class TraktSettingsUiState(
-    val clientId: String = "",
-    val clientSecret: String = "",
+    val configured: Boolean = false,
     val connected: Boolean = false,
     val username: String = "",
     val lastSyncText: String = "",
@@ -51,18 +47,14 @@ data class TraktSettingsUiState(
     val showSchedule: Boolean = true,
     val markWatched: Boolean = false,
     val removeOnUnfollow: Boolean = true,
-    // 设备码授权进行中：userCode/verificationUrl 非空时显示授权卡。
-    val userCode: String = "",
-    val verificationUrl: String = "",
-    val connecting: Boolean = false,
+    // PKCE 授权进行中：已打开浏览器，等深链回调。
+    val waitingAuth: Boolean = false,
     val syncing: Boolean = false,
     val error: TraktConnectError = TraktConnectError.None,
 )
 
 @Immutable
 data class TraktSettingsActions(
-    val setClientId: (String) -> Unit,
-    val setClientSecret: (String) -> Unit,
     val connect: () -> Unit,
     val cancelConnect: () -> Unit,
     val disconnect: () -> Unit,
@@ -125,27 +117,6 @@ private fun TraktSettingsContent(
                     },
                 )
             }
-            SettingsCard(SettingsCardPosition.MIDDLE) {
-                SettingsTextFieldRow(
-                    label = stringResource(Res.string.trakt_client_id),
-                    value = state.clientId,
-                    onValueChange = actions.setClientId,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    placeholder = stringResource(Res.string.trakt_client_id_hint),
-                    clearable = true,
-                )
-            }
-            SettingsCard(SettingsCardPosition.MIDDLE) {
-                SettingsTextFieldRow(
-                    label = stringResource(Res.string.trakt_client_secret),
-                    value = state.clientSecret,
-                    onValueChange = actions.setClientSecret,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-                    placeholder = stringResource(Res.string.trakt_client_secret_hint),
-                    masked = true,
-                    clearable = true,
-                )
-            }
             SettingsCard(SettingsCardPosition.LAST) {
                 Column(
                     modifier = Modifier
@@ -154,7 +125,7 @@ private fun TraktSettingsContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = stringResource(Res.string.trakt_register_hint),
+                        text = stringResource(if (state.configured) Res.string.trakt_onekey_hint else Res.string.trakt_not_configured),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
@@ -162,7 +133,6 @@ private fun TraktSettingsContent(
                         Text(
                             text = stringResource(
                                 when (state.error) {
-                                    TraktConnectError.Expired -> Res.string.trakt_error_expired
                                     TraktConnectError.Denied -> Res.string.trakt_error_denied
                                     else -> Res.string.trakt_error_failed
                                 },
@@ -171,23 +141,7 @@ private fun TraktSettingsContent(
                             color = MiuixTheme.colorScheme.error,
                         )
                     }
-                    if (state.userCode.isNotEmpty()) {
-                        // 设备码授权卡：去 verificationUrl 输入 userCode，App 内轮询等待。
-                        Text(
-                            text = stringResource(Res.string.trakt_device_hint, state.verificationUrl),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            text = state.userCode,
-                            style = MiuixTheme.textStyles.title1,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onSurfaceContainer,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    if (state.waitingAuth) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
@@ -237,14 +191,13 @@ private fun TraktSettingsContent(
                     } else {
                         Button(
                             onClick = actions.connect,
-                            enabled = !state.connecting &&
-                                state.clientId.isNotBlank() && state.clientSecret.isNotBlank(),
+                            enabled = state.configured,
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColorsPrimary(),
                         ) {
                             Text(
                                 stringResource(
-                                    if (state.connecting) Res.string.trakt_connecting else Res.string.trakt_connect,
+                                    Res.string.trakt_connect,
                                 ),
                             )
                         }

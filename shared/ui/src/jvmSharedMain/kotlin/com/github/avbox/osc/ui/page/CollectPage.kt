@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,7 +143,9 @@ private fun CollectCard(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(2f / 3f),
+                .aspectRatio(2f / 3f)
+                // 全幅海报无白卡：同款 1dp outline 描边定边界，不加内距。
+                .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(CardDefaults.CornerRadius)),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = Color.Transparent,

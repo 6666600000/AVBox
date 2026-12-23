@@ -75,6 +75,8 @@ object SettingsKeys {
         KVKeys.PLAYER_ICON_SET,
         KVKeys.TRAKT_CLIENT_ID,
         KVKeys.TRAKT_CLIENT_SECRET,
+        KVKeys.TRAKT_PKCE_VERIFIER,
+        KVKeys.TRAKT_PKCE_STATE,
         KVKeys.TRAKT_ACCESS_TOKEN,
         KVKeys.TRAKT_REFRESH_TOKEN,
         KVKeys.TRAKT_TOKEN_EXPIRES_AT,

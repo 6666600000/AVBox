@@ -36,6 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -164,6 +165,11 @@ fun SearchSettingsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 4.dp, vertical = 10.dp),
+                    // 胶囊分段同记录页口径（轨道 Highest 防与抽屉画布同色）。
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                    ),
+                    cornerRadius = 17.5.dp,
                 )
             }
             SettingsGroup(title = null, cardHorizontalPadding = 0.dp) {

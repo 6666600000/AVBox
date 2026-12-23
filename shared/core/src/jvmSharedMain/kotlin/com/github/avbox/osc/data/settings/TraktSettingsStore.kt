@@ -6,13 +6,12 @@ import com.github.avbox.osc.util.VodKeys
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Trakt 连接与同步设置。Client ID/Secret 由用户在 trakt.tv 注册 API app 后填入，
- * App 不内置密钥；密钥与 token 只存本地 KV，不进日志、不进代码。
+ * Trakt 连接与同步设置（PKCE 一键连接，Client ID 内置于 TraktApi，无 Secret）。
+ * token 与 PKCE 临时态只存本地 KV，不进日志。旧版用户自填的
+ * trakt_client_id/trakt_client_secret 键在首次访问时清理（见 init）。
  * traktId 映射存 KV（owner=VodKeys.of(sourceKey, vodId)），不加 DB 列/迁移。
  */
 data class TraktSettingsSnapshot(
-    val clientId: String = "",
-    val clientSecret: String = "",
     val accessToken: String = "",
     val refreshToken: String = "",
     val tokenExpiresAt: Long = 0L,
@@ -23,7 +22,7 @@ data class TraktSettingsSnapshot(
     val removeOnUnfollow: Boolean = true,
     val lastSyncAt: Long = 0L,
 ) {
-    val connected: Boolean get() = accessToken.isNotEmpty() && clientId.isNotEmpty()
+    val connected: Boolean get() = accessToken.isNotEmpty()
 }
 
 object TraktSettingsStore {
@@ -35,17 +34,27 @@ object TraktSettingsStore {
     val current: TraktSettingsSnapshot
         get() = slot.current
 
-    fun setClientId(value: String) =
-        slot.set(
-            persist = { KV.put(KVKeys.TRAKT_CLIENT_ID, it.clientId) },
-            transform = { it.copy(clientId = value.trim()) },
-        )
+    init {
+        // 旧键清理：PKCE 后不再存用户自填凭据，残留 Secret 一并删掉。
+        KV.delete(KVKeys.TRAKT_CLIENT_ID)
+        KV.delete(KVKeys.TRAKT_CLIENT_SECRET)
+    }
 
-    fun setClientSecret(value: String) =
-        slot.set(
-            persist = { KV.put(KVKeys.TRAKT_CLIENT_SECRET, it.clientSecret) },
-            transform = { it.copy(clientSecret = value.trim()) },
-        )
+    // ---- PKCE 临时态（verifier/state，回调换 token 后即清） ----
+
+    fun savePkcePending(verifier: String, state: String) {
+        KV.put(KVKeys.TRAKT_PKCE_VERIFIER, verifier)
+        KV.put(KVKeys.TRAKT_PKCE_STATE, state)
+    }
+
+    fun pkcePending(): Pair<String, String> =
+        KV.get(KVKeys.TRAKT_PKCE_VERIFIER, "").orEmpty() to
+            KV.get(KVKeys.TRAKT_PKCE_STATE, "").orEmpty()
+
+    fun clearPkcePending() {
+        KV.delete(KVKeys.TRAKT_PKCE_VERIFIER)
+        KV.delete(KVKeys.TRAKT_PKCE_STATE)
+    }
 
     fun setSyncWatchlist(value: Boolean) =
         slot.set(
@@ -147,8 +156,6 @@ object TraktSettingsStore {
         KV.get(KVKeys.TRAKT_SHOW_IDS, HashMap<String, String>())
 
     private fun load(): TraktSettingsSnapshot = TraktSettingsSnapshot(
-        clientId = KV.get(KVKeys.TRAKT_CLIENT_ID, "").orEmpty(),
-        clientSecret = KV.get(KVKeys.TRAKT_CLIENT_SECRET, "").orEmpty(),
         accessToken = KV.get(KVKeys.TRAKT_ACCESS_TOKEN, "").orEmpty(),
         refreshToken = KV.get(KVKeys.TRAKT_REFRESH_TOKEN, "").orEmpty(),
         tokenExpiresAt = KV.get(KVKeys.TRAKT_TOKEN_EXPIRES_AT, "").orEmpty().toLongOrNull() ?: 0L,

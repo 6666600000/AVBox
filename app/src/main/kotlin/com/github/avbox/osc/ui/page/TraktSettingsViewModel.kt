@@ -3,12 +3,11 @@ package com.github.avbox.osc.ui.page
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.api.TraktApi
-import com.github.avbox.osc.api.awaitDeviceAuthorization
 import com.github.avbox.osc.data.settings.TraktSettingsStore
+import com.github.avbox.osc.ui.platform.PlatformNavigator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,11 +18,14 @@ internal class TraktSettingsViewModel : ViewModel() {
     private val _state = MutableStateFlow(snapshot())
     val state: StateFlow<TraktSettingsUiState> = _state.asStateFlow()
 
-    private var connectJob: Job? = null
-
     init {
         viewModelScope.launch {
-            TraktSettingsStore.state.collect { _state.value = snapshot(keepTransient = true) }
+            TraktSettingsStore.state.collect { current ->
+                // 深链回调换 token 成功后 connected 翻真，自动退出等待并同步一次。
+                val wasWaiting = _state.value.waitingAuth
+                _state.value = snapshot(keepTransient = !current.connected)
+                if (wasWaiting && current.connected) syncNow()
+            }
         }
     }
 
@@ -31,8 +33,7 @@ internal class TraktSettingsViewModel : ViewModel() {
         val current = TraktSettingsStore.current
         val previous = if (keepTransient) _state.value else TraktSettingsUiState()
         return TraktSettingsUiState(
-            clientId = current.clientId,
-            clientSecret = current.clientSecret,
+            configured = TraktApi.configured,
             connected = current.connected,
             username = current.username,
             lastSyncText = if (current.lastSyncAt > 0L) {
@@ -44,17 +45,13 @@ internal class TraktSettingsViewModel : ViewModel() {
             showSchedule = current.showSchedule,
             markWatched = current.markWatched,
             removeOnUnfollow = current.removeOnUnfollow,
-            userCode = previous.userCode,
-            verificationUrl = previous.verificationUrl,
-            connecting = previous.connecting,
+            waitingAuth = previous.waitingAuth,
             syncing = previous.syncing,
             error = previous.error,
         )
     }
 
     val actions = TraktSettingsActions(
-        setClientId = { TraktSettingsStore.setClientId(it) },
-        setClientSecret = { TraktSettingsStore.setClientSecret(it) },
         connect = ::connect,
         cancelConnect = ::cancelConnect,
         disconnect = ::disconnect,
@@ -65,54 +62,20 @@ internal class TraktSettingsViewModel : ViewModel() {
         setRemoveOnUnfollow = { TraktSettingsStore.setRemoveOnUnfollow(it) },
     )
 
+    /** PKCE 一键连接：生成授权 URL 打开浏览器，回调由 TraktCallbackActivity 换 token。 */
     private fun connect() {
-        if (connectJob?.isActive == true) return
-        _state.value = _state.value.copy(connecting = true, error = TraktConnectError.None)
-        connectJob = viewModelScope.launch {
-            val code = TraktApi.requestDeviceCode()
-            if (code == null) {
-                _state.value = _state.value.copy(
-                    connecting = false,
-                    error = TraktConnectError.Failed,
-                )
-                return@launch
-            }
-            _state.value = _state.value.copy(
-                connecting = false,
-                userCode = code.userCode,
-                verificationUrl = code.verificationUrl,
-            )
-            when (TraktApi.awaitDeviceAuthorization(code)) {
-                is TraktApi.PollResult.Connected -> {
-                    _state.value = snapshot()
-                    syncNow()
-                }
-                is TraktApi.PollResult.Expired ->
-                    _state.value = _state.value.copy(
-                        userCode = "",
-                        verificationUrl = "",
-                        error = TraktConnectError.Expired,
-                    )
-                is TraktApi.PollResult.Denied ->
-                    _state.value = _state.value.copy(
-                        userCode = "",
-                        verificationUrl = "",
-                        error = TraktConnectError.Denied,
-                    )
-                else ->
-                    _state.value = _state.value.copy(
-                        userCode = "",
-                        verificationUrl = "",
-                        error = TraktConnectError.Failed,
-                    )
-            }
+        val url = TraktApi.buildAuthorizeUrl()
+        if (url == null || !PlatformNavigator.openUrl(url)) {
+            TraktApi.cancelAuthorization()
+            _state.value = _state.value.copy(waitingAuth = false, error = TraktConnectError.Failed)
+            return
         }
+        _state.value = _state.value.copy(waitingAuth = true, error = TraktConnectError.None)
     }
 
     private fun cancelConnect() {
-        connectJob?.cancel()
-        connectJob = null
-        _state.value = _state.value.copy(connecting = false, userCode = "", verificationUrl = "")
+        TraktApi.cancelAuthorization()
+        _state.value = _state.value.copy(waitingAuth = false)
     }
 
     private fun disconnect() {

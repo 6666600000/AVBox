@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.page
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,8 +72,12 @@ fun HistoryRow(
 ) {
     var progressEntered by rememberSaveable { mutableStateOf(false) }
     Card(
-        modifier = modifier.fillMaxWidth(),
-        cornerRadius = CardDefaults.CornerRadius,
+        // 白卡压灰画布色差仅 8 级：1dp outline 描边定边界（深色同理）；
+        // 卡圆角 20 与封面 8 在 12dp 内距下同心（20-12=8，登记偏离官方 16）。
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(20.dp)),
+        cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(
             color = MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
@@ -84,14 +89,14 @@ fun HistoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(12.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .width(64.dp)
-                    .aspectRatio(2f / 3f),
+                    .width(72.dp)
+                    .aspectRatio(3f / 4f),
             ) {
                 VodPoster(
                     name = item.name,
@@ -233,7 +238,7 @@ fun HistoryRow(
 }
 
 
-// 卡内海报圆角全站统一 8dp（卡本体 16dp 官方值保留）。
+// 卡内海报圆角 8dp，与卡 20dp 在 12dp 内距下同心；封面 72x96（3:4，源图 2:3 上下共裁约 11%）。
 private val HistoryPosterCorner = 8.dp
 
 private val HistoryPlayBadgeSize = 34.dp

@@ -408,6 +408,8 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                 onDismissRequest = { open = false },
                 sizing = GlassPopupSizing(),
                 horizontalAlignment = Alignment.End,
+                // 上开菜单：锚点上移 8dp，弹窗底与倍速钮顶留间隙。
+                anchorOffset = (-8).dp,
                 themeWrapper = { content -> PlayerDarkTheme(content) },
             ) {
                 Column(

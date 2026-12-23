@@ -22,6 +22,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
@@ -83,11 +85,16 @@ fun AnchoredMenu(
     // sizing 全官方默认（minWidth 200dp 等 GlassPopupDefaults
     // 档），不再自创 minWidth=0。
     sizing: GlassPopupSizing = GlassPopupSizing(),
+    // 锚点纵向偏移（全菜单统一 8dp）：官方 placement 弹窗顶=锚点顶、
+    // 翻上时底=锚点底，零间隙会压住触发钮；下开菜单锚点下移 8dp
+    // 留间隙，上开菜单（如倍速锚点在钮顶）传 -8.dp 对称留间隙。
+    anchorOffset: Dp = 8.dp,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val host = LocalSheetHost.current
+    val anchorOffsetPx = with(LocalDensity.current) { anchorOffset.toPx() }
     val backdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
     val id = remember { Any() }
     var anchorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -113,7 +120,7 @@ fun AnchoredMenu(
     if (host != null && registered) {
         // 组合阶段读锚点 bounds：锚点移动（滚动/旋转）时重提交，
         // 菜单跟随锚点；未注册时不读，静止菜单零重组。
-        val bounds = anchorBounds
+        val bounds = anchorBounds.translate(0f, anchorOffsetPx)
         SideEffect {
             host.submitMenu(
                 MenuRequest(
@@ -153,7 +160,7 @@ fun AnchoredMenu(
                         id = id,
                         show = expanded,
                         onDismissRequest = onDismissRequest,
-                        anchorBounds = anchorBounds,
+                        anchorBounds = anchorBounds.translate(0f, anchorOffsetPx),
                         backdrop = null,
                         sizing = sizing,
                         horizontalAlignment = horizontalAlignment,
