@@ -141,4 +141,20 @@ object KVKeys {
     const val TMDB_IMAGE_BASE = "tmdb_image_base"
     const val TMDB_API_BASE_DEFAULT = "https://api.tmdb.org"
     const val TMDB_IMAGE_BASE_DEFAULT = "https://images.tmdb.org/t/p"
+
+    // Trakt 凭据与同步状态（同 TMDB 凭据口径：只登记 KVKeys，不进 SettingsKeys 设置域名单）。
+    const val TRAKT_CLIENT_ID = "trakt_client_id"
+    const val TRAKT_CLIENT_SECRET = "trakt_client_secret"
+    const val TRAKT_ACCESS_TOKEN = "trakt_access_token"
+    const val TRAKT_REFRESH_TOKEN = "trakt_refresh_token"
+    const val TRAKT_TOKEN_EXPIRES_AT = "trakt_token_expires_at"
+    const val TRAKT_USERNAME = "trakt_username"
+    const val TRAKT_SYNC_WATCHLIST = "trakt_sync_watchlist"
+    const val TRAKT_SHOW_SCHEDULE = "trakt_show_schedule"
+    const val TRAKT_MARK_WATCHED = "trakt_mark_watched"
+    const val TRAKT_REMOVE_ON_UNFOLLOW = "trakt_remove_on_unfollow"
+    const val TRAKT_LAST_SYNC_AT = "trakt_last_sync_at"
+    const val TRAKT_SHOW_IDS = "trakt_show_ids"
+    const val TRAKT_SCHEDULE_CACHE = "trakt_schedule_cache"
+    const val TRAKT_SCHEDULE_AT = "trakt_schedule_at"
 }

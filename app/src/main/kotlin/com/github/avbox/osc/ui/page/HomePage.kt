@@ -577,8 +577,8 @@ fun HomePage(
             onDismissRequest = { showSourceSheet = false },
             modifier = Modifier.heightIn(max = (screenHeightDp * 0.9f).dp),
             title = stringResource(Res.string.home_subscription_source),
-            // 纯色抽屉（同搜索设置口径）：不玻璃采样透海报。
-            solidContainer = true,
+            // 第四批统一：同其他底抽屉玻璃采样透海报
+            // （旧注释称同搜索设置口径有误，搜索设置实为采样）。
             isScrollable = false,
         ) {
             val dismissAnimated = LocalSheetDismiss.current

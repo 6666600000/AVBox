@@ -32,7 +32,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -85,9 +84,7 @@ fun PlayerParamsSheet(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    // M4：TabRow 颜色回官方默认（example 全默认）。
-                    // 分段全改胶囊圆角（半径 = 官方高度一半）。
-                    cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
+                    // 官方 TabRowWithContour 全默认（与记录/配置分段同口径）。
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             }

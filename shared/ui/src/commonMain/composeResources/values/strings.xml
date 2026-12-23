@@ -36,6 +36,8 @@
     <string name="live_group_long_press_delete">%1$s（长按可删除）</string>
     <string name="player_play_pause">播放/暂停</string>
 
+    <string name="subtitle_settings_title">字幕设置</string>
+    <string name="subtitle_search_title">字幕搜索</string>
     <string name="subtitle_builtin">选择内置字幕</string>
     <string name="subtitle_local">选择本地字幕</string>
     <string name="subtitle_online">在线搜索字幕</string>
@@ -94,6 +96,7 @@
     <string name="toast_subtitle_read_failed">读取字幕文件失败</string>
 
     <string name="danmu_settings">弹幕设置</string>
+    <string name="danmu_search_title">弹幕搜索</string>
     <string name="danmu_online">在线弹幕</string>
     <string name="danmu_color">弹幕颜色</string>
     <string name="danmu_color_random">随机</string>
@@ -260,6 +263,7 @@
     <string name="follow_summary">每%1$s %2$s 更新</string>
     <string name="follow_days_separator">、</string>
     <string name="follow_save_settings">保存设置</string>
+    <string name="follow_settings_title">追更设置</string>
     <string name="common_collect">收藏</string>
     <string name="config_load_failed">配置加载失败</string>
     <string name="toast_source_auto_disabled">该源无法使用，会导致崩溃，已自动停用（可在配置管理中重新启用）</string>
@@ -752,4 +756,36 @@
     <string name="player_text_skip">跳过</string>
     <string name="player_text_params">参数</string>
     <string name="player_text_video">画面</string>
+    <string name="settings_trakt_title">Trakt 追更</string>
+    <string name="settings_trakt_subtitle">连接 Trakt 同步追更与排期</string>
+    <string name="trakt_connected">已连接 Trakt</string>
+    <string name="trakt_not_connected">未连接 Trakt</string>
+    <string name="trakt_connected_subtitle">%1$s · 上次同步 %2$s</string>
+    <string name="trakt_not_connected_subtitle">连接后追更同步到 Watchlist 并显示排期</string>
+    <string name="trakt_client_id">Client ID</string>
+    <string name="trakt_client_id_hint">在 trakt.tv 注册 API app 后填入</string>
+    <string name="trakt_client_secret">Client Secret</string>
+    <string name="trakt_client_secret_hint">仅存本地，不上传</string>
+    <string name="trakt_register_hint">在 trakt.tv → Settings → Your API Apps 创建应用获取 Client ID/Secret，App 不内置密钥。</string>
+    <string name="trakt_connect">连接 Trakt</string>
+    <string name="trakt_connecting">正在获取设备码…</string>
+    <string name="trakt_disconnect">断开连接</string>
+    <string name="trakt_sync_now">立即同步</string>
+    <string name="trakt_syncing">同步中…</string>
+    <string name="trakt_device_hint">在浏览器打开 %1$s 输入下面的代码</string>
+    <string name="trakt_waiting_auth">等待授权…</string>
+    <string name="trakt_error_failed">连接失败，请检查 Client ID/Secret 与网络</string>
+    <string name="trakt_error_expired">设备码已过期，请重新连接</string>
+    <string name="trakt_error_denied">授权被拒绝</string>
+    <string name="trakt_group_sync">同步</string>
+    <string name="trakt_sync_watchlist">Watchlist 同步</string>
+    <string name="trakt_sync_watchlist_subtitle">追更保存时加入 Trakt Watchlist</string>
+    <string name="trakt_show_schedule">排期显示</string>
+    <string name="trakt_show_schedule_subtitle">追更页显示 Trakt 下一集排期</string>
+    <string name="trakt_mark_watched">看完标记</string>
+    <string name="trakt_mark_watched_subtitle">追更页标记已看时同步到 Trakt 观看历史</string>
+    <string name="trakt_remove_on_unfollow">取消追更同步移除</string>
+    <string name="trakt_remove_on_unfollow_subtitle">取消追更时从 Trakt Watchlist 移除</string>
+    <string name="trakt_schedule_note">Trakt 给的是官方播出排期，不代表订阅源站已上架；未连接时追更照常纯本地。</string>
+    <string name="trakt_next_episode">Trakt S%1$dE%2$d · %3$s</string>
 </resources>

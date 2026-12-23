@@ -2,6 +2,9 @@ package com.github.avbox.osc.ui.page
 
 import com.github.avbox.osc.boot.AppBootstrap
 import com.github.avbox.osc.api.TmdbPoster
+import com.github.avbox.osc.api.TraktApi
+import com.github.avbox.osc.data.settings.TraktSettingsStore
+import com.github.avbox.osc.util.VodKeys
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.bean.TmdbPosterCache
@@ -62,6 +65,10 @@ internal class FollowingViewModel(
     val episodeTotals = _episodeTotals.asStateFlow()
     private val _playedPercents = MutableStateFlow<Map<String, Int>>(emptyMap())
     val playedPercents = _playedPercents.asStateFlow()
+    // Trakt 下一集排期（owner=VodKeys -> 排期）；未连接/开关关为空，失败静默。
+    private val _traktSchedule = MutableStateFlow<Map<String, TraktScheduleUi>>(emptyMap())
+    val traktSchedule = _traktSchedule.asStateFlow()
+
     private val _today = MutableStateFlow(FollowDays.todayIndex())
     val today = _today.asStateFlow()
 
@@ -106,6 +113,7 @@ internal class FollowingViewModel(
                         .map { list -> list.map { follow -> FollowEntry(follow.toRowModel(), resolveHistory(follow), emptySet()) } }
                         .collect {
                             entries.value = it
+                            if (it.isNotEmpty() && _traktSchedule.value.isEmpty()) loadTraktSchedule()
                             _episodeTotals.value = EpisodeTotals.snapshot()
                             _loadError.value = false
                         }
@@ -150,6 +158,28 @@ internal class FollowingViewModel(
     fun refresh() {
         _today.value = FollowDays.todayIndex()
         historyTick.value++
+        loadTraktSchedule()
+    }
+
+    private fun loadTraktSchedule() {
+        if (!TraktSettingsStore.current.connected || !TraktSettingsStore.current.showSchedule) {
+            _traktSchedule.value = emptyMap()
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val byTraktId = TraktApi.nextEpisodes()
+            if (byTraktId.isEmpty()) return@launch
+            val mapped = HashMap<String, TraktScheduleUi>()
+            for (entry in _items.value) {
+                val follow = entry.follow
+                val traktId = TraktSettingsStore.traktIdOf(follow.sourceKey, follow.vodId) ?: continue
+                byTraktId[traktId]?.let {
+                    mapped[VodKeys.of(follow.sourceKey, follow.vodId)] =
+                        TraktScheduleUi(it.season, it.number, it.airsAtMillis)
+                }
+            }
+            _traktSchedule.value = mapped
+        }
     }
 
     private suspend fun resolveHistory(follow: VodFollow): VodInfo? =
@@ -170,6 +200,8 @@ internal class FollowingViewModel(
             val week = FollowWatched.weekStart()
             if (watched) {
                 FollowWatched.mark(owner, days, week)
+                // Trakt 看完标记（开关默认关，内部判断）。
+                TraktApi.onFollowWatched(entry.follow.sourceKey, entry.follow.vodId)
             } else {
                 FollowWatched.clear(owner, days, week)
             }
@@ -206,22 +238,30 @@ internal class FollowingViewModel(
     fun deleteSelected() {
         val ids = _selected.value.toList()
         if (ids.isEmpty()) return
+        val removed = _items.value.filter { it.follow.id in ids }.map { it.follow }
         exitEdit()
         viewModelScope.launch(Dispatchers.IO) {
             follows.deleteSelected(ids)
+            removed.forEach { TraktApi.onFollowRemoved(it.sourceKey, it.vodId) }
         }
     }
 
     fun delete(id: Int) {
+        val removed = _items.value.firstOrNull { it.follow.id == id }?.follow
         viewModelScope.launch(Dispatchers.IO) {
             follows.deleteSelected(listOf(id))
+            removed?.let { TraktApi.onFollowRemoved(it.sourceKey, it.vodId) }
         }
     }
 
     fun clearAll() {
         viewModelScope.launch(Dispatchers.IO) {
-            val ids = follows.observeAll().first().map { it.id }
-            if (ids.isNotEmpty()) follows.deleteSelected(ids)
+            val all = follows.observeAll().first()
+            val ids = all.map { it.id }
+            if (ids.isNotEmpty()) {
+                follows.deleteSelected(ids)
+                all.forEach { TraktApi.onFollowRemoved(it.sourceKey, it.vodId) }
+            }
         }
     }
 }

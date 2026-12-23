@@ -74,6 +74,7 @@ fun FollowRow(
     history: VodInfo?,
     totalEpisodes: Int?,
     playedPercent: Int?,
+    traktSchedule: TraktScheduleUi? = null,
     watched: Boolean,
     editMode: Boolean,
     selected: Boolean,
@@ -213,6 +214,24 @@ fun FollowRow(
                         )
                     }
                 }
+                if (traktSchedule != null) {
+                    // Trakt 官方排期（蓝字），与手填星期并存；不代表源站已上架。
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(modifier = Modifier.width(ScheduleTextIndent))
+                        Text(
+                            text = stringResource(
+                                Res.string.trakt_next_episode,
+                                traktSchedule.season,
+                                traktSchedule.number,
+                                formatTraktAirDate(traktSchedule.airsAtMillis),
+                            ),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 val eps = followEpisodeTotal(history, totalEpisodes)
                 val episodeFraction = eps?.let { total ->
                     ((history?.playIndex ?: 0) + 1).coerceIn(1, total).toFloat() / total
@@ -264,4 +283,12 @@ private fun followEpisodeTotal(history: VodInfo?, totalEpisodes: Int?): Int? {
     val numberedEpisode = history.playNote.isNullOrEmpty() || EpisodeText.isNumberedEpisode(history.playNote)
     if (!numberedEpisode) return null
     return totalEpisodes ?: parseEpisodeTotal(history.note) ?: parseEpisodeTotal(history.state)
+}
+
+private fun formatTraktAirDate(millis: Long): String {
+    val calendar = java.util.Calendar.getInstance()
+    val target = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+    val sameYear = calendar.get(java.util.Calendar.YEAR) == target.get(java.util.Calendar.YEAR)
+    val pattern = if (sameYear) "M月d日" else "yyyy年M月d日" // i18n: keep(日期格式)
+    return java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault()).format(java.util.Date(millis))
 }

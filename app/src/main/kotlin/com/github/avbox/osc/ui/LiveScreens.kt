@@ -3,7 +3,8 @@ package com.github.avbox.osc.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +45,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,6 +56,7 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
+import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.RegisterOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -77,7 +78,7 @@ import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import com.github.avbox.osc.ui.player.PlayerDarkTheme
@@ -180,23 +181,25 @@ private fun LivePasswordDialog(
         onDismissRequest = onDismiss,
     ) {
         val dismissThen = LocalSheetDismissThen.current
-        TextField(
-            value = password,
-            onValueChange = { password = it },
+        // 第四批统一：对话框玻璃面官方 GlassTextField
+        // （state 版，同配置添加对话框）；掩码走官方
+        // outputTransformation 等长圆点，真值不变。
+        GlassTextField(
+            state = rememberHoistedTextFieldState(password) { password = it },
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(Res.string.live_password_hint),
             useLabelAsPlaceholder = true,
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            lineLimits = TextFieldLineLimits.SingleLine,
+            outputTransformation = OutputTransformation {
+                if (length > 0) replace(0, length, "\u2022".repeat(length))
+            },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done,
             ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    if (password.isNotBlank()) dismissThen { onConfirm(password.trim()) }
-                },
-            ),
+            onKeyboardAction = {
+                if (password.isNotBlank()) dismissThen { onConfirm(password.trim()) }
+            },
         )
     }
 }

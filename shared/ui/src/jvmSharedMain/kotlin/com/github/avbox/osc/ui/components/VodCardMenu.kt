@@ -58,6 +58,7 @@ fun VodCardMenu(state: VodCardMenuState, onSearchSimilar: (String) -> Unit) {
                 listOf(collectLabel, searchSimilarLabel)
             },
             selected = null,
+            action = true,
             onSelect = { option ->
                 when (option) {
                     collectLabel -> state.collect(video, true)

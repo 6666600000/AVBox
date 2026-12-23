@@ -17,6 +17,8 @@ import com.github.avbox.osc.ui.page.ConfigManageViewModel
 import com.github.avbox.osc.ui.page.ThemeSettingsScreen
 import com.github.avbox.osc.ui.page.DanmuSettingsScreen
 import com.github.avbox.osc.ui.page.TmdbSettingsScreen
+import com.github.avbox.osc.ui.page.TraktSettingsScreen
+import com.github.avbox.osc.ui.page.TraktSettingsViewModel
 import com.github.avbox.osc.ui.page.ThemeSettingsViewModel
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.util.AppLog
@@ -89,6 +91,15 @@ private fun PageContent(route: PageRoute, searchTitle: String, onClose: () -> Un
                     state = tmdb,
                     actions = vm.tmdbActions(),
                     testing = testing,
+                    onNavigateBack = onClose,
+                )
+            }
+            PageRoute.TRAKT_SETTINGS -> {
+                val vm: TraktSettingsViewModel = viewModel()
+                val trakt by vm.state.collectAsStateWithLifecycle()
+                TraktSettingsScreen(
+                    state = trakt,
+                    actions = vm.actions,
                     onNavigateBack = onClose,
                 )
             }

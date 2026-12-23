@@ -180,6 +180,8 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             })
             register(KVKeys.SOURCE_NAME_CACHE, object : TypeToken<HashMap<String, String>>() {
             })
+            register(KVKeys.TRAKT_SHOW_IDS, object : TypeToken<HashMap<String, String>>() {
+            })
         }
     }
 }

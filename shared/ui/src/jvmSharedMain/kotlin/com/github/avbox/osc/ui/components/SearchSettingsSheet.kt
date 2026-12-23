@@ -36,7 +36,6 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -165,11 +164,6 @@ fun SearchSettingsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 4.dp, vertical = 10.dp),
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor =
-                            MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
-                    cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
                 )
             }
             SettingsGroup(title = null, cardHorizontalPadding = 0.dp) {

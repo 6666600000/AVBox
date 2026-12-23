@@ -71,8 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
@@ -230,12 +229,11 @@ fun ConfigManageScreen(
                 }
             }
         },
-        // 分段钉顶栏下（官方 bottomContent，example GlassPage
-        // TabRow 同款 padding top6/bottom12）。TabRow 变体
-        // （官方 example TabRowSection）：页面灰底用 TabRow，
-        // TabRowWithContour 只用于白卡内描边轨道。
+        // 分段钉顶栏下（官方 bottomContent，padding top6/bottom12）。
+        // 与记录页同口径：官方 TabRowWithContour 全默认（rc06
+        // 高 45dp、contourPadding 5、圆角 8+5、间距 5）。
         bottomContent = {
-            TabRow(
+            TabRowWithContour(
                 tabs = buildList {
                     add(stringResource(Res.string.common_vod))
                     if (showLive) add(stringResource(Res.string.common_live))
@@ -247,8 +245,6 @@ fun ConfigManageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
-                // 分段全改胶囊圆角（半径 = 官方高度一半，用户拍板值）。
-                cornerRadius = TabRowDefaults.TabRowHeight / 2,
             )
         },
     ) { topPad, _ ->

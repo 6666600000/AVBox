@@ -227,7 +227,11 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
         onDispose { DanmuSource.cancel() }
     }
 
-    PlayerDialog(onDismiss = onDismiss, rightInLandscape = true) {
+    PlayerDialog(
+        onDismiss = onDismiss,
+        rightInLandscape = true,
+        title = stringResource(Res.string.danmu_search_title),
+    ) {
         val dismiss = LocalPlayerSheetDismiss.current
         SheetPanel(
                 width = playerDim(PlayerDims.VS_960),

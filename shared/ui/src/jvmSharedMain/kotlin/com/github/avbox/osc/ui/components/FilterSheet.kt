@@ -18,9 +18,10 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.Text
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -77,14 +78,15 @@ fun FilterSheet(
                     }
                 }
             }
+            // 第四批统一：清除/确定双钮并排（Normal+Primary，
+            // 同对话框 footer 排法），不再右下蓝字 TextButton。
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.End,
+                    .padding(top = 12.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TextButton(
-                    text = stringResource(Res.string.filter_clear),
+                Button(
                     onClick = {
                         if (!accepted) {
                             accepted = true
@@ -93,9 +95,11 @@ fun FilterSheet(
                             dismissAnimated()
                         }
                     },
-                )
-                TextButton(
-                    text = stringResource(Res.string.common_confirm),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(Res.string.filter_clear))
+                }
+                Button(
                     onClick = {
                         if (!accepted) {
                             accepted = true
@@ -103,8 +107,11 @@ fun FilterSheet(
                             dismissAnimated()
                         }
                     },
-                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                )
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(stringResource(Res.string.common_confirm))
+                }
             }
         }
     }

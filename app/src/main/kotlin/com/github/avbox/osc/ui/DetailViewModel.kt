@@ -24,6 +24,7 @@ import com.github.avbox.osc.util.AppContextHolder
 import com.github.avbox.osc.api.DetailTmdbLoader
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.api.TmdbPoster
+import com.github.avbox.osc.api.TraktApi
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.bean.TmdbSearchHit
 import com.github.avbox.osc.util.KV
@@ -1348,6 +1349,8 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 AppGraph.followRepository.upsert(key, info, days, hour)
+                // Trakt 同步（已连接且开关开才动作，内部判断；失败静默不影响本地追更）。
+                TraktApi.onFollowSaved(key, info.id, info.name, info.year)
                 val record = AppGraph.followRepository.find(key, vid)
                 withContext(Dispatchers.Main) { _follow.value = record }
             } catch (th: Throwable) {

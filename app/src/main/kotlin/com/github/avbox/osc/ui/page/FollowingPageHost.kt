@@ -27,6 +27,7 @@ fun FollowingPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
     val episodeTotals by vm.episodeTotals.collectAsStateWithLifecycle()
     val playedPercents by vm.playedPercents.collectAsStateWithLifecycle()
     val today by vm.today.collectAsStateWithLifecycle()
+    val traktSchedule by vm.traktSchedule.collectAsStateWithLifecycle()
     val loadError by vm.loadError.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
@@ -40,6 +41,7 @@ fun FollowingPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
         selected = selected,
         episodeTotals = episodeTotals,
         playedPercents = playedPercents,
+        traktSchedule = traktSchedule,
         contentPadding = contentPadding,
         tmdbLookup = vm,
         loadError = loadError,

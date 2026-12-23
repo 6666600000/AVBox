@@ -72,6 +72,7 @@ data class SettingsPageActions(
     val openPlaySettings: () -> Unit,
     val openPreference: () -> Unit,
     val openTmdb: (() -> Unit)? = null,
+    val openTrakt: (() -> Unit)? = null,
     val openDanmu: (() -> Unit)? = null,
     val openLogs: (() -> Unit)? = null,
     val openGithub: () -> Unit,
@@ -198,7 +199,13 @@ fun SettingsPage(
                     )
                 }
                 actions.openTmdb?.let { openTmdb ->
-                    SettingsCard(SettingsCardPosition.LAST) {
+                    SettingsCard(
+                        if (actions.openTrakt != null) {
+                            SettingsCardPosition.MIDDLE
+                        } else {
+                            SettingsCardPosition.LAST
+                        },
+                    ) {
                         SettingsRow(
                             title = stringResource(Res.string.settings_tmdb_title),
                             subtitle = stringResource(Res.string.settings_tmdb_subtitle),
@@ -206,6 +213,18 @@ fun SettingsPage(
                         iconContainerColor = pink.container,
                         iconTint = pink.tint,
                             onClick = openTmdb,
+                        )
+                    }
+                }
+                actions.openTrakt?.let { openTrakt ->
+                    SettingsCard(SettingsCardPosition.LAST) {
+                        SettingsRow(
+                            title = stringResource(Res.string.settings_trakt_title),
+                            subtitle = stringResource(Res.string.settings_trakt_subtitle),
+                            icon = MiuixIcons.Symbol.Schedule,
+                            iconContainerColor = red.container,
+                            iconTint = red.tint,
+                            onClick = openTrakt,
                         )
                     }
                 }

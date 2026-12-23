@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
@@ -232,6 +233,9 @@ fun AVBoxOptionSheet(
     options: List<String>,
     selected: String?,
     modifier: Modifier = Modifier,
+    // M13 动作菜单（海报长按）：动作行无勾选钮，走官方
+    // BasicComponent 标题行；勾只表单选选中。默认单选形态。
+    action: Boolean = false,
     onSelect: (String) -> Unit,
 ) {
     AVBoxBottomSheet(
@@ -252,17 +256,22 @@ fun AVBoxOptionSheet(
                 SettingsCard(
                     position = optionCardPosition(index, options.size),
                 ) {
-                    SettingsOptionRow(
-                        title = option,
-                        selected = option == selected,
-                        onClick = {
-                            if (!accepted) {
-                                accepted = true
-                                onSelect(option)
-                                dismissAnimated()
-                            }
-                        },
-                    )
+                    val onRowClick = {
+                        if (!accepted) {
+                            accepted = true
+                            onSelect(option)
+                            dismissAnimated()
+                        }
+                    }
+                    if (action) {
+                        BasicComponent(title = option, onClick = onRowClick)
+                    } else {
+                        SettingsOptionRow(
+                            title = option,
+                            selected = option == selected,
+                            onClick = onRowClick,
+                        )
+                    }
                 }
             }
         }

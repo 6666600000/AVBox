@@ -36,6 +36,8 @@
     <string name="live_group_long_press_delete">%1$s (long-press to delete)</string>
     <string name="player_play_pause">Play/Pause</string>
 
+    <string name="subtitle_settings_title">Subtitle Settings</string>
+    <string name="subtitle_search_title">Subtitle Search</string>
     <string name="subtitle_builtin">Select built-in subtitle</string>
     <string name="subtitle_local">Select local subtitle</string>
     <string name="subtitle_online">Search subtitles online</string>
@@ -94,6 +96,7 @@
     <string name="toast_subtitle_read_failed">Failed to read the subtitle file</string>
 
     <string name="danmu_settings">Danmaku Settings</string>
+    <string name="danmu_search_title">Danmaku Search</string>
     <string name="danmu_online">Online Danmaku</string>
     <string name="danmu_color">Danmaku Color</string>
     <string name="danmu_color_random">Random</string>
@@ -260,6 +263,7 @@
     <string name="follow_summary">Every %1$s at %2$s</string>
     <string name="follow_days_separator">, </string>
     <string name="follow_save_settings">Save settings</string>
+    <string name="follow_settings_title">Follow Settings</string>
     <string name="common_collect">Favorites</string>
     <string name="config_load_failed">Failed to load config</string>
     <string name="toast_source_auto_disabled">This source cannot be used and would crash the app, so it was disabled (you can re-enable it in Config Management)</string>
@@ -752,4 +756,36 @@
     <string name="player_text_skip">Skip</string>
     <string name="player_text_params">Params</string>
     <string name="player_text_video">Video</string>
+    <string name="settings_trakt_title">Trakt</string>
+    <string name="settings_trakt_subtitle">Connect Trakt to sync follows and schedules</string>
+    <string name="trakt_connected">Connected to Trakt</string>
+    <string name="trakt_not_connected">Not connected to Trakt</string>
+    <string name="trakt_connected_subtitle">%1$s · Last synced %2$s</string>
+    <string name="trakt_not_connected_subtitle">Sync follows to your Watchlist and show schedules</string>
+    <string name="trakt_client_id">Client ID</string>
+    <string name="trakt_client_id_hint">From your API app on trakt.tv</string>
+    <string name="trakt_client_secret">Client Secret</string>
+    <string name="trakt_client_secret_hint">Stored locally only</string>
+    <string name="trakt_register_hint">Create an app at trakt.tv → Settings → Your API Apps to get a Client ID/Secret. No key is built in.</string>
+    <string name="trakt_connect">Connect Trakt</string>
+    <string name="trakt_connecting">Getting device code…</string>
+    <string name="trakt_disconnect">Disconnect</string>
+    <string name="trakt_sync_now">Sync now</string>
+    <string name="trakt_syncing">Syncing…</string>
+    <string name="trakt_device_hint">Open %1$s in a browser and enter this code</string>
+    <string name="trakt_waiting_auth">Waiting for authorization…</string>
+    <string name="trakt_error_failed">Connection failed. Check Client ID/Secret and network</string>
+    <string name="trakt_error_expired">Device code expired. Please reconnect</string>
+    <string name="trakt_error_denied">Authorization denied</string>
+    <string name="trakt_group_sync">Sync</string>
+    <string name="trakt_sync_watchlist">Watchlist sync</string>
+    <string name="trakt_sync_watchlist_subtitle">Add to Trakt Watchlist when following</string>
+    <string name="trakt_show_schedule">Show schedule</string>
+    <string name="trakt_show_schedule_subtitle">Show next-episode schedule on the Following page</string>
+    <string name="trakt_mark_watched">Watched marking</string>
+    <string name="trakt_mark_watched_subtitle">Sync watched marks to Trakt history</string>
+    <string name="trakt_remove_on_unfollow">Remove on unfollow</string>
+    <string name="trakt_remove_on_unfollow_subtitle">Remove from Trakt Watchlist when unfollowing</string>
+    <string name="trakt_schedule_note">Trakt shows official air schedules, not whether your source site has it yet. Following works locally when not connected.</string>
+    <string name="trakt_next_episode">Trakt S%1$dE%2$d · %3$s</string>
 </resources>

@@ -42,8 +42,7 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
@@ -256,14 +255,13 @@ fun RecordsPage(
                 }
             }
         },
-        // 分段钉顶栏下（官方 bottomContent，example GlassPage
-        // TabRow 同款 padding top6/bottom12；横向页边距 12，
-        // navStart 已由 topBarStartInset 承担不重复加）。
-        // 页面灰画布直接放官方 TabRow，不套白卡/白底
-        // （TabRowWithContour 只用于白卡内描边轨道）；胶囊
-        // 圆角为用户拍板的全站分段形态，纯文本无图标。
+        // 分段钉顶栏下（官方 bottomContent，padding top6/bottom12；
+        // 横向页边距 12，navStart 已由 topBarStartInset 承担不重复加）。
+        // A 案（2026-12-23 拍板）：官方 TabRowWithContour 全默认
+        // （rc06 高 45dp、contourPadding 5、圆角 8+5、间距 5、
+        // 选中 surfaceContainer+Bold），无计数徽标，纯文本无图标。
         bottomContent = {
-            TabRow(
+            TabRowWithContour(
                 tabs = listOf(
                     stringResource(Res.string.history_title),
                     stringResource(Res.string.common_collect),
@@ -275,7 +273,6 @@ fun RecordsPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
-                cornerRadius = TabRowDefaults.TabRowHeight / 2,
             )
         },
     ) { topPad, _ ->

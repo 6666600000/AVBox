@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.glass.GlassCard
@@ -61,7 +60,7 @@ fun FollowReminderSheet(
     // 容器色不覆写，走宿主官方画布/玻璃材质。
     AVBoxBottomSheet(
         onDismissRequest = onDismissRequest,
-        title = null,
+        title = stringResource(Res.string.follow_settings_title),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         ReminderSectionTitle(titleRes = Res.string.follow_update_day)
@@ -88,7 +87,6 @@ fun FollowReminderSheet(
             }
         }
 
-        ReminderGroupDivider()
         ReminderSectionTitle(titleRes = Res.string.follow_reminder_time)
         Box(
             modifier = Modifier
@@ -147,7 +145,6 @@ fun FollowReminderSheet(
             }
         }
 
-        ReminderGroupDivider()
         GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -193,14 +190,5 @@ private fun ReminderSectionTitle(titleRes: StringResource) {
     SmallTitle(
         text = stringResource(titleRes),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    )
-}
-
-@Composable
-private fun ReminderGroupDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(vertical = 6.dp),
-        // 官方默认 0.75dp，不覆写。
-        color = MiuixTheme.colorScheme.dividerLine,
     )
 }
