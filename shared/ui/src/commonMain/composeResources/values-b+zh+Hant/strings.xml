@@ -768,6 +768,7 @@
     <string name="trakt_disconnect">中斷連接</string>
     <string name="trakt_sync_now">立即同步</string>
     <string name="trakt_syncing">同步中…</string>
+    <string name="trakt_sync_result">已同步 %1$d 部到 Trakt，%2$d 部未匹配（保留本地手填排期）</string>
     <string name="trakt_waiting_auth">等待授權</string>
     <string name="trakt_device_hint">點「打開授權頁」在瀏覽器登入 Trakt 並點授權，App 在後台輪詢，授權後自動完成連接。</string>
     <string name="trakt_open_authorization">打開授權頁</string>

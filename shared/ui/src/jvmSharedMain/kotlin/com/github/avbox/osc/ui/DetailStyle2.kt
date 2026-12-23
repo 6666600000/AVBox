@@ -251,7 +251,7 @@ internal fun DetailStyle2Header(
                     .size(44.dp)
                     // 样式二返回钮接玻璃面+Regular 阴影（样式二无
                     // backdrop 注入，走深棕回退+玻璃描边，白字可读）。
-                    .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A))
+                    .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A), forceDark = true)
                     .clickable { host.onBack() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -259,7 +259,8 @@ internal fun DetailStyle2Header(
                     painter = painterResource(Res.drawable.ic_arrow_left),
                     contentDescription = stringResource(Res.string.common_back),
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp),
+                    // 返回字形 20dp 与样式一/右胶囊图标同口径。
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Column(
@@ -419,7 +420,7 @@ private fun DetailStyle2PlayRow(
                 .height(46.dp)
                 // 样式二播放胶囊接玻璃面+Regular 阴影（浅色回退
                 // 保持原渐变浅端、黑字不变）。
-                .glassTopBarSurface(CircleShape, Color(0xFFE7E1F6))
+                .glassTopBarSurface(CircleShape, Color(0xFFE7E1F6), forceDark = true)
                 .clickable(onClick = onPlay),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
@@ -434,7 +435,7 @@ private fun DetailStyle2PlayRow(
             Text(
                 text = stringResource(Res.string.detail_play_now),
                 style = Style2TitleMedium,
-                fontSize = 17.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF14181F),
             )
@@ -463,7 +464,7 @@ internal fun DetailStyle2IconGroup(
             modifier = modifier
                 .height(46.dp)
                 // 样式二图标组胶囊接玻璃面+Regular 阴影（深棕回退）。
-                .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A)),
+                .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A), forceDark = true),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Style2IconAction(
@@ -782,7 +783,7 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
             .height(26.dp)
             .widthIn(max = 220.dp)
             // 样式二源胶囊接玻璃面+Regular 阴影（深棕回退）。
-            .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A))
+            .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A), forceDark = true)
             .clickable(enabled = entries.isNotEmpty()) {
                 host.onSourceSheetOpen()
                 sheetOpen = true
@@ -793,7 +794,7 @@ private fun DetailStyle2SourceCapsule(state: DetailUiState, info: VodInfo, host:
         Text(
             text = label,
             style = Style2TitleMedium,
-            fontSize = 13.sp,
+            fontSize = 12.sp,
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1506,7 +1507,7 @@ internal fun DetailStyle2Episodes(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         // 样式二集数范围胶囊接玻璃面+Regular 阴影。
-                        .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A))
+                        .glassTopBarSurface(CircleShape, Color(0xFF3A2C1A), forceDark = true)
                         .clickable(enabled = ranges.isNotEmpty()) { rangeMenuOpen = true }
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {

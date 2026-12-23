@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.page
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.api.TraktApi
+import com.github.avbox.osc.data.AppGraph
 import com.github.avbox.osc.data.settings.TraktSettingsStore
 import com.github.avbox.osc.ui.platform.PlatformNavigator
 import java.text.SimpleDateFormat
@@ -13,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 internal class TraktSettingsViewModel : ViewModel() {
@@ -50,6 +52,8 @@ internal class TraktSettingsViewModel : ViewModel() {
             remainingSeconds = previous.remainingSeconds,
             connecting = previous.connecting,
             syncing = previous.syncing,
+            syncMatched = previous.syncMatched,
+            syncUnmatched = previous.syncUnmatched,
             error = previous.error,
         )
     }
@@ -155,13 +159,36 @@ internal class TraktSettingsViewModel : ViewModel() {
         }
     }
 
+    /**
+     * 立即同步 = 存量全量回填 + 拉排期：遍历全部本地追更匹配 Trakt、
+     * 存 traktId、加入 Watchlist，再拉个人日历。连接成功后自动走同一路径，
+     * 解决连接前已追更的剧从未推 Watchlist、无排期的问题。
+     * 年份/英文名取观看历史快照（追更表未存），无历史时仅中文名匹配。
+     */
     private fun syncNow() {
         if (_state.value.syncing) return
         _state.value = _state.value.copy(syncing = true, error = TraktConnectError.None)
         viewModelScope.launch {
             TraktApi.fetchUsername()
+            val follows = AppGraph.followRepository.observeAll().first()
+            val refs = follows.map { follow ->
+                val history = AppGraph.historyRepository.getVodInfo(
+                    follow.sourceKey.orEmpty(), follow.vodId.orEmpty(),
+                )
+                TraktApi.FollowRef(
+                    sourceKey = follow.sourceKey,
+                    vodId = follow.vodId,
+                    title = follow.name.orEmpty(),
+                    altTitle = history?.en.orEmpty(),
+                    year = history?.year ?: 0,
+                )
+            }
+            val result = TraktApi.backfillFollows(refs)
             TraktApi.nextEpisodes(force = true)
-            _state.value = snapshot()
+            _state.value = snapshot().copy(
+                syncMatched = result.matched,
+                syncUnmatched = result.unmatched,
+            )
         }
     }
 }

@@ -43,6 +43,9 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 
@@ -240,36 +243,75 @@ fun TopBarActionBox(
     // 两钮传 false，去 underlay 洗白、用按钮自身柔光玻璃
     // 直接采样 backdrop，与左胶囊同材质。
     inheritTopBarMaterial: Boolean = true,
+    // 恒深画布（详情沉浸页返回钮）强制官方深色档材质/描边/
+    // style，同 glassTopBarSurface forceDark 口径；同时不继承
+    // 顶栏 underlay，避免浅档遮罩洗白。
+    forceDark: Boolean = false,
 ) {
     val isBack = icon.name == MiuixIcons.Symbol.Back.name
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    GlassIconButton(
-        onClick = { if (enabled) onClick() },
-        modifier = modifier
-            .alpha(if (enabled) 1f else 0.4f)
-            .then(
-                if (enabled) {
-                    Modifier
-                } else {
-                    Modifier.semantics { disabled() }
-                },
-            ),
-        inheritTopBarMaterial = inheritTopBarMaterial,
-        backdrop = LocalGlassBackdrop.current,
-        size = size,
-        fill = fallbackColor,
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(
-                if (isBack) MiuixIcons.Symbol.ChevronBackward else icon,
-            ),
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier
-                .size(iconSize)
-                .graphicsLayer {
-                    if (isBack && isRtl) scaleX = -1f
-                },
-        )
+    if (forceDark) {
+        GlassIconButton(
+            onClick = { if (enabled) onClick() },
+            modifier = modifier
+                .alpha(if (enabled) 1f else 0.4f)
+                .then(
+                    if (enabled) {
+                        Modifier
+                    } else {
+                        Modifier.semantics { disabled() }
+                    },
+                ),
+            inheritTopBarMaterial = false,
+            style = GlassDefaults.style(true),
+            material = GlassMaterials.PuredThinGlassDark,
+            stroke = GlassEdgeStrokes.SmallDark,
+            backdrop = LocalGlassBackdrop.current,
+            size = size,
+            fill = fallbackColor,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(
+                    if (isBack) MiuixIcons.Symbol.ChevronBackward else icon,
+                ),
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier
+                    .size(iconSize)
+                    .graphicsLayer {
+                        if (isBack && isRtl) scaleX = -1f
+                    },
+            )
+        }
+    } else {
+        GlassIconButton(
+            onClick = { if (enabled) onClick() },
+            modifier = modifier
+                .alpha(if (enabled) 1f else 0.4f)
+                .then(
+                    if (enabled) {
+                        Modifier
+                    } else {
+                        Modifier.semantics { disabled() }
+                    },
+                ),
+            inheritTopBarMaterial = inheritTopBarMaterial,
+            backdrop = LocalGlassBackdrop.current,
+            size = size,
+            fill = fallbackColor,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(
+                    if (isBack) MiuixIcons.Symbol.ChevronBackward else icon,
+                ),
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier
+                    .size(iconSize)
+                    .graphicsLayer {
+                        if (isBack && isRtl) scaleX = -1f
+                    },
+            )
+        }
     }
 }

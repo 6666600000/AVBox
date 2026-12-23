@@ -29,9 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -74,10 +71,9 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.ui.components.AVBoxBottomSheet
+import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.HeroImageSizes
 import com.github.avbox.osc.ui.components.ImagePalette
-import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.glassTopBarSurface
@@ -92,6 +88,8 @@ import com.github.avbox.osc.ui.components.rememberHeroImageSizes
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import com.github.avbox.osc.ui.platform.PlatformStartedEffect
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
@@ -99,6 +97,7 @@ import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
+import com.github.avbox.osc.ui.theme.ConstantDarkTheme
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.rememberSeedColors
 import com.github.avbox.osc.ui.theme.isDark
@@ -116,9 +115,6 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.glass.GlassCardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.IconButtonDefaults
@@ -396,7 +392,7 @@ internal fun DetailHero(
                 Text(
                     text = genreLine,
                     style = MiuixTheme.textStyles.body2,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -407,7 +403,7 @@ internal fun DetailHero(
                 info = state.info,
                 onPlay = onPlay,
                 onLineClick = host::onFlagClick,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = 12.dp),
             )
         }
     }
@@ -445,13 +441,13 @@ private fun ImmersiveMetaCapsules(
                 modifier = Modifier
                     // 元信息胶囊接柔光玻璃+Regular 阴影（采样页级
                     // 海报 backdrop；无模糊回退深灰、白字可读）。
-                    .glassTopBarSurface(RoundedCornerShape(7.dp), Color(0xFF26262A))
+                    .glassTopBarSurface(RoundedCornerShape(7.dp), Color(0xFF26262A), forceDark = true)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
                     text = label,
                     style = MiuixTheme.textStyles.body2,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
                     maxLines = 1,
@@ -468,7 +464,7 @@ private fun ImmersivePlayRow(
     onLineClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var lineMenuOpen by rememberSaveable { mutableStateOf(false) }
     val noLineText = stringResource(Res.string.detail_line_empty)
     val episodes = info?.seriesMap?.get(info.playFlag).orEmpty()
     val currentEpisode = episodes.getOrNull(info?.playIndex ?: -1)
@@ -480,7 +476,7 @@ private fun ImmersivePlayRow(
     }
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -488,7 +484,7 @@ private fun ImmersivePlayRow(
                 .weight(1.95f)
                 .height(42.dp)
                 // 立即播放胶囊接柔光玻璃+Regular 阴影（同元信息）。
-                .glassTopBarSurface(CircleShape, Color(0xFF26262A))
+                .glassTopBarSurface(CircleShape, Color(0xFF26262A), forceDark = true)
                 .clickable(onClick = onPlay)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -505,22 +501,23 @@ private fun ImmersivePlayRow(
             Text(
                 text = continueLabel,
                 style = MiuixTheme.textStyles.title4,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Box(modifier = Modifier.weight(1f)) {
         Row(
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .height(42.dp)
                 // 线路胶囊接柔光玻璃+Regular 阴影（同播放胶囊）。
-                .glassTopBarSurface(CircleShape, Color(0xFF26262A))
+                .glassTopBarSurface(CircleShape, Color(0xFF26262A), forceDark = true)
                 .clickable {
                     if (!info?.seriesFlags.isNullOrEmpty()) {
-                        lineSheetOpen = true
+                        lineMenuOpen = true
                     } else {
                         PlatformToast.show(noLineText)
                     }
@@ -532,7 +529,7 @@ private fun ImmersivePlayRow(
             Text(
                 text = info?.playFlag.orEmpty().ifEmpty { stringResource(Res.string.detail_line) },
                 style = MiuixTheme.textStyles.title4,
-                fontSize = 16.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
@@ -543,7 +540,7 @@ private fun ImmersivePlayRow(
                 Text(
                     text = " (${episodes.size})",
                     style = MiuixTheme.textStyles.title4,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
                 )
@@ -557,14 +554,18 @@ private fun ImmersivePlayRow(
                 modifier = Modifier.size(16.dp),
             )
         }
-    }
-    val lineInfo = info
-    if (lineSheetOpen && lineInfo != null && !lineInfo.seriesFlags.isNullOrEmpty()) {
-        LineSwitchSheet(
-            info = lineInfo,
-            onSelect = onLineClick,
-            onDismiss = { lineSheetOpen = false },
-        )
+        // 线路小弹窗锚点对齐胶囊底末角、面板右缘对齐胶囊右缘，
+        // 锚点下移 8dp（AnchoredMenu 默认）不压胶囊。
+        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+            LineSwitchMenu(
+                expanded = lineMenuOpen,
+                info = info,
+                onSelect = onLineClick,
+                onDismiss = { lineMenuOpen = false },
+                forceDark = true,
+            )
+        }
+        }
     }
 }
 
@@ -596,10 +597,11 @@ internal fun DetailHeroTopActions(
             tint = actionTint,
             fallbackColor = if (immersive) Color.Black.copy(alpha = 0.32f) else fallbackColor,
             // 详情顶栏固定层（DetailContent 页级 overlay，不随列表
-            // 滚动）：回官方 44dp 档（GlassTopAppBarDefaults.ButtonSize，
-            // 与首页/全站顶栏同档），字形 28dp。
+            // 滚动）：按钮官方 44dp 档不变，字形 20dp 与右上动作
+            // 胶囊图标同大（用户 2026-12-24 定，偏离官方 28dp）。
             size = 44.dp,
-            iconSize = 28.dp,
+            iconSize = 20.dp,
+            forceDark = immersive,
         )
         Spacer(Modifier.weight(1f))
         if (immersive) {
@@ -608,7 +610,7 @@ internal fun DetailHeroTopActions(
             Row(
                 modifier = Modifier
                     .height(44.dp)
-                    .glassTopBarSurface(continuousCapsule(), Color.Black.copy(alpha = 0.32f))
+                    .glassTopBarSurface(continuousCapsule(), Color.Black.copy(alpha = 0.32f), forceDark = true)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -684,7 +686,7 @@ private fun DetailHeroInfoBlock(
     card: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    var lineSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var lineMenuOpen by rememberSaveable { mutableStateOf(false) }
     val darkTheme = LocalThemeConfig.current.isDark(isSystemDarkTheme()) || flat
     val heroSeed = LocalDetailSeed.current ?: MiuixTheme.colorScheme.primary.toArgb()
     // 海报种子色走 Miuix Monet（Expressive），只喂下方显式角色色。
@@ -748,20 +750,31 @@ private fun DetailHeroInfoBlock(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!card) {
-                HeroCircleButton(
-                    icon = MiuixIcons.Symbol.ConnectionSpeed,
-                    contentDescription = stringResource(Res.string.detail_line),
-                    tint = circleTint,
-                    shape = CircleShape,
-                    onClick = {
-                        if (hasLines) {
-                            lineSheetOpen = true
-                        } else {
-                            PlatformToast.show(noLineText)
-                        }
-                    },
-                    containerColor = circleContainer,
-                )
+                Box {
+                    HeroCircleButton(
+                        icon = MiuixIcons.Symbol.ConnectionSpeed,
+                        contentDescription = stringResource(Res.string.detail_line),
+                        tint = circleTint,
+                        shape = CircleShape,
+                        onClick = {
+                            if (hasLines) {
+                                lineMenuOpen = true
+                            } else {
+                                PlatformToast.show(noLineText)
+                            }
+                        },
+                        containerColor = circleContainer,
+                    )
+                    Box(modifier = Modifier.align(Alignment.BottomStart)) {
+                        LineSwitchMenu(
+                            expanded = lineMenuOpen,
+                            info = info,
+                            onSelect = onLineClick,
+                            onDismiss = { lineMenuOpen = false },
+                            horizontalAlignment = Alignment.Start,
+                        )
+                    }
+                }
             }
             Button(
                 onClick = onPlay,
@@ -806,30 +819,32 @@ private fun DetailHeroInfoBlock(
                 },
             )
             if (card) {
-                HeroCircleButton(
-                    icon = MiuixIcons.Symbol.ConnectionSpeed,
-                    contentDescription = stringResource(Res.string.detail_line),
-                    tint = circleTint,
-                    shape = CircleShape,
-                    onClick = {
-                        if (hasLines) {
-                            lineSheetOpen = true
-                        } else {
-                            PlatformToast.show(noLineText)
-                        }
-                    },
-                    containerColor = circleContainer,
-                )
+                Box {
+                    HeroCircleButton(
+                        icon = MiuixIcons.Symbol.ConnectionSpeed,
+                        contentDescription = stringResource(Res.string.detail_line),
+                        tint = circleTint,
+                        shape = CircleShape,
+                        onClick = {
+                            if (hasLines) {
+                                lineMenuOpen = true
+                            } else {
+                                PlatformToast.show(noLineText)
+                            }
+                        },
+                        containerColor = circleContainer,
+                    )
+                    Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                        LineSwitchMenu(
+                            expanded = lineMenuOpen,
+                            info = info,
+                            onSelect = onLineClick,
+                            onDismiss = { lineMenuOpen = false },
+                        )
+                    }
+                }
             }
         }
-    }
-    val lineInfo = info
-    if (lineSheetOpen && lineInfo != null && !lineInfo.seriesFlags.isNullOrEmpty()) {
-        LineSwitchSheet(
-            info = lineInfo,
-            onSelect = onLineClick,
-            onDismiss = { lineSheetOpen = false },
-        )
     }
 }
 
@@ -862,97 +877,53 @@ private fun HeroCircleButton(
     }
 }
 
+/**
+ * 线路选择锚定小弹窗（用户 2026-12-24 定，替原底抽屉两列卡网格）：
+ * 同首页配置小弹窗形态——官方 AnchoredMenu/GlassPopup、固定宽
+ * 260dp（官方档 200-288 内登记取舍）、官方 GlassPopupItem 双行
+ * （线路名 + 共 N 个视频副行）、当前线路勾选、锚点下移 8dp
+ * （AnchoredMenu 默认）不压触发胶囊/圆钮；点选切换并关闭，
+ * 点当前只关闭。线路多时官方 maxHeight 416dp 内滚动。
+ * 样式二线路为页内内联 chips（保留例外），不走此弹窗。
+ */
 @Composable
-private fun LineSwitchSheet(
-    info: VodInfo,
+private fun LineSwitchMenu(
+    expanded: Boolean,
+    info: VodInfo?,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit,
+    horizontalAlignment: Alignment.Horizontal = Alignment.End,
+    // 沉浸式详情恒深色面：弹窗经 themeWrapper 恒深色档与胶囊
+    // 同语言；flat/白卡跟随应用主题（同配置弹窗）。
+    forceDark: Boolean = false,
 ) {
-    val lines = info.seriesFlags.orEmpty()
-    val current = info.playFlag
-    // 容器色不覆写走宿主官方画布/玻璃；高度内容自适应
-    // （上限 0.9 屏高），线路少时收拢、不再固定 0.6。
-    AVBoxBottomSheet(
+    val lines = info?.seriesFlags.orEmpty()
+    AnchoredMenu(
+        expanded = expanded && lines.isNotEmpty(),
         onDismissRequest = onDismiss,
-        title = stringResource(Res.string.detail_line),
-        isScrollable = false,
-        modifier = Modifier.heightIn(max = (screenHeightDp() * 0.9f).dp),
+        sizing = GlassPopupSizing(),
+        horizontalAlignment = horizontalAlignment,
+        themeWrapper = if (forceDark) {
+            { content -> ConstantDarkTheme(content) }
+        } else {
+            null
+        },
     ) {
-        val dismissAnimated = LocalSheetDismiss.current
-        val lineKeys = remember(lines) { lines.uniqueLazyKeys { it.name.orEmpty() } }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .fillMaxWidth()
-                // fill=false：短网格按行数收拢，长网格吃满上限滚动。
-                .weight(1f, fill = false),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = 4.dp,
-                // 底距 16dp 内容档；导航栏 inset 由宿主官方
-                // defaultWindowInsetsPadding 承担，不再双叠。
-                bottom = 16.dp,
-            ),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            gridItemsIndexed(
-                lines,
-                key = { index, _ -> lineKeys.getOrElse(index) { "__idx_$index" } },
-            ) { _, flag ->
+        Column(modifier = Modifier.width(260.dp)) {
+            lines.forEach { flag ->
                 val name = flag.name.orEmpty()
-                val selected = name == current
-                // 玻璃抽屉内卡走官方 GlassCard；选中语言与
-                // 16dp 圆角量测保留（选中 surfaceContainer +
-                // onBackground Bold、未选中 secondaryVariant，
-                // 同 MiuixSelectableCard 原语言；chip 已改官方
-                // Button Primary，不再同此）。
-                GlassCard(
-                    onClick = {
-                        onSelect(name)
-                        dismissAnimated()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = CardDefaults.CornerRadius,
-                    colors = GlassCardDefaults.colors(
-                        color = if (selected) {
-                            MiuixTheme.colorScheme.surfaceContainer
-                        } else {
-                            MiuixTheme.colorScheme.secondaryVariant
-                        },
-                        contentColor = if (selected) {
-                            MiuixTheme.colorScheme.onBackground
-                        } else {
-                            MiuixTheme.colorScheme.onSecondaryVariant
-                        },
+                GlassPopupItem(
+                    text = name,
+                    summary = stringResource(
+                        Res.string.detail_line_video_count,
+                        info?.seriesMap?.get(name)?.size ?: 0,
                     ),
-                    showIndication = true,
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                    ) {
-                        Text(
-                            text = name,
-                            style = MiuixTheme.textStyles.body2,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = stringResource(
-                                Res.string.detail_line_video_count,
-                                info.seriesMap?.get(name)?.size ?: 0,
-                            ),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
+                    selected = name == info?.playFlag,
+                    onClick = {
+                        onDismiss()
+                        if (name != info?.playFlag) onSelect(name)
+                    },
+                )
             }
         }
     }

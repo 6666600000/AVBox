@@ -309,6 +309,43 @@ object TraktApi {
         }.onFailure { AppLog.e("TraktApi", "follow sync failed: " + it.javaClass.simpleName, it) }
     }
 
+    /** 存量回填入参：一条本地追更（年份/英文名来自观看历史快照，无则 0/空）。 */
+    data class FollowRef(
+        val sourceKey: String?,
+        val vodId: String?,
+        val title: String,
+        val altTitle: String = "",
+        val year: Int = 0,
+    )
+
+    data class BackfillResult(val matched: Int, val unmatched: Int)
+
+    /**
+     * 存量全量回填（连接成功/立即同步调用）：遍历全部本地追更，
+     * 已有 traktId 的补推 Watchlist；没有的按标题+年份匹配（中文名不中
+     * 再试英文名），存 traktId 并加入 Watchlist（受 Watchlist 同步开关）。
+     * 匹配不到如实计数、保留本地手填，不误配。顺序执行避免触发限流。
+     */
+    suspend fun backfillFollows(follows: List<FollowRef>): BackfillResult {
+        if (!TraktSettingsStore.current.connected) return BackfillResult(0, follows.size)
+        var matched = 0
+        var unmatched = 0
+        for (follow in follows) {
+            val traktId = TraktSettingsStore.traktIdOf(follow.sourceKey, follow.vodId)
+                ?: searchShow(follow.title, follow.year)
+                ?: follow.altTitle.takeIf { it.isNotBlank() }?.let { searchShow(it, follow.year) }
+            if (traktId == null) {
+                unmatched++
+                continue
+            }
+            TraktSettingsStore.putTraktId(follow.sourceKey, follow.vodId, traktId)
+            if (TraktSettingsStore.current.syncWatchlist) addToWatchlist(traktId)
+            matched++
+        }
+        TraktSettingsStore.markSynced()
+        return BackfillResult(matched, unmatched)
+    }
+
     /** 取消追更后：同步移除 Watchlist（可关），并清本地 traktId 映射。 */
     suspend fun onFollowRemoved(sourceKey: String?, vodId: String?) {
         val traktId = TraktSettingsStore.traktIdOf(sourceKey, vodId)

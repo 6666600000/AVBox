@@ -768,6 +768,7 @@
     <string name="trakt_disconnect">Disconnect</string>
     <string name="trakt_sync_now">Sync now</string>
     <string name="trakt_syncing">Syncing…</string>
+    <string name="trakt_sync_result">%1$d shows synced to Trakt, %2$d unmatched (keeping local schedule)</string>
     <string name="trakt_waiting_auth">Waiting for authorization</string>
     <string name="trakt_device_hint">Tap Open authorization page, sign in to Trakt in the browser and authorize; the app polls in the background and connects automatically.</string>
     <string name="trakt_open_authorization">Open authorization page</string>

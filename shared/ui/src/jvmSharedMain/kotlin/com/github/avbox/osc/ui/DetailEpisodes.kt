@@ -281,23 +281,23 @@ private fun ImmersiveEpisodeSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // 顶距 2→10：给范围/工具胶囊阴影上扩预留，避免与
-            // hero 底边相接处影被切平（LazyColumn 内无 clip，
-            // 预留后影落在深色画布上完整渐隐）。
-            .padding(top = 10.dp),
+            // 操作区行距统一 12dp：hero 列底距 6 + 本节顶距 6
+            // = 播放行到范围/工具行 12（阴影上扩预留含在这 12
+            // 内，LazyColumn 无 clip，影落在深色画布完整渐隐）。
+            .padding(top = 6.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (totalEpisodeCount > 1) {
                 Row(
                     modifier = Modifier
                         .height(42.dp)
-                        .glassTopBarSurface(CircleShape, capsuleFallback)
+                        .glassTopBarSurface(CircleShape, capsuleFallback, forceDark = true)
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -315,12 +315,12 @@ private fun ImmersiveEpisodeSection(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            // 槽距 34dp、选中圆 32dp（参考图量测：圆约
-                            // 72px、槽距约 78px，920px 宽截图口径）。
+                            // 槽距 34dp、选中圆 30dp（数字 13→12sp
+                            // 后圆同比例 32→30，槽距/胶囊高不变保触控）。
                             if (label == selectedSegment) {
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
+                                        .size(30.dp)
                                         .clip(CircleShape)
                                         .background(primary),
                                 )
@@ -328,7 +328,7 @@ private fun ImmersiveEpisodeSection(
                             Text(
                                 text = label.toString(),
                                 style = MiuixTheme.textStyles.body1,
-                                fontSize = 15.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (label == selectedSegment) {
                                     FontWeight.SemiBold
                                 } else {
@@ -345,13 +345,16 @@ private fun ImmersiveEpisodeSection(
                 modifier = Modifier
                     .weight(1f)
                     .height(42.dp)
-                    .glassTopBarSurface(CircleShape, capsuleFallback)
-                    .padding(horizontal = 8.dp),
+                    .glassTopBarSurface(CircleShape, capsuleFallback, forceDark = true),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
+                // 四工具等宽均分（各 weight 1f，中心落在胶囊宽
+                // 1/8、3/8、5/8、7/8），无间隔线；图标统一 20dp
+                // （原 drawable 21dp / Symbol 20dp 两档，取 20 与
+                // 右上动作胶囊图标同档）。
                 // 星光：rc06 Symbol 无 Sparkles，用 Lucide 形态矢量（蓝=TMDB 模式）。
                 ImmersiveToolDrawableIcon(
+                    modifier = Modifier.weight(1f),
                     drawable = Res.drawable.ic_detail_sparkles,
                     tint = if (tmdbMode) primary else Color.White,
                     onClick = {
@@ -361,6 +364,7 @@ private fun ImmersiveEpisodeSection(
                 )
                 // 准星定位当前集：rc06 Symbol 无 Crosshair，用 Lucide 形态矢量。
                 ImmersiveToolDrawableIcon(
+                    modifier = Modifier.weight(1f),
                     drawable = Res.drawable.ic_detail_crosshair,
                     tint = Color.White,
                     onClick = {
@@ -370,6 +374,7 @@ private fun ImmersiveEpisodeSection(
                     },
                 )
                 ImmersiveToolIcon(
+                    modifier = Modifier.weight(1f),
                     icon = if (info.reverseSort) {
                         MiuixIcons.Symbol.Sort1
                     } else {
@@ -378,14 +383,9 @@ private fun ImmersiveEpisodeSection(
                     tint = Color.White,
                     onClick = { host.onToggleReverse() },
                 )
-                Box(
-                    modifier = Modifier
-                        .width(0.75.dp)
-                        .height(20.dp)
-                        .background(Color.White.copy(alpha = 0.2f)),
-                )
                 // 播放列表（叠层矩形+三角）：既有 ic_detail_episodes 字形与参考图一致。
                 ImmersiveToolDrawableIcon(
+                    modifier = Modifier.weight(1f),
                     drawable = Res.drawable.ic_detail_episodes,
                     tint = Color.White,
                     onClick = { host.onEpisodeSheetOpen() },
@@ -433,7 +433,7 @@ private fun ImmersiveEpisodeSection(
             val fraction = (firstVisible.toFloat() / (episodes.size - 1)).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
-                    .padding(start = 16.dp, top = 16.dp)
+                    .padding(start = 16.dp, top = 12.dp)
                     .width(72.dp)
                     .height(4.dp),
             ) {
@@ -451,10 +451,15 @@ private fun ImmersiveEpisodeSection(
 }
 
 @Composable
-private fun ImmersiveToolIcon(icon: VariableSymbol, tint: Color, onClick: () -> Unit) {
+private fun ImmersiveToolIcon(
+    modifier: Modifier = Modifier,
+    icon: VariableSymbol,
+    tint: Color,
+    onClick: () -> Unit,
+) {
     Box(
-        modifier = Modifier
-            .size(36.dp)
+        modifier = modifier
+            .height(42.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -470,13 +475,14 @@ private fun ImmersiveToolIcon(icon: VariableSymbol, tint: Color, onClick: () -> 
 
 @Composable
 private fun ImmersiveToolDrawableIcon(
+    modifier: Modifier = Modifier,
     drawable: org.jetbrains.compose.resources.DrawableResource,
     tint: Color,
     onClick: () -> Unit,
 ) {
     Box(
-        modifier = Modifier
-            .size(36.dp)
+        modifier = modifier
+            .height(42.dp)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -485,7 +491,7 @@ private fun ImmersiveToolDrawableIcon(
             painter = painterResource(drawable),
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }

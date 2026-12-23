@@ -14,6 +14,8 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
+import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShape
 
 /**
@@ -23,9 +25,10 @@ import top.yukonga.miuix.kmp.material.GlassShape
  * dynamicGlassMaterial 染色 α0.6、tint surfaceContainerHigh；
  * 该函数为 internal，只能经 Defaults 间接取，Monet 动态色时
  * 才真正染色，HyperOS 固定色板下为原材质）、alpha 恒 1、
- * shading=false、Small 描边（buttonStroke）、style 固定
- * 浅色低光 GlassDefaults.Style（不随深浅切换，同官方
- * glassPanel/GlassPopupDefaults 默认）。
+ * shading=false、Small 描边（buttonStroke）、style 默认
+ * GlassDefaults.Style；forceDark 时整套换官方深色档
+ * （PuredThinGlassDark/SmallDark/style(true)），供恒深
+ * 画布表面不随应用主题选档。
  *
  * 真实模糊的接通方式（官方接线，OneDown 同款）：宿主用 miuix
  * `rememberLayerBackdrop(backgroundColor = …)` 录制内容
@@ -103,7 +106,8 @@ fun Modifier.miuixGlassBar(
     fallbackColor: Color,
     shadow: Boolean = true,
     sampleBackdrop: Boolean = true,
-): Modifier = miuixGlassBar(GlassShape(cornerRadius), fallbackColor, shadow, sampleBackdrop)
+    forceDark: Boolean = false,
+): Modifier = miuixGlassBar(GlassShape(cornerRadius), fallbackColor, shadow, sampleBackdrop, forceDark)
 
 @Composable
 fun Modifier.miuixGlassBar(
@@ -111,17 +115,34 @@ fun Modifier.miuixGlassBar(
     fallbackColor: Color,
     shadow: Boolean = true,
     sampleBackdrop: Boolean = true,
+    // 恒深画布上的胶囊（详情沉浸页）强制官方深色档：
+    // buttonMaterial 按主题 background 亮度选档，浅色主题下
+    // 采样亮海报会洗成浅灰；forceDark 直取 rc06
+    // GlassMaterials.PuredThinGlassDark + SmallDark 描边 +
+    // GlassDefaults.style(true)，不随应用主题。
+    forceDark: Boolean = false,
 ): Modifier {
     val backdrop = if (sampleBackdrop) LocalGlassBackdrop.current else null
     val fallback = Modifier.clip(shape).background(fallbackColor.copy(alpha = 1f))
+    val material = if (forceDark) {
+        GlassMaterials.PuredThinGlassDark
+    } else {
+        GlassTopAppBarDefaults.buttonMaterial()
+    }
+    val stroke = if (forceDark) {
+        GlassEdgeStrokes.SmallDark
+    } else {
+        GlassTopAppBarDefaults.buttonStroke()
+    }
+    val style = if (forceDark) GlassDefaults.style(true) else GlassDefaults.Style
     return if (shadow) {
         glassPanel(
             backdrop = backdrop,
             shape = shape,
-            style = GlassDefaults.Style,
+            style = style,
             alpha = 1f,
-            material = GlassTopAppBarDefaults.buttonMaterial(),
-            stroke = GlassTopAppBarDefaults.buttonStroke(),
+            material = material,
+            stroke = stroke,
             shading = false,
             fallback = fallback,
         )
@@ -129,10 +150,10 @@ fun Modifier.miuixGlassBar(
         glassPanel(
             backdrop = backdrop,
             shape = shape,
-            style = GlassDefaults.Style,
+            style = style,
             alpha = 1f,
-            material = GlassTopAppBarDefaults.buttonMaterial(),
-            stroke = GlassTopAppBarDefaults.buttonStroke(),
+            material = material,
+            stroke = stroke,
             shadow = null,
             shading = false,
             fallback = fallback,
@@ -147,7 +168,8 @@ fun Modifier.glassTopBarSurface(
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
     shadow: Boolean = true,
-): Modifier = glassSurface(shape, fallbackColor, pressEffect, sampleBackdrop, shadow)
+    forceDark: Boolean = false,
+): Modifier = glassSurface(shape, fallbackColor, pressEffect, sampleBackdrop, shadow, forceDark)
 
 @Composable
 fun Modifier.glassSurface(
@@ -156,6 +178,7 @@ fun Modifier.glassSurface(
     pressEffect: Boolean = true,
     sampleBackdrop: Boolean = true,
     shadow: Boolean = true,
+    forceDark: Boolean = false,
 ): Modifier {
     // pressEffect 参数保留只为签名兼容；按压反馈由调用方
     // clickable 的 Miuix indication 按压洗色承担。
@@ -164,5 +187,6 @@ fun Modifier.glassSurface(
         fallbackColor,
         shadow = shadow,
         sampleBackdrop = sampleBackdrop,
+        forceDark = forceDark,
     )
 }

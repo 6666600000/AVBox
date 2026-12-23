@@ -56,6 +56,9 @@ data class TraktSettingsUiState(
     val remainingSeconds: Long = 0L,
     val connecting: Boolean = false,
     val syncing: Boolean = false,
+    // 最近一次全量同步结果（-1 = 尚未同步过，不展示）。
+    val syncMatched: Int = -1,
+    val syncUnmatched: Int = -1,
     val error: TraktConnectError = TraktConnectError.None,
 )
 
@@ -131,11 +134,24 @@ private fun TraktSettingsContent(
                         .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = stringResource(if (state.configured) Res.string.trakt_onekey_hint else Res.string.trakt_not_configured),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                    )
+                    // 设备码说明只在未连接时展示；已连接改展示同步结果计数。
+                    if (!state.connected) {
+                        Text(
+                            text = stringResource(if (state.configured) Res.string.trakt_onekey_hint else Res.string.trakt_not_configured),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    } else if (state.syncMatched >= 0) {
+                        Text(
+                            text = stringResource(
+                                Res.string.trakt_sync_result,
+                                state.syncMatched,
+                                state.syncUnmatched,
+                            ),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    }
                     if (state.error != TraktConnectError.None) {
                         Text(
                             text = stringResource(
