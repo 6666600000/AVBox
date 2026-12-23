@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.player
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.ParamsSheetState
 import com.github.avbox.osc.player.state.ParamsTab
@@ -33,8 +32,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
@@ -120,41 +117,24 @@ private fun PlaybackParams(
         ParamsGroupDivider()
         ParamsChoiceGroup(Res.string.live_group_scale, sheet.scale, LocalPlayerIconSet.current.iconRes(PlayerIcon.ParamsScale))
         ParamsGroupDivider()
-        // OSD 是开关态：官方 Switch 行（同弹幕/跳过设置），
-        // 不再用选中态按钮冒充开关。整行可点切换，开关自带
-        // Role.Switch 语义；onToggleOsd 仍是唯一写点。
-        Row(
-            Modifier
-                .fillMaxWidth()
-                // 整行 Role.Switch（同官方 SwitchPreference 行），
-                // 不走 playerPressEffect 的合并语义，以免吞掉
-                // Switch 自身的开关语义。
-                .clickable(
-                    interactionSource = null,
-                    indication = null,
-                    role = Role.Switch,
-                    onClick = onToggleOsd,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
-            )
-            Spacer(Modifier.width(playerDim(PlayerDims.VS_10)))
-            Text(
-                text = stringResource(Res.string.player_info),
-                color = MiuixTheme.colorScheme.onSurface,
-                style = playerTextStyle(PlayerDims.TS_22),
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = osdVisible,
-                onCheckedChange = { onToggleOsd() },
-            )
-        }
+        // M1：OSD 开关行换官方 SwitchPreference（整行
+        // Role.Switch、官方默认色）；前置 Info 图标保留，
+        // onToggleOsd 仍是唯一写点。
+        SheetSwitchRow(
+            title = stringResource(Res.string.player_info),
+            checked = osdVisible,
+            onCheckedChange = { onToggleOsd() },
+            startAction = {
+                Icon(
+                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(24.dp),
+                )
+            },
+        )
         sheet.onSearchDanmu?.let { onSearch ->
             Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             val dismissThen = LocalSheetDismissThen.current
@@ -246,15 +226,29 @@ private fun ParamsSliderGroup(
 ) {
     var index by remember(choice) { mutableFloatStateOf(choice.selected.toFloat()) }
     val stop = index.roundToInt().coerceIn(choice.options.indices)
-    ParamsGroupHeader(labelRes, iconRes, choice.options[stop])
     val sliderSteps = (choice.options.size - 2).coerceAtLeast(0)
-    Slider(
+    // M5：倍速滑杆换官方 SliderPreference（标题+数值同行、
+    // 滑杆在 bottomAction），删自拼组头+Slider。
+    SheetSliderRow(
+        title = stringResource(labelRes),
         value = index,
-        onValueChange = { index = it },
+        valueText = choice.options[stop],
         valueRange = 0f..(choice.options.size - 1).toFloat(),
         steps = sliderSteps,
+        onValueChange = { index = it },
         onValueChangeFinished = { choice.onSelect(index.roundToInt().coerceIn(choice.options.indices)) },
-        modifier = Modifier.fillMaxWidth(),
+        startAction = iconRes?.let { res ->
+            {
+                Icon(
+                    painter = painterResource(res),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .size(24.dp),
+                )
+            }
+        },
     )
 }
 

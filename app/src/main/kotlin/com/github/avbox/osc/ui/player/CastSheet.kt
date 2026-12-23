@@ -189,12 +189,14 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                         .fillMaxWidth()
                         .height(playerDim(PlayerDims.VS_200)),
                 ) {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_10))) {
+                    LazyColumn {
                         itemsIndexed(deviceList, key = { index, device -> index.toString() + ":" + device.type.toString() + ":" + device.id }) { _, device ->
-                            SheetButton(
-                                text = "${device.name}  ${if (device.type == CastDevice.TYPE_DLNA) "DLNA  " else "TVBox  "}${device.id}",
+                            // M2：设备行换官方 CheckboxPreference
+                            // 单选行（无选中态，点击即投屏）。
+                            SheetSelectRow(
+                                title = "${device.name}  ${if (device.type == CastDevice.TYPE_DLNA) "DLNA  " else "TVBox  "}${device.id}",
+                                selected = false,
                                 onClick = { castToDevice(device, dismiss) },
-                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -230,10 +232,9 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_20)))
+                // M3：行高不钳 VS_50，按钮官方 MinHeight 撑高。
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(playerDim(PlayerDims.VS_50)),
+                    Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
                 ) {
                     SheetButton(text = stringResource(Res.string.common_refresh), onClick = {

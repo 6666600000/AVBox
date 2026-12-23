@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.player
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import top.yukonga.miuix.kmp.basic.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -79,16 +77,17 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
                 sheet.onSettingsApplied(forColor)
             }
 
-            SheetLabelRow(stringResource(Res.string.settings_danmu_switch)) {
-                Switch(
-                    checked = open,
-                    onCheckedChange = { value ->
-                        open = value
-                        sheet.actions.setOpen(value)
-                        postSettings(false)
-                    },
-                )
-            }
+            // M1：弹幕开关换官方 SwitchPreference（开关仍只
+            // 在面板内，顶栏不加变暗）。
+            SheetSwitchRow(
+                title = stringResource(Res.string.settings_danmu_switch),
+                checked = open,
+                onCheckedChange = { value ->
+                    open = value
+                    sheet.actions.setOpen(value)
+                    postSettings(false)
+                },
+            )
             SheetLabelRow(stringResource(Res.string.danmu_online)) {
                 SheetButton(
                     text = stringResource(Res.string.common_search),
@@ -274,9 +273,11 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_5))) {
+                        LazyColumn {
                             itemsIndexed(results) { _, item ->
-                                SheetButton(text = item.name, onClick = {
+                                // M2：结果行换官方 CheckboxPreference
+                                // 单选行（无选中态，点击即载入）。
+                                SheetSelectRow(title = item.name, selected = false, onClick = {
                                     loading = true
                                     scope.launch {
                                         val outcome = DanmuSource.load(item)

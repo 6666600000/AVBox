@@ -3,7 +3,6 @@ package com.github.avbox.osc.ui.player
 import android.os.Handler
 import android.os.Looper
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -94,7 +94,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(playerDim(PlayerDims.VS_60)),
+                            .heightIn(min = playerDim(PlayerDims.VS_60)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(stringResource(Res.string.subtitle_size_minus), onClick = {
@@ -137,7 +137,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(playerDim(PlayerDims.VS_60)),
+                            .heightIn(min = playerDim(PlayerDims.VS_60)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(
@@ -208,7 +208,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(playerDim(PlayerDims.VS_60)),
+                            .heightIn(min = playerDim(PlayerDims.VS_60)),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SheetButton(stringResource(Res.string.subtitle_advance), onClick = {
@@ -382,13 +382,13 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        LazyColumn(
-                            state = listState,
-                            verticalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_5)),
-                        ) {
+                        // M2：结果行官方 CheckboxPreference 单选行，
+                        // 行间无间距。
+                        LazyColumn(state = listState) {
                             itemsIndexed(items) { _, item ->
-                                SheetButton(
-                                    text = "${item.name}(${if (item.isZip) "压缩包" else "文件"})",
+                                SheetSelectRow(
+                                    title = "${item.name}(${if (item.isZip) "压缩包" else "文件"})",
+                                    selected = false,
                                     onClick = {
                                         if (item.isZip) {
                                             mode = "zipfiles"

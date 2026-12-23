@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.player
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,6 @@ import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -38,14 +36,23 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             var notify by remember { mutableStateOf(state.introSkip.notify) }
             var startText by remember { mutableStateOf(state.timeStartText) }
             var endText by remember { mutableStateOf(state.timeEndText) }
-            SkipSwitchRow(stringResource(Res.string.settings_auto_skip), autoSkip) {
-                autoSkip = it
-                actions.onAutoSkipToggled(it)
-            }
-            SkipSwitchRow(stringResource(Res.string.player_skip_notify), notify) {
-                notify = it
-                actions.onSkipNotifyToggled(it)
-            }
+            // M1：开关行换官方 SwitchPreference。
+            SheetSwitchRow(
+                title = stringResource(Res.string.settings_auto_skip),
+                checked = autoSkip,
+                onCheckedChange = {
+                    autoSkip = it
+                    actions.onAutoSkipToggled(it)
+                },
+            )
+            SheetSwitchRow(
+                title = stringResource(Res.string.player_skip_notify),
+                checked = notify,
+                onCheckedChange = {
+                    notify = it
+                    actions.onSkipNotifyToggled(it)
+                },
+            )
             Text(
                 text = skipDataText(state),
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
@@ -96,22 +103,6 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SkipSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = label,
-            color = MiuixTheme.colorScheme.onSurface,
-            style = playerTextStyle(PlayerDims.TS_18),
-        )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

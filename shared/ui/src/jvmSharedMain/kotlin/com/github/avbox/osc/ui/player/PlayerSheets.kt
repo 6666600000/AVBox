@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,6 +61,11 @@ import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.SliderDefaults
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 // 弹窗面板：并入统一弹窗宿主（OverlayRequest CENTER，官方
 // GlassDialog 全默认形态）——largeScreen 不传（官方按窗口尺寸
@@ -167,14 +172,12 @@ fun SheetButton(
     // 官方 Miuix Button：选中 buttonColorsPrimary（primary
     // 填充 + onPrimary 字）、未选中 buttonColors 默认
     // （secondaryVariant + onSecondaryVariant），无自创描边/色。
-    // minWidth/minHeight 不传走官方默认（58/40dp）：宽度不足
-    // 58dp 的自适应按钮会被撑到 58dp；高度仍由下方
-    // Modifier.height(VS_40) 精确约束（1280 缩放体系保留，
-    // 手机上 VS_40 约 27-30dp < 官方 minHeight 40dp，
-    // defaultMinSize 被精确高约束钳制，实际高不变）。
-    // insideMargin 纵向置零同理：官方 13dp 纵距 ×2 接近
-    // VS_40 全高，会把文字挤没；横距保留 contentPadding
-    // 缩放口径。
+    // M3：尺寸回官方固定 dp——不再以 VS_40 精确高钳制
+    // （手机约 27-30dp < 官方 MinHeight 40dp），minWidth/
+    // minHeight 走官方默认 58/40dp（rc06 basic/Button.kt
+    // ButtonDefaults）；insideMargin 纵向回官方 13dp，
+    // 横向官方 16dp（调用方显式 contentPadding 时保留其
+    // 缩放横距）。面板内 playerDim 只留叠字层/间距。
     val colors = if (selected) {
         ButtonDefaults.buttonColorsPrimary()
     } else {
@@ -187,10 +190,12 @@ fun SheetButton(
     Button(
         onClick = onClick,
         modifier = modifier
-            .semantics { this.selected = selected }
-            .height(playerDim(PlayerDims.VS_40)),
+            .semantics { this.selected = selected },
         colors = colors,
-        insideMargin = PaddingValues(horizontal = contentPadding, vertical = 0.dp),
+        insideMargin = PaddingValues(
+            horizontal = if (contentPadding > 0.dp) contentPadding else 16.dp,
+            vertical = 13.dp,
+        ),
         interactionSource = interactionSource,
     ) {
         val iconPainter = when {
@@ -215,6 +220,92 @@ fun SheetButton(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+
+// 面板官方行封装（第二批 M1/M2/M5）：行本体一律官方
+// Preference 组件、官方默认色（恒深色下不覆写）；宿主
+// insideMargin 已给横距（对话框 24/底抽屉 12/右侧容器
+// 16dp），行内横距传 0 防双叠（同 SettingsGroup 抽屉内
+// SmallTitle 先例），纵距保留官方 BasicComponent 16dp。
+
+@Composable
+fun SheetSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    startAction: @Composable (() -> Unit)? = null,
+) {
+    SwitchPreference(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        title = title,
+        modifier = modifier,
+        startAction = startAction,
+        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 16.dp),
+    )
+}
+
+@Composable
+fun SheetSelectRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // M2：官方 CheckboxPreference 单选行，勾选圈在行尾
+    // （效果图定版；example CheckboxPreferenceEndDemo 同
+    // 形态），选中不再整行 primary 填充。无选中态的动作
+    // 列表（弹幕/字幕搜索、投屏设备）selected=false，
+    // 点击即执行。
+    CheckboxPreference(
+        title = title,
+        checked = selected,
+        onCheckedChange = { onClick() },
+        modifier = modifier,
+        checkboxLocation = CheckboxLocation.End,
+        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 16.dp),
+    )
+}
+
+@Composable
+fun SheetSliderRow(
+    title: String,
+    value: Float,
+    valueText: String?,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+    startAction: @Composable (() -> Unit)? = null,
+    // 堆叠距（同 SettingsGroup 官方 example SliderSection
+    // 口径）：非末行底距 0 防相邻行 16+16 叠成 32dp。
+    stackedAboveNext: Boolean = false,
+) {
+    SliderPreference(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        title = title,
+        startAction = startAction,
+        valueText = valueText,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        hapticEffect = if (steps > 0) {
+            SliderDefaults.SliderHapticEffect.Step
+        } else {
+            SliderDefaults.DefaultHapticEffect
+        },
+        insideMargin = PaddingValues(
+            start = 0.dp,
+            top = 16.dp,
+            end = 0.dp,
+            bottom = if (stackedAboveNext) 0.dp else 16.dp,
+        ),
+    )
 }
 
 private const val ACTION_FLASH_MS = 100L
@@ -318,7 +409,9 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .padding(start = playerDim(PlayerDims.VS_20))
-                .height(playerDim(PlayerDims.VS_50)),
+                // M3：内容行高不钳 VS_50（约 35dp），官方
+                // Button MinHeight 40dp 为下限，控件自然撑高。
+                .heightIn(min = ButtonDefaults.MinHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }
@@ -351,7 +444,7 @@ fun SheetStepper(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SheetButton("-", onClick = onMinus, modifier = Modifier.size(playerDim(PlayerDims.VS_50)))
+        SheetButton("-", onClick = onMinus, modifier = Modifier.width(ButtonDefaults.MinWidth))
         Text(
             text = valueText,
             color = MiuixTheme.colorScheme.onSurface,
@@ -359,7 +452,7 @@ fun SheetStepper(
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        SheetButton("+", onClick = onPlus, modifier = Modifier.size(playerDim(PlayerDims.VS_50)))
+        SheetButton("+", onClick = onPlus, modifier = Modifier.width(ButtonDefaults.MinWidth))
     }
 }
 

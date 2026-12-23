@@ -24,7 +24,6 @@ import com.github.avbox.shared.ui.resources.*
 import java.util.Locale
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -112,6 +111,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.saturation,
                 PictureProfile.MIN_SATURATION..PictureProfile.MAX_SATURATION,
                 "%.2f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(saturation = it)
                 state.onTuningChanged(tuning)
@@ -121,6 +121,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.contrast,
                 PictureProfile.MIN_CONTRAST..PictureProfile.MAX_CONTRAST,
                 "%.2f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(contrast = it)
                 state.onTuningChanged(tuning)
@@ -130,6 +131,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.brightness,
                 PictureProfile.MIN_BRIGHTNESS..PictureProfile.MAX_BRIGHTNESS,
                 "%+.3f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(brightness = it)
                 state.onTuningChanged(tuning)
@@ -139,6 +141,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.gamma,
                 PictureProfile.MIN_GAMMA..PictureProfile.MAX_GAMMA,
                 "%.2f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(gamma = it)
                 state.onTuningChanged(tuning)
@@ -148,6 +151,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.hue,
                 PictureProfile.MIN_HUE..PictureProfile.MAX_HUE,
                 "%+.0f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(hue = it)
                 state.onTuningChanged(tuning)
@@ -157,6 +161,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.temperature,
                 PictureProfile.MIN_TEMPERATURE..PictureProfile.MAX_TEMPERATURE,
                 "%+.0f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(temperature = it)
                 state.onTuningChanged(tuning)
@@ -166,6 +171,7 @@ fun PictureParams(state: PictureParamsState) {
                 tuning.sharpness,
                 PictureProfile.MIN_SHARPNESS..PictureProfile.MAX_SHARPNESS,
                 "%.2f",
+                stackedAboveNext = true,
             ) {
                 tuning = tuning.copy(sharpness = it)
                 state.onTuningChanged(tuning)
@@ -202,16 +208,19 @@ private fun PictureSlider(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     format: String,
+    stackedAboveNext: Boolean = false,
     onValueChange: (Float) -> Unit,
 ) {
-    ParamsGroupHeader(labelRes, valueText = String.format(Locale.US, format, value))
-    Slider(
+    // M5：画面滑杆换官方 SliderPreference（标题+数值同行、
+    // 滑杆在 bottomAction），删自拼组头+Slider+尾距。
+    SheetSliderRow(
+        title = stringResource(labelRes),
         value = value,
-        onValueChange = onValueChange,
+        valueText = String.format(Locale.US, format, value),
         valueRange = range,
-        modifier = Modifier.fillMaxWidth(),
+        onValueChange = onValueChange,
+        stackedAboveNext = stackedAboveNext,
     )
-    Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
 }
 
 @Composable
