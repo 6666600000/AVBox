@@ -46,6 +46,7 @@ import top.yukonga.miuix.kmp.basic.TabRowDefaults
 import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private enum class RecordsMode {
