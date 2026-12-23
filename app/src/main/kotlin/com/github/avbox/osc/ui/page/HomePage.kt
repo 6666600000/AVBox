@@ -113,7 +113,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -725,8 +724,9 @@ private fun PartitionSection(
     // B 案：分区不带不透明底，种子色晕由 backdrop 延入内容区
     // 淡至 surface；滚过 hero 后 backdrop 已淡至 surface，
     // 标题/剧名不压海报色。
-    // 对齐层次：分区上距 16dp，标题/卡首张/卡标题左 inset
-    // 统一 16dp 一条线，「全部」右 inset 同为 16dp。
+    // 对齐层次：分区上距 16dp，标题/卡首张左 inset
+    // 统一 16dp 一条线，「全部」右 inset 同为 16dp；
+    // 卡剧名居中卡宽（VodCard Stacked）。
     Column(modifier = modifier.padding(top = 16.dp)) {
         Row(
             modifier = Modifier
@@ -806,7 +806,6 @@ private fun PartitionSection(
                             onLongClick = { onCardLongClick(video) },
                             modifier = Modifier.width(cardWidth),
                             style = VodCardStyle.Stacked,
-                                showRatingBadges = true,
                         )
                     }
                     item(key = "more_$title") {
@@ -838,17 +837,14 @@ private fun HomeCategoryChips(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(sorts) { sort ->
-                // 分类 chip 复用 MiuixChip（无选中态，官方 Button
-                // 本体/buttonColors 默认面）；HomeCapsule 只留分区
-                // 「全部」玻璃胶囊形态。
-                MiuixChip(
-                    label = sort.name ?: "",
-                    selected = false,
-                    selectable = false,
+                // 分类胶囊接柔光玻璃（用户拍板）：同分区「全部」
+                // HomeCapsule 的 miuixGlassBar 采样色晕，不再
+                // MiuixChip 实色面；横内距 14dp 与原 small 档
+                // 几何一致（高约 30dp、body2）。
+                HomeCapsule(
+                    text = sort.name ?: "",
                     onClick = { onOpenSort(sort) },
-                    // 分类底全改胶囊（用户拍板）。
-                    capsule = true,
-                    small = true,
+                    horizontalPadding = 14.dp,
                 )
             }
         }
@@ -861,11 +857,11 @@ private fun HomeCapsule(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     fontWeight: FontWeight = FontWeight.Normal,
+    horizontalPadding: Dp = 10.dp,
 ) {
-    // 分类底全改胶囊：圆角 20dp 即真胶囊（MiuixChip 实际
-    // 高约 46–50dp，胶囊档另取足量半径，见
-    // MiuixChipCapsuleCornerRadius）；首页压 Hero 背景保留
-    // 玻璃面，故不走 MiuixChip 本体。无尾箭头（M9）。
+    // 首页玻璃胶囊（分区「全部」/分类胶囊共用）：圆角
+    // 20dp 即真胶囊，miuixGlassBar 柔光玻璃采样色晕；
+    // 无尾箭头（M9）。
     Row(
         modifier = modifier
             .miuixGlassBar(
@@ -880,7 +876,7 @@ private fun HomeCapsule(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = horizontalPadding, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

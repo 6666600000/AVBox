@@ -86,23 +86,6 @@
         <activity
             android:name=".ui.PageContainerActivity" />
         <activity
-            android:name=".ui.TraktCallbackActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="trakt"
-                    android:path="/callback"
-                    android:scheme="onebox" />
-            </intent-filter>
-        </activity>
-        <activity
             android:name=".ui.PartitionListActivity"
             android:launchMode="singleTop" />
         <activity

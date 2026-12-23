@@ -7,38 +7,32 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.net.URLEncoder
-import java.security.MessageDigest
-import java.security.SecureRandom
-import java.util.Base64
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
- * Trakt 接入（追更在线排期 + Watchlist 同步），PKCE 一键连接。
+ * Trakt 接入（追更在线排期 + Watchlist 同步），设备码连接。
  *
- * 端点出处（developer.trakt.tv/docs/pkce 与 authentication-oauth，2026-12-23 核实）：
- * - 授权：GET https://auth.trakt.tv/oauth/authorize（response_type=code、client_id、
- *   redirect_uri、state、code_challenge、code_challenge_method=S256，官方仅支持 S256）。
- * - 换 token：POST https://auth.trakt.tv/oauth/token，带 code + code_verifier，
- *   不发 client_secret（官方已弃用 Secret 于用户登录，移动端禁止内置）。
- * - refresh 同走 POST /oauth/token（grant_type=refresh_token），PKCE 客户端不带 Secret；
- *   refresh_token 单次使用，access_token 有效期 7 天。撤销 POST /oauth/revoke。
+ * 端点出处（developer.trakt.tv/docs/authentication-oauth，2026-12-23 核实）：
+ * - OAuth 走 https://auth.trakt.tv：POST /oauth/device/code 取设备码，
+ *   POST /oauth/device/token 按 interval 轮询，POST /oauth/token 刷新
+ *   （refresh_token 单次使用），POST /oauth/revoke 撤销；access_token 有效期 7 天。
+ * - device/token、refresh、revoke 带内置 client_id；新开发者门户不发
+ *   Client Secret（PKCE 型 app），client_secret 仅在非空时发送（兼容旧 app）。
  * - 其余 API 走 https://api.trakt.tv，必填头 trakt-api-version: 2、
- *   trakt-api-key: <client_id>，用户端点加 Authorization: Bearer。
- * - 官方建议 redirect_uri 用 https App Links、避免自定义 scheme；本 App 无自有域名，
- *   暂用自定义 scheme 深链（登记偏离，注册 API app 时须原样填 REDIRECT_URI，
- *   若 Trakt 后台拒绝自定义 scheme 需改 https 回调页 + App Links）。
+ *   trakt-api-key: Client ID，用户端点加 Authorization: Bearer access_token。
  *
- * CLIENT_ID 待在 trakt.tv 注册 OneBox API app 后填入（公开标识，非密钥）；
- * 为空时 UI 明示未配置、连接禁用。token 只存本地 KV，不进日志。
- * traktId 存 KV 映射（owner=VodKeys.of(sourceKey, vodId)），不加 DB 列/迁移。
+ * CLIENT_ID 为注册 OneBox API app 后内置；CLIENT_SECRET 新门户不发放、保持空。
+ * CLIENT_ID 为空时 UI 明示尚未配置、连接禁用，不编造或借用他人凭据。
+ * token 只存本地 KV，不进日志。traktId 存 KV 映射，不加 DB 列/迁移。
  */
 /** Trakt 下一集排期（个人日历一条，first_aired 已转本地毫秒）。 */
 data class TraktNextEpisode(
@@ -57,63 +51,94 @@ object TraktApi {
     private const val SCHEDULE_CACHE_MS = 6L * 60L * 60L * 1000L
     private const val TOKEN_REFRESH_AHEAD_MS = 24L * 60L * 60L * 1000L
 
-    // TODO(注册后填入)：在 trakt.tv → Settings → Your API Apps 注册 OneBox，
-    // redirect_uri 原样填 REDIRECT_URI，把 Client ID 填到这里。不要编造/借用他人 ID。
-    const val CLIENT_ID = ""
-    const val REDIRECT_URI = "onebox://trakt/callback"
+    // OneBox API app（Trakt Developer 门户注册）；新门户不发 Secret，保持空。
+    const val CLIENT_ID = "u4ZFIL23hY1f4UexlIMFFkudkM-jdEJBhv4sBGeRK8g"
+    const val CLIENT_SECRET = ""
 
     val configured: Boolean get() = CLIENT_ID.isNotEmpty()
 
+    /** Secret 为空（新门户 PKCE 型 app）时不发送该字段，非空才发兼容旧 app。 */
+    private fun JsonObject.addClientSecretIfPresent() {
+        if (CLIENT_SECRET.isNotEmpty()) addProperty("client_secret", CLIENT_SECRET)
+    }
+
+    data class DeviceCode(
+        val deviceCode: String,
+        val userCode: String,
+        val verificationUrl: String,
+        val expiresInSeconds: Long,
+        val intervalSeconds: Long,
+    )
+
+    sealed interface PollResult {
+        data object Pending : PollResult
+        data object Connected : PollResult
+        data object Expired : PollResult
+        data object Denied : PollResult
+        data class Failed(val code: Int) : PollResult
+    }
+
     private data class RawResponse(val code: Int, val body: String)
 
-    // ---- PKCE 授权码流（一键连接） ----
+    // ---- 设备码授权 ----
 
-    /**
-     * 生成本次登录的 code_verifier/state 并存本地（进程被杀也能回调换 token），
-     * 返回浏览器授权 URL；未配置 CLIENT_ID 返回 null。每次登录重新生成、用后即弃。
-     */
-    fun buildAuthorizeUrl(): String? {
+    suspend fun requestDeviceCode(): DeviceCode? {
         if (!configured) return null
-        val verifier = randomUrlSafe(64)
-        val state = randomUrlSafe(32)
-        TraktSettingsStore.savePkcePending(verifier, state)
-        val challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
-            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
+        val body = JsonObject().apply { addProperty("client_id", CLIENT_ID) }
+        val resp = post("$AUTH_BASE/oauth/device/code", body, authorized = false) ?: return null
+        if (resp.code !in 200..299) return null
+        val json = parseObject(resp.body) ?: return null
+        val deviceCode = json.str("device_code")
+        val userCode = json.str("user_code")
+        if (deviceCode.isEmpty() || userCode.isEmpty()) return null
+        return DeviceCode(
+            deviceCode = deviceCode,
+            userCode = userCode,
+            verificationUrl = json.str("verification_url").ifEmpty { "https://auth.trakt.tv/activate" },
+            expiresInSeconds = json.long("expires_in").takeIf { it > 0 } ?: 600L,
+            intervalSeconds = json.long("interval").takeIf { it > 0 } ?: 5L,
         )
-        fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
-        return "$AUTH_BASE/oauth/authorize?response_type=code" +
-            "&client_id=${enc(CLIENT_ID)}&redirect_uri=${enc(REDIRECT_URI)}" +
-            "&state=${enc(state)}&code_challenge=${enc(challenge)}&code_challenge_method=S256"
     }
 
-    /** 深链回调换 token：state 必须与本次登录一致，否则中止（防第三方伪造回调）。 */
-    suspend fun exchangeAuthCode(code: String, state: String): Boolean {
-        val (verifier, expectedState) = TraktSettingsStore.pkcePending()
-        TraktSettingsStore.clearPkcePending()
-        if (!configured || code.isEmpty() || verifier.isEmpty() || state != expectedState) return false
+    /** 单次轮询；调用方按 interval 节奏循环，过期/拒绝即停。 */
+    suspend fun pollDeviceToken(deviceCode: String): PollResult {
+        if (!configured) return PollResult.Failed(-1)
         val body = JsonObject().apply {
-            addProperty("code", code)
+            addProperty("code", deviceCode)
             addProperty("client_id", CLIENT_ID)
-            addProperty("redirect_uri", REDIRECT_URI)
-            addProperty("grant_type", "authorization_code")
-            addProperty("code_verifier", verifier)
+            addClientSecretIfPresent()
         }
-        val resp = post("$AUTH_BASE/oauth/token", body, authorized = false) ?: return false
-        if (resp.code !in 200..299) return false
-        val json = parseObject(resp.body) ?: return false
-        val access = json.str("access_token")
-        if (access.isEmpty()) return false
-        TraktSettingsStore.saveTokens(access, json.str("refresh_token"), json.long("expires_in"))
-        fetchUsername()
-        return true
-    }
-
-    fun cancelAuthorization() = TraktSettingsStore.clearPkcePending()
-
-    private fun randomUrlSafe(bytes: Int): String {
-        val raw = ByteArray(bytes)
-        SecureRandom().nextBytes(raw)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw)
+        val resp = post("$AUTH_BASE/oauth/device/token", body, authorized = false)
+            ?: return PollResult.Failed(-1)
+        return when (resp.code) {
+            in 200..299 -> {
+                val json = parseObject(resp.body)
+                val access = json?.str("access_token").orEmpty()
+                if (access.isEmpty()) {
+                    PollResult.Failed(resp.code)
+                } else {
+                    TraktSettingsStore.saveTokens(
+                        access = access,
+                        refresh = json?.str("refresh_token").orEmpty(),
+                        expiresInSeconds = json?.long("expires_in") ?: 0L,
+                    )
+                    fetchUsername()
+                    PollResult.Connected
+                }
+            }
+            400 -> {
+                val error = parseObject(resp.body)?.str("error").orEmpty()
+                if (error == "authorization_pending" || error.isEmpty()) {
+                    PollResult.Pending
+                } else {
+                    PollResult.Failed(resp.code)
+                }
+            }
+            410 -> PollResult.Expired
+            418 -> PollResult.Denied
+            429 -> PollResult.Pending
+            else -> PollResult.Failed(resp.code)
+        }
     }
 
     suspend fun disconnect() {
@@ -123,6 +148,7 @@ object TraktApi {
         val body = JsonObject().apply {
             addProperty("token", token)
             addProperty("client_id", CLIENT_ID)
+            addClientSecretIfPresent()
         }
         runCatching { post("$AUTH_BASE/oauth/revoke", body, authorized = false) }
     }
@@ -140,6 +166,7 @@ object TraktApi {
         val body = JsonObject().apply {
             addProperty("refresh_token", refresh)
             addProperty("client_id", CLIENT_ID)
+            addClientSecretIfPresent()
             addProperty("grant_type", "refresh_token")
         }
         val resp = post("$AUTH_BASE/oauth/token", body, authorized = false)
@@ -362,4 +389,17 @@ object TraktApi {
         }
         return 0L
     }
+}
+
+/** 设备码轮询循环：按 interval 轮询至连接/过期/拒绝/超时，返回终态。 */
+suspend fun TraktApi.awaitDeviceAuthorization(code: TraktApi.DeviceCode): TraktApi.PollResult {
+    val deadline = System.currentTimeMillis() + code.expiresInSeconds * 1000L
+    while (System.currentTimeMillis() < deadline) {
+        delay(code.intervalSeconds.coerceAtLeast(1L) * 1000L)
+        when (val result = pollDeviceToken(code.deviceCode)) {
+            is TraktApi.PollResult.Pending -> Unit
+            else -> return result
+        }
+    }
+    return TraktApi.PollResult.Expired
 }

@@ -6,9 +6,9 @@ import com.github.avbox.osc.util.VodKeys
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Trakt 连接与同步设置（PKCE 一键连接，Client ID 内置于 TraktApi，无 Secret）。
- * token 与 PKCE 临时态只存本地 KV，不进日志。旧版用户自填的
- * trakt_client_id/trakt_client_secret 键在首次访问时清理（见 init）。
+ * Trakt 连接与同步设置（设备码连接，Client ID/Secret 内置于 TraktApi）。
+ * token 只存本地 KV，不进日志。旧版用户自填凭据与临时授权键
+ * 在首次访问时清理（见 init）。
  * traktId 映射存 KV（owner=VodKeys.of(sourceKey, vodId)），不加 DB 列/迁移。
  */
 data class TraktSettingsSnapshot(
@@ -35,25 +35,11 @@ object TraktSettingsStore {
         get() = slot.current
 
     init {
-        // 旧键清理：PKCE 后不再存用户自填凭据，残留 Secret 一并删掉。
+        // 旧键清理：凭据改为内置，不再存用户自填值；临时授权态一并删掉。
         KV.delete(KVKeys.TRAKT_CLIENT_ID)
         KV.delete(KVKeys.TRAKT_CLIENT_SECRET)
-    }
-
-    // ---- PKCE 临时态（verifier/state，回调换 token 后即清） ----
-
-    fun savePkcePending(verifier: String, state: String) {
-        KV.put(KVKeys.TRAKT_PKCE_VERIFIER, verifier)
-        KV.put(KVKeys.TRAKT_PKCE_STATE, state)
-    }
-
-    fun pkcePending(): Pair<String, String> =
-        KV.get(KVKeys.TRAKT_PKCE_VERIFIER, "").orEmpty() to
-            KV.get(KVKeys.TRAKT_PKCE_STATE, "").orEmpty()
-
-    fun clearPkcePending() {
-        KV.delete(KVKeys.TRAKT_PKCE_VERIFIER)
-        KV.delete(KVKeys.TRAKT_PKCE_STATE)
+        KV.delete(KVKeys.TRAKT_LEGACY_AUTH_VERIFIER)
+        KV.delete(KVKeys.TRAKT_LEGACY_AUTH_STATE)
     }
 
     fun setSyncWatchlist(value: Boolean) =

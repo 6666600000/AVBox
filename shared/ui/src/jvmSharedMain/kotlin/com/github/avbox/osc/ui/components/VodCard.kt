@@ -6,14 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -21,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.bean.Movie
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -36,7 +29,6 @@ fun VodCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: VodCardStyle = VodCardStyle.Overlay,
-    showRatingBadges: Boolean = false,
 ) {
     if (style == VodCardStyle.Stacked) {
         Column(modifier = modifier) {
@@ -47,7 +39,6 @@ fun VodCard(
             ) {
                 Box(modifier = Modifier.aspectRatio(2f / 3f)) {
                     VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
-                    if (showRatingBadges) CardRatingBadges(video)
                 }
             }
             Text(
@@ -56,9 +47,10 @@ fun VodCard(
                 color = MiuixTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                // 卡标题左对齐卡左缘，与分区标题/首卡同一条线
-                // （分区页/搜索/宽屏网格同用 Stacked，一并受益）。
-                textAlign = TextAlign.Start,
+                // 剧名居中卡宽（用户拍板）：首页横滑/分区网格/
+                // 搜索/宽屏网格同用 Stacked，一并居中；字号
+                // body2 14sp 两处本就同档不变。
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp),
@@ -85,7 +77,6 @@ fun VodCard(
                         )
                     ),
             )
-            if (showRatingBadges) CardRatingBadges(video)
             Column(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)) {
                 Text(
                     text = video.name ?: "",
@@ -135,57 +126,4 @@ fun isRatingNote(note: String?): Boolean {
     if (scoreText.isEmpty()) return false
     if (scoreText.toFloatOrNull() != null) return true
     return ratingBadgeText(scoreText) != scoreText
-}
-
-/**
- * 首页卡片海报左上竖排铭牌：豆瓣取源站备注评分（零网络），
- * TMDB 先读缓存、未命中懒加载解析并落盘（与 hero 同路子）；无分不显示、不占位。
- */
-@Composable
-private fun CardRatingBadges(video: Movie.Video) {
-    val doubanRating = ratingBadgeText(video.note)?.takeIf { it.toFloatOrNull() != null }
-    val tmdbCache = LocalTmdbPosterCache.current
-    var tmdbRating by remember(video.name, video.year, video.en) {
-        mutableStateOf(tmdbCache?.tmdbCachedRating(video.name, video.year, video.en) ?: 0.0)
-    }
-    LaunchedEffect(video.name, video.year, video.en) {
-        if (tmdbRating <= 0.0) {
-            tmdbRating = tmdbCache?.tmdbResolveRating(video.name, video.year, video.en) ?: 0.0
-        }
-    }
-    if (doubanRating == null && tmdbRating <= 0.0) return
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.35f),
-                        1f to Color.Transparent,
-                    )
-                ),
-        )
-        Column(modifier = Modifier.padding(start = 8.dp, top = 8.dp)) {
-            if (doubanRating != null) {
-                RatingEmblemBadge(
-                    kind = RatingBadgeKind.Douban,
-                    value = doubanRating,
-                    color = Color.White,
-                    iconSize = 16.dp,
-                    fontSize = 12.5.sp,
-                )
-            }
-            if (tmdbRating > 0.0) {
-                RatingEmblemBadge(
-                    kind = RatingBadgeKind.Tmdb,
-                    value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
-                    color = Color.White,
-                    iconSize = 16.dp,
-                    fontSize = 12.5.sp,
-                    modifier = Modifier.padding(top = if (doubanRating != null) 4.dp else 0.dp),
-                )
-            }
-        }
-    }
 }

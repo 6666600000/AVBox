@@ -61,8 +61,6 @@ import com.github.avbox.osc.ui.components.ImagePalette
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.VodPoster
-import com.github.avbox.osc.ui.components.RatingBadgeKind
-import com.github.avbox.osc.ui.components.RatingEmblemBadge
 import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.components.ratingBadgeText
@@ -249,7 +247,7 @@ internal fun DetailStyle2Header(
                 modifier = Modifier
                     .statusBarsPadding()
                     .padding(start = 18.dp, top = 8.dp + topInset)
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.28f))
                     .clickable { host.onBack() },
@@ -259,7 +257,7 @@ internal fun DetailStyle2Header(
                     painter = painterResource(Res.drawable.ic_arrow_left),
                     contentDescription = stringResource(Res.string.common_back),
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Column(
@@ -342,12 +340,60 @@ internal fun DetailStyle2Header(
 
 @Composable
 private fun Style2TmdbRating(value: String) {
-    RatingEmblemBadge(kind = RatingBadgeKind.Tmdb, value = value, color = Color.White)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color(0xFF01B4E4), Color(0xFF90CEA1)),
+                    ),
+                )
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+        ) {
+            Text(
+                text = "TMDB",
+                color = Color(0xFF0D253F),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 11.sp,
+            )
+        }
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
 }
 
 @Composable
 private fun Style2DoubanRating(value: String) {
-    RatingEmblemBadge(kind = RatingBadgeKind.Douban, value = value, color = Color.White)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color(0xFF00B51D))
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+        ) {
+            Text(
+                text = "豆", // i18n: keep(豆瓣评分徽标)
+                color = Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 11.sp,
+            )
+        }
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Color.White,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
 }
 
 @Composable

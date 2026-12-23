@@ -8,6 +8,8 @@ import com.github.avbox.osc.ui.platform.PlatformNavigator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,14 +20,12 @@ internal class TraktSettingsViewModel : ViewModel() {
     private val _state = MutableStateFlow(snapshot())
     val state: StateFlow<TraktSettingsUiState> = _state.asStateFlow()
 
+    private var connectJob: Job? = null
+    private var countdownJob: Job? = null
+
     init {
         viewModelScope.launch {
-            TraktSettingsStore.state.collect { current ->
-                // 深链回调换 token 成功后 connected 翻真，自动退出等待并同步一次。
-                val wasWaiting = _state.value.waitingAuth
-                _state.value = snapshot(keepTransient = !current.connected)
-                if (wasWaiting && current.connected) syncNow()
-            }
+            TraktSettingsStore.state.collect { _state.value = snapshot(keepTransient = true) }
         }
     }
 
@@ -45,7 +45,10 @@ internal class TraktSettingsViewModel : ViewModel() {
             showSchedule = current.showSchedule,
             markWatched = current.markWatched,
             removeOnUnfollow = current.removeOnUnfollow,
-            waitingAuth = previous.waitingAuth,
+            userCode = previous.userCode,
+            verificationUrl = previous.verificationUrl,
+            remainingSeconds = previous.remainingSeconds,
+            connecting = previous.connecting,
             syncing = previous.syncing,
             error = previous.error,
         )
@@ -54,6 +57,7 @@ internal class TraktSettingsViewModel : ViewModel() {
     val actions = TraktSettingsActions(
         connect = ::connect,
         cancelConnect = ::cancelConnect,
+        openVerificationUrl = ::openVerificationUrl,
         disconnect = ::disconnect,
         syncNow = ::syncNow,
         setSyncWatchlist = { TraktSettingsStore.setSyncWatchlist(it) },
@@ -62,20 +66,85 @@ internal class TraktSettingsViewModel : ViewModel() {
         setRemoveOnUnfollow = { TraktSettingsStore.setRemoveOnUnfollow(it) },
     )
 
-    /** PKCE 一键连接：生成授权 URL 打开浏览器，回调由 TraktCallbackActivity 换 token。 */
+    /** 设备码连接：取码后抽屉大字展示，后台按 interval 轮询至授权/过期/拒绝。 */
     private fun connect() {
-        val url = TraktApi.buildAuthorizeUrl()
-        if (url == null || !PlatformNavigator.openUrl(url)) {
-            TraktApi.cancelAuthorization()
-            _state.value = _state.value.copy(waitingAuth = false, error = TraktConnectError.Failed)
-            return
+        if (connectJob?.isActive == true || !TraktApi.configured) return
+        _state.value = _state.value.copy(connecting = true, error = TraktConnectError.None)
+        connectJob = viewModelScope.launch {
+            val code = TraktApi.requestDeviceCode()
+            if (code == null) {
+                _state.value = _state.value.copy(
+                    connecting = false,
+                    error = TraktConnectError.Failed,
+                )
+                return@launch
+            }
+            _state.value = _state.value.copy(
+                connecting = false,
+                userCode = code.userCode,
+                verificationUrl = code.verificationUrl,
+                remainingSeconds = code.expiresInSeconds,
+            )
+            startCountdown(code.expiresInSeconds)
+            val deadline = System.currentTimeMillis() + code.expiresInSeconds * 1000L
+            var result: TraktApi.PollResult = TraktApi.PollResult.Expired
+            while (System.currentTimeMillis() < deadline) {
+                delay(code.intervalSeconds.coerceAtLeast(1L) * 1000L)
+                result = TraktApi.pollDeviceToken(code.deviceCode)
+                if (result !is TraktApi.PollResult.Pending) break
+            }
+            countdownJob?.cancel()
+            when (result) {
+                is TraktApi.PollResult.Connected -> {
+                    _state.value = snapshot()
+                    syncNow()
+                }
+                is TraktApi.PollResult.Expired -> clearCode(TraktConnectError.Expired)
+                is TraktApi.PollResult.Denied -> clearCode(TraktConnectError.Denied)
+                else -> clearCode(TraktConnectError.Failed)
+            }
         }
-        _state.value = _state.value.copy(waitingAuth = true, error = TraktConnectError.None)
+    }
+
+    private fun startCountdown(expiresInSeconds: Long) {
+        countdownJob?.cancel()
+        countdownJob = viewModelScope.launch {
+            var remaining = expiresInSeconds
+            while (remaining > 0L) {
+                delay(1000L)
+                remaining -= 1L
+                if (_state.value.userCode.isNotEmpty()) {
+                    _state.value = _state.value.copy(remainingSeconds = remaining)
+                }
+            }
+        }
+    }
+
+    private fun clearCode(error: TraktConnectError) {
+        _state.value = _state.value.copy(
+            userCode = "",
+            verificationUrl = "",
+            remainingSeconds = 0L,
+            error = error,
+        )
+    }
+
+    private fun openVerificationUrl() {
+        val url = _state.value.verificationUrl
+        if (url.isNotEmpty()) PlatformNavigator.openUrl(url)
     }
 
     private fun cancelConnect() {
-        TraktApi.cancelAuthorization()
-        _state.value = _state.value.copy(waitingAuth = false)
+        connectJob?.cancel()
+        connectJob = null
+        countdownJob?.cancel()
+        countdownJob = null
+        _state.value = _state.value.copy(
+            connecting = false,
+            userCode = "",
+            verificationUrl = "",
+            remainingSeconds = 0L,
+        )
     }
 
     private fun disconnect() {

@@ -3,6 +3,4 @@
 <string name="app_name">OneBox</string>
 <string name="logvar_service_not_started">LogVar 服務未啟動</string>
 <string name="logvar_no_log">(無日誌)</string>
-    <string name="trakt_auth_success">Trakt 連接成功</string>
-    <string name="trakt_auth_failed">Trakt 連接失敗，請重試</string>
 </resources>

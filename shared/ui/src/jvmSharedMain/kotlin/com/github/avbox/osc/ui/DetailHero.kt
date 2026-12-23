@@ -84,8 +84,6 @@ import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import org.jetbrains.compose.resources.painterResource
 import com.github.avbox.osc.ui.components.VodPoster
-import com.github.avbox.osc.ui.components.RatingBadgeKind
-import com.github.avbox.osc.ui.components.RatingEmblemBadge
 import com.github.avbox.osc.ui.components.isRatingNote
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
@@ -600,10 +598,10 @@ internal fun DetailHeroTopActions(
             tint = actionTint,
             fallbackColor = if (immersive) Color.Black.copy(alpha = 0.32f) else fallbackColor,
             // 详情顶栏固定层（DetailContent 页级 overlay，不随列表
-            // 滚动）：按钮高按用户要求缩四分之一 44dp -> 33dp，
-            // 字形同比 28dp -> 21dp。
-            size = 33.dp,
-            iconSize = 21.dp,
+            // 滚动）：回官方 44dp 档（GlassTopAppBarDefaults.ButtonSize，
+            // 与首页/全站顶栏同档），字形 28dp。
+            size = 44.dp,
+            iconSize = 28.dp,
         )
         Spacer(Modifier.weight(1f))
         if (immersive) {
@@ -611,14 +609,14 @@ internal fun DetailHeroTopActions(
             // DetailContent 注入的滚动内容录制层，无模糊时深色半透明回退。
             Row(
                 modifier = Modifier
-                    .height(33.dp)
+                    .height(44.dp)
                     .glassTopBarSurface(continuousCapsule(), Color.Black.copy(alpha = 0.32f))
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onTmdbMatch),
                     contentAlignment = Alignment.Center,
@@ -627,12 +625,12 @@ internal fun DetailHeroTopActions(
                         painter = rememberSymbolPainter(MiuixIcons.Symbol.Cut),
                         contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
                         tint = Color.White,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onFollow),
                     contentAlignment = Alignment.Center,
@@ -644,12 +642,12 @@ internal fun DetailHeroTopActions(
                         ),
                         contentDescription = stringResource(Res.string.tab_following),
                         tint = if (followed) MiuixTheme.colorScheme.primary else Color.White,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onCollect),
                     contentAlignment = Alignment.Center,
@@ -662,7 +660,7 @@ internal fun DetailHeroTopActions(
                             if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                         ),
                         tint = if (collected) MiuixTheme.colorScheme.primary else Color.White,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -1031,10 +1029,10 @@ private fun DetailHeroRatingLine(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (rating != null) {
-                    RatingBadge(kind = RatingBadgeKind.Tmdb, value = rating, color = color)
+                    RatingBadge(label = "TMDB", badgeColor = Color(0xFF01B4E4), value = rating, color = color)
                 }
                 if (doubanRating != null) {
-                    RatingBadge(kind = RatingBadgeKind.Douban, value = doubanRating, color = color)
+                    RatingBadge(label = "豆", badgeColor = Color(0xFF00B51D), value = doubanRating, color = color) // i18n: keep(豆瓣评分徽标)
                 }
             }
         }
@@ -1052,9 +1050,31 @@ private fun DetailHeroRatingLine(
 }
 
 @Composable
-fun RatingBadge(kind: RatingBadgeKind, value: String, color: Color) {
-    // Marco 铭牌形态：无框徽记 + 粗体分数，原位替换旧文字胶囊。
-    RatingEmblemBadge(kind = kind, value = value, color = color)
+fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        // 徽标官方 Badge 胶囊形态（全圆角），不再圆角 4 方块。
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(badgeColor)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = label,
+                color = Color.White,
+                style = MiuixTheme.textStyles.footnote2,
+                fontWeight = FontWeight.Normal,
+            )
+        }
+        // 评分值 Medium 为 B 组有意保留（核对后决定），勿回 Normal。
+        Text(
+            text = value,
+            style = MiuixTheme.textStyles.body2,
+            fontWeight = FontWeight.Medium,
+            color = color,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
 }
 
 @Composable

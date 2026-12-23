@@ -14,7 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
@@ -34,7 +37,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-enum class TraktConnectError { None, Failed, Denied }
+enum class TraktConnectError { None, Failed, Expired, Denied }
 
 /** Trakt 设置页状态（ViewModel 暴露，Composable 只渲染）。 */
 @Immutable
@@ -47,8 +50,11 @@ data class TraktSettingsUiState(
     val showSchedule: Boolean = true,
     val markWatched: Boolean = false,
     val removeOnUnfollow: Boolean = true,
-    // PKCE 授权进行中：已打开浏览器，等深链回调。
-    val waitingAuth: Boolean = false,
+    // 设备码授权进行中：userCode 非空时抽屉大字展示，后台轮询。
+    val userCode: String = "",
+    val verificationUrl: String = "",
+    val remainingSeconds: Long = 0L,
+    val connecting: Boolean = false,
     val syncing: Boolean = false,
     val error: TraktConnectError = TraktConnectError.None,
 )
@@ -57,6 +63,7 @@ data class TraktSettingsUiState(
 data class TraktSettingsActions(
     val connect: () -> Unit,
     val cancelConnect: () -> Unit,
+    val openVerificationUrl: () -> Unit,
     val disconnect: () -> Unit,
     val syncNow: () -> Unit,
     val setSyncWatchlist: (Boolean) -> Unit,
@@ -133,6 +140,7 @@ private fun TraktSettingsContent(
                         Text(
                             text = stringResource(
                                 when (state.error) {
+                                    TraktConnectError.Expired -> Res.string.trakt_error_expired
                                     TraktConnectError.Denied -> Res.string.trakt_error_denied
                                     else -> Res.string.trakt_error_failed
                                 },
@@ -141,32 +149,7 @@ private fun TraktSettingsContent(
                             color = MiuixTheme.colorScheme.error,
                         )
                     }
-                    if (state.waitingAuth) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            CircularProgressIndicator(
-                                size = 16.dp,
-                                strokeWidth = 2.dp,
-                                colors = ProgressIndicatorDefaults.progressIndicatorColors(),
-                            )
-                            Spacer(Modifier.padding(horizontal = 4.dp))
-                            Text(
-                                text = stringResource(Res.string.trakt_waiting_auth),
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            )
-                        }
-                        Button(
-                            onClick = actions.cancelConnect,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(),
-                        ) {
-                            Text(stringResource(Res.string.common_cancel))
-                        }
-                    } else if (state.connected) {
+                    if (state.connected) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Button(
                                 onClick = actions.syncNow,
@@ -191,13 +174,13 @@ private fun TraktSettingsContent(
                     } else {
                         Button(
                             onClick = actions.connect,
-                            enabled = state.configured,
+                            enabled = state.configured && !state.connecting,
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColorsPrimary(),
                         ) {
                             Text(
                                 stringResource(
-                                    Res.string.trakt_connect,
+                                    if (state.connecting) Res.string.trakt_connecting else Res.string.trakt_connect,
                                 ),
                             )
                         }
@@ -249,6 +232,94 @@ private fun TraktSettingsContent(
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             modifier = Modifier.padding(horizontal = 28.dp),
+        )
+        if (state.connecting || state.userCode.isNotEmpty()) {
+            TraktDeviceCodeSheet(state = state, actions = actions)
+        }
+
+    }
+}
+
+/** 设备码连接抽屉：大字 userCode + 打开授权页，后台轮询自动连上。 */
+@Composable
+private fun TraktDeviceCodeSheet(
+    state: TraktSettingsUiState,
+    actions: TraktSettingsActions,
+) {
+    AVBoxBottomSheet(
+        onDismissRequest = actions.cancelConnect,
+        title = stringResource(Res.string.settings_trakt_title),
+    ) {
+        SettingsGroup(
+            title = null,
+            modifier = Modifier.padding(bottom = 16.dp),
+            cardHorizontalPadding = 0.dp,
+        ) {
+            SettingsCard(SettingsCardPosition.SINGLE) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.trakt_device_authorize_title),
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (state.userCode.isEmpty()) {
+                        CircularProgressIndicator(
+                            size = 24.dp,
+                            strokeWidth = 2.dp,
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(),
+                        )
+                    } else {
+                        Text(
+                            text = state.userCode.chunked(4).joinToString(" "),
+                            style = MiuixTheme.textStyles.title1,
+                            fontWeight = FontWeight.Bold,
+                            color = MiuixTheme.colorScheme.onSurfaceContainer,
+                            textAlign = TextAlign.Center,
+                        )
+                        val minutes = state.remainingSeconds / 60L
+                        val seconds = state.remainingSeconds % 60L
+                        Text(
+                            text = stringResource(
+                                Res.string.trakt_device_waiting_remaining,
+                                "$minutes:${seconds.toString().padStart(2, '0')}",
+                            ),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = actions.cancelConnect,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(),
+                        ) {
+                            Text(stringResource(Res.string.common_cancel))
+                        }
+                        Button(
+                            onClick = actions.openVerificationUrl,
+                            enabled = state.verificationUrl.isNotEmpty(),
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColorsPrimary(),
+                        ) {
+                            Text(stringResource(Res.string.trakt_open_authorization))
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            text = stringResource(Res.string.trakt_device_hint),
+            style = MiuixTheme.textStyles.body2,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         )
     }
 }

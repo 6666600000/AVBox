@@ -272,7 +272,6 @@ fun HomeGridLayout(
                                 onClick = { onCardClick(video) },
                                 onLongClick = { onCardLongClick(video) },
                                 style = VodCardStyle.Stacked,
-                                showRatingBadges = true,
                             )
                         }
                         item(key = "more_$tabId", span = { GridItemSpan(maxLineSpan) }) {

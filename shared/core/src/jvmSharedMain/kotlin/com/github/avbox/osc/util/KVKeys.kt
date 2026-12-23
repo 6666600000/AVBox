@@ -143,9 +143,9 @@ object KVKeys {
     const val TMDB_IMAGE_BASE_DEFAULT = "https://images.tmdb.org/t/p"
 
     // Trakt token 与同步状态（只登记 KVKeys，不进 SettingsKeys 设置域名单/备份）。
-    // TRAKT_CLIENT_ID/SECRET 为旧版自填凭据键，仅保留常量供 TraktSettingsStore 清理残留。
-    const val TRAKT_PKCE_VERIFIER = "trakt_pkce_verifier"
-    const val TRAKT_PKCE_STATE = "trakt_pkce_state"
+    // TRAKT_CLIENT_ID/SECRET 与临时授权键仅保留常量供 TraktSettingsStore 清理旧残留。
+    const val TRAKT_LEGACY_AUTH_VERIFIER = "trakt_pkce_verifier"
+    const val TRAKT_LEGACY_AUTH_STATE = "trakt_pkce_state"
     const val TRAKT_CLIENT_ID = "trakt_client_id"
     const val TRAKT_CLIENT_SECRET = "trakt_client_secret"
     const val TRAKT_ACCESS_TOKEN = "trakt_access_token"

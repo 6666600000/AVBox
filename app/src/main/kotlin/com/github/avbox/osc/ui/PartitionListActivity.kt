@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -64,6 +66,7 @@ import kotlinx.coroutines.withContext
 import com.github.avbox.osc.ui.page.jumpToSearch
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
@@ -212,7 +215,24 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
 
     AppTopBarScaffold(
         containerColor = MiuixTheme.colorScheme.surface,
-        largeTitle = title,
+        // 分区标题与首页分区标题统一（用户拍板）：不用官方
+        // largeTitle 32sp 大标题，降 title4 18sp Bold 入
+        // bottomContent 左对齐网格左线（页边距 12dp），
+        // 网格随之上移；顶栏返回/筛选保留，折叠关闭。
+        collapseEnabled = false,
+        bottomContent = {
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.title4,
+                fontWeight = FontWeight.Bold,
+                color = MiuixTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 4.dp),
+            )
+        },
         navigationIcon = {
             BarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back)) { onBack() }
         },
