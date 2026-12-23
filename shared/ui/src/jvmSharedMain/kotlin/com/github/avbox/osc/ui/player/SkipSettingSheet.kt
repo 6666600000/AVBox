@@ -26,6 +26,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: () -> Unit) {
     PlayerDialog(
+        rightInLandscape = true,
         onDismiss = onDismiss,
         title = stringResource(Res.string.player_skip_setting),
         // 横屏总高临界超屏（手动行+键盘避让叠加更甚），

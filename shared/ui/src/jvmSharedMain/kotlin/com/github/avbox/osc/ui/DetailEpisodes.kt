@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.TmdbEpisode
+import com.github.avbox.osc.ui.theme.ConstantDarkTheme
+import com.github.avbox.osc.ui.theme.rememberConstantDarkColors
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
@@ -854,11 +856,23 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
     }
     val pagerScope = rememberCoroutineScope()
     val pageAnimationSpec = motionSpatialSpec<Float>()
-    // 容器色不覆写走宿主官方画布/玻璃；高度内容自适应
-    // （上限 0.9 屏高 + 网格按行数封顶，见下），集少
-    // 时收拢、不再固定 0.6 屏高留空。
+    // S3/S4：全屏选集恒深色（容器+标题+内容同主题，不再
+    // 浅色白抽屉压视频），横屏靠屏幕右侧、竖屏底抽屉；
+    // 非全屏跟随详情（官方画布/玻璃采样海报）不变。
+    // 高度内容自适应（上限 0.9 屏高 + 网格按行数封顶），
+    // 集少时收拢、不再固定 0.6 屏高留空。
+    val fullscreenSheet = state.fullScreen
+    val darkContainerColor = rememberConstantDarkColors().surfaceContainer
     AVBoxBottomSheet(
         onDismissRequest = { host.onEpisodeSheetDismiss() },
+        containerColor = if (fullscreenSheet) darkContainerColor else null,
+        solidContainer = fullscreenSheet,
+        themeWrapper = if (fullscreenSheet) {
+            { content -> ConstantDarkTheme(content) }
+        } else {
+            null
+        },
+        rightInLandscape = fullscreenSheet,
         title = if (info.name.isNullOrEmpty()) {
                 stringResource(Res.string.detail_episodes)
             } else {

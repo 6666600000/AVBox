@@ -59,16 +59,17 @@ fun PlayerParamsSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.player_menu_more),
         containerColor = rememberPlayerDarkColors().surfaceContainer,
+        // S2：标题槽/材质与内容同恒深色求值，浅色下标题白字可见。
+        themeWrapper = { content -> PlayerDarkTheme(content) },
+        // S4：横屏大面板靠屏幕右侧，竖屏保持底抽屉。
+        rightInLandscape = true,
+        solidContainer = true,
     ) {
-        PlayerDarkTheme {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(
-                    start = playerDim(PlayerDims.VS_30),
-                    end = playerDim(PlayerDims.VS_30),
-                    bottom = playerDim(PlayerDims.VS_30),
-                ),
+                // M4：删自带 VS_30 横距，宿主 insideMargin 已承担。
+                .padding(bottom = playerDim(PlayerDims.VS_30)),
         ) {
             if (sheet.picture != null) {
                 // 官方 TabRowWithContour（深色弹窗面上的描边轨道）；
@@ -86,9 +87,7 @@ fun PlayerParamsSheet(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
-                    ),
+                    // M4：TabRow 颜色回官方默认（example 全默认）。
                     // 分段全改胶囊圆角（半径 = 官方高度一半）。
                     cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
                 )
@@ -98,7 +97,6 @@ fun PlayerParamsSheet(
                 ParamsTab.Playback -> PlaybackParams(sheet, decodeChoice, osdVisible, onToggleOsd, onDismiss)
                 ParamsTab.Picture -> sheet.picture?.let { PictureParams(it) }
             }
-        }
         }
     }
 }

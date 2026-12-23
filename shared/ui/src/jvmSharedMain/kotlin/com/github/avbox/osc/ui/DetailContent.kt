@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.theme.ConstantDarkTheme
 import com.github.avbox.osc.ui.components.FollowReminderSheet
 import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterSize
@@ -457,6 +458,10 @@ private fun DetailInlineHeader(
     // DetailInlineCardPosterLeft）。样式二/flat 不进卡，
     // 保持原 padding 与透明底（样式二保留不动）。
     if (cardFlow) {
+        // S5：小窗头部卡恒深色（卡面/文字/描边同深色档，
+        // 不再白卡浮恒深画布）；简介只留底部简介区一处，
+        // 头部不再重复渲染（样式二/flat 无底部区，不受影响）。
+        ConstantDarkTheme {
         Card(
             modifier = modifier
                 .fillMaxWidth()
@@ -483,7 +488,7 @@ private fun DetailInlineHeader(
             DetailInlineHeaderContent(
                 info = info,
                 state = state,
-                description = description,
+                description = null,
                 host = host,
                 onFollow = onFollow,
                 onTmdbMatch = onTmdbMatch,
@@ -493,6 +498,7 @@ private fun DetailInlineHeader(
                 posterAlpha = posterAlpha,
                 meta = meta,
             )
+        }
         }
         return
     }

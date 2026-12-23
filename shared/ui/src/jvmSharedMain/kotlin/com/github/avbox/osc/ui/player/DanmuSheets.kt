@@ -40,6 +40,7 @@ private val DANMU_SPEEDS = listOf(2.4f, 1.8f, 1.5f, 1.0f)
 @Composable
 fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
     PlayerDialog(
+        rightInLandscape = true,
         onDismiss = onDismiss,
         title = stringResource(Res.string.danmu_settings),
         // 横屏总高（标题+内距+重置行+7 行）超常见横屏高，
@@ -228,7 +229,7 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
         onDispose { DanmuSource.cancel() }
     }
 
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(onDismiss = onDismiss, rightInLandscape = true) {
         val dismiss = LocalPlayerSheetDismiss.current
         SheetPanel(
                 width = playerDim(PlayerDims.VS_960),

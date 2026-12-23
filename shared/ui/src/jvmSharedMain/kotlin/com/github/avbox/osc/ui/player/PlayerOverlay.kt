@@ -78,6 +78,10 @@ fun PlayerOverlay(
     showCast: Boolean = true,
 ) {
     val screenWidthPx = with(LocalDensity.current) { screenWidthDp().dp.toPx().roundToInt() }
+    // S1 常暗收口：顶栏/底栏/提示层整包恒深色，浅色主题下
+    // 进度填充回白色、底栏白字（seek 形态不动）；面板宿主
+    // 在根 popupHost 渲染，另经 themeWrapper 恒深色。
+    PlayerDarkTheme {
     CompositionLocalProvider(LocalPlayerIconSet provides PlayerIconSet.of(state.playerIconSetCode)) {
     BoxWithConstraints(
         Modifier
@@ -292,6 +296,7 @@ fun PlayerOverlay(
         state.subtitleSearchSheet?.let { sheet ->
             subtitleSearchSheet(sheet) { state.dismissSubtitleSearchSheet() }
         }
+    }
     }
     }
 

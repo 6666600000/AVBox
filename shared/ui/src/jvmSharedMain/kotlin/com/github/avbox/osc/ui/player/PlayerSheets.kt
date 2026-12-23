@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui.player
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.OverlayRequest
@@ -89,12 +90,23 @@ fun PlayerDialog(
     // 顶部行会被裁且无从滚动；自带定高/内滚的面板
     // （弹幕搜索/选集）保持 false 防嵌套滚动。
     isScrollable: Boolean = false,
+    // 横屏大面板靠右 opt-in：弹幕/跳过/字幕等设置类面板传
+    // true；短单选/投屏等模态小面板保持官方对话框语义。
+    rightInLandscape: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     OverlayRequest(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
-        variant = SheetVariant.CENTER,
+        // S4：横屏大面板靠屏幕右侧（自创容器，官方无右侧
+        // 抽屉；行内官方组件），竖屏保持官方 GlassDialog。
+        variant = if (rightInLandscape && screenOrientationLandscape()) {
+            SheetVariant.RIGHT
+        } else {
+            SheetVariant.CENTER
+        },
+        // RIGHT 容器标题走 req.title；CENTER 走官方 dialogTitle 槽。
+        title = title,
         dialogTitle = title,
         isScrollable = isScrollable,
         // 永不采样视频：不捕获页级 backdrop，官方不透明回退。

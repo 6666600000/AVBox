@@ -68,7 +68,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
         mutableStateOf(if (d == 0) "0" else (d / 1000.0).toString())
     }
 
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(onDismiss = onDismiss, rightInLandscape = true) {
         val dismiss = LocalPlayerSheetDismiss.current
         val dismissThen = LocalPlayerSheetDismissThen.current
         SheetPanel(width = playerDim(PlayerDims.VS_640)) {
@@ -340,7 +340,7 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
             }
     }
 
-    PlayerDialog(onDismiss = onDismiss) {
+    PlayerDialog(onDismiss = onDismiss, rightInLandscape = true) {
         val dismiss = LocalPlayerSheetDismiss.current
         SheetPanel(
                 width = playerDim(PlayerDims.VS_960),

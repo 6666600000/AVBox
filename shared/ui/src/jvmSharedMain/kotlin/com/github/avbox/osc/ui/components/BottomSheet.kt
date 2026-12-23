@@ -1,6 +1,26 @@
 package com.github.avbox.osc.ui.components
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import com.github.avbox.osc.ui.platform.screenOrientationLandscape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -90,8 +110,14 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
  * PopupLayout 注册根 popupStates，
  * 由 MiuixPopupHost 排在 dialogStates 之后渲染，恒在
  * 抽屉/对话框之上，且其不可见消费层挡住下层点击穿透。
- * 原 END 右侧抽屉自研已停用：播放选集/参数等一律走官方
- * GlassBottomSheet 底抽屉。
+ * 右侧面板（SheetVariant.RIGHT）：Miuix 官方仓库无右侧抽屉
+ * 宿主（example 只有 GlassBottomSheet/GlassDialog），此为
+ * 用户已定的自创容器例外——容器自研（靠屏幕右侧、滑入/
+ * 滑出、Scrim、返回关闭），行内仍用官方组件；经官方
+ * MiuixPopupUtils.DialogLayout 注册根 dialogStates 渲染，
+ * 栈序/退场看门狗与底抽屉共用同一 SheetHostState。
+ * 横屏大面板（播放选集/参数/线路/弹幕等）走右侧，竖屏
+ * 保持官方底抽屉。
  */
 
 @Composable
@@ -107,10 +133,15 @@ fun AVBoxBottomSheet(
     // 不再透出海报的玻璃采样底。
     solidContainer: Boolean = false,
     headerContent: (@Composable () -> Unit)? = null,
+    // 主题包装透传（同 OverlayRequest.themeWrapper）：宿主渲染
+    // 位在发起子树之外，标题/材质/容器色须与内容同主题求值；
+    // 播放器面板传恒深色，浅色主题下标题不再不可见。
+    themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
+    // 横屏大面板靠屏幕右侧（自创容器，见文件头）；竖屏保持
+    // 官方 GlassBottomSheet 底抽屉。默认关，普通抽屉不受影响。
+    rightInLandscape: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // 官方只有底部抽屉形态：原 END 右抽屉（播放选集/参数等）
-    // 统一改走 GlassBottomSheet 宿主，回调/返回顺序不变。
     OverlayRequest(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -119,7 +150,12 @@ fun AVBoxBottomSheet(
         isScrollable = isScrollable,
         solidContainer = solidContainer,
         headerContent = headerContent,
-        variant = SheetVariant.BOTTOM,
+        variant = if (rightInLandscape && screenOrientationLandscape()) {
+            SheetVariant.RIGHT
+        } else {
+            SheetVariant.BOTTOM
+        },
+        themeWrapper = themeWrapper,
         content = content,
     )
 }
@@ -241,7 +277,7 @@ fun optionCardPosition(index: Int, size: Int): SettingsCardPosition = when {
 // 官方 DialogDefaults.MaxWidth=420dp。
 private val DialogMaxWidth = DialogDefaults.MaxWidth
 
-enum class SheetVariant { BOTTOM, CENTER }
+enum class SheetVariant { BOTTOM, CENTER, RIGHT }
 
 class SheetRequest(
     val id: Any,
@@ -464,6 +500,7 @@ private fun SheetEntry(state: SheetHostState, entry: SheetHostState.Entry) {
     when (entry.request.variant) {
         SheetVariant.BOTTOM -> OfficialBottomSheet(state, entry)
         SheetVariant.CENTER -> OfficialDialog(state, entry)
+        SheetVariant.RIGHT -> RightPanel(state, entry)
     }
 }
 
@@ -616,6 +653,125 @@ private fun OfficialDialog(state: SheetHostState, entry: SheetHostState.Entry) {
         // minWidth 亦官方（原自创 280dp 退役）。
     ) {
         SheetRequestContent(state, req)
+    }
+}
+
+
+/**
+ * 右侧面板容器（自创例外，官方无右侧抽屉）：靠屏幕右侧、
+ * 圆角/Scrim 对齐官方底抽屉档（BottomSheetDefaults
+ * .cornerRadius=28dp、黑 20% Scrim，rc06
+ * BottomSheetContentLayout.kt:1365 / GlassDialogDefaults
+ * .ScrimColor 口径），经官方 DialogLayout 注册根宿主，
+ * 挂载首帧 show=false 下一帧 true（同官方时序防整页
+ * 模糊/面板不出现），退场滑出播完 finish、看门狗兜底。行内组件仍官方，内容经 SheetRequestContent
+ * 喂宿主 locals（关闭回调/嵌套栈）。
+ */
+@Composable
+private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
+    val req = entry.request
+    val visible = remember(req.id) { mutableStateOf(true) }
+    var entered by remember(req.id) { mutableStateOf(false) }
+    LaunchedEffect(req.id) { entered = true }
+    val show = entered && !entry.closing
+    // 退场：滑出动画播完再 finish；看门狗兜底防请求残留。
+    LaunchedEffect(entry.closing, entered) {
+        if (!entry.closing) return@LaunchedEffect
+        if (!entered) {
+            state.finish(req.id)
+            return@LaunchedEffect
+        }
+        delay(320L)
+        if (entry.closing && state.entries.any { it === entry }) {
+            state.finish(req.id)
+        }
+    }
+    val slide by animateFloatAsState(
+        targetValue = if (show) 0f else 1f,
+        animationSpec = tween(durationMillis = 280),
+        label = "rightPanelSlide",
+    )
+    PlatformBackHandler(enabled = !entry.closing) { state.requestDismiss(req.id) }
+    // DialogLayout 注册 dialogStates 与官方底抽屉同层同序，
+    // 菜单（popupStates）仍在其上、嵌套对话框按注册序叠放；
+    // 不用 PopupLayout（会把面板抬到菜单层盖住嵌套菜单）。
+    MiuixPopupUtils.DialogLayout(
+        visible = visible,
+        enableWindowDim = false,
+        enableAutoLargeScreen = false,
+        enterTransition = EnterTransition.None,
+        exitTransition = ExitTransition.None,
+        renderInRootScaffold = true,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val panelWidth = (maxWidth * 0.36f).coerceIn(300.dp, 420.dp)
+            // Scrim：官方黑 20%，随滑入进度淡入；点按关闭
+            // （不可关闭时 requestDismiss 只回调，旧宿主语义）。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GlassBottomSheetDefaults.ScrimColor.copy(alpha = 0.2f * (1f - slide)))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { state.requestDismiss(req.id) },
+            )
+            Column(
+                modifier = req.modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 16.dp)
+                    .offset(x = panelWidth * slide)
+                    .width(panelWidth)
+                    .fillMaxHeight(0.94f)
+                    .clip(RoundedCornerShape(BottomSheetDefaults.cornerRadius))
+                    .background(
+                        req.containerColor ?: GlassBottomSheetDefaults.containerColor(),
+                    )
+                    // 横屏导航栏/挖孔在侧边：内容吃 systemBars
+                    // inset 不被压住（官方宿主内部处理，侧面板自加）。
+                    .windowInsetsPadding(WindowInsets.systemBars)
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                if (req.title != null || req.headerContent != null) {
+                    req.title?.let { panelTitle ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = panelTitle,
+                                style = MiuixTheme.textStyles.title4,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = "×",
+                                style = MiuixTheme.textStyles.title3,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                    ) { state.requestDismiss(req.id) }
+                                    .padding(horizontal = 10.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    req.headerContent?.let { header ->
+                        SheetRequestLocals(state, req) { header() }
+                    }
+                }
+                // 内容区吃满面板剩余高，长内容在面板内滚动，
+                // 不撑出屏幕（底抽屉由官方宿主封顶，此处自封）。
+                Box(modifier = Modifier.weight(1f)) {
+                    SheetRequestContent(state, req)
+                }
+            }
+        }
     }
 }
 
