@@ -230,16 +230,11 @@ fun ConfigManageScreen(
                 }
             }
         },
-    ) { topPad, _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = { focusManager.clearFocus() })
-                },
-        ) {
-            // TabRow 变体（官方 example TabRowSection）：页面灰底
-            // 用 TabRow，TabRowWithContour 只用于白卡内描边轨道。
+        // 分段钉顶栏下（官方 bottomContent，example GlassPage
+        // TabRow 同款 padding top6/bottom12）。TabRow 变体
+        // （官方 example TabRowSection）：页面灰底用 TabRow，
+        // TabRowWithContour 只用于白卡内描边轨道。
+        bottomContent = {
             TabRow(
                 tabs = buildList {
                     add(stringResource(Res.string.common_vod))
@@ -251,10 +246,21 @@ fun ConfigManageScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = topPad + 12.dp),
-                // 分段全改胶囊圆角（半径 = 官方高度一半）。
+                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
+                // 分段全改胶囊圆角（半径 = 官方高度一半，用户拍板值）。
                 cornerRadius = TabRowDefaults.TabRowHeight / 2,
             )
+        },
+    ) { topPad, _ ->
+        // 分段已迁入顶栏 bottomContent（M10），topPad 含其高。
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topPad)
+                .pointerInput(Unit) {
+                    detectTapGestures(onTap = { focusManager.clearFocus() })
+                },
+        ) {
             val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
             val segmentEffectsSpec = motionEffectsSpec<Float>()
             AnimatedContent(

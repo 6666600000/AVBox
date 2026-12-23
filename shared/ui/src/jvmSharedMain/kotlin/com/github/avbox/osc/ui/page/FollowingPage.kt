@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbPosterCache
@@ -156,16 +155,27 @@ fun FollowingPage(
                 }
             }
         },
-    ) { topPad, _ ->
-        Column(modifier = Modifier.fillMaxSize()) {
+        // 星期条钉顶栏下（官方 bottomContent，example GlassPage
+        // 次行同款 padding top6/bottom12；navStart 已由
+        // topBarStartInset 承担，行内只留页边距 12）。
+        bottomContent = {
             if (items.isNotEmpty()) {
                 WeekdayFilterBar(
-                    topPad = topPad,
-                    navStart = navStart,
                     items = items,
                     selectedDay = selectedDay,
                     onSelectDay = onSelectDay,
                 )
+            }
+        },
+    ) { topPad, _ ->
+        // 星期条已迁入顶栏 bottomContent（M10），topPad 含其高
+        // （空列表时 bottomContent 为空、topPad 随之收起）。
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topPad),
+        ) {
+            if (items.isNotEmpty()) {
                 val currentDay = selectedDay
                 // 分组标题官方 SmallTitle（subtitle Bold/onBackgroundVariant，
                 // 默认 insideMargin 28x8 = 页边距12+卡内距16 文字列）。
@@ -175,7 +185,7 @@ fun FollowingPage(
                     } else {
                         stringResource(Res.string.following_section_day, dayLabels[currentDay], visible.size)
                     },
-                    modifier = Modifier.padding(start = navStart, top = 4.dp),
+                    modifier = Modifier.padding(start = navStart),
                 )
             }
             when {
@@ -310,8 +320,6 @@ fun FollowingPage(
 
 @Composable
 private fun WeekdayFilterBar(
-    topPad: Dp,
-    navStart: Dp,
     items: List<FollowEntry>,
     selectedDay: Int?,
     onSelectDay: (Int?) -> Unit,
@@ -322,7 +330,7 @@ private fun WeekdayFilterBar(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp + navStart, end = 12.dp, top = topPad + 8.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
     ) {
         WeekdayChip(
             label = stringResource(Res.string.following_week),

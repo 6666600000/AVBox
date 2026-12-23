@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -104,7 +103,6 @@ import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SearchBarDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -114,7 +112,6 @@ import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.squircle.squircleClip
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
@@ -128,8 +125,6 @@ private val HomeTopBarControlSpacing = 8.dp
 // 首页顶栏左右控件同高：左侧订阅源胶囊与右侧圆形钮共用官方
 // GlassTopAppBar 按钮高，避免胶囊与圆钮上下边错位。
 private val HomeTopBarControlHeight = GlassTopAppBarDefaults.ButtonSize
-
-private val HomeCapsuleArrowInset = 5.dp
 
 @Composable
 fun HomePage(
@@ -659,10 +654,10 @@ private fun PartitionSection(
                 modifier = Modifier.weight(1f),
             )
             if (onOpenAll != null) {
+                // 胶囊尾箭头全站去除（M9）：「全部」只留文字。
                 HomeCapsule(
                     text = stringResource(Res.string.common_all),
                     onClick = onOpenAll,
-                    trailingArrow = true,
                 )
             }
         }
@@ -746,7 +741,7 @@ private fun HomeCategoryChips(
             items(sorts) { sort ->
                 // 分类 chip 复用 MiuixChip（无选中态，官方 Button
                 // 本体/buttonColors 默认面）；HomeCapsule 只留分区
-                // 「全部」尾箭头形态。
+                // 「全部」玻璃胶囊形态。
                 MiuixChip(
                     label = sort.name ?: "",
                     selected = false,
@@ -766,15 +761,12 @@ private fun HomeCapsule(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    trailingArrow: Boolean = false,
     fontWeight: FontWeight = FontWeight.Normal,
 ) {
-    // 分类底全改胶囊：本行高恒 40dp（heightIn min 40 +
-    // 纵距 8×2 内含 body2/20dp 图标），圆角 20dp 即真
-    // 胶囊（MiuixChip 实际高约 46–50dp，胶囊档另取足量
-    // 半径，见 MiuixChipCapsuleCornerRadius）；首页压
-    // Hero 背景保留玻璃面与
-    // 尾箭头，故不走 MiuixChip 本体。
+    // 分类底全改胶囊：圆角 20dp 即真胶囊（MiuixChip 实际
+    // 高约 46–50dp，胶囊档另取足量半径，见
+    // MiuixChipCapsuleCornerRadius）；首页压 Hero 背景保留
+    // 玻璃面，故不走 MiuixChip 本体。无尾箭头（M9）。
     Row(
         modifier = modifier
             .miuixGlassBar(
@@ -799,15 +791,5 @@ private fun HomeCapsule(
             color = MiuixTheme.colorScheme.onSecondaryVariant,
             maxLines = 1,
         )
-        if (trailingArrow) {
-            Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
-                contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSecondaryVariant,
-                modifier = Modifier
-                    .size(16.dp)
-                    .offset(x = HomeCapsuleArrowInset),
-            )
-        }
     }
 }

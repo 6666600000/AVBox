@@ -67,14 +67,15 @@ import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
-// 弹窗面板：并入统一弹窗宿主（OverlayRequest CENTER，官方
+// 弹窗面板：并入统一弹窗宿主（OverlayRequest CENTER/RIGHT，官方
 // GlassDialog 全默认形态）——largeScreen 不传（官方按窗口尺寸
 // 判定：手机竖/横屏均为底部贴附档，大屏才居中）、maxWidth/
 // outsideMargin/containerColor/insideMargin 全官方默认，各面板
 // 内容不再自带 VS_30 横距/边缘纵距以免双叠；标题走官方 title
 // 槽（title4 Medium 居中 + 底部 12dp）。backdrop 恒 null（视频
 // SurfaceView 采样不到，永不采样），走官方不透明回退；恒深色
-// 经 themeWrapper 包住整个官方面板（材质/底色与内容同主题）。
+// 经 themeWrapper 双包（注册位求值容器/材质参数，渲染
+// lambda 内再包内容，见 BottomSheet SheetThemed）。
 // 挂载首帧 show=false 下一帧 true 的官方时序与 900ms 退场
 // 看门狗由统一宿主承担（防 1.4.120 整页模糊/面板不出现复现，
 // 勿删），不再自持第二套状态机；多面板同时打开按栈序叠放。
@@ -145,7 +146,9 @@ fun SheetPanel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // 面板表面由官方 GlassDialog 提供，不再自绘第二层玻璃面；
+    // 面板表面由官方宿主提供，不再自绘第二层玻璃面；内容
+    // 主题已由宿主 themeWrapper 渲染位双包保证，此处
+    // PlayerDarkTheme 为冗余保留（少动，防宿主外预览）。
     // 宽度钳官方上限 420dp（存量 480/520/640/960 缩放宽
     // 一律钳制，窄于上限时保持原宽）；官方 maxWidth 含
     // insideMargin，内容实际可用宽上限为 420-48=372dp，
@@ -360,6 +363,7 @@ fun SheetActionButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: Dp = 0.dp,
     iconRes: DrawableResource? = null,
     iconSymbol: VariableSymbol? = null,
 ) {
@@ -375,6 +379,7 @@ fun SheetActionButton(
         iconRes = iconRes,
         iconSymbol = iconSymbol,
         selected = flashing,
+        contentPadding = contentPadding,
         onClick = {
             flashing = true
             onClick()
@@ -431,6 +436,10 @@ fun SheetChipRow(
                 selected = idx == selected,
                 onClick = { onSelect(idx) },
                 modifier = Modifier.weight(1f),
+                // 窄钮偏离登记：多钮均分行宽，官方横内距
+                // 16dp×2 挤截文字（弹幕速度钮实机），窄钮
+                // 横内距收 VS_10；全宽钮保留官方 16dp。
+                contentPadding = playerDim(PlayerDims.VS_10),
             )
         }
     }
@@ -444,7 +453,7 @@ fun SheetStepper(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SheetButton("-", onClick = onMinus, modifier = Modifier.width(ButtonDefaults.MinWidth))
+        SheetButton("-", onClick = onMinus, modifier = Modifier.width(ButtonDefaults.MinWidth), contentPadding = playerDim(PlayerDims.VS_10))
         Text(
             text = valueText,
             color = MiuixTheme.colorScheme.onSurface,
@@ -452,7 +461,7 @@ fun SheetStepper(
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        SheetButton("+", onClick = onPlus, modifier = Modifier.width(ButtonDefaults.MinWidth))
+        SheetButton("+", onClick = onPlus, modifier = Modifier.width(ButtonDefaults.MinWidth), contentPadding = playerDim(PlayerDims.VS_10))
     }
 }
 

@@ -143,7 +143,9 @@ fun LayoutSwitchAction(
 }
 
 // 官方 NavigationRail expanded 形态在竖版结果页的宽度：
-// 官方 ExpandedWidth 240dp 为宽屏档，手机竖版取 160dp，
+// 登记偏离（用户 2026-12-23 拍板案A）：官方 ExpandedWidth
+// 240dp（rc06 basic/NavigationRail.kt）为宽屏档，390dp 竖屏
+// 只剩约 150dp 内容区不可用，故保留 160dp，
 // expanded pill 内标签可用宽约 64dp（160-双侧 margin12-
 // 双侧 content padding14-图标28-间距16），站点名可读；
 // 原自组 rail 140dp 套官方 pill 标签只剩约 44dp。

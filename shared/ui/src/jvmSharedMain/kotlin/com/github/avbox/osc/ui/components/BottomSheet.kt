@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.animation.EnterTransition
@@ -133,9 +135,9 @@ fun AVBoxBottomSheet(
     // 不再透出海报的玻璃采样底。
     solidContainer: Boolean = false,
     headerContent: (@Composable () -> Unit)? = null,
-    // 主题包装透传（同 OverlayRequest.themeWrapper）：宿主渲染
-    // 位在发起子树之外，标题/材质/容器色须与内容同主题求值；
-    // 播放器面板传恒深色，浅色主题下标题不再不可见。
+    // 主题包装透传（同 OverlayRequest.themeWrapper，双包机制
+    // 见 SheetThemed）：播放器面板传恒深色，容器/标题/内容
+    // 同主题求值，浅色主题下不再黑标题/白容器分裂。
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     // 横屏大面板靠屏幕右侧（自创容器，见文件头）；竖屏保持
     // 官方 GlassBottomSheet 底抽屉。默认关，普通抽屉不受影响。
@@ -180,9 +182,9 @@ fun OverlayRequest(
     // 纯色容器（见 AVBoxBottomSheet）：backdrop 置空走官方
     // 不透明纯色回退，不采样页级录制。
     solidContainer: Boolean = false,
-    // 主题包装（同 MenuRequest.themeWrapper）：宿主渲染位在
-    // 发起子树之外，材质/描边/底色须与内容同主题求值——
-    // PlayerDialog 传 PlayerDarkTheme 恒深色，不跟随应用主题。
+    // 主题包装（同 MenuRequest.themeWrapper，双包机制见
+    // SheetThemed）：PlayerDialog 传 PlayerDarkTheme 恒深色，
+    // 不跟随应用主题。
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -297,7 +299,7 @@ class SheetRequest(
     val content: @Composable ColumnScope.() -> Unit,
     /** 发起点捕获的模糊抑制状态；内容子树在注入范围外渲染，须随请求带入。 */
     val blurSuppression: OverlayBlurSuppressionState? = null,
-    /** 主题包装：包住整个官方面板渲染（材质/底色与内容同主题）。 */
+    /** 主题包装：注册点与渲染 lambda 内双包（见 SheetThemed）。 */
     val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 )
 
@@ -460,9 +462,11 @@ fun SheetHost(state: SheetHostState) {
     Box(modifier = Modifier.fillMaxSize()) {
         entries.forEach { entry ->
             key(entry.request.id) {
-                // themeWrapper 包住整个官方面板：材质/描边/底色
-                // 在包装主题内求值，与内容同主题（PlayerDialog
-                // 恒深色）；普通请求为 null 跟随应用主题。
+                // themeWrapper 注册点外层包：容器色/描边/材质等
+                // 参数在此求值（参数捕获靠它）；但内容 lambda
+                // 在根 Scaffold 组合、CompositionLocal 不随行，
+                // 渲染位须再包一层（SheetThemed），只包此处
+                // 会分裂成深容器+黑标题+浅行（1.4.144 实机）。
                 val wrapper = entry.request.themeWrapper
                 if (wrapper != null) {
                     wrapper { SheetEntry(state, entry) }
@@ -571,6 +575,50 @@ private fun rememberOfficialSheetShow(
     return entered && !entry.closing
 }
 
+/**
+ * themeWrapper 双包的渲染位一半：BOTTOM/CENTER/RIGHT 宿主
+ * renderInRootScaffold=true，内容 lambda 在根 Scaffold 的
+ * MiuixPopupHost 组合，注册点外层 wrapper 的
+ * CompositionLocal（MiuixTheme 等）不随行。故渲染 lambda
+ * 内部（RightPanel DialogLayout 体、SheetRequestContent、
+ * headerBottomContent）再应用一次 req.themeWrapper，容器/
+ * 标题/内容同主题；注册点外层保留，容器色/描边/材质参数
+ * 在注册位求值靠它。普通请求 wrapper=null 原样渲染。
+ */
+@Composable
+private fun SheetThemed(req: SheetRequest, content: @Composable () -> Unit) {
+    val wrapper = req.themeWrapper
+    if (wrapper != null) wrapper(content) else content()
+}
+
+/**
+ * BOTTOM 自渲染标题：官方 GlassBottomSheet 无 titleColor、
+ * 标题在内容 lambda 外（根宿主位）渲染，wrapper 主题到不了
+ * 标题槽。故 wrapper!=null 时官方 title 传 null，改在
+ * headerBottomContent 内 wrapper 中自渲染，照 rc06 官方
+ * TitleAndActionsRow 值（BottomSheetContentLayout.kt
+ * v0.9.5-rc06:1279-1301）：title4 字号 Medium 居中
+ * onSurface，top 6dp / bottom 12dp。无 wrapper 的普通
+ * 底抽屉保持官方标题路径不变。
+ */
+@Composable
+private fun SheetSelfTitle(title: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = title,
+            fontSize = MiuixTheme.textStyles.title4.fontSize,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            color = MiuixTheme.colorScheme.onSurface,
+        )
+    }
+}
+
 @Composable
 private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Entry) {
     val req = entry.request
@@ -587,7 +635,9 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
         // 高度上限走官方 GlassBottomSheet 内部约束，不再自叠
         // 90% 窗高上限。
         modifier = req.modifier,
-        title = req.title,
+        // wrapper 非空时标题改 headerBottomContent 内自渲染
+        // （SheetSelfTitle），官方标题槽在 wrapper 外会黑字。
+        title = if (req.themeWrapper == null) req.title else null,
         // 官方默认：注册最外层 Scaffold（AppThemeHost 根
         // Scaffold 的 MiuixPopupHost），不再自带临时 Scaffold。
         renderInRootScaffold = true,
@@ -615,8 +665,15 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
         // header 走官方 headerBottomContent 槽（标题行之下固定区），
         // 宿主 locals 显式带入（同正文）。
         headerBottomContent = {
-            req.headerContent?.let { header ->
-                SheetRequestLocals(state, req) { header() }
+            SheetThemed(req) {
+                Column {
+                    if (req.themeWrapper != null) {
+                        req.title?.let { SheetSelfTitle(it) }
+                    }
+                    req.headerContent?.let { header ->
+                        SheetRequestLocals(state, req) { header() }
+                    }
+                }
             }
         },
     ) {
@@ -703,6 +760,9 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
         exitTransition = ExitTransition.None,
         renderInRootScaffold = true,
     ) {
+        // 渲染位再包 wrapper：容器色/标题/内容同主题（双包，
+        // 见 SheetThemed），否则深容器+黑标题+浅行分裂。
+        SheetThemed(req) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val panelWidth = (maxWidth * 0.36f).coerceIn(300.dp, 420.dp)
             // Scrim：官方黑 20%，随滑入进度淡入；点按关闭
@@ -772,6 +832,7 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
                 }
             }
         }
+        }
     }
 }
 
@@ -813,6 +874,9 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest) {
     if (req.variant == SheetVariant.CENTER && !req.dismissible) {
         PlatformBackHandler { req.onDismissRequest() }
     }
+    // 渲染位再包 wrapper（双包见 SheetThemed）：正文行色
+    // 与容器/标题同主题，横竖、BOTTOM/CENTER/RIGHT 全覆盖。
+    SheetThemed(req) {
     SheetRequestLocals(state, req) {
         Column {
             if (req.isScrollable) {
@@ -829,5 +893,6 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest) {
             // 滚动时按钮不消失。
             req.footerContent?.invoke()
         }
+    }
     }
 }

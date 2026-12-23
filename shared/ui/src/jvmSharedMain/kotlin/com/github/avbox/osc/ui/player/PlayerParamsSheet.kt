@@ -50,13 +50,14 @@ fun PlayerParamsSheet(
     onToggleOsd: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // 参数弹窗恒深色：容器取深色 surfaceContainer，内容包
-    // PlayerDarkTheme（bottom sheet 本体在 components 一侧）。
+    // 参数弹窗恒深色：容器取深色 surfaceContainer，恒深色
+    // 经 themeWrapper 双包（注册位求值容器/材质，渲染
+    // lambda 内再包标题/内容，见 BottomSheet SheetThemed）。
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         title = stringResource(Res.string.player_menu_more),
         containerColor = rememberPlayerDarkColors().surfaceContainer,
-        // S2：标题槽/材质与内容同恒深色求值，浅色下标题白字可见。
+        // S2：标题/材质/内容同恒深色求值（双包），浅色下白字。
         themeWrapper = { content -> PlayerDarkTheme(content) },
         // S4：横屏大面板靠屏幕右侧，竖屏保持底抽屉。
         rightInLandscape = true,
@@ -267,6 +268,8 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
             selected = startActive,
             onClick = sheet.onSetTimeStart,
             modifier = Modifier.weight(1f),
+            // 三钮均分窄钮：横内距 VS_10 防截断（同 SheetChipRow 登记）。
+            contentPadding = playerDim(PlayerDims.VS_10),
         )
         SheetButton(
             text = timeMarkText(sheet.timeEndText, Res.string.player_time_end, Res.string.player_params_set_end),
@@ -274,12 +277,14 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
             selected = endActive,
             onClick = sheet.onSetTimeEnd,
             modifier = Modifier.weight(1f),
+            contentPadding = playerDim(PlayerDims.VS_10),
         )
         SheetActionButton(
             text = stringResource(Res.string.common_clear),
             iconSymbol = MiuixIcons.Symbol.Delete,
             onClick = sheet.onResetTime,
             modifier = Modifier.weight(1f),
+            contentPadding = playerDim(PlayerDims.VS_10),
         )
     }
 }

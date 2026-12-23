@@ -109,7 +109,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 actions.setTextSize(next)
                                 sheet.onTextSizeChange()
                             }
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)))
+                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
                         Text(
                             text = sizeText,
                             color = MiuixTheme.colorScheme.onSurface,
@@ -131,7 +131,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 actions.setTextSize(next)
                                 sheet.onTextSizeChange()
                             }
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)))
+                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
                     }
                     Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
                     Row(
@@ -154,6 +154,8 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 }
                             },
                             modifier = Modifier.width(playerDim(PlayerDims.VS_140)),
+                            // 固定宽窄钮横内距 VS_10 防截断（同 SheetChipRow 登记）。
+                            contentPadding = playerDim(PlayerDims.VS_10),
                         )
                         SheetTextAction(
                             text = stringResource(Res.string.theme_reset),
@@ -183,6 +185,8 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                                 }
                             },
                             modifier = Modifier.width(playerDim(PlayerDims.VS_140)),
+                            // 固定宽窄钮横内距 VS_10 防截断（同 SheetChipRow 登记）。
+                            contentPadding = playerDim(PlayerDims.VS_10),
                         )
                     }
                     if (exo) {
@@ -215,7 +219,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                             var time = (delayText.toDoubleOrNull() ?: 0.0) - 0.5
                             actions.setTimeDelay((time * 1000).toInt())
                             delayText = if (time == 0.0) "0" else time.toString()
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)))
+                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
                         Text(
                             text = delayText,
                             color = MiuixTheme.colorScheme.onSurface,
@@ -229,7 +233,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                             var time = (delayText.toDoubleOrNull() ?: 0.0) + 0.5
                             actions.setTimeDelay((time * 1000).toInt())
                             delayText = if (time == 0.0) "0" else time.toString()
-                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)))
+                        }, modifier = Modifier.width(playerDim(PlayerDims.VS_140)), contentPadding = playerDim(PlayerDims.VS_10))
                     }
                 }
             }

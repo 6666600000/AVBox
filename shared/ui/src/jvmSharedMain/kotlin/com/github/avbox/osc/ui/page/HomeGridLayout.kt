@@ -62,11 +62,10 @@ import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -74,8 +73,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.*
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.LoadStateActionButton
-
-val HomeGridTabRowHeight = 52.dp
 
 private val HomeTabWheelStep = 64.dp
 
@@ -140,7 +137,6 @@ fun HomeGridLayout(
                 .fillMaxSize()
                 .padding(top = topPadding),
         ) {
-            HorizontalDivider()
             HomeSortTabRow(
                 sorts = sorts,
                 selectedId = selectedSortId,
@@ -149,7 +145,6 @@ fun HomeGridLayout(
                 onFilter = { filterOpen = true },
                 startInset = navStart,
             )
-            HorizontalDivider()
             Crossfade(
                 targetState = selectedSortId,
                 animationSpec = motionEffectsSpec<Float>(),
@@ -352,19 +347,27 @@ private fun HomeSortTabRow(
     startInset: Dp,
 ) {
     if (sorts.isEmpty()) {
-        Spacer(modifier = Modifier.fillMaxWidth().height(HomeGridTabRowHeight))
+        // 空态占位与有分段时同高（官方 TabRowHeight 42 + 上距 6），
+        // 内容不跳位。
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(TabRowDefaults.TabRowHeight + 6.dp),
+        )
         return
     }
     val selectedIndex = sorts.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
     val tabListState = rememberLazyListState()
+    // 页面底分段照 example TabRowSection：页面灰底用官方
+    // TabRow（高 TabRowHeight 42dp，rc06 basic/TabRow.kt），
+    // TabRowWithContour 只用于白卡内描边轨道；无自创分隔线。
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HomeGridTabRowHeight)
-            .padding(start = startInset),
+            .padding(start = startInset, top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TabRowWithContour(
+        TabRow(
             tabs = sorts.map { it.name ?: "" },
             selectedTabIndex = selectedIndex,
             onTabSelected = { index -> onSelect(sorts[index].id.orEmpty()) },
@@ -374,8 +377,9 @@ private fun HomeSortTabRow(
                 .horizontalWheelScroll(tabListState)
                 .mouseDragScroll(tabListState),
             listState = tabListState,
-            // 分段全改胶囊圆角（半径 = 官方高度一半）。
-            cornerRadius = TabRowDefaults.TabRowWithContourHeight / 2,
+            // 分段全改胶囊圆角（半径 = 官方高度一半，用户拍板值，
+            // 非官方默认圆角）。
+            cornerRadius = TabRowDefaults.TabRowHeight / 2,
         )
         if (showFilter) {
             IconButton(

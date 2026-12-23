@@ -256,12 +256,13 @@ fun RecordsPage(
                 }
             }
         },
-    ) { topPad, _ ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            // 记录分段严格照仓库 example：页面灰画布直接放官方
-            // TabRow，不套白卡/白底（TabRowWithContour 只用于
-            // 白卡内描边轨道）；页边距 12dp，胶囊圆角为用户
-            // 拍板的全站分段形态，纯文本无图标。
+        // 分段钉顶栏下（官方 bottomContent，example GlassPage
+        // TabRow 同款 padding top6/bottom12；横向页边距 12，
+        // navStart 已由 topBarStartInset 承担不重复加）。
+        // 页面灰画布直接放官方 TabRow，不套白卡/白底
+        // （TabRowWithContour 只用于白卡内描边轨道）；胶囊
+        // 圆角为用户拍板的全站分段形态，纯文本无图标。
+        bottomContent = {
             TabRow(
                 tabs = listOf(
                     stringResource(Res.string.history_title),
@@ -273,13 +274,18 @@ fun RecordsPage(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        start = 12.dp + navStart,
-                        end = 12.dp,
-                        top = topPad + 12.dp,
-                    ),
+                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
                 cornerRadius = TabRowDefaults.TabRowHeight / 2,
             )
+        },
+    ) { topPad, _ ->
+        // 分段已迁入顶栏 bottomContent（M10），topPad 含其高，
+        // 内容整体下移 topPad，首行不被盖/不跳位。
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topPad),
+        ) {
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {

@@ -63,8 +63,9 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
  * 传 End 时面板右缘对齐锚点右缘（播放器倍速钮在底栏右侧，
  * 面板向左展开不越 SafeMargin）。
  *
- * [themeWrapper] 在根宿主渲染位包住整个 GlassPopup（材质/
- * 描边/底色与行色同主题）：播放器倍速菜单传 PlayerDarkTheme
+ * [themeWrapper] 双包：注册位包住 GlassPopup 求值材质/
+ * 描边/底色，内容 lambda 内再包一层（根 popupHost 组合、
+ * CompositionLocal 不随行）：播放器倍速菜单传 PlayerDarkTheme
  * 恒深色，不跟随浅色主题；普通菜单为 null 跟随应用主题。
  *
  * 圆角统一官方 CornerRadius 24dp，尺寸上限统一官方 sizing，
@@ -214,12 +215,23 @@ fun BoxScope.GlassMenuOverlay(request: MenuRequest, backEnabled: Boolean = reque
                 ),
                 cornerRadius = GlassPopupDefaults.CornerRadius,
                 horizontalAlignment = request.horizontalAlignment,
-                content = request.content,
+                // 内容 lambda 在根 popupHost 组合，注册位 wrapper
+                // 的 CompositionLocal 不随行（同 BottomSheet
+                // SheetThemed 双包）：内容再包一层，行色与
+                // 材质/底色同主题（倍速菜单恒深色）。
+                content = {
+                    val contentWrapper = request.themeWrapper
+                    if (contentWrapper != null) {
+                        contentWrapper { request.content(this) }
+                    } else {
+                        request.content(this)
+                    }
+                },
             )
         }
     }
-    // themeWrapper 包住整个 GlassPopup：visuals 的材质/描边/
-    // 底色在包装主题内求值，与行色同主题（倍速恒深色）。
+    // themeWrapper 注册位外层包：visuals 材质/描边/底色在此
+    // 求值；内容行色靠 content 内再包（倍速恒深色）。
     val wrapper = request.themeWrapper
     if (wrapper != null) {
         wrapper(popup)

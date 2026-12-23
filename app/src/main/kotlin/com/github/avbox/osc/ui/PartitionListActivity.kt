@@ -254,7 +254,10 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                     onCardClick = { video -> context.openVodCardOrDetail(video) },
                     onCardLongClick = { video -> vodMenu.show(video) },
                     onLoadMore = {},
-                    topPadding = topPad - 20.dp,
+                    // VideoGrid 内 contentPadding top = topPadding+12，
+                    // 故传 topPad 即全站 topPad+12 口径（原 -20 使首行
+                    // 探入顶栏预留区）。
+                    topPadding = topPad,
                 )
             }
 
@@ -295,7 +298,10 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                     onCardLongClick = { video -> vodMenu.show(video) },
                     onLoadMore = { vm.loadMore() },
                     enableLoadMore = true,
-                    topPadding = topPad - 20.dp,
+                    // VideoGrid 内 contentPadding top = topPadding+12，
+                    // 故传 topPad 即全站 topPad+12 口径（原 -20 使首行
+                    // 探入顶栏预留区）。
+                    topPadding = topPad,
                     resetKey = level,
                 )
                 }

@@ -54,6 +54,10 @@ class NavMetricsTest {
             GlassNavigationRailDefaults.Margin.value.toInt(),
             NavMetrics.MARGIN_DP,
         )
+        // rc06 NavigationBarMinimumBottomPadding（internal，无公开
+        // Defaults 可对照）：横栏预留 = 栏高 54 + 底边距下限 24。
+        assertEquals(24, NavMetrics.BOTTOM_MARGIN_DP)
+        assertEquals(78, NavMetrics.FLOATING_OVERLAY_DP)
     }
 
     @Test
@@ -64,7 +68,7 @@ class NavMetricsTest {
     @Test
     fun overlayReserve_isBarPlusMargin() {
         assertEquals(
-            NavMetrics.BAR_CROSS_DP + NavMetrics.MARGIN_DP,
+            NavMetrics.BAR_CROSS_DP + NavMetrics.BOTTOM_MARGIN_DP,
             NavMetrics.FLOATING_OVERLAY_DP,
         )
     }

@@ -103,8 +103,10 @@ fun AppTopBarScaffold(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     // 官方 bottomContent：钉在栏行之下的次行（TabRow/搜索框
-    // 形态，example GlassPage/IconPage 同款）；当前无调用方
-    // 需要次行，保留官方槽位转发，不自创等价行。
+    // 形态，example GlassPage/IconPage 同款）；记录/配置分段、
+    // 追更星期条走此槽（M10），不自创等价行。注意
+    // topBarStartInset 已作用于整个顶栏含 bottomContent，
+    // 次行内横距只留页边距、勿重复加 navStart。
     bottomContent: @Composable () -> Unit = {},
     collapseEnabled: Boolean = true,
     topBarStartInset: Dp = 0.dp,
