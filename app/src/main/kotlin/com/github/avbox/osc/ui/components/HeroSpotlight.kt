@@ -33,16 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import com.github.avbox.osc.ui.RatingBadge
 import com.github.avbox.osc.ui.platform.screenHeightDp
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,6 +54,12 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val HERO_SPOTLIGHT_PAGES_PER_SET = 100_000
 
+/**
+ * 首页 A 规范版 hero：28dp 圆角卡片（左右页边距由调用方
+ * padding 承接）、卡内底部 scrim + 左对齐标题/元信息、
+ * cookie 播放钮右下、指示点在卡外下方居中。不再全幅海报
+ * + 色晕延入内容区。
+ */
 @Composable
 fun HeroSpotlight(
     videos: List<Movie.Video>,
@@ -68,6 +69,7 @@ fun HeroSpotlight(
     onCardClick: (Movie.Video) -> Unit,
     modifier: Modifier = Modifier,
     fadeToBackdrop: Boolean = false,
+    cardHeight: Dp = heroSpotlightHeight(screenHeightDp()),
 ) {
     if (videos.isEmpty()) return
     val count = videos.size
@@ -75,7 +77,7 @@ fun HeroSpotlight(
         initialPage = count * (HERO_SPOTLIGHT_PAGES_PER_SET / 2),
         pageCount = { count * HERO_SPOTLIGHT_PAGES_PER_SET },
     )
-    val heroHeight = heroSpotlightHeight(screenHeightDp())
+    val heroHeight = cardHeight
     val current = videos[pagerState.currentPage % count]
     val scope = rememberCoroutineScope()
     var pendingPic by remember { mutableStateOf<String?>(null) }
@@ -109,10 +111,12 @@ fun HeroSpotlight(
         }
     }
 
+    Column(modifier = modifier.fillMaxWidth()) {
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .height(heroHeight),
+            .height(heroHeight)
+            .clip(RoundedCornerShape(28.dp)),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -123,27 +127,6 @@ fun HeroSpotlight(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(
-                        if (fadeToBackdrop) {
-                            Modifier
-                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                .drawWithContent {
-                                    drawContent()
-                                    drawRect(
-                                        brush = Brush.verticalGradient(
-                                            *HeroSpotlightFadeStops
-                                                .map { (position, alpha) ->
-                                                    position to Color.White.copy(alpha = 1f - alpha)
-                                                }
-                                                .toTypedArray(),
-                                        ),
-                                        blendMode = BlendMode.DstIn,
-                                    )
-                                }
-                        } else {
-                            Modifier
-                        },
-                    )
                     .clickable { onCardClick(video) },
             ) {
                 VodPoster(
@@ -168,55 +151,51 @@ fun HeroSpotlight(
                         }
                     },
                 )
-                if (!fadeToBackdrop) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    *HeroSpotlightFadeStops
-                                        .map { (position, alpha) ->
-                                            position to backdropColor.copy(alpha = alpha)
-                                        }
-                                        .toTypedArray(),
-                                ),
+                // 卡内底部 scrim：标题/元信息白字可读，不延出卡外。
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.45f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.72f),
                             ),
-                    )
-                }
+                        ),
+                )
             }
         }
-        // 加强版 hero cookie 播放钮 r34（68dp）：右下压海报，
-        // 点按同卡片进详情；避开底部居中标题/指示点行。
+        // cookie 播放钮 56dp 右下卡内，点按同卡片进详情。
         CookieBadge(
-            size = 68.dp,
+            size = 56.dp,
             containerColor = Md3Theme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 76.dp),
+                .padding(end = 16.dp, bottom = 16.dp),
             onClick = { onCardClick(current) },
         ) {
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                 contentDescription = null,
                 tint = Md3Theme.colorScheme.onPrimary,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(start = 20.dp, end = 88.dp, bottom = 20.dp),
+            horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
-            if (count > 1) {
-                HeroSpotlightDots(
-                    count = count,
-                    selected = pagerState.currentPage % count,
-                )
-            }
         }
+    }
+    if (count > 1) {
+        HeroSpotlightDots(
+            count = count,
+            selected = pagerState.currentPage % count,
+        )
+    }
     }
 }
 
@@ -240,8 +219,8 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     val logo = logoPath
     if (!logo.isNullOrEmpty()) {
         var logoAspect by remember(logo) { mutableStateOf(3f) }
-        val logoWidth = kotlin.math.sqrt(285f * 76f * logoAspect).coerceIn(190f, 365f)
-        val logoHeight = (logoWidth / logoAspect).coerceIn(50f, 98f)
+        val logoWidth = kotlin.math.sqrt(220f * 64f * logoAspect).coerceIn(140f, 260f)
+        val logoHeight = (logoWidth / logoAspect).coerceIn(36f, 72f)
         AsyncImage(
             model = TmdbImages.logoUrl(logo),
             contentDescription = video.name,
@@ -259,14 +238,10 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = Md3Theme.textStyles.title2,
-            color = Md3Theme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            style = Md3Theme.textStyles.section,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp),
         )
     }
     val noteRating = ratingBadgeText(video.note)?.takeIf { it != video.note?.trim() }
@@ -283,6 +258,14 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (video.year > 0) {
+                Text(
+                    text = video.year.toString(),
+                    style = Md3Theme.textStyles.bodyMedium,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1,
+                )
+            }
             if (tmdbRating > 0.0) {
                 RatingBadge(
                     label = "TMDB",
@@ -290,7 +273,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                     value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
                     // 评分行压 hero 底部种子色晕（浅色为浅色晕），
                     // 白字不可读，改 onSurface（深色下即白）。
-                    color = Md3Theme.colorScheme.onSurface,
+                    color = Color.White,
                 )
             }
             if (!noteRating.isNullOrBlank()) {
@@ -298,21 +281,18 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                     label = "豆", // i18n: keep(豆瓣评分徽标)
                     badgeColor = Color(0xFF00B51D),
                     value = noteRating,
-                    color = Md3Theme.colorScheme.onSurface,
+                    color = Color.White,
                 )
             }
         }
     } else if (!fallback.isNullOrBlank()) {
         Text(
             text = fallback,
-            style = Md3Theme.textStyles.headline2,
-            color = Md3Theme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            style = Md3Theme.textStyles.bodyMedium,
+            color = Color.White.copy(alpha = 0.78f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp, start = 24.dp, end = 24.dp),
+            modifier = Modifier.padding(top = 4.dp),
         )
     }
 }
@@ -322,7 +302,7 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
+            .padding(top = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

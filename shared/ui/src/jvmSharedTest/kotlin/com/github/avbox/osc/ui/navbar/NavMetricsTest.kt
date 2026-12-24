@@ -57,9 +57,9 @@ class NavMetricsTest {
             NavMetrics.BAR_CROSS_DP,
         )
         assertEquals(16, NavMetrics.MARGIN_DP)
-        // 横栏预留 = MD3 栏高 80 + 底边距下限 24。
-        assertEquals(24, NavMetrics.BOTTOM_MARGIN_DP)
-        assertEquals(104, NavMetrics.FLOATING_OVERLAY_DP)
+        // 全宽贴边横栏预留 = MD3 栏高 80，无悬浮边距。
+        assertEquals(0, NavMetrics.BOTTOM_MARGIN_DP)
+        assertEquals(80, NavMetrics.FLOATING_OVERLAY_DP)
     }
 
     @Test

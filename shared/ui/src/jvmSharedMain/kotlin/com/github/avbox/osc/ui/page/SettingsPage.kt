@@ -428,17 +428,34 @@ private fun AboutPage(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            // 免责卡 MD3 化：次级信息降一档——surfaceContainerLow
+            // 低层级面（与上方 GitHub 分组卡拉开层级）、正文
+            // bodyMedium/onSurfaceVariant、出处段 bodySmall，
+            // 段间距 12；不再 bodyLarge/onBackground 与主内容同级。
             TonalCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 insideMargin = PaddingValues(16.dp),
+                colors = com.github.avbox.osc.ui.md3host.TonalCardDefaults.colors(
+                    color = Md3Theme.colorScheme.surfaceContainerLow,
+                    contentColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                ),
             ) {
-                Text(
-                    text = stringResource(Res.string.settings_about_disclaimer),
-                    style = Md3Theme.textStyles.bodyLarge,
-                    color = Md3Theme.colorScheme.onBackground,
-                )
+                val paragraphs = stringResource(Res.string.settings_about_disclaimer)
+                    .split("\n\n")
+                paragraphs.forEachIndexed { index, paragraph ->
+                    if (index > 0) Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = paragraph,
+                        style = if (index == 0) {
+                            Md3Theme.textStyles.bodyMedium
+                        } else {
+                            Md3Theme.textStyles.bodySmall
+                        },
+                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
             }
         }
     }

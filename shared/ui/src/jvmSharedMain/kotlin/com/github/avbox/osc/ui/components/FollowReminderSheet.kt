@@ -67,10 +67,10 @@ fun FollowReminderSheet(
         val dismissAnimated = LocalSheetDismiss.current
         ReminderSectionTitle(titleRes = Res.string.follow_update_day)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 16.dp),
+                .padding(top = 8.dp, bottom = 16.dp, end = 0.dp),
         ) {
             WeekdayRes.forEachIndexed { index, nameRes ->
                 WeekdayChip(

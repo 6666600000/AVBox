@@ -331,11 +331,13 @@ private fun WeekdayFilterBar(
 ) {
     val counts = remember(items) { FollowListRules.dayCounts(items) }
     val labels = WeekdayRes.map { stringResource(it) }
+    // WeekdayChip 内预留徽章位 top/end 8：顶距收 0、格距
+    // 收 4（+格内 end 8 = 视觉 12），总高与改前一致。
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 0.dp, bottom = 12.dp),
     ) {
         WeekdayChip(
             label = stringResource(Res.string.following_week),

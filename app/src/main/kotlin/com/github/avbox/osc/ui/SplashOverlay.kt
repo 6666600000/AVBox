@@ -24,6 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,11 +66,26 @@ fun SplashOverlay() {
     val primary = if (dark) Color(0xFF4D94FF) else Color(0xFF0066FF)
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    // reduced-motion：系统动画时长缩放为 0（无障碍「移除动画」）
+    // 时不播环/涟漪动画，直接进主界面。
+    val context = LocalContext.current
+    val reducedMotion = remember {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }
     LaunchedEffect(Unit) {
         splashShownInProcess = true
+        if (reducedMotion) {
+            visible = false
+            return@LaunchedEffect
+        }
         progress.animateTo(1f, tween(durationMillis = 1800, easing = androidx.compose.animation.core.FastOutSlowInEasing))
         visible = false
     }
+    if (reducedMotion) return
     val t = progress.value
     val fadeOut = 1f - phase(t, 0.90f, 1f)
     val background = lerp(systemBackground, appBackground, phase(t, 0f, 0.15f))

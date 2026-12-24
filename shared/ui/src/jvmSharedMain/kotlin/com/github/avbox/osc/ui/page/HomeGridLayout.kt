@@ -180,7 +180,7 @@ fun HomeGridLayout(
                     start = 16.dp + navStart,
                     end = 16.dp,
                     top = HomeGridContentTopPadding,
-                    bottom = 88.dp + contentPadding.calculateBottomPadding(),
+                    bottom = 16.dp + contentPadding.calculateBottomPadding(),
                 ),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(HomeGridItemSpacing),

@@ -73,9 +73,7 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3host.TonalIconButton
 import com.github.avbox.osc.ui.md3host.Md3NavigationBar
-import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
 import com.github.avbox.osc.ui.md3host.NavigationItem
 import com.github.avbox.osc.ui.md3host.rememberMd3NavigationRailState
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -367,10 +365,8 @@ private fun MainContent(bootErrorMsg: String?) {
                         }
                     }
                 }
-                // 导航直接用官方组件（尺寸/动画/指示器/拖拽/
-                // 语义全官方默认）：横栏 Md3NavigationBar，
-                // 直播在胶囊内与其他 tab 同列，搜索走
-                // trailingAction 独立玻璃钮，左右 24dp；宽屏
+                // 横栏 Md3NavigationBar 全宽贴边，直播与其他
+                // tab 同列，搜索走首页 SearchBar；宽屏
                 // 竖轨 Md3NavigationRail（展开面板/收起顶部
                 // 胶囊），直播同列入轨，搜索独立钮右下锚定。
                 // 偏好设置导航栏自定义开关过滤 visibleEntries
@@ -378,37 +374,15 @@ private fun MainContent(bootErrorMsg: String?) {
                 if (!railMode) {
                     // Snackbar 避让悬浮导航占位（官方 bottomBar 槽语义）。
                     AppSnackbar.BottomAvoidance(NavMetrics.FLOATING_OVERLAY_DP.dp)
+                    // 首页 A 规范版：NavBar80 全宽贴边药丸指示，
+                    // 搜索入口收进首页 SearchBar，不再外挂搜索圆钮。
                     Md3NavigationBar(
                         items = navItems,
                         selectedIndex = selectedEntryIndex,
                         onSelect = selectEntry,
-                        // 官方 Md3NavigationBar example 口径：左右各留 24dp。
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(horizontal = 24.dp)
                             .fillMaxWidth(),
-                        trailingAction = {
-                            // 官方 Md3NavigationBar example 口径：
-                            // trailing 独立钮直径 = 栏高
-                            // Md3NavigationBarDefaults.Height（64dp），
-                            // 与胶囊同高。不传 size 时 TonalIconButton
-                            // 默认 Md3TopAppBarDefaults.ButtonSize
-                            // 44dp，比胶囊矮一截（截图问题根因）。
-                            TonalIconButton(
-                                onClick = openSearch,
-                                size = 56.dp,
-                            ) {
-                                Icon(
-                                    imageVector = searchIconVector,
-                                    contentDescription = searchActionLabel,
-                                    // 与栏内条目图标同尺寸
-                                    // （Md3NavigationBarDefaults.IconSize）。
-                                    modifier = Modifier.size(
-                                        Md3NavigationBarDefaults.IconSize,
-                                    ),
-                                )
-                            }
-                        },
                     )
                 } else {
                     NavRailOverlay(

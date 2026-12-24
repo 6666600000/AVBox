@@ -109,13 +109,12 @@ object Md3NavigationBarDefaults {
 }
 
 /**
- * 浮动底导航垫片：签名对位 rc06 `Md3NavigationBar`，
- * material3 NavigationBar 语义（选中指示器 pill 滑动、
- * 图标+标签纵排、badge、Role.Tab 语义），容器 tonal
- * 实色胶囊。[trailingAction] 为胶囊外独立钮（搜索），
- * 间距 ActionSpacing。底部边距下限 24dp 与 navigationBars
- * inset 取大（同存量 NavMetrics 口径），横向避 cutout。
- * [visible]=false 下滑淡出且不可点。
+ * MD3 navigation bar：全宽贴边（高 80、容器
+ * surfaceContainer、选中指示器 64x32 pill 滑动、图标+标签
+ * 纵排、badge、Role.Tab 语义），不再悬浮胶囊；
+ * [trailingAction] 仅兼容存量签名（首页 A 版已去外挂搜索钮，
+ * 调用方不再传）。底部只承 navigationBars inset，横向避
+ * cutout。[visible]=false 下滑淡出且不可点。
  */
 @Composable
 fun Md3NavigationBar(
@@ -125,11 +124,11 @@ fun Md3NavigationBar(
     modifier: Modifier = Modifier,
     defaultWindowInsetsPadding: Boolean = true,
     style: TonalStyle = TonalDefaults.style(isDarkTheme()),
-    shape: Shape = RoundedCornerShape(999.dp),
+    shape: Shape = RoundedCornerShape(0.dp),
     alpha: Float = 1f,
     visible: Boolean = true,
-    stroke: EdgeStroke? = Md3NavigationBarDefaults.stroke(),
-    shadow: TonalShadow? = TonalShadows.Regular,
+    stroke: EdgeStroke? = null,
+    shadow: TonalShadow? = null,
     height: Dp = Md3NavigationBarDefaults.Height,
     material: TonalMaterial? = Md3NavigationBarDefaults.material(),
     indicatorColor: Color = Md3NavigationBarDefaults.indicatorColor(),
@@ -141,7 +140,7 @@ fun Md3NavigationBar(
     val density = LocalDensity.current
     val navBottomInset = WindowInsets.navigationBars.getBottom(density)
     val bottomPadding = if (defaultWindowInsetsPadding) {
-        maxOf(with(density) { navBottomInset.toDp() }, 24.dp)
+        with(density) { navBottomInset.toDp() }
     } else {
         0.dp
     }
@@ -162,6 +161,7 @@ fun Md3NavigationBar(
                     Modifier
                 },
             )
+            .background(containerColor)
             .padding(bottom = bottomPadding)
             .graphicsLayer {
                 this.alpha = (alpha * visibilityProgress).coerceIn(0f, 1f)

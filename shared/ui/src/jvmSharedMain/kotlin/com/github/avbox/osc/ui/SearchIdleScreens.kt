@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +43,9 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -130,19 +134,42 @@ fun SearchIdleContent(
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
                     } else {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        // MD3 SearchBar 展开态建议行式：ListItem
+                        // 一行高 56、leading 历史图标 24、bodyLarge
+                        // 单行省略、trailing 删除 IconButton 触控
+                        // 48（不再 chip 流式排布、长按删除隐藏
+                        // 入口改为可见删除钮）。
+                        Column(modifier = Modifier.padding(bottom = 8.dp)) {
                             list.forEach { word ->
-                                HistoryChip(
-                                    word = word,
+                                BasicComponent(
+                                    startAction = {
+                                        Icon(
+                                            painter = rememberSymbolPainter(Md3Icons.Symbol.Recent),
+                                            contentDescription = null,
+                                            tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    },
+                                    endActions = {
+                                        IconButton(onClick = { onRemoveHistory(word) }) {
+                                            Icon(
+                                                painter = rememberSymbolPainter(Md3Icons.Symbol.Close1),
+                                                contentDescription = stringResource(Res.string.common_delete),
+                                                tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                    },
                                     onClick = { onSearch(word) },
-                                    onLongClick = { onRemoveHistory(word) },
-                                )
+                                ) {
+                                    Text(
+                                        text = word,
+                                        style = Md3Theme.textStyles.bodyLarge,
+                                        color = Md3Theme.colorScheme.onSurfaceContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }

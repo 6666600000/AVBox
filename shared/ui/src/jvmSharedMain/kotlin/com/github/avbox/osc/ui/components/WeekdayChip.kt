@@ -2,8 +2,10 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.Badge
 import com.github.avbox.osc.ui.md3.BadgedBox
@@ -36,10 +38,12 @@ fun WeekdayChip(
     // Md3Chip 紧凑档，防窄屏星期文字截断。
     compact: Boolean = false,
 ) {
-    // 官方 BadgedBox 定位（徽章探出锚点右上），Text 裸传吃
-    // Badge 内部合并字阶（example BadgeSection 同款）。
+    // 徽章拥挤修复：等宽窄格（8 格）里 BadgedBox 徽章探出
+    // 右上会压邻格/被顶栏裁切。每格统一预留 top/end 8dp
+    // 徽章位（无徽章格同高同宽对齐），调用方行距/顶距相应
+    // 收 8dp 补偿，总高不变。Text 裸传吃 Badge 内部字阶。
     BadgedBox(
-        modifier = modifier,
+        modifier = modifier.padding(top = 8.dp, end = 8.dp),
         badge = {
             if (badgeCount > 0) {
                 Badge {

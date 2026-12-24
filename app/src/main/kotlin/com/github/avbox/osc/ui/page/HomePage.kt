@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.page
 
 import com.github.avbox.osc.ui.platform.PlatformToast
 import android.content.Intent
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -11,7 +10,6 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -40,14 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -56,7 +49,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.Movie
@@ -66,14 +58,10 @@ import com.github.avbox.osc.ui.ConfigManageActivity
 import com.github.avbox.osc.ui.PartitionListActivity
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
-import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.AnchoredMenu
-import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.HeroSpotlight
-import com.github.avbox.osc.ui.components.HomeHeroBackdrop
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
-import com.github.avbox.osc.ui.components.homeHeroBackdropSupported
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.osc.ui.components.PosterGridSkeleton
@@ -90,47 +78,36 @@ import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
-import com.github.avbox.osc.ui.components.tonalTopBarSurface
-import com.github.avbox.osc.ui.components.heroSpotlightHeight
-import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.page.jumpToSearch
-import com.github.avbox.osc.ui.theme.LocalThemeConfig
-import com.github.avbox.osc.ui.theme.isDark
-import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
-import com.github.avbox.osc.ui.theme.rememberSeedColors
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.HorizontalDivider
 import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
 import com.github.avbox.osc.ui.md3host.Md3MenuItem
 import com.github.avbox.osc.ui.md3host.Md3MenuSizing
-import com.github.avbox.osc.ui.md3host.Md3TopAppBarDefaults
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
-import com.github.avbox.osc.ui.md3.SmallTitle
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.components.tonalBar
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.toImageVector
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.github.avbox.osc.ui.PageRoute
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
-private val HomeSourceCapsuleMaxWidth = 240.dp
-
-private const val HomeBackdropTintBlend = 0.35f
-
-private const val CapsuleLogoZoom = 1.0f
-
-private val HomeTopBarControlSpacing = 8.dp
-
-// 首页顶栏左右控件同高：左侧订阅源胶囊与右侧圆形钮共用官方
-// Md3TopAppBar 按钮高，避免胶囊与圆钮上下边错位。
-private val HomeTopBarControlHeight = Md3TopAppBarDefaults.ButtonSize
 
 @Composable
 fun HomePage(
@@ -153,12 +130,6 @@ fun HomePage(
     )
 
     val listState = rememberLazyListState()
-    // hero 滚出进度供 backdrop 淡至 surface（B 案分区去底后
-    // 滚动态内容不压固定海报晕）；像素高随屏高/密度算一次。
-    val density = LocalDensity.current
-    val heroHeightPx = remember(screenHeightDp, density) {
-        with(density) { heroSpotlightHeight(screenHeightDp).toPx() }
-    }
 
     val pageLoading by vm.pageLoading.collectAsStateWithLifecycle()
     val sortLoadFailed by vm.sortLoadFailed.collectAsStateWithLifecycle()
@@ -182,217 +153,83 @@ fun HomePage(
     var showSearchSettings by remember { mutableStateOf(false) }
     val subscribes by vm.subscribeItems.collectAsStateWithLifecycle()
     val activeSubscribeIndex by vm.activeSubscribeIndex.collectAsStateWithLifecycle()
-    var backdropSeed by remember { mutableStateOf<Int?>(null) }
-    var backdropPic by remember { mutableStateOf("") }
-    val heroBackdropEnabled = homeLayout == HomeLayout.Horizontal &&
-        homeHeroBackdropSupported
-    val themeConfig = LocalThemeConfig.current
-    val darkTheme = themeConfig.isDark(isSystemDarkTheme())
-    val backdropSeedValue = backdropSeed?.takeIf { heroBackdropEnabled }
-    // Hero 背景种子色走 Miuix Monet（rememberSeedColors），只喂背景
-    // 容器色，不整页换色；无种子时即主题 surface（纯黑同深色底）。
-    val seedColors = backdropSeedValue?.let { seed ->
-        rememberSeedColors(seed, darkTheme, themeConfig.style)
-    }
     val surfaceColor = Md3Theme.colorScheme.surface
-    val backdropContainer by animateColorAsState(
-        targetValue = if (seedColors == null) {
-            surfaceColor
-        } else {
-            lerp(seedColors.primaryContainer, seedColors.surface, HomeBackdropTintBlend)
-        },
-        animationSpec = motionEffectsSpec<Color>(),
-        label = "homeBackdrop",
-    )
 
-        // 复合顶栏走官方 Md3TopAppBar 紧凑单行：标题槽是
-        // String 承载不了订阅源胶囊，胶囊入官方 navigationIcon
-        // 槽（TopAppBarLayout 全宽测量不截断）、More/搜索入
-        // actions 槽，largeTitle 空串无标题；不入 bottomContent
-        // 次行（会把单行栏撑成两行、内容整体下移）。横版 Hero
-        // 海报压顶关官方渐变带（topBandEnabled=false），竖版开。
-        AppTopBarScaffold(
-            collapseEnabled = false,
-            topBarStartInset = navStart,
-            topBandEnabled = homeLayout != HomeLayout.Horizontal,
-            containerColor = backdropContainer,
-            navigationIcon = {
-                BoxWithConstraints {
-                    Row(
-                        modifier = Modifier
-                            .widthIn(
-                                // navigationIcon 槽量到整栏宽，胶囊
-                                // 上限须自限：扣左右官方内缩
-                                // HorizontalPadding×2、actions 双钮
-                                // ButtonSize×2 + 钮距 8dp、胶囊与
-                                // actions 最小间距，避免窄屏压钮。
-                                max = minOf(
-                                    HomeSourceCapsuleMaxWidth,
-                                    (maxWidth -
-                                        Md3TopAppBarDefaults.HorizontalPadding * 2 -
-                                        Md3TopAppBarDefaults.ButtonSize * 2 -
-                                        8.dp - HomeTopBarControlSpacing)
-                                        .coerceAtLeast(0.dp),
-                                ),
-                            )
-                            // 源胶囊含 logo+文字无法换 TonalIconButton，
-                            // 保留自组胶囊但与右侧圆钮共用同一高度和
-                            // 柔光玻璃面（tonalTopBarSurface 采样顶栏
-                            // backdrop），上下边严格对齐。
-                            .tonalTopBarSurface(RoundedCornerShape(999.dp), Md3Theme.colorScheme.surfaceContainerHigh)
-                            .height(HomeTopBarControlHeight)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = LocalIndication.current,
-                                role = Role.Button,
-                            ) {
-                                vm.refreshSubscribes()
-                                showSourceSheet = true
-                            }
-                            .padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+        // 首页 A 规范版头：SearchBar 56 全宽（尾随换配置钮）
+        // + 站点/换配置 AssistChip 行，去顶栏悬浮胶囊与大圆钮；
+        // 搜索设置入口保留为第三 chip（功能不丢）。
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(surfaceColor)
+                .padding(start = navStart),
+        ) {
+            HomeHeader(
+                sourceName = currentSource?.name?.takeIf { it.isNotEmpty() }
+                    ?: stringResource(Res.string.home_subscription_source),
+                onSearch = { PageRoute.SEARCH.start(context) },
+                onOpenSource = {
+                    vm.refreshSubscribes()
+                    showSourceSheet = true
+                },
+                onSwitchConfig = {
+                    vm.refreshSubscribes()
+                    showConfigMenu = true
+                },
+                onOpenSearchSettings = { showSearchSettings = true },
+                configMenu = {
+                    AnchoredMenu(
+                        expanded = showConfigMenu,
+                        onDismissRequest = { showConfigMenu = false },
+                        sizing = Md3MenuSizing(),
+                        horizontalAlignment = Alignment.End,
                     ) {
-                        val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.onebox_icon) }
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .drawBehind {
-                                    capsuleLogo?.let { drawable ->
-                                        val w = size.width
-                                        val h = size.height
-                                        drawable.setBounds(
-                                            (w / 2 - w * CapsuleLogoZoom / 2).roundToInt(),
-                                            (h / 2 - h * CapsuleLogoZoom / 2).roundToInt(),
-                                            (w / 2 + w * CapsuleLogoZoom / 2).roundToInt(),
-                                            (h / 2 + h * CapsuleLogoZoom / 2).roundToInt(),
-                                        )
-                                        drawable.draw(drawContext.canvas.nativeCanvas)
-                                    }
-                                },
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
-                            style = Md3Theme.textStyles.labelLarge,
-                            color = Md3Theme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
-                }
-            },
-            actions = {
-                // 两个官方 TonalIconButton 一体钮，直径与左侧
-                // 订阅源胶囊同高；inheritTopBarMaterial=false
-                // 去顶栏 underlay 洗白、自身柔光玻璃直接采样
-                // hero 海报，与左胶囊同材质（其他页顶栏钮压
-                // 纯色画布保持默认继承）；
-                // 右钮切换订阅配置：按钮下方锚定小弹窗点选
-                // （不整页跳转、不开抽屉），与左胶囊的配置内
-                // 站点切换分工：左换站点、右换配置（搜索入口
-                // 保留在底部导航独立钮）。
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TopBarActionBox(
-                        icon = Md3Icons.Symbol.More,
-                        contentDescription = stringResource(Res.string.home_search_settings_title),
-                        onClick = { showSearchSettings = true },
-                        size = HomeTopBarControlHeight,
-                        inheritTopBarMaterial = false,
-                    )
-                    Box {
-                        TopBarActionBox(
-                            icon = Md3Icons.Symbol.Replace,
-                            contentDescription = stringResource(Res.string.home_switch_config),
-                            onClick = {
-                                vm.refreshSubscribes()
-                                showConfigMenu = true
-                            },
-                            size = HomeTopBarControlHeight,
-                            iconSize = 24.dp,
-                            inheritTopBarMaterial = false,
-                        )
-                        // 锚点对齐钮底末角、面板右缘对齐钮右缘：
-                        // 小弹窗在右钮正下方展开（官方 Md3MenuPopup
-                        // 经 AnchoredMenu 根宿主，行用官方
-                        // Md3MenuItem，当前配置勾选）。
-                        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                            AnchoredMenu(
-                                expanded = showConfigMenu,
-                                onDismissRequest = { showConfigMenu = false },
-                                sizing = Md3MenuSizing(),
-                                horizontalAlignment = Alignment.End,
-                            ) {
-                                Column(
-                                    // 固定宽 260dp（官方档 200-288 内）：长 URL 走
-                                    // 副行截断不再撑满 288；双行名称+URL 副行
-                                    // （官方 summary 14sp），配置管理分隔+图标区分。
-                                    modifier = Modifier.width(280.dp),
-                                ) {
-                                    if (subscribes.isEmpty()) {
-                                        Md3MenuItem(
-                                            text = stringResource(Res.string.config_empty_subscribe),
-                                            selected = false,
-                                            onClick = { showConfigMenu = false },
-                                        )
-                                    }
-                                    subscribes.forEachIndexed { index, item ->
-                                        Md3MenuItem(
-                                            text = item.name.ifEmpty { item.url },
-                                            summary = if (item.name.isNotEmpty()) item.url else null,
-                                            selected = index == activeSubscribeIndex,
-                                            onClick = {
-                                                showConfigMenu = false
-                                                when {
-                                                    vm.isSubscribeDisabled(item) ->
-                                                        PlatformToast.show(
-                                                            context.getString(R.string.toast_source_auto_disabled),
-                                                            true,
-                                                        )
-                                                    index != activeSubscribeIndex ->
-                                                        vm.switchSubscribe(item)
-                                                }
-                                            },
-                                        )
-                                    }
-                                    // 添加/删除仍走整页：分隔线+齿轮图标+箭头
-                                    // 与配置列表行区分，进配置管理整页。
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    )
-                                    Md3MenuItem(
-                                        text = stringResource(Res.string.settings_config_manage),
-                                        icon = Md3Icons.Symbol.AppSettings.toImageVector(),
-                                        showArrow = true,
-                                        selected = false,
-                                        onClick = {
-                                            showConfigMenu = false
-                                            ConfigManageActivity.start(context)
-                                        },
-                                    )
-                                }
+                        Column(modifier = Modifier.width(280.dp)) {
+                            if (subscribes.isEmpty()) {
+                                Md3MenuItem(
+                                    text = stringResource(Res.string.config_empty_subscribe),
+                                    selected = false,
+                                    onClick = { showConfigMenu = false },
+                                )
                             }
+                            subscribes.forEachIndexed { index, item ->
+                                Md3MenuItem(
+                                    text = item.name.ifEmpty { item.url },
+                                    summary = if (item.name.isNotEmpty()) item.url else null,
+                                    selected = index == activeSubscribeIndex,
+                                    onClick = {
+                                        showConfigMenu = false
+                                        when {
+                                            vm.isSubscribeDisabled(item) ->
+                                                PlatformToast.show(
+                                                    context.getString(R.string.toast_source_auto_disabled),
+                                                    true,
+                                                )
+                                            index != activeSubscribeIndex ->
+                                                vm.switchSubscribe(item)
+                                        }
+                                    },
+                                )
+                            }
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                            Md3MenuItem(
+                                text = stringResource(Res.string.settings_config_manage),
+                                icon = Md3Icons.Symbol.AppSettings.toImageVector(),
+                                showArrow = true,
+                                selected = false,
+                                onClick = {
+                                    showConfigMenu = false
+                                    ConfigManageActivity.start(context)
+                                },
+                            )
                         }
                     }
-                }
-            },
-        ) { topPad, _ ->
-            if (heroBackdropEnabled && backdropPic.isNotEmpty()) {
-                HomeHeroBackdrop(
-                    pic = backdropPic,
-                    scrimColor = backdropContainer,
-                    surfaceColor = surfaceColor,
-                    scrollFade = {
-                        when {
-                            listState.firstVisibleItemIndex > 0 -> 1f
-                            heroHeightPx > 0f ->
-                                listState.firstVisibleItemScrollOffset / heroHeightPx
-                            else -> 0f
-                        }
-                    },
-                )
-            }
+                },
+            )
+            Box(modifier = Modifier.weight(1f)) {
+            val topPad = 0.dp
             when {
                 pageLoading -> PosterGridSkeleton(
                     modifier = Modifier.fillMaxSize().padding(top = topPad),
@@ -460,7 +297,7 @@ fun HomePage(
                     contentPadding = PaddingValues(
                         start = 0.dp,
                         top = 0.dp,
-                        bottom = 88.dp + navBottom,
+                        bottom = 16.dp + navBottom,
                     ),
                 ) {
                     item(key = "hero") {
@@ -469,11 +306,17 @@ fun HomePage(
                                 ProvideTmdbPosterLookup(vm) {
                                     HeroSpotlight(
                                         videos = rec.videos.take(HomeViewModel.HERO_VIDEO_COUNT),
-                                        backdropColor = backdropContainer,
-                                        onBackdropSeed = { argb -> backdropSeed = argb },
-                                        onPosterPic = { pic -> backdropPic = pic },
+                                        backdropColor = surfaceColor,
+                                        onBackdropSeed = {},
+                                        onPosterPic = {},
                                         onCardClick = { video -> handleCardClick(vm, video, context) },
-                                        fadeToBackdrop = heroBackdropEnabled,
+                                        cardHeight = (screenHeightDp * 0.34f).dp
+                                            .coerceIn(240.dp, 340.dp),
+                                        modifier = Modifier.padding(
+                                            start = 16.dp,
+                                            end = 16.dp,
+                                            top = 8.dp,
+                                        ),
                                     )
                                 }
                             }
@@ -482,16 +325,24 @@ fun HomePage(
                                 PosterRowSkeleton(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(heroSpotlightHeight(screenHeightDp))
-                                        .padding(top = topPad),
+                                        .height(
+                                            (screenHeightDp * 0.34f).dp
+                                                .coerceIn(240.dp, 340.dp),
+                                        )
+                                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                                 )
                             }
                             rec.state == HomePartitionState.Error -> {
                                 Box(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(heroSpotlightHeight(screenHeightDp))
-                                        .background(Md3Theme.colorScheme.surface),
+                                        .height(
+                                            (screenHeightDp * 0.34f).dp
+                                                .coerceIn(240.dp, 340.dp),
+                                        )
+                                        .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                                        .clip(RoundedCornerShape(28.dp))
+                                        .background(Md3Theme.colorScheme.surfaceContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     LoadStateBox(
@@ -568,6 +419,7 @@ fun HomePage(
                     }
                 }
                 }
+            }
             }
             }
         }
@@ -809,25 +661,21 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    Column(modifier = modifier.padding(top = 16.dp)) {
-        SmallTitle(
-            text = stringResource(Res.string.home_all_categories),
-            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        )
-        LazyRow(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(sorts) { sort ->
-                // FilterChip 32 统一（全规范批 5 G2）：与筛选/历史同原语。
-                Md3Chip(
-                    label = sort.name ?: "",
-                    selected = false,
-                    selectable = false,
-                    capsule = true,
-                    onClick = { onOpenSort(sort) },
-                )
-            }
+    // A 版分类行：FilterChip 32 带勾（首项选中态），
+    // 去「全部分类」小标题字阶倒挂。
+    LazyRow(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.padding(top = 16.dp),
+    ) {
+        itemsIndexed(sorts) { index, sort ->
+            Md3Chip(
+                label = sort.name ?: "",
+                selected = index == 0,
+                selectable = true,
+                capsule = false,
+                onClick = { onOpenSort(sort) },
+            )
         }
     }
 }
@@ -838,13 +686,176 @@ private fun HomeCapsule(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 分区「全部」同 FilterChip 32 胶囊档，不再自组玻璃胶囊。
-    Md3Chip(
-        label = text,
-        selected = false,
-        selectable = false,
-        capsule = true,
+    // 分区「全部」MD3 TextButton（primary 文字，触控 48）。
+    TextButton(
+        text = text,
         onClick = onClick,
         modifier = modifier,
+        minHeight = 48.dp,
     )
+}
+
+
+/**
+ * 首页 A 规范版头：MD3 SearchBar 56 全宽入口（leading 搜索
+ * 图标、占位「搜索片名、演员 · 站点」、尾随换配置 IconButton
+ * 48）+ AssistChip 行（站点切换 / 换配置 / 首页和搜索）。
+ * SearchBar 为入口形态：点按进搜索页（历史/联想在搜索页
+ * SearchBar 展开态承接），不在首页开键盘。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeHeader(
+    sourceName: String,
+    onSearch: () -> Unit,
+    onOpenSource: () -> Unit,
+    onSwitchConfig: () -> Unit,
+    onOpenSearchSettings: () -> Unit,
+    configMenu: @Composable () -> Unit,
+) {
+    val colors = Md3Theme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                top = WindowInsets.statusBars.asPaddingValues()
+                    .calculateTopPadding() + 8.dp,
+                start = 16.dp,
+                end = 16.dp,
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SearchBarDefaults.InputFieldMinHeight)
+                .clip(CircleShape)
+                .background(colors.surfaceContainerHigh)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onSearch,
+                )
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = stringResource(Res.string.search_field_hint) +
+                    " · " + sourceName,
+                style = Md3Theme.textStyles.bodyLarge,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onSwitchConfig) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Replace),
+                    contentDescription = stringResource(
+                        Res.string.home_switch_config,
+                    ),
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyRow(
+                modifier = Modifier.padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                item {
+                AssistChip(
+                    onClick = onOpenSource,
+                    label = {
+                        Text(
+                            text = sourceName,
+                            style = Md3Theme.textStyles.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingIcon = {
+                        Icon(
+                            painter = rememberSymbolPainter(
+                                Md3Icons.Symbol.ChevronForward,
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = colors.surfaceContainerLow,
+                        labelColor = colors.onSurface,
+                        trailingIconContentColor = colors.onSurfaceVariant,
+                    ),
+                    border = null,
+                )
+                }
+                item {
+                AssistChip(
+                    onClick = onSwitchConfig,
+                    label = {
+                        Text(
+                            text = stringResource(Res.string.home_switch_config),
+                            style = Md3Theme.textStyles.labelLarge,
+                            maxLines = 1,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Replace),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = colors.surfaceContainerLow,
+                        labelColor = colors.onSurface,
+                        leadingIconContentColor = colors.onSurfaceVariant,
+                    ),
+                    border = null,
+                )
+                }
+                item {
+                AssistChip(
+                    onClick = onOpenSearchSettings,
+                    label = {
+                        Text(
+                            text = stringResource(
+                                Res.string.home_search_settings_title,
+                            ),
+                            style = Md3Theme.textStyles.labelLarge,
+                            maxLines = 1,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.More),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = colors.surfaceContainerLow,
+                        labelColor = colors.onSurface,
+                        leadingIconContentColor = colors.onSurfaceVariant,
+                    ),
+                    border = null,
+                )
+                }
+            }
+            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                configMenu()
+            }
+        }
+    }
 }

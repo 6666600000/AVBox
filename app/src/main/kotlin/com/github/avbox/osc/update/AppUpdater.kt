@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
@@ -31,12 +32,18 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONObject
 import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.TextButton
+import java.util.concurrent.atomic.AtomicReference
 
 object AppUpdater {
 
@@ -194,14 +201,25 @@ object AppUpdater {
 
     private fun download(activity: Activity, release: Release) {
         val percentState = mutableIntStateOf(0)
-        val progress = showProgressDialog(activity, percentState)
-        scope.launch {
+        val callRef = AtomicReference<Call?>(null)
+        var job: Job? = null
+        var cancelled = false
+        val progress = showProgressDialog(activity, percentState) {
+            // 取消钮/返回/点外同走此路：先断 OkHttp Call
+            // （阻塞 read 不吃协程取消），再取消协程。
+            cancelled = true
+            callRef.get()?.cancel()
+            job?.cancel()
+        }
+        job = scope.launch {
             val file = try {
                 withContext(Dispatchers.IO) {
                     val client = HttpClients.defaultClient ?: return@withContext null
                     val target = File(activity.cacheDir, "OneBox-update.apk")
                     val request = Request.Builder().url(release.apkUrl).build()
-                    client.newCall(request).execute().use { response ->
+                    val call = client.newCall(request)
+                    callRef.set(call)
+                    call.execute().use { response ->
                         if (!response.isSuccessful) return@withContext null
                         val body = response.body ?: return@withContext null
                         val total = body.contentLength()
@@ -210,6 +228,7 @@ object AppUpdater {
                             target.outputStream().use { output ->
                                 val buffer = ByteArray(64 * 1024)
                                 while (true) {
+                                    ensureActive()
                                     val read = input.read(buffer)
                                     if (read < 0) break
                                     output.write(buffer, 0, read)
@@ -226,11 +245,25 @@ object AppUpdater {
                     }
                     target
                 }
+            } catch (e: CancellationException) {
+                // 用户取消：删半成品、静默收尾，不报下载失败。
+                File(activity.cacheDir, "OneBox-update.apk").delete()
+                progress.dismiss()
+                return@launch
             } catch (e: Exception) {
+                if (cancelled) {
+                    File(activity.cacheDir, "OneBox-update.apk").delete()
+                    progress.dismiss()
+                    return@launch
+                }
                 AppLog.e("AppUpdater", e)
                 null
             }
             progress.dismiss()
+            if (cancelled) {
+                File(activity.cacheDir, "OneBox-update.apk").delete()
+                return@launch
+            }
             if (file == null || !file.exists() || file.length() == 0L) {
                 toast(activity, R.string.update_download_failed)
                 return@launch
@@ -239,24 +272,51 @@ object AppUpdater {
         }
     }
 
-    private fun showProgressDialog(activity: Activity, percentState: MutableIntState): ComposeOverlay {
-        // 不可关闭：dismissible=false 时宿主只回调不关面板，
-        // 返回键不摘层；下载结束由 download() 摘除。
-        return showComposeOverlay(activity) {
+    private fun showProgressDialog(
+        activity: Activity,
+        percentState: MutableIntState,
+        onCancel: () -> Unit,
+    ): ComposeOverlay {
+        // MD3 进度对话框带取消 action：footer 右对齐 TextButton；
+        // 返回/点外同样取消（dismissible=true，onDismissRequest
+        // 走 onCancel），不再不可关闭无取消。
+        return showComposeOverlay(activity) { overlay ->
             val percent by percentState
-            // 官方槽位：title 直达 Md3Dialog 官方标题槽，
-            // 不再走旧 composable 槽位重载。
             AVBoxDialog(
-                onDismissRequest = {},
-                dismissible = false,
+                onDismissRequest = {
+                    onCancel()
+                    overlay.dismiss()
+                },
+                dismissible = true,
                 title = stringResource(R.string.update_downloading),
+                footerContent = {
+                    androidx.compose.foundation.layout.Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 24.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End,
+                    ) {
+                        TextButton(
+                            text = stringResource(R.string.common_cancel),
+                            onClick = {
+                                onCancel()
+                                overlay.dismiss()
+                            },
+                        )
+                    }
+                },
             ) {
                 Column {
-                    // 官方默认：高 6dp、primary/secondaryContainer。
-                    LinearProgressIndicator(
-                        progress = { percent / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    // 官方默认：高 6dp、primary/secondaryContainer；
+                    // 总长未知（percent 恒 0）时不定式。
+                    if (percent > 0) {
+                        LinearProgressIndicator(
+                            progress = { percent / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = "$percent%",

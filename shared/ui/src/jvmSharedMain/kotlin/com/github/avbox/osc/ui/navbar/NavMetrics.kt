@@ -7,11 +7,8 @@ object NavMetrics {
     /** 悬浮搜索钮边距（MD3 FAB 边距 16dp）。 */
     const val MARGIN_DP = 16
 
-    /**
-     * 横栏底边距下限 24dp（与系统 navigationBars inset
-     * 取大，Md3NavigationBar 内部承接）；预留只算下限档。
-     */
-    const val BOTTOM_MARGIN_DP = 24
+    /** 全宽贴边栏无悬浮底边距；系统 inset 由栏内承接。 */
+    const val BOTTOM_MARGIN_DP = 0
 
     /** 底栏高：MD3 navigation bar 80dp。 */
     const val BAR_CROSS_DP = 80
@@ -43,7 +40,7 @@ object NavMetrics {
     fun railReserveDp(expanded: Boolean): Int =
         if (expanded) RAIL_EXPANDED_RESERVE_DP else RAIL_COLLAPSED_DP
 
-    /** 底部预留：横栏悬浮预留栏高+边距，竖轨不占底部。 */
+    /** 底部预留：横栏全宽预留栏高，竖轨不占底部。 */
     fun bottomReserveDp(axis: NavAxis): Int =
         if (axis == NavAxis.Horizontal) FLOATING_OVERLAY_DP else 0
 }

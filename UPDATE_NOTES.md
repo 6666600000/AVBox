@@ -1,37 +1,29 @@
 # OneBox 分支版更新日志（feat/md3ex）
 
-> 本版为 MD3 Expressive 全规范批 5（页面）+ 批 6（播放器收尾），从批 1–4 本地攒版继续，详情页零改，feat/miuix/main 不受影响。本日志只写本版内容。
+> 本版为 MD3 Expressive 全规范未覆盖五项收尾 + 首页 A 规范版重构，详情页零改，feat/miuix/main 不受影响。本日志只写本版内容。
 
 ## 本版内容
 
-### 批 5 页面
-- 全页边距统一 16、4 网格：首页/分区/直播/记录/收藏/追更/历史/搜索/设置子页/配置/TMDB/Trakt/日志逐页套新原语。
-- 空/骨架/错误三态：新增海报网格/横滑行/行列表骨架（surfaceContainerHigh 呼吸块、海报圆角交替 28/14）；首页/分区/直播/记录/追更加载改骨架；分区搜索解析失败给错误态+重试；配置直播空态与点播一致；EPG 空态改 LoadStateBox；搜索空闲卡内空态改 supporting 文本不再嵌大 cookie。
-- FilterChip 32 统一：首页分类与「全部」、搜索列表「全部」改 Md3Chip 胶囊 32；存量分段轨道灰传参全清（记录/配置/搜索设置/播放器参数）。
-- 搜索 SearchBar 56：删除 cookie 提交钮与自组底盒，直接 SearchBar 原语（surfaceContainerHigh、全胶囊），提交走键盘，取消改标准 TextButton 48 触控。
-- 设置图标灰面多形态：删除逐行彩色容器/字形，统一 surfaceContainerHigh 灰面 + 圆/方圆角 8/cookie 三形态；主题预览插图改混合色（浅白灰+#0066FF、深 #0C0C0C/#1C1C1E+#4D94FF）。
-- 直播：频道行选中 secondaryContainer + 播放图标、台号/EPG 标签浅容器、字阶 titleLarge/bodyMedium/labelMedium、触控 48。
-- 记录/收藏/追更/历史：编辑选中 2dp primary 边框、标题 titleMedium/SmallEmphasized、历史 cookie 播放徽章 48 触控 + secondaryContainer。
-- 搜索结果行高 104、海报 72、站点标签 labelSmall 灰面；抽屉/rail 字阶统一。
-- TMDB 双测试钮一 filled 一 tonal；Trakt 设备码等宽+字距、loading contained；配置在用单选改 Radio（管理多选保留 Checkbox）；日志导出/复制 tonal、清除改 errorContainer + 确认对话框。
+### 首页 A 规范版重构
 
-### 批 6 播放器
-- 恒深纯黑不穿透：播放器固定深面板 #1C1C1E/瓦片 #2C2C2E，纯黑档不影响面板（详情保持原行为）。
-- fontScale 无障碍：播放器字号随系统字号档缩放，行高按角色比例同步。
-- Seek：触控高 48、track 4 圆角端点、已播波浪振幅 3/波长 24/线宽 4 且播放相位动画、竖 pill thumb 4×24（拖动 32）固定中线、stop indicator 小圆点、拖动 value indicator 时间 pill。
-- 面板钮 chip/segmented 化：高 40、圆角 8、labelLarge 14、选中 secondaryContainer + 勾；单选行改 Radio + 整行浅容器；标签列 72、输入框 filled 56 bodyLarge、loading contained。
-- 面板宽体系：Compact 360 / Medium 440 / Wide 560 贯穿宿主（CENTER/RIGHT），不再被 420 静默钳制；选集 Compact、弹幕搜索 Wide、其余 Medium。
-- Top/Bottom 触控 48、图标 24、时间等宽数字、解析线路选中浅容器；跳过胶囊 secondaryContainer + 48 触控 + 关闭 48 语义；中央 cookie 96 + 播放/暂停语义。
-- OSD/Hint：圆角 16、padding 16、行距 8、bodySmall 字阶；loading contained。
-- Splash 混合色：浅白/#0066FF、深 #0C0C0C/#4D94FF（含系统 splash XML 色），时长 1800ms Expressive easing，点击跳过带语义；更新弹窗百分比 labelMedium 等宽数字。
+- 顶栏去悬浮胶囊与大圆钮：MD3 SearchBar 56 全宽入口（占位带当前站点、尾随换配置钮），点按进搜索页；下方 AssistChip 行承接站点切换、换配置与首页和搜索设置，功能全保留。
+- Hero 改 28dp 圆角卡片：卡内底部 scrim、左对齐标题/元信息、cookie 播放钮右下、指示点移卡外下方；去全幅海报色晕延入内容区。
+- 分类改 FilterChip 32 带勾（首项选中态），去「全部分类」小标题；分区标题 22 Bold、「全部」改 TextButton，海报轨不变。
+- 底栏改 NavBar 80 全宽贴边药丸指示，去悬浮胶囊与外挂搜索圆钮（搜索收进首页 SearchBar）；内容底部预留同步收至栏高。
+
+### 未覆盖五项收尾
+
+- 搜索历史行式：历史词由 chip 流式排布改 MD3 SearchBar 展开态建议行——ListItem 一行高 56、leading 历史图标 24、bodyLarge 单行省略、trailing 删除 IconButton 触控 48（长按删除隐藏入口改为可见删除钮）；联想词 chip 形态不变。
+- 追更星期 Badge 拥挤：星期格统一预留 top/end 8dp 徽章位，徽章不再压邻格/被顶栏裁切；追更星期条顶距/格距与提醒抽屉星期行相应补偿，总高不变、无徽章格同高对齐。
+- 关于页免责卡：降为次级层级——surfaceContainerLow 低层级面、正文 bodyMedium/onSurfaceVariant、出处段 bodySmall、段间距 12，不再与主内容同级同色。
+- 更新下载可取消：进度对话框加 footer 取消 TextButton，返回/点外同样取消；取消断 OkHttp Call + 取消协程、删除半成品、静默收尾不报下载失败；总长未知时进度改不定式。
+- Splash reduced-motion：系统动画时长缩放为 0（无障碍移除动画）时不播环/涟漪动画，直接进主界面；正常档 1800ms 与点击跳过不变。
 
 ## 测试点
 
-1. 首页/分区/直播/记录/追更冷启动骨架形态与数据到达后布局跳动；分区搜索解析失败重试。
-2. 搜索栏 56 高、无提交钮、键盘提交、取消钮；分类 chip 32 与分段无轨道灰。
-3. 设置图标灰面三形态、主题预览混合色；TMDB 双钮层级；Trakt 设备码；配置 Radio 单选/多选；日志清除确认与 error container。
-4. 纯黑档下播放器面板是否仍 #1C1C1E（不纯黑）、详情是否保持纯黑。
-5. 系统字号放大后播放器顶/底栏、OSD、跳过胶囊是否截断/重叠。
-6. Seek 拖动：竖 thumb、value indicator 位置钳制、波浪相位、stop 圆点、点按/滚轮 seek。
-7. 各面板宽度档位（选集/弹幕/弹幕搜索/参数/画面）、面板钮选中勾、单选 Radio、横屏右侧面板。
-8. Splash 浅/深首帧与系统 splash 衔接、点击跳过；浅/深/纯黑三档全页边距与空/错误态。
+0. 首页 A 版浅/深：SearchBar 入口进搜索、尾随换配置小弹窗、AssistChip 站点抽屉/换配置/搜索设置、hero 卡标题与 cookie 不重叠、分类首项带勾、底栏全宽贴边不遮海报标题、其他 tab 底栏同形态。
+1. 搜索空闲页历史行：整行点搜、右侧删除钮删单条、长词省略、清空历史仍可用。
+2. 追更星期条：多计数徽章不压邻格/不裁切、选中态与格高对齐；提醒抽屉星期行高度不变。
+3. 关于页免责卡浅/深层级与出处段字阶。
+4. 更新下载中点取消/返回/点外：对话框关闭、无失败提示、不弹安装；正常下载完成仍弹安装。
+5. 系统移除动画开启后冷启动无 Splash 动画；关闭后恢复。
