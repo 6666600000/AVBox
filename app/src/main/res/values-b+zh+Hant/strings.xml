@@ -3,4 +3,9 @@
 <string name="app_name">OneBox</string>
 <string name="logvar_service_not_started">LogVar 服務未啟動</string>
 <string name="logvar_no_log">(無日誌)</string>
+<string name="splash_slogan">一站式影視聚合播放器 · 自建內核</string>
+<string name="splash_chip_sources">多源聚合</string>
+<string name="splash_chip_danmaku">實時彈幕</string>
+<string name="splash_chip_trakt">Trakt 同步</string>
+<string name="splash_restoring">正在恢復播放進度</string>
 </resources>
