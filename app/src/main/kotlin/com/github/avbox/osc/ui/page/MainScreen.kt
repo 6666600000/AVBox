@@ -353,7 +353,16 @@ private fun MainContent(bootErrorMsg: String?) {
                             ) {
                             CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                                 when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
-                                    AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
+                                    AppTab.HOME -> HomePage(
+                                        homeViewModel,
+                                        pageContentPadding,
+                                        onOpenRecords = {
+                                            selectTab(
+                                                visibleTabs.indexOf(AppTab.RECORDS)
+                                                    .coerceAtLeast(0),
+                                            )
+                                        },
+                                    )
                                     AppTab.RECORDS -> RecordsPageHost(
                                         contentPadding = pageContentPadding,
                                         showFollowing = !uiSettings.navFollowingHidden,

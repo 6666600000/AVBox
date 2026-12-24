@@ -2,7 +2,9 @@ package com.github.avbox.osc.ui.page
 
 import com.github.avbox.osc.ui.platform.PlatformToast
 import android.content.Intent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -50,9 +54,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.MovieSort
+import com.github.avbox.osc.bean.VodInfo
+import com.github.avbox.osc.util.SubscribeList
 import com.github.avbox.osc.util.SiteSearch
 import com.github.avbox.osc.ui.ConfigManageActivity
 import com.github.avbox.osc.ui.PartitionListActivity
@@ -75,6 +82,7 @@ import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.VodCard
+import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
@@ -107,12 +115,99 @@ import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.theme.LocalThemeConfig
+import com.github.avbox.osc.ui.theme.isDark
+import androidx.compose.material3.MaterialTheme
+import kotlinx.coroutines.launch
 
 
+/**
+ * 首页 HTML 提取适配版（feat/html-home）：配色只作用于首页
+ * 作用域——局部 MaterialTheme 覆盖 colorScheme，Md3Theme 与
+ * material3 组件读面随之切换，其他页面/底栏不受影响。
+ * 浅深跟随现主题机制（LocalThemeConfig），不恒深。
+ */
 @Composable
 fun HomePage(
     vm: HomeViewModel,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    onOpenRecords: () -> Unit = {},
+) {
+    val dark = LocalThemeConfig.current.isDark(isSystemInDarkTheme())
+    val scheme = homeHtmlColorScheme(dark)
+    MaterialTheme(colorScheme = scheme) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(scheme.surface),
+        ) {
+            HomeAurora(dark = dark)
+            HomePageContent(vm, contentPadding, onOpenRecords)
+        }
+    }
+}
+
+@Composable
+private fun homeHtmlColorScheme(dark: Boolean) = MaterialTheme.colorScheme.copy(
+    primary = if (dark) Color(0xFF3AA0FF) else Color(0xFF0F6FD8),
+    onPrimary = if (dark) Color(0xFF001E38) else Color.White,
+    primaryContainer = if (dark) Color(0xFF0B3F4E) else Color(0xFFBEECFB),
+    onPrimaryContainer = if (dark) Color(0xFFD8F6FF) else Color(0xFF003A47),
+    secondaryContainer = if (dark) Color(0xFF2C384C) else Color(0xFFDCE3EF),
+    onSecondaryContainer = if (dark) Color(0xFFDCE3EF) else Color(0xFF0E1828),
+    tertiary = if (dark) Color(0xFF4FD8FF) else Color(0xFF0B7E9C),
+    onTertiary = if (dark) Color(0xFF00363D) else Color.White,
+    tertiaryContainer = if (dark) Color(0xFF0B3F4E) else Color(0xFFBEECFB),
+    onTertiaryContainer = if (dark) Color(0xFF4FD8FF) else Color(0xFF0B7E9C),
+    background = if (dark) Color(0xFF0B1220) else Color(0xFFF4F7FB),
+    onBackground = if (dark) Color(0xFFE4EAF5) else Color(0xFF0B1220),
+    surface = if (dark) Color(0xFF0B1220) else Color(0xFFF4F7FB),
+    onSurface = if (dark) Color(0xFFE4EAF5) else Color(0xFF0B1220),
+    surfaceVariant = if (dark) Color(0xFF19263D) else Color(0xFFE7EEF7),
+    onSurfaceVariant = if (dark) Color(0xFF9CAAC0) else Color(0xFF4C5A70),
+    surfaceContainerLowest = if (dark) Color(0xFF070D18) else Color.White,
+    surfaceContainerLow = if (dark) Color(0xFF0E1729) else Color(0xFFEEF3F9),
+    surfaceContainer = if (dark) Color(0xFF121D31) else Color.White,
+    surfaceContainerHigh = if (dark) Color(0xFF19263D) else Color(0xFFE7EEF7),
+    surfaceContainerHighest = if (dark) Color(0xFF20304A) else Color(0xFFDCE6F2),
+    outline = if (dark) Color(0xFF2E3D56) else Color(0xFFC4CEDC),
+    outlineVariant = if (dark) Color(0xFF22314A) else Color(0xFFDCE6F2),
+)
+
+/** 顶部极光晕：primary/tertiary 两团径向渐变，浅色弱一档。 */
+@Composable
+private fun HomeAurora(dark: Boolean) {
+    val primary = if (dark) Color(0xFF3AA0FF) else Color(0xFF0F6FD8)
+    val tertiary = if (dark) Color(0xFF4FD8FF) else Color(0xFF0B7E9C)
+    val a1 = if (dark) 0.20f else 0.13f
+    val a2 = if (dark) 0.16f else 0.10f
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(460.dp),
+    ) {
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(primary.copy(alpha = a1), Color.Transparent),
+                center = Offset(size.width * 0.12f, -size.height * 0.25f),
+                radius = size.width * 0.85f,
+            ),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(tertiary.copy(alpha = a2), Color.Transparent),
+                center = Offset(size.width * 0.92f, -size.height * 0.30f),
+                radius = size.width * 0.80f,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun HomePageContent(
+    vm: HomeViewModel,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    onOpenRecords: () -> Unit = {},
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
@@ -124,6 +219,13 @@ fun HomePage(
     val partitions by vm.partitions.collectAsStateWithLifecycle()
     val sorts by vm.sorts.collectAsStateWithLifecycle()
     val activeSortId by vm.activeSortId.collectAsStateWithLifecycle()
+    val historyVm: HistoryViewModel = viewModel()
+    val collectVm: CollectViewModel = viewModel()
+    val historyItems by historyVm.items.collectAsStateWithLifecycle()
+    val historyIncognito by historyVm.incognito.collectAsStateWithLifecycle()
+    val playedPercents by historyVm.playedPercents.collectAsStateWithLifecycle()
+    val episodeTotals by historyVm.episodeTotals.collectAsStateWithLifecycle()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val vodMenu = rememberVodCardMenuState(
         lookupCollected = vm::isVideoCollected,
         onCollectToggle = vm::toggleVideoCollect,
@@ -161,7 +263,6 @@ fun HomePage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(surfaceColor)
                 .padding(start = navStart),
         ) {
             HomeHeader(
@@ -358,6 +459,37 @@ fun HomePage(
                             else -> {
                                 Spacer(modifier = Modifier.height(topPad + 8.dp))
                             }
+                        }
+                    }
+                    if (!historyIncognito && historyItems.isNotEmpty()) {
+                        item(key = "continue") {
+                            HomeContinueRow(
+                                items = historyItems.take(10),
+                                playedPercents = playedPercents,
+                                episodeTotals = episodeTotals,
+                                onOpenAll = onOpenRecords,
+                                onOpenItem = { item ->
+                                    val cid = item.cid.orEmpty()
+                                    when {
+                                        cid.isEmpty() || cid == collectVm.currentCid ->
+                                            context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic)
+                                        SubscribeList.vodUrls().contains(cid) ->
+                                            scope.launch {
+                                                reopenViaSubscription(
+                                                    context = context,
+                                                    cid = cid,
+                                                    sourceKey = item.sourceKey,
+                                                    vodId = item.id,
+                                                    name = item.name,
+                                                    pic = item.pic,
+                                                    restoreCid = collectVm.currentCid,
+                                                )
+                                            }
+                                        else -> context.jumpToSearch(item.name.orEmpty())
+                                    }
+                                },
+                                modifier = Modifier.padding(start = navStart),
+                            )
                         }
                     }
                     item(key = "cats") {
@@ -793,9 +925,9 @@ private fun HomeHeader(
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = colors.surfaceContainerLow,
-                        labelColor = colors.onSurface,
-                        trailingIconContentColor = colors.onSurfaceVariant,
+                        containerColor = colors.secondaryContainer,
+                        labelColor = colors.onSecondaryContainer,
+                        trailingIconContentColor = colors.onSecondaryContainer,
                     ),
                     border = null,
                 )
@@ -858,4 +990,133 @@ private fun HomeHeader(
             }
         }
     }
+}
+
+/**
+ * 首页继续观看行（HTML 适配版新增）：真实观看记录横滑卡，
+ * 无记录时调用方整行隐藏。进度 = 已播百分比优先，次之
+ * 集数进度；文案只用真实集数/百分比，不编剩余分钟。
+ */
+@Composable
+private fun HomeContinueRow(
+    items: List<VodInfo>,
+    playedPercents: Map<String, Int>,
+    episodeTotals: Map<String, Int>,
+    onOpenAll: () -> Unit,
+    onOpenItem: (VodInfo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(top = 20.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 16.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.records_continue_watching),
+                style = Md3Theme.textStyles.section,
+                color = Md3Theme.colorScheme.onBackground,
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 16.dp),
+            )
+            HomeCapsule(
+                text = stringResource(Res.string.common_all),
+                onClick = onOpenAll,
+            )
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            itemsIndexed(items, key = { index, item ->
+                (item.sourceKey.orEmpty() + "_" + item.id.orEmpty() + "_" + index)
+            }) { _, item ->
+                val key = com.github.avbox.osc.util.VodKeys.of(item.sourceKey, item.id)
+                val percent = playedPercents[key]
+                val total = episodeTotals[key]
+                val progress = percent?.let { it / 100f }
+                    ?: total?.takeIf { it > 0 }?.let {
+                        (item.playIndex + 1).coerceIn(1, it).toFloat() / it
+                    }
+                    ?: 0f
+                Column(
+                    modifier = Modifier
+                        .width(174.dp)
+                        .clickable { onOpenItem(item) },
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(98.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Md3Theme.colorScheme.surfaceContainer),
+                    ) {
+                        VodPoster(
+                            name = item.name,
+                            pic = item.pic,
+                            year = item.year,
+                            sourceKey = item.sourceKey,
+                            tmdbCacheOnly = true,
+                            altName = item.en,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (progress > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .background(Color.White.copy(alpha = 0.35f)),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                                        .height(4.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.tertiary,
+                                        ),
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = item.name.orEmpty(),
+                        style = Md3Theme.textStyles.titleSmall,
+                        color = Md3Theme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    val meta = homeContinueMeta(item, percent)
+                    if (meta.isNotEmpty()) {
+                        Text(
+                            text = meta,
+                            style = Md3Theme.textStyles.bodySmall,
+                            color = Md3Theme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun homeContinueMeta(item: VodInfo, percent: Int?): String {
+    val episode = when {
+        item.playNote.isEmpty() -> item.note.orEmpty()
+        item.playNote.any { it.isDigit() } ->
+            stringResource(Res.string.history_episode_num, item.playIndex + 1)
+        else -> item.playNote
+    }
+    val watched = percent?.let { stringResource(Res.string.history_see_percent, it) }
+    return listOf(episode, watched.orEmpty())
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
 }

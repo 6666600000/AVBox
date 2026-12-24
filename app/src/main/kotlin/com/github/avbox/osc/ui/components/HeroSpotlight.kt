@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.avbox.osc.ui.md3.CookieBadge
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Text
@@ -55,10 +57,10 @@ import org.jetbrains.compose.resources.stringResource
 private const val HERO_SPOTLIGHT_PAGES_PER_SET = 100_000
 
 /**
- * 首页 A 规范版 hero：28dp 圆角卡片（左右页边距由调用方
- * padding 承接）、卡内底部 scrim + 左对齐标题/元信息、
- * cookie 播放钮右下、指示点在卡外下方居中。不再全幅海报
- * + 色晕延入内容区。
+ * 首页 hero 横幅构图（HTML 适配版）：28dp 圆角卡、左上
+ * 标签 pill、底部 scrim + 大标题/简介（无简介退回元信息）+
+ * 白底「立即观看」按钮、轮播点卡内右下。轮播为现 pager
+ * 真轮播，按钮与卡片同走 onCardClick 进详情。
  */
 @Composable
 fun HeroSpotlight(
@@ -164,37 +166,62 @@ fun HeroSpotlight(
                 )
             }
         }
-        // cookie 播放钮 56dp 右下卡内，点按同卡片进详情。
-        CookieBadge(
-            size = 56.dp,
-            containerColor = Md3Theme.colorScheme.primary,
+        // 标签 pill：tertiaryContainer 底（HTML 横幅构图）。
+        Box(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp),
-            onClick = { onCardClick(current) },
+                .align(Alignment.TopStart)
+                .padding(start = 16.dp, top = 16.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(Md3Theme.colorScheme.tertiaryContainer)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
-                contentDescription = null,
-                tint = Md3Theme.colorScheme.onPrimary,
-                modifier = Modifier.size(24.dp),
+            Text(
+                text = stringResource(Res.string.home_recommend),
+                style = Md3Theme.textStyles.labelLarge,
+                color = Md3Theme.colorScheme.onTertiaryContainer,
+                maxLines = 1,
             )
         }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 88.dp, bottom = 20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = { onCardClick(current) },
+                colors = ButtonDefaults.buttonColors(
+                    color = Color.White,
+                    contentColor = Color(0xFF0B1220),
+                ),
+                minHeight = 40.dp,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
+                    contentDescription = null,
+                    tint = Color(0xFF0B1220),
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = stringResource(Res.string.home_watch_now),
+                    style = Md3Theme.textStyles.button,
+                    color = Color(0xFF0B1220),
+                )
+            }
         }
-    }
-    if (count > 1) {
-        HeroSpotlightDots(
-            count = count,
-            selected = pagerState.currentPage % count,
-        )
+        if (count > 1) {
+            HeroSpotlightDots(
+                count = count,
+                selected = pagerState.currentPage % count,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 24.dp),
+            )
+        }
     }
     }
 }
@@ -238,11 +265,23 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = Md3Theme.textStyles.section,
+            style = Md3Theme.textStyles.headlineSmall,
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+    val des = video.des?.trim().orEmpty()
+    if (des.isNotEmpty()) {
+        Text(
+            text = des,
+            style = Md3Theme.textStyles.bodyMedium,
+            color = Color.White.copy(alpha = 0.85f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        return
     }
     val noteRating = ratingBadgeText(video.note)?.takeIf { it != video.note?.trim() }
     val fallback = when {
@@ -298,11 +337,9 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
 }
 
 @Composable
-private fun HeroSpotlightDots(count: Int, selected: Int) {
+private fun HeroSpotlightDots(count: Int, selected: Int, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 10.dp),
+        modifier = modifier,
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -315,9 +352,9 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                     .clip(RoundedCornerShape(percent = 50))
                     .background(
                         if (active) {
-                            Md3Theme.colorScheme.onSurface
+                            Color.White
                         } else {
-                            Md3Theme.colorScheme.outline
+                            Color.White.copy(alpha = 0.45f)
                         },
                     ),
             )

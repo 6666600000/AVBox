@@ -334,6 +334,7 @@
     <string name="records_subtitle_following">%1$d following · %2$d update today</string>
     <string name="records_subtitle_selected">%1$d selected</string>
     <string name="records_continue_watching">Continue watching</string>
+    <string name="home_watch_now">Watch now</string>
     <string name="records_resume">Resume</string>
     <string name="records_empty_title">No watch history yet</string>
     <string name="records_empty_support">Shows you watch will appear here for easy resume</string>

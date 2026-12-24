@@ -112,6 +112,7 @@
     <string name="records_subtitle_following">追更 %1$d 部 · 今天更新 %2$d 部</string>
     <string name="records_subtitle_selected">已選 %1$d 條</string>
     <string name="records_continue_watching">繼續觀看</string>
+    <string name="home_watch_now">立即觀看</string>
     <string name="records_resume">續播</string>
     <string name="records_empty_title">還沒有觀看紀錄</string>
     <string name="records_empty_support">看過的劇集會出現在這裡，方便續播</string>
