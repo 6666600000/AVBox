@@ -122,9 +122,9 @@ fun PlayerOverlay(
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
         }
-        // 加强版中央 cookie 播放/暂停钮 r50（100dp，主色实心）：
-        // 仅全屏控制层可见时出现，预览/内嵌/锁定不加，
-        // 点按走既有 onPlayPauseClicked，不改手势层语义。
+        // A 深化中央簇：上集 + cookie 播放/暂停（96dp 主色实心）
+        // + 下集，横竖全屏控制层可见时出现，预览/内嵌/锁定不加；
+        // 点按走既有 actions，不改手势层语义。
         if (state.controlsVisible && !state.previewMode &&
             !state.inlineMode && !state.locked
         ) {
@@ -134,28 +134,62 @@ fun PlayerOverlay(
                 animationSpec = com.github.avbox.osc.ui.components.motionSpatialSpec(),
                 label = "centerCookieScale",
             ).value
-            CookieBadge(
-                size = 96.dp,
-                containerColor = Md3Theme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .scale(cookieScale),
-                onClick = actions::onPlayPauseClicked,
-                contentDescription = stringResource(
-                    if (playing) Res.string.common_pause else Res.string.common_play,
-                ),
+            Row(
+                modifier = Modifier.align(Alignment.Center),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                Image(
-                    painter = painterResource(
-                        LocalPlayerIconSet.current.iconRes(
-                            if (playing) PlayerIcon.Pause else PlayerIcon.Play,
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .playerPressEffect(onTap = actions::onPreClicked),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(
+                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Prev),
                         ),
-                    ),
+                        contentDescription = stringResource(Res.string.player_prev_episode),
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
+                CookieBadge(
+                    size = 96.dp,
+                    containerColor = Md3Theme.colorScheme.primary,
+                    modifier = Modifier
+                        .scale(cookieScale)
+                        .semantics { role = Role.Button },
+                    onClick = actions::onPlayPauseClicked,
                     contentDescription = stringResource(
                         if (playing) Res.string.common_pause else Res.string.common_play,
                     ),
-                    modifier = Modifier.size(40.dp),
-                )
+                ) {
+                    Image(
+                        painter = painterResource(
+                            LocalPlayerIconSet.current.iconRes(
+                                if (playing) PlayerIcon.Pause else PlayerIcon.Play,
+                            ),
+                        ),
+                        contentDescription = stringResource(
+                            if (playing) Res.string.common_pause else Res.string.common_play,
+                        ),
+                        modifier = Modifier.size(40.dp),
+                    )
+                }
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .playerPressEffect(onTap = actions::onNextClicked),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(
+                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Next),
+                        ),
+                        contentDescription = stringResource(Res.string.player_next_episode),
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
         }
         var dismissedSkipKey by remember { mutableStateOf<String?>(null) }
@@ -225,7 +259,8 @@ fun PlayerOverlay(
                                 } else {
                                     Res.string.player_skip_outro
                                 },
-                            ),
+                            ) + "  " + kotlin.math.ceil(5f * (1f - countdown))
+                                .toInt().coerceIn(1, 5) + "s",
                             color = Md3Theme.colorScheme.onSecondaryContainer,
                             style = playerTextStyle(PlayerDims.TS_24)
                                 .copy(fontWeight = FontWeight.Medium),

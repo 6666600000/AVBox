@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -277,7 +278,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(titleLineHeight),
-                                contentAlignment = Alignment.CenterStart,
+                                contentAlignment = Alignment.Center,
                             ) {
                                 val titleLine = when {
                                     state.title.isBlank() -> state.episodeLabel
@@ -291,6 +292,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                     lineHeight = playerTextSize(TopBarTitleLineHeight),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag(TOP_BAR_TITLE_TAG),
@@ -300,7 +302,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(metaLineHeight),
-                                contentAlignment = Alignment.CenterStart,
+                                contentAlignment = Alignment.Center,
                             ) {
                                 val sizeLine = if (state.videoQuality.isBlank()) {
                                     state.videoSize
@@ -315,6 +317,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                         lineHeight = playerTextSize(TopBarMetaLineHeight),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .testTag(TOP_BAR_META_TAG),

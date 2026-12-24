@@ -39,6 +39,7 @@ class PlayerControlsAnimationWiringTest {
 
     private class NoopActions : PlayerActions {
         var playPause = 0
+        var seekRelativeMs = 0L
         override fun toggleControls() = Unit
         override fun keepControlsAlive() = Unit
         override fun onNextClicked() = Unit
@@ -75,7 +76,7 @@ class PlayerControlsAnimationWiringTest {
         override fun onSeekFinished(progress: Float) = Unit
         override fun onSeekCancelled() = Unit
         override fun onSeekStep(dir: Int) = Unit
-        override fun onSeekRelative(deltaMs: Long) = Unit
+        override fun onSeekRelative(deltaMs: Long) { seekRelativeMs = deltaMs }
         override fun refreshSystemInfo() = Unit
         override fun hideSeekHint() = Unit
         override fun hideSlideHint() = Unit
@@ -191,11 +192,11 @@ class PlayerControlsAnimationWiringTest {
         state.updateControlsVisible(true)
         composeBottomOverlay(state, NoopActions(), Recorder())
         settle()
-        rule.onNodeWithTag(TRANSPORT_PLAY_PAUSE_TAG).assertExists()
+        rule.onNodeWithTag(TOOL_REPLAY_TAG).assertExists()
         state.updateControlsVisible(false)
         settle()
         val screenHeight = rule.onNodeWithTag("overlay").fetchSemanticsNode().size.height
-        val bounds = rule.onNodeWithTag(TRANSPORT_PLAY_PAUSE_TAG).fetchSemanticsNode().boundsInRoot
+        val bounds = rule.onNodeWithTag(TOOL_REPLAY_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue(
             "收起后控件必须整体移出屏幕, 实际 top=${bounds.top} / 屏高=$screenHeight",
             bounds.top >= screenHeight,
@@ -203,15 +204,15 @@ class PlayerControlsAnimationWiringTest {
     }
 
     @Test
-    fun transportButtonStillFiresItsAction() {
+    fun toolCapsuleButtonStillFiresItsAction() {
         val state = PlayerUiState()
         val actions = NoopActions()
         state.updateControlsVisible(true)
         composeBottomOverlay(state, actions, Recorder())
         settle()
-        rule.onNodeWithTag(TRANSPORT_PLAY_PAUSE_TAG).performClick()
+        rule.onNodeWithTag(TOOL_REPLAY_TAG).performClick()
         rule.waitForIdle()
-        assertEquals(1, actions.playPause)
+        assertEquals(-10_000L, actions.seekRelativeMs)
     }
 
     @Test

@@ -38,6 +38,7 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
@@ -107,12 +108,18 @@ fun PlayerTipLayer(state: PlayerUiState) {
                 // 全站统一官方默认 30dp 环。
                 com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
             } else {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_warning),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(48.dp),
-                )
+                // A 深化错误态：cookie errorContainer 面 + 警示图标。
+                CookieBadge(
+                    size = 80.dp,
+                    containerColor = Md3Theme.colorScheme.errorContainer,
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_warning),
+                        contentDescription = null,
+                        tint = Md3Theme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
             }
             if (state.tipMsg.isNotEmpty()) {
                 Spacer(Modifier.height(16.dp))

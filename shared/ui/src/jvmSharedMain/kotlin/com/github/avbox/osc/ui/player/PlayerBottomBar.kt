@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +68,7 @@ import com.github.avbox.osc.util.PlayerTime.stringForTime
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
+import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
@@ -271,109 +275,80 @@ private fun PlayerActionRow(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    val actionBox = maxOf(48.dp, playerDim(PlayerDims.VS_70))
-    val actionIcon = playerDim(PlayerDims.VS_40)
+    // A 深化：左下工具胶囊四图标等宽（快退/快进/选集/参数，
+    // tonal 实色面 + 描边），右下倍速文字 + 选集文字入口；
+    // 上下集移至中央 cookie 两侧（PlayerOverlay），播放/暂停
+    // 由中央 cookie 承担，功能入口不丢。
+    val landscape = screenOrientationLandscape()
+    val box = if (landscape) 56.dp else 48.dp
+    val iconSize = if (landscape) 26.dp else 24.dp
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerTransportRow(state = state, actions = actions, modifier = Modifier.weight(1f))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_12)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SpeedButton(state = state, actions = actions, box = actionBox)
-            TransportButton(
-                icon = PlayerIcon.Episodes,
-                textLabel = stringResource(Res.string.detail_episodes),
-                contentDescription = stringResource(Res.string.detail_episodes),
-                box = actionBox,
-                iconSize = actionIcon,
-                onClick = actions::onEpisodeClicked,
-            )
-            TransportButton(
-                icon = PlayerIcon.Params,
-                textLabel = stringResource(Res.string.player_text_params),
-                contentDescription = stringResource(Res.string.player_menu_more),
-                box = actionBox,
-                iconSize = actionIcon,
-                onClick = actions::onParamsClicked,
-            )
-        }
-    }
-}
-
-private const val TRANSPORT_COUNT = 5
-
-const val TRANSPORT_PLAY_PAUSE_TAG = "playerTransportPlayPause"
-
-@Composable
-private fun PlayerTransportRow(
-    state: PlayerUiState,
-    actions: PlayerActions,
-    modifier: Modifier = Modifier,
-) {
-    val preferredGap = playerDim(PlayerDims.VS_12)
-    val preferred = maxOf(48.dp, playerDim(PlayerDims.VS_70))
-    BoxWithConstraints(modifier) {
-        // 触控面官方档 >=40dp：宽度不足时先收间距保 box 40dp，
-        // 总宽连 5x40 都放不下才等分缩小（不溢出挤压右侧按钮）。
-        val minTouch = 48.dp
-        val gap = if (maxWidth >= minTouch * TRANSPORT_COUNT) {
-            minOf(
-                preferredGap,
-                (maxWidth - minTouch * TRANSPORT_COUNT) / (TRANSPORT_COUNT - 1),
-            ).coerceAtLeast(0.dp)
-        } else {
-            preferredGap
-        }
-        val box = minOf(preferred, (maxWidth - gap * (TRANSPORT_COUNT - 1)) / TRANSPORT_COUNT)
-            .coerceAtLeast(1.dp)
-        val sideIcon = minOf(playerDim(PlayerDims.VS_40), box)
-        val playing = state.playbackActive
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(gap),
+            modifier = Modifier
+                .testTag(TOOL_CAPSULE_TAG)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color.Black.copy(alpha = 0.45f))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TransportButton(
                 icon = PlayerIcon.Replay10,
                 contentDescription = stringResource(Res.string.player_seek_back),
                 box = box,
-                iconSize = sideIcon,
+                iconSize = iconSize,
+                testTag = TOOL_REPLAY_TAG,
                 onClick = { actions.onSeekRelative(-SEEK_STEP_MS) },
-            )
-            TransportButton(
-                icon = if (playing) PlayerIcon.Pause else PlayerIcon.Play,
-                contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
-                box = box,
-                iconSize = sideIcon,
-                testTag = TRANSPORT_PLAY_PAUSE_TAG,
-                onClick = actions::onPlayPauseClicked,
             )
             TransportButton(
                 icon = PlayerIcon.Forward10,
                 contentDescription = stringResource(Res.string.player_seek_forward),
                 box = box,
-                iconSize = sideIcon,
+                iconSize = iconSize,
                 onClick = { actions.onSeekRelative(SEEK_STEP_MS) },
             )
             TransportButton(
-                icon = PlayerIcon.Prev,
-                contentDescription = stringResource(Res.string.player_prev_episode),
+                icon = PlayerIcon.Episodes,
+                textLabel = stringResource(Res.string.detail_episodes),
+                contentDescription = stringResource(Res.string.detail_episodes),
                 box = box,
-                iconSize = sideIcon,
-                onClick = actions::onPreClicked,
+                iconSize = iconSize,
+                onClick = actions::onEpisodeClicked,
             )
             TransportButton(
-                icon = PlayerIcon.Next,
-                contentDescription = stringResource(Res.string.player_next_episode),
+                icon = PlayerIcon.Params,
+                textLabel = stringResource(Res.string.player_text_params),
+                contentDescription = stringResource(Res.string.player_menu_more),
                 box = box,
-                iconSize = sideIcon,
-                onClick = actions::onNextClicked,
+                iconSize = iconSize,
+                onClick = actions::onParamsClicked,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        SpeedButton(state = state, actions = actions, box = box)
+        Box(
+            Modifier
+                .heightIn(min = 48.dp)
+                .playerPressEffect(onTap = actions::onEpisodeClicked)
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(Res.string.detail_episodes),
+                color = Md3Theme.colorScheme.onSurface,
+                style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
             )
         }
     }
 }
+
+const val TOOL_CAPSULE_TAG = "playerToolCapsule"
+
+const val TOOL_REPLAY_TAG = "playerToolReplay"
 
 @Composable
 private fun TransportButton(
@@ -387,7 +362,7 @@ private fun TransportButton(
 ) {
     val seekOnSurface = Md3Theme.colorScheme.onSurface
     val iconSet = LocalPlayerIconSet.current
-    // 触控面 = 整个 box（>=40dp 官方档，见 PlayerTransportRow），
+    // 触控面 = 整个 box（>=40dp 官方档，见工具胶囊等宽格），
     // 不再只有图标/文字本身可点；Role.Button 语义由
     // playerPressEffect 合并子节点 contentDescription。
     Box(
@@ -525,19 +500,19 @@ private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier)
 @Composable
 private fun PreviewPlayPauseButton(state: PlayerUiState, actions: PlayerActions) {
     val playing = state.playbackActive
-    // 触控面 = 40dp box（官方档），图标保持 22dp 视觉尺寸。
-    Box(
-        modifier = Modifier
-            .size(PreviewPlayPauseBox)
-            .playerPressEffect(onTap = actions::onPlayPauseClicked),
-        contentAlignment = Alignment.Center,
+    // A 深化小窗：cookie 主色钮（48dp 触控面），图标 22dp。
+    CookieBadge(
+        size = PreviewPlayPauseBox,
+        containerColor = Md3Theme.colorScheme.primary,
+        onClick = actions::onPlayPauseClicked,
+        contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
     ) {
         Image(
             painter = painterResource(
                 LocalPlayerIconSet.current.iconRes(if (playing) PlayerIcon.Pause else PlayerIcon.Play)
             ),
             contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
-            colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.9f)),
+            colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.95f)),
             modifier = Modifier.size(22.dp),
         )
     }

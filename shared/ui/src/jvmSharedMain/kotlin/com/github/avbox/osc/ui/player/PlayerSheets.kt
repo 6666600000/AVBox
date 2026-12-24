@@ -7,7 +7,9 @@ import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.OverlayRequest
 import com.github.avbox.osc.ui.components.SheetVariant
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,9 +214,22 @@ fun SheetButton(
     Button(
         onClick = onClick,
         modifier = modifier
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        1.5.dp,
+                        Md3Theme.colorScheme.primary,
+                        RoundedCornerShape(16.dp),
+                    )
+                } else {
+                    Modifier
+                },
+            )
             .semantics { this.selected = selected },
         colors = colors,
-        cornerRadius = 8.dp,
+        // A 深化：面板 chip/集数格圆角 16，选中 secondaryContainer
+        // + 主色描边 + 勾（同选集抽屉/线路弹窗选中语言）。
+        cornerRadius = 16.dp,
         minWidth = 48.dp,
         minHeight = 40.dp,
         insideMargin = PaddingValues(
