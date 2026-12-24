@@ -7,7 +7,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.api.TmdbPoster
 import com.github.avbox.osc.sourcedata.SourceRuntimeState
+import com.github.avbox.osc.data.settings.DanmuSettingsStore
 import com.github.avbox.osc.data.settings.SearchSettingsStore
+import com.github.avbox.osc.data.settings.ThemeSettingsStore
+import com.github.avbox.osc.data.settings.TraktSettingsStore
 import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.io.FileUtils
@@ -29,6 +32,10 @@ private const val CACHE_SIZE_REFRESH_MIN_INTERVAL_MS = 60_000L
 
 data class SettingsState(
     val cacheSizeText: String = "",
+    val configCount: Int = 0,
+    val traktConnected: Boolean = false,
+    val themeMode: Int = 0,
+    val danmuOpen: Boolean = true,
 )
 
 class SettingsViewModel : ViewModel() {
@@ -107,5 +114,12 @@ class SettingsViewModel : ViewModel() {
 
     private fun loadState(): SettingsState = SettingsState(
         cacheSizeText = cacheSizeText,
+        // 设置页 B 状态副标题/磁贴/摘要卡真实值：订阅配置数
+        // （与配置管理页同源 vodSubscribes）、Trakt 连接、
+        // 主题模式、弹幕开关；onResume refreshState 刷新。
+        configCount = runCatching { vodSubscribes().size }.getOrDefault(0),
+        traktConnected = TraktSettingsStore.current.connected,
+        themeMode = ThemeSettingsStore.current.mode,
+        danmuOpen = DanmuSettingsStore.current.open,
     )
 }

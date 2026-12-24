@@ -568,6 +568,14 @@
     <string name="settings_about">About</string>
     <string name="settings_about_subtitle">View details</string>
     <string name="settings_about_version">Version v%1$s</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_status_loaded">OneBox · v%1$s · Config loaded</string>
+    <string name="settings_status_not_loaded">OneBox · v%1$s · No config loaded</string>
+    <string name="settings_tile_config_subtitle">Subscriptions · %1$d</string>
+    <string name="settings_tile_play_subtitle">Kernel &amp; decoding</string>
+    <string name="settings_tile_danmu_subtitle">LogVar · %1$s</string>
+    <string name="settings_summary_line">%1$d configs · Cache %2$s · Trakt %3$s</string>
+    <string name="settings_about_more">More</string>
     <string name="settings_about_disclaimer">This app only aggregates and displays content from the internet. It does not host, create, upload, store, or download any content, and accepts no donations, tips, or payments. It is provided for open-source learning purposes only; please uninstall it within 24 hours of installation.\n\nKeep the credits when redistributing\nhttps://github.com/CatVodTVOfficial/TVBoxOSC\nhttps://github.com/q215613905/TVBoxOS</string>
     <string name="settings_github">Visit GitHub Repository</string>
     <string name="settings_github_subtitle">Open the project source repository</string>

@@ -87,6 +87,14 @@
     <string name="tab_records">記錄</string>
     <string name="tab_following">追劇</string>
     <string name="tab_mine">我的</string>
+    <string name="settings_title">設定</string>
+    <string name="settings_status_loaded">OneBox · v%1$s · 配置已載入</string>
+    <string name="settings_status_not_loaded">OneBox · v%1$s · 配置未載入</string>
+    <string name="settings_tile_config_subtitle">訂閱源 · %1$d 個</string>
+    <string name="settings_tile_play_subtitle">內核與解碼</string>
+    <string name="settings_tile_danmu_subtitle">LogVar · %1$s</string>
+    <string name="settings_summary_line">配置 %1$d 個 · 快取 %2$s · Trakt %3$s</string>
+    <string name="settings_about_more">更多</string>
     <string name="following_empty">暫無追劇</string>
     <string name="window_minimize">最小化</string>
     <string name="window_maximize">最大化</string>

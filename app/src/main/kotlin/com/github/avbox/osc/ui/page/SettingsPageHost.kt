@@ -62,6 +62,10 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
             historyNumIndex = searchSettings.historyNumIndex,
             dohOptions = dohOptions,
             dohIndex = ui.dohIndex,
+            configCount = state.configCount,
+            traktConnected = state.traktConnected,
+            themeMode = state.themeMode,
+            danmuOpen = state.danmuOpen,
         ),
         actions = SettingsPageActions(
             openConfigManage = { ConfigManageActivity.start(context) },
