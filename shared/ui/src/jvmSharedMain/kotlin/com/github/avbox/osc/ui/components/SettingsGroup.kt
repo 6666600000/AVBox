@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +35,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -47,6 +48,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import com.github.avbox.osc.ui.md3.VariableSymbol
@@ -70,7 +72,6 @@ import com.github.avbox.osc.ui.md3.SymbolWeights
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.SliderDefaults
 import com.github.avbox.osc.ui.md3.ArrowPreference
-import com.github.avbox.osc.ui.md3.CookieShape
 import com.github.avbox.osc.ui.md3.CheckboxLocation
 import com.github.avbox.osc.ui.md3.CheckboxPreference
 import com.github.avbox.osc.ui.md3.RadioButton
@@ -89,12 +90,62 @@ private val RowLeadingIconSize = 24.dp
 // 此处只补前一半，旧 16dp 会叠成 24dp 使标题列右偏。
 private val RowLeadingIconGap = 8.dp
 
-// 徽章（加强版）：盒 44dp、字形 24dp，容器三形态轮换
-// （圆 / 方圆角 8 / 花瓣 cookie，同效果图设置页），
-// 按标题哈希稳定分配，同行重组不跳形态。
-private val IconBadgeSize = 44.dp
+// 徽章（设置精致化③④+彩色，2026-12-24）：统一盒 40dp
+// 圆角 12、字形 22dp（GitHub 满幅字形内缩 19dp），容器为
+// 图标色 12% 底；哈希三形态（圆/方/cookie）退役。
+private val IconBadgeSize = 40.dp
 
-private val IconBadgeGlyphSize = 24.dp
+private val IconBadgeGlyphSize = 22.dp
+
+/**
+ * 设置图标配色登记真源（2026-12-24 用户拍板：磁贴 A88 +
+ * 设置列表所有图标彩色）。每行一色、克制饱和，深色各提亮
+ * 一档；键为 VariableSymbol.name（语言无关、稳定），未登记
+ * 图标按名哈希落入轮换表，新增设置行自动彩色不回灰。
+ * 磁贴四色：配置蓝/主题紫/播放橙/弹幕绿（效果图定版值）。
+ */
+object SettingsIconPalette {
+    // name -> (浅色, 深色)
+    private val byIcon: Map<String, Pair<Color, Color>> = mapOf(
+        "Link" to (Color(0xFF0066FF) to Color(0xFF4D94FF)),
+        "SystemPersonalization" to (Color(0xFF7C5CD6) to Color(0xFFA68BEB)),
+        "PlayCircle" to (Color(0xFFE07B2A) to Color(0xFFF09A4D)),
+        "ShortVideo" to (Color(0xFFE07B2A) to Color(0xFFF09A4D)),
+        "Messages" to (Color(0xFF2E9E6B) to Color(0xFF4CC38A)),
+        "AppSettings" to (Color(0xFF0E9594) to Color(0xFF3EC6C5)),
+        "Movie" to (Color(0xFFD64570) to Color(0xFFF2789F)),
+        "Schedule" to (Color(0xFF5B6ABF) to Color(0xFF8B98E8)),
+        "HomeScreen" to (Color(0xFF2F80ED) to Color(0xFF6FB1FF)),
+        "Recent" to (Color(0xFFC98A1B) to Color(0xFFE8B34B)),
+        "DeletedApps" to (Color(0xFFD64545) to Color(0xFFF27878)),
+        "Wlan" to (Color(0xFF0891B2) to Color(0xFF38BDF8)),
+        "NotesFill" to (Color(0xFF64748B) to Color(0xFF94A3B8)),
+        "SystemUpdate" to (Color(0xFF3D9970) to Color(0xFF5FC49A)),
+        "Log1" to (Color(0xFF8A6D3B) to Color(0xFFC4A35F)),
+        "Settings" to (Color(0xFF5B6ABF) to Color(0xFF8B98E8)),
+    )
+
+    /** GitHub 品牌行（drawable 无 Symbol 名）：品牌近黑/深色近白。 */
+    val github: Pair<Color, Color> = Color(0xFF24292F) to Color(0xFFE6EDF3)
+
+    private val rotation: List<Pair<Color, Color>> = listOf(
+        Color(0xFF0066FF) to Color(0xFF4D94FF),
+        Color(0xFF7C5CD6) to Color(0xFFA68BEB),
+        Color(0xFFE07B2A) to Color(0xFFF09A4D),
+        Color(0xFF2E9E6B) to Color(0xFF4CC38A),
+        Color(0xFFD64570) to Color(0xFFF2789F),
+        Color(0xFF0891B2) to Color(0xFF38BDF8),
+    )
+
+    fun colorFor(iconName: String, dark: Boolean): Color {
+        val pair = byIcon[iconName]
+            ?: rotation[iconName.hashCode().mod(rotation.size)]
+        return if (dark) pair.second else pair.first
+    }
+
+    fun githubColor(dark: Boolean): Color =
+        if (dark) github.second else github.first
+}
 
 private val TextFieldIconSize = 20.dp
 
@@ -160,6 +211,9 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     color: Color? = null,
     shape: Shape? = null,
+    // 组内行间 inset divider 起点（设置精致化⑬）：默认行内距
+    // 16，带图标行传标题左缘（16+40+16=72）。
+    dividerInset: Dp = 16.dp,
     // 玻璃抽屉内单卡走官方 TonalCard（20dp 半透明）；页面档 false。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
@@ -237,9 +291,9 @@ fun SettingsCard(
         }
         return
     }
-    // 组内行段：单张组 Card 已提供卡面/圆角，行间无分隔线；
-    // 显式 color 的行段（调用方自选容器色时）
-    // 自绘底色并按段位裁角，不溢出组 Card 圆角。
+    // 组内行段：单张组 Card 已提供卡面/圆角；非首行顶 inset
+    // divider 1dp（设置精致化⑬，浅 #DEDEDE/深 #3A3A3C，
+    // 自标题左缘起）；显式 color 的行段自绘底色并按段位裁角。
     val segmentShape = shape ?: shapeFor(position)
     Column(
         modifier = modifier
@@ -252,6 +306,23 @@ fun SettingsCard(
                 },
             ),
     ) {
+        if (position == SettingsCardPosition.MIDDLE ||
+            position == SettingsCardPosition.LAST
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = dividerInset, end = 16.dp)
+                    .height(1.dp)
+                    .background(
+                        if (Md3Theme.colorScheme.surface.luminance() < 0.5f) {
+                            Color(0xFF3A3A3C)
+                        } else {
+                            Color(0xFFDEDEDE)
+                        },
+                    ),
+            )
+        }
         content()
     }
 }
@@ -272,11 +343,13 @@ fun SettingsGroup(
     
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let {
-            if (titleInsideMargin != null) {
-                SmallTitle(text = it, insideMargin = titleInsideMargin)
-            } else {
-                SmallTitle(text = it)
-            }
+            // 组上距 24（页 spacedBy 16 + 标题顶 8）、题卡距 8
+            // （设置精致化⑦）。
+            SmallTitle(
+                text = it,
+                insideMargin = titleInsideMargin
+                    ?: PaddingValues(start = 16.dp, top = 8.dp, bottom = 8.dp),
+            )
         }
         if (glass) {
             TonalCard(
@@ -415,7 +488,10 @@ private fun SettingsRowText(
     if (subtitle != null) {
         Text(
             text = subtitle,
-            style = Md3Theme.textStyles.body2,
+            style = Md3Theme.textStyles.body2.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            ),
             color = if (enabled) {
                 Md3Theme.colorScheme.onSurfaceVariantSummary
             } else {
@@ -485,56 +561,67 @@ fun SettingsIconBadge(
     contentDescription: String? = null,
     containerColor: Color? = null,
     tint: Color? = null,
+    badgeSize: Dp = IconBadgeSize,
+    glyphSize: Dp = IconBadgeGlyphSize,
 ) {
+    val dark = Md3Theme.colorScheme.surface.luminance() < 0.5f
+    val iconColor = tint ?: SettingsIconPalette.colorFor(icon.name, dark)
     SettingsIconBadgeBox(
         // 徽章图标全站实心（字重轴已失效，Max 仅保留签名），
         // 不再各字形默认字重混排（线性/实心观感不一）。
         rememberSymbolPainter(icon, weight = SymbolWeights.Max),
         contentDescription,
-        containerColor,
-        tint,
+        containerColor ?: iconColor.copy(alpha = 0.12f),
+        iconColor,
+        badgeSize,
+        glyphSize,
     )
 }
 
-/** 品牌图标（无对应 Symbol，如 GitHub）保留原 drawable 的重载。 */
+/** 品牌图标（无对应 Symbol，如 GitHub）保留原 drawable 的重载；
+ * 字形满幅内缩 19dp（设置精致化④）。 */
 @Composable
 fun SettingsIconBadge(
     icon: DrawableResource,
     contentDescription: String? = null,
     containerColor: Color? = null,
     tint: Color? = null,
+    badgeSize: Dp = IconBadgeSize,
+    glyphSize: Dp = 19.dp,
 ) {
-    SettingsIconBadgeBox(painterResource(icon), contentDescription, containerColor, tint)
+    val dark = Md3Theme.colorScheme.surface.luminance() < 0.5f
+    val iconColor = tint ?: SettingsIconPalette.githubColor(dark)
+    SettingsIconBadgeBox(
+        painterResource(icon),
+        contentDescription,
+        containerColor ?: iconColor.copy(alpha = 0.12f),
+        iconColor,
+        badgeSize,
+        glyphSize,
+    )
 }
 
 @Composable
 private fun SettingsIconBadgeBox(
     painter: Painter,
     contentDescription: String?,
-    containerColor: Color?,
-    tint: Color?,
+    containerColor: Color,
+    tint: Color,
+    badgeSize: Dp,
+    glyphSize: Dp,
 ) {
-    val badgeShape = when (
-        (contentDescription?.hashCode() ?: 0).mod(3)
-    ) {
-        0 -> CircleShape
-        1 -> RoundedCornerShape(8.dp)
-        else -> CookieShape
-    }
     Box(
         modifier = Modifier
-            .size(IconBadgeSize)
-            .clip(badgeShape)
-            // 全规范批 5：图标容器灰面（surfaceContainerHigh）+ 角色色字形，
-            // 不再滥用选中容器浅蓝；多形态（圆/方圆角 8/cookie）保留。
-            .background(containerColor ?: Md3Theme.colorScheme.surfaceContainerHigh),
+            .size(badgeSize)
+            .clip(RoundedCornerShape(12.dp))
+            .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painter,
             contentDescription = contentDescription,
-            tint = tint ?: Md3Theme.colorScheme.onSurfaceVariantSummary,
-            modifier = Modifier.size(IconBadgeGlyphSize),
+            tint = tint,
+            modifier = Modifier.size(glyphSize),
         )
     }
 }

@@ -34,11 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,10 +56,8 @@ import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.VariableSymbol
-import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -161,8 +156,7 @@ fun SettingsPage(
         ) {
             // 首距 12 由 Column spacedBy(12) 承担（Spacer 只补顶栏高）。
             Spacer(Modifier.height(topPad))
-            // B 深化：常用四项 2×2 Expressive 磁贴（配置管理
-            // 选中容器+对勾，其余灰卡），与下方分组列表去重；
+            // 常用四项 2×2 磁贴 A88 横排彩色图标，与下方分组去重；
             // 15 入口全保留。弹幕入口缺席时偏好设置补位磁贴，
             // 列表侧同步去重，不丢入口不重复。
             val danmuAction = actions.openDanmu
@@ -178,7 +172,6 @@ fun SettingsPage(
                             ui.configCount,
                         ),
                         icon = Md3Icons.Symbol.Link,
-                        selected = true,
                         modifier = Modifier.weight(1f),
                         onClick = actions.openConfigManage,
                     )
@@ -192,7 +185,6 @@ fun SettingsPage(
                             },
                         ),
                         icon = Md3Icons.Symbol.SystemPersonalization,
-                        selected = false,
                         modifier = Modifier.weight(1f),
                         onClick = actions.openTheme,
                     )
@@ -201,8 +193,7 @@ fun SettingsPage(
                     SettingsTile(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_tile_play_subtitle),
-                        icon = Md3Icons.Symbol.ShortVideo,
-                        selected = false,
+                        icon = Md3Icons.Symbol.PlayCircle,
                         modifier = Modifier.weight(1f),
                         onClick = actions.openPlaySettings,
                     )
@@ -216,7 +207,6 @@ fun SettingsPage(
                                 ),
                             ),
                             icon = Md3Icons.Symbol.Messages,
-                            selected = false,
                             modifier = Modifier.weight(1f),
                             onClick = danmuAction,
                         )
@@ -225,7 +215,6 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_preference_title),
                             subtitle = stringResource(Res.string.settings_preference_subtitle),
                             icon = Md3Icons.Symbol.AppSettings,
-                            selected = false,
                             modifier = Modifier.weight(1f),
                             onClick = actions.openPreference,
                         )
@@ -277,7 +266,7 @@ fun SettingsPage(
             if (contentRows.isNotEmpty()) {
                 SettingsGroup(title = stringResource(Res.string.settings_group_playback_content)) {
                     contentRows.forEachIndexed { index, row ->
-                        SettingsCard(settingsCardPosition(index, contentRows.size)) { row() }
+                        SettingsCard(settingsCardPosition(index, contentRows.size), dividerInset = 72.dp) { row() }
                     }
                 }
             }
@@ -343,7 +332,7 @@ fun SettingsPage(
                 }
                 add {
                     SettingsOptionMenuRow(
-                        title = "DOH",
+                        title = "DoH",
                         subtitle = stringResource(Res.string.settings_doh_subtitle),
                         icon = Md3Icons.Symbol.Wlan,
                         valueText = ui.dohOptions.getOrNull(ui.dohIndex)
@@ -356,7 +345,6 @@ fun SettingsPage(
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_about),
-                        subtitle = stringResource(Res.string.settings_about_subtitle),
                         icon = Md3Icons.Symbol.NotesFill,
                         valueText = if (ui.versionName.isNotEmpty()) {
                             "v${ui.versionName}"
@@ -369,7 +357,6 @@ fun SettingsPage(
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_check_update),
-                        subtitle = stringResource(Res.string.settings_check_update_subtitle),
                         valueText = PlaySettingsPort.versionText(),
                         icon = Md3Icons.Symbol.SystemUpdate,
                         onClick = { PlaySettingsPort.checkUpdate() },
@@ -378,7 +365,6 @@ fun SettingsPage(
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_github),
-                        subtitle = stringResource(Res.string.settings_github_subtitle),
                         icon = Res.drawable.ic_settings_github,
                         onClick = actions.openGithub,
                     )
@@ -387,7 +373,6 @@ fun SettingsPage(
                     add {
                         SettingsRow(
                             title = stringResource(Res.string.settings_logs_title),
-                            subtitle = stringResource(Res.string.settings_logs_subtitle),
                             icon = Md3Icons.Symbol.Log1,
                             onClick = openLogs,
                         )
@@ -396,48 +381,25 @@ fun SettingsPage(
             }
             SettingsGroup(title = stringResource(Res.string.settings_group_other)) {
                 otherRows.forEachIndexed { index, row ->
-                    SettingsCard(settingsCardPosition(index, otherRows.size)) { row() }
+                    SettingsCard(settingsCardPosition(index, otherRows.size), dividerInset = 72.dp) { row() }
                 }
             }
 
-            // 状态摘要卡（滚动尾）：版本/配置数/缓存/Trakt 真值。
-            TonalCard(
+            // 页脚一行小字（设置精致化⑨：删状态摘要卡，版本/
+            // 配置/缓存/Trakt 状态各归其行，不再四处重复）。
+            Text(
+                text = if (ui.versionName.isNotEmpty()) {
+                    "OneBox v${ui.versionName}"
+                } else {
+                    "OneBox"
+                },
+                style = Md3Theme.textStyles.bodySmall,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
-                insideMargin = PaddingValues(16.dp),
-                colors = com.github.avbox.osc.ui.md3host.TonalCardDefaults.colors(
-                    color = Md3Theme.colorScheme.surfaceContainer,
-                    contentColor = Md3Theme.colorScheme.onSurface,
-                ),
-            ) {
-                Text(
-                    text = if (ui.versionName.isNotEmpty()) {
-                        "OneBox v${ui.versionName}"
-                    } else {
-                        "OneBox"
-                    },
-                    style = Md3Theme.textStyles.titleMediumEmphasized,
-                    color = Md3Theme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        Res.string.settings_summary_line,
-                        ui.configCount,
-                        ui.cacheSizeText.ifEmpty { "—" },
-                        stringResource(
-                            if (ui.traktConnected) {
-                                Res.string.trakt_connected
-                            } else {
-                                Res.string.trakt_not_connected
-                            },
-                        ),
-                    ),
-                    style = Md3Theme.textStyles.bodyMedium,
-                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                )
-            }
+            )
         }
     }
 
@@ -451,38 +413,32 @@ private fun settingsCardPosition(index: Int, count: Int): SettingsCardPosition =
 }
 
 /**
- * B 深化快捷磁贴：28 圆角、整块可点（远大于 48dp 触控），
- * 选中态 secondaryContainer 底+右上对勾，按下态主色描边+
- * 内缩（state layer 由 clickable ripple 承担），默认灰卡无描边。
+ * 快捷磁贴 A88（2026-12-24 用户选定）：高 88 横排，徽章
+ * 44 彩色 12% 底 + 彩色实心图标在左，标题+副标题（真值）
+ * 在右；四磁贴同灰面（配置假选中蓝底+对勾退役，精致化②），
+ * 按下态主色描边+内缩，整块可点。
  */
 @Composable
 private fun SettingsTile(
     title: String,
     subtitle: String,
     icon: VariableSymbol,
-    selected: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val shape = RoundedCornerShape(28.dp)
-    Box(
+    Row(
         modifier = modifier
-            .height(104.dp)
+            .height(88.dp)
             .graphicsLayer {
                 val scale = if (pressed) 0.98f else 1f
                 scaleX = scale
                 scaleY = scale
             }
             .clip(shape)
-            .background(
-                if (selected) {
-                    Md3Theme.colorScheme.secondaryContainer
-                } else {
-                    Md3Theme.colorScheme.surfaceContainer
-                },
-            )
+            .background(Md3Theme.colorScheme.surfaceContainer)
             .then(
                 if (pressed) {
                     Modifier.border(2.dp, Md3Theme.colorScheme.primary, shape)
@@ -491,36 +447,29 @@ private fun SettingsTile(
                 },
             )
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            SettingsIconBadge(icon, title)
-            Spacer(Modifier.weight(1f))
+        SettingsIconBadge(icon, title, badgeSize = 44.dp, glyphSize = 24.dp)
+        Spacer(Modifier.size(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = Md3Theme.textStyles.titleMediumEmphasized,
-                color = if (selected) {
-                    Md3Theme.colorScheme.onSecondaryContainer
-                } else {
-                    Md3Theme.colorScheme.onSurface
-                },
+                color = Md3Theme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
-                style = Md3Theme.textStyles.bodySmall,
+                // 磁贴副标题 13/18（设置精致化⑫）。
+                style = Md3Theme.textStyles.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                ),
                 color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 1,
-            )
-        }
-        if (selected) {
-            Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
-                contentDescription = null,
-                tint = Md3Theme.colorScheme.primary,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(20.dp),
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
     }
@@ -639,7 +588,6 @@ private fun AboutPage(
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_github),
-                        subtitle = stringResource(Res.string.settings_github_subtitle),
                         icon = Res.drawable.ic_settings_github,
                         onClick = onOpenGithub,
                     )
@@ -647,7 +595,6 @@ private fun AboutPage(
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_check_update),
-                        subtitle = stringResource(Res.string.settings_check_update_subtitle),
                         valueText = PlaySettingsPort.versionText(),
                         icon = Md3Icons.Symbol.SystemUpdate,
                         onClick = { PlaySettingsPort.checkUpdate() },
@@ -657,7 +604,6 @@ private fun AboutPage(
                     add {
                         SettingsRow(
                             title = stringResource(Res.string.settings_logs_title),
-                            subtitle = stringResource(Res.string.settings_logs_subtitle),
                             icon = Md3Icons.Symbol.Log1,
                             onClick = onOpenLogs,
                         )
@@ -666,7 +612,7 @@ private fun AboutPage(
             }
             SettingsGroup(title = stringResource(Res.string.settings_about_more)) {
                 aboutRows.forEachIndexed { index, row ->
-                    SettingsCard(settingsCardPosition(index, aboutRows.size)) { row() }
+                    SettingsCard(settingsCardPosition(index, aboutRows.size), dividerInset = 72.dp) { row() }
                 }
             }
         }

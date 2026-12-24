@@ -408,7 +408,10 @@ fun SmallTitle(
     Text(
         text = text,
         modifier = modifier.padding(insideMargin),
-        style = Md3Theme.textStyles.titleSmall,
+        // 分组标题 14 SemiBold（设置精致化⑦）。
+        style = Md3Theme.textStyles.titleSmall.copy(
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        ),
         color = textColor,
     )
 }
@@ -436,19 +439,19 @@ object DividerDefaults {
         get() = Md3Theme.colorScheme.dividerLine
 }
 
-/** 下拉行尾箭头（RowScope 接收者同存量）：ChevronForward 24dp。 */
+/** 下拉行尾箭头：unfold_more 20dp（设置精致化⑥，与跳转 chevron 区分）。 */
 @Composable
 fun RowScope.DropdownArrowEndAction(
     actionColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Icon(
-        painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
+        painter = rememberSymbolPainter(Md3Icons.Symbol.UnfoldMore),
         contentDescription = null,
         tint = actionColor,
         modifier = modifier
             .align(Alignment.CenterVertically)
-            .size(24.dp),
+            .size(20.dp),
     )
 }
 

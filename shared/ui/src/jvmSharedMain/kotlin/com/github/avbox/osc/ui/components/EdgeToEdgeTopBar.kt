@@ -161,12 +161,18 @@ fun AppTopBarScaffold(
                     expandable = collapseEnabled,
                     progressiveBlur = topBandEnabled,
                     scrollBehavior = scrollBehavior,
-                    bandBrush = remember(containerColor, topBandEnabled) {
-                        if (topBandEnabled) {
-                            Md3TopAppBarDefaults.bandBrush(containerColor)
-                        } else {
-                            SolidColor(Color.Transparent)
-                        }
+                    // 设置精致化⑩：折叠实底 surface+底描边，
+                    // 渐变色带透字退役（bandBrush=null 走实底）；
+                    // hero 压顶页仍透明。
+                    bandBrush = if (topBandEnabled) {
+                        null
+                    } else {
+                        SolidColor(Color.Transparent)
+                    },
+                    titleStartInset = if (navigationIcon != null) {
+                        16.dp + Md3TopAppBarDefaults.ButtonSize + 8.dp
+                    } else {
+                        16.dp
                     },
                     titleAlpha = railChrome.titleAlpha,
                     centerObstructionStart = railChrome.centerObstructionStart(),

@@ -88,7 +88,7 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
     HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen),
     RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks),
-    SETTINGS(Res.string.tab_mine, Md3Icons.Symbol.Profile),
+    SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings),
 }
 
 /**
@@ -107,7 +107,7 @@ private enum class NavEntry(
     HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen, AppTab.HOME),
     LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo, null),
     RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks, AppTab.RECORDS),
-    SETTINGS(Res.string.tab_mine, Md3Icons.Symbol.Profile, AppTab.SETTINGS),
+    SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings, AppTab.SETTINGS),
 }
 
 @Composable

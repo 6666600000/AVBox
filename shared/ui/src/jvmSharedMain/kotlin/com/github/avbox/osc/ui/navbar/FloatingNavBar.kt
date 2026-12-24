@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.navbar
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -34,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +95,7 @@ fun NavRailOverlay(
         )
         TonalIconButton(
             onClick = onSearchClick,
+            shadow = null,
             size = 56.dp,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -116,8 +115,9 @@ fun NavRailOverlay(
  * 悬浮底栏 D 案（用户 2026-12-24 选定）：导航胶囊 +
  * 独立搜索圆钮。胶囊高 64 全圆角、左距 16、底距 16
  * （另加 navigationBars 手势条 inset，横向避 displayCutout），
- * tonal 实色 surfaceContainer、无阴影无玻璃（去阴影后
- * ⑩ 加 1dp 描边分界：浅 #E8E8EA 档/深 containerHigh）。B 档（用户 2026-12-24 选定）：四槽图标 20 上、
+ * tonal 实色 surfaceContainer、无阴影无描边无玻璃
+ * （描边沿弧边读成灰影，用户 2026-12-24 下令去净，
+ * 分界只靠面色差）。B 档（用户 2026-12-24 选定）：四槽图标 20 上、
  * 标签 11 下全显，选中 pill 高 52（上下内缩 6）包住
  * 图标+标签滑动；未选实心图标靠颜色区分
  * （onSurfaceVariant / 选中 onSecondaryContainer）。
@@ -155,18 +155,7 @@ fun FloatingNavBar(
                 .weight(1f)
                 .height(NavMetrics.BAR_CROSS_DP.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .border(
-                    width = 1.dp,
-                    color = if (
-                        MaterialTheme.colorScheme.surface.luminance() < 0.5f
-                    ) {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                    shape = CircleShape,
-                ),
+                .background(MaterialTheme.colorScheme.surfaceContainer),
         ) {
             val itemCount = items.size.coerceAtLeast(1)
             // 内距 8、槽间距 4（Floating Toolbar 参数），槽等宽固定。
@@ -271,6 +260,7 @@ fun FloatingNavBar(
         Spacer(modifier = Modifier.width(NavMetrics.SEARCH_GAP_DP.dp))
         TonalIconButton(
             onClick = onSearchClick,
+            shadow = null,
             size = NavMetrics.SEARCH_BUTTON_DP.dp,
             fill = MaterialTheme.colorScheme.primary,
             modifier = Modifier

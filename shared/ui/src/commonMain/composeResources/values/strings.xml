@@ -581,7 +581,7 @@
     <string name="settings_clear_cache">清除缓存</string>
     <string name="settings_clear_cache_subtitle">清理应用的使用缓存</string>
     <string name="settings_clear_cache_confirm_text">将清理图片与播放缓存，并连带清除 TMDB 海报缓存，下次浏览时重新获取。</string>
-    <string name="settings_doh_subtitle">安全DNS</string>
+    <string name="settings_doh_subtitle">安全 DNS</string>
     <string name="settings_about">关于</string>
     <string name="settings_about_subtitle">查看详细信息</string>
     <string name="settings_about_version">版本 v%1$s</string>
@@ -802,9 +802,9 @@
     <string name="player_text_params">参数</string>
     <string name="player_text_video">画面</string>
     <string name="settings_trakt_title">Trakt 追更</string>
-    <string name="settings_trakt_subtitle">连接 Trakt 同步追更与排期</string>
-    <string name="trakt_connected">已连接 Trakt</string>
-    <string name="trakt_not_connected">未连接 Trakt</string>
+    <string name="settings_trakt_subtitle">追更与排期同步</string>
+    <string name="trakt_connected">已连接</string>
+    <string name="trakt_not_connected">未连接</string>
     <string name="trakt_connected_subtitle">%1$s · 上次同步 %2$s</string>
     <string name="trakt_not_connected_subtitle">连接后追更同步到 Watchlist 并显示排期</string>
     <string name="trakt_onekey_hint">点「登录到 Trakt」获取设备码，在浏览器登录并授权，App 后台轮询自动完成连接，无需填任何密钥。</string>

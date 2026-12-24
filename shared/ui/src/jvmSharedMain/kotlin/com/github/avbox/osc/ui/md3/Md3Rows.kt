@@ -25,6 +25,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,8 +36,9 @@ import androidx.compose.ui.graphics.Color
 /**
  * BasicComponent 与 preference 行垫片。行几何对 MD3 ListItem：
  * 最小高 56、insideMargin 默认 16、start/end 与正文间距 8；
- * 标题 headline1(17) Medium、摘要 body2(14) 次级色，
- * 与存量行高/字阶一致，只换形态与色角色。
+ * 标题 16 Medium、摘要 13/18 次级色单行省略（设置精致化
+ * ⑫⑤，2026-12-24）；两行高 64 为登记偏离（MD3 两行 72，
+ * 设置精致化⑧）。
  * 整行点击语义：Switch/Checkbox 行点行即切换（同存量），
  * role 分别为 Switch/Checkbox；Arrow 行尾 ChevronForward。
  */
@@ -57,10 +61,10 @@ fun BasicComponent(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    // MD3 ListItem 一/二/三行最小高 56/72/88。
+    // 一/二/三行最小高 56/64/88（两行 64 登记偏离 MD3 72）。
     val minHeight = when {
         bottomAction != null -> 88.dp
-        summary != null -> 72.dp
+        summary != null -> 64.dp
         else -> 56.dp
     }
     BasicComponent(
@@ -80,15 +84,24 @@ fun BasicComponent(
         if (title != null) {
             Text(
                 text = title,
-                style = Md3Theme.textStyles.bodyLarge,
+                style = Md3Theme.textStyles.bodyLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                ),
                 color = titleColor.color(enabled),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (summary != null) {
             Text(
                 text = summary,
-                style = Md3Theme.textStyles.bodyMedium,
+                style = Md3Theme.textStyles.bodyMedium.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                ),
                 color = summaryColor.color(enabled),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -231,8 +244,14 @@ fun ArrowPreference(
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                 contentDescription = null,
-                tint = arrowColors.color(enabled),
-                modifier = Modifier.size(24.dp),
+                // 跳转 chevron 20 outline 色（设置精致化⑥），
+                // 与下拉 unfold_more 区分；禁用仍置灰。
+                tint = if (enabled) {
+                    Md3Theme.colorScheme.outline
+                } else {
+                    arrowColors.color(enabled)
+                },
+                modifier = Modifier.size(20.dp),
             )
         },
         bottomAction = bottomAction,

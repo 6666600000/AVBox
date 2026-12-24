@@ -152,7 +152,7 @@ fun Md3NavigationRail(
     alpha: Float = 1f,
     material: TonalMaterial? = Md3NavigationRailDefaults.material(),
     stroke: EdgeStroke? = Md3NavigationRailDefaults.stroke(),
-    shadow: TonalShadow? = TonalShadows.Regular,
+    shadow: TonalShadow? = null,
     selectedColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
     unselectedColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     indicatorColor: Color = Md3NavigationRailDefaults.indicatorColor(),

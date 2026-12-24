@@ -802,9 +802,9 @@
     <string name="player_text_params">Params</string>
     <string name="player_text_video">Video</string>
     <string name="settings_trakt_title">Trakt</string>
-    <string name="settings_trakt_subtitle">Connect Trakt to sync follows and schedules</string>
-    <string name="trakt_connected">Connected to Trakt</string>
-    <string name="trakt_not_connected">Not connected to Trakt</string>
+    <string name="settings_trakt_subtitle">Follow and schedule sync</string>
+    <string name="trakt_connected">Connected</string>
+    <string name="trakt_not_connected">Not connected</string>
     <string name="trakt_connected_subtitle">%1$s · Last synced %2$s</string>
     <string name="trakt_not_connected_subtitle">Sync follows to your Watchlist and show schedules</string>
     <string name="trakt_onekey_hint">Tap Sign in to Trakt to get a device code, sign in and authorize in the browser; the app polls in the background and connects automatically. No keys to fill in.</string>

@@ -49,6 +49,7 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Palette
 import io.github.hlcaptain.symbols.material.rounded.vectors.Pause
 import io.github.hlcaptain.symbols.material.rounded.vectors.Person
 import io.github.hlcaptain.symbols.material.rounded.vectors.PlayArrow
+import io.github.hlcaptain.symbols.material.rounded.vectors.PlayCircle
 import io.github.hlcaptain.symbols.material.rounded.vectors.PlaylistPlay
 import io.github.hlcaptain.symbols.material.rounded.vectors.Schedule
 import io.github.hlcaptain.symbols.material.rounded.vectors.Search
@@ -60,6 +61,7 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Star
 import io.github.hlcaptain.symbols.material.rounded.vectors.SwapHoriz
 import io.github.hlcaptain.symbols.material.rounded.vectors.SystemUpdate
 import io.github.hlcaptain.symbols.material.rounded.vectors.Tune
+import io.github.hlcaptain.symbols.material.rounded.vectors.UnfoldMore
 import io.github.hlcaptain.symbols.material.rounded.vectors.VerticalSplit
 import io.github.hlcaptain.symbols.material.rounded.vectors.Visibility
 import io.github.hlcaptain.symbols.material.rounded.vectors.VisibilityOff
@@ -201,6 +203,7 @@ object Md3Icons {
         val Ok = VariableSymbol("Ok") { Icons.Rounded.Filled.Check }
         val Pause = VariableSymbol("Pause", SymbolCategory.Content) { Icons.Rounded.Filled.Pause }
         val Play = VariableSymbol("Play", SymbolCategory.Content) { Icons.Rounded.Filled.PlayArrow }
+        val PlayCircle = VariableSymbol("PlayCircle", SymbolCategory.Content) { Icons.Rounded.Filled.PlayCircle }
         val Playlist = VariableSymbol("Playlist", SymbolCategory.Content) { Icons.Rounded.Filled.PlaylistPlay }
         val Profile = VariableSymbol("Profile", SymbolCategory.Content) { Icons.Rounded.Filled.Person }
         val Promotions = VariableSymbol("Promotions", SymbolCategory.Content) { Icons.Rounded.Filled.Campaign }
@@ -218,6 +221,7 @@ object Md3Icons {
         val SystemPersonalization = VariableSymbol("SystemPersonalization", SymbolCategory.Content) { Icons.Rounded.Filled.Palette }
         val SystemUpdate = VariableSymbol("SystemUpdate", SymbolCategory.Content) { Icons.Rounded.Filled.SystemUpdate }
         val Tags = VariableSymbol("Tags", SymbolCategory.Content) { Icons.Rounded.Filled.Sell }
+        val UnfoldMore = VariableSymbol("UnfoldMore") { Icons.Rounded.Filled.UnfoldMore }
         val VerticalSplit = VariableSymbol("VerticalSplit", SymbolCategory.Layout) { Icons.Rounded.Filled.VerticalSplit }
         val Weeks = VariableSymbol("Weeks", SymbolCategory.Content) { Icons.Rounded.Filled.CalendarMonth }
         val Wlan = VariableSymbol("Wlan", SymbolCategory.Content) { Icons.Rounded.Filled.Wifi }

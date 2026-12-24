@@ -109,6 +109,9 @@ fun Md3TopAppBar(
     titleAlpha: () -> Float = { 1f },
     backgroundAlpha: Float = 1f,
     centerObstructionStart: Dp = Dp.Unspecified,
+    // 折叠标题左对齐起点（设置精致化⑩，与大标题左 16 同线，
+    // 不再居中跳位）；有返回钮时宿主传 16+钮宽+8。
+    titleStartInset: Dp = 16.dp,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
@@ -134,6 +137,7 @@ fun Md3TopAppBar(
         titleAlpha = titleAlpha,
         backgroundAlpha = backgroundAlpha,
         centerObstructionStart = centerObstructionStart,
+        titleStartInset = titleStartInset,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
@@ -166,6 +170,7 @@ fun Md3TopAppBar(
     titleAlpha: () -> Float = { 1f },
     backgroundAlpha: Float = 1f,
     centerObstructionStart: Dp = Dp.Unspecified,
+    titleStartInset: Dp = 16.dp,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
@@ -196,6 +201,7 @@ fun Md3TopAppBar(
         titleAlpha = titleAlpha,
         backgroundAlpha = backgroundAlpha,
         centerObstructionStart = centerObstructionStart,
+        titleStartInset = titleStartInset,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
@@ -224,6 +230,7 @@ private fun Md3TopAppBarImpl(
     titleAlpha: () -> Float,
     backgroundAlpha: Float,
     centerObstructionStart: Dp,
+    titleStartInset: Dp,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     bottomContent: @Composable () -> Unit,
@@ -259,13 +266,9 @@ private fun Md3TopAppBarImpl(
             material = material,
         )
     }
-    // MD3 滚动容器切换：无 hero 色带时，折叠进度驱动
-    // surface -> surfaceContainer（scrolled container）。
-    val scrolledContainer = androidx.compose.ui.graphics.lerp(
-        MaterialTheme.colorScheme.surface,
-        MaterialTheme.colorScheme.surfaceContainer,
-        collapsedFraction,
-    )
+    // 折叠实底 surface（设置精致化⑩）：渐变色带透字与
+    // scrolledContainer 灰档一并退役，底描边随折叠淡入。
+    val scrolledContainer = MaterialTheme.colorScheme.surface
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -343,13 +346,16 @@ private fun Md3TopAppBarImpl(
                         }
                     Box(
                         modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(start = obstructionPadding)
+                            .align(Alignment.CenterStart)
+                            .padding(
+                                start = titleStartInset + obstructionPadding,
+                                end = 16.dp,
+                            )
                             .graphicsLayer {
                                 this.alpha =
                                     (collapsedFraction * titleAlpha()).coerceIn(0f, 1f)
                             },
-                        contentAlignment = Alignment.Center,
+                        contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
                             text = title,
@@ -425,6 +431,20 @@ private fun Md3TopAppBarImpl(
                 }
                 bottomContent()
             }
+        }
+        // 折叠底描边 1dp outlineVariant，随折叠进度淡入（⑩）。
+        if (bandBrush == null && collapsedFraction > 0f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(
+                        MaterialTheme.colorScheme.outlineVariant.copy(
+                            alpha = collapsedFraction.coerceIn(0f, 1f),
+                        ),
+                    ),
+            )
         }
     }
 }
