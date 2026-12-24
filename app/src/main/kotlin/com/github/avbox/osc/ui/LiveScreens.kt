@@ -279,6 +279,187 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
 }
 
 @Composable
+private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifier: Modifier) {
+    val videoView = actions.player.videoView()
+    Box(modifier = modifier.background(Color.Black)) {
+        if (videoView != null) {
+            RegisterOverlayBlurSuppression()
+            AndroidView(
+                factory = { videoView },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (state.player.snapshotVisible) {
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                state.player.snapshotBitmap?.let { bitmap ->
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                LoadingIndicator(contained = true)
+            }
+        }
+        if (!state.player.snapshotVisible &&
+            (state.player.playState == PlayState.PREPARING || state.player.playState == PlayState.BUFFERING)
+        ) {
+            LoadingIndicator(
+                contained = true,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+        if (state.player.resolutionVisible && state.player.resolutionText.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(16.dp)
+                    .tonalBar(999.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true),
+            ) {
+                Text(
+                    text = state.player.resolutionText,
+                    color = Color.White,
+                    style = Md3Theme.textStyles.labelSmall,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+        state.player.gestureHintText?.let { hint ->
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .tonalBar(16.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true),
+            ) {
+                Text(
+                    text = hint,
+                    color = Color.White,
+                    style = Md3Theme.textStyles.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        }
+        if (state.timeshift.isBackState && state.overlay.visible) {
+            TimeshiftBar(
+                timeshift = state.timeshift,
+                paused = state.player.playState == PlayState.PAUSED,
+                onSeek = actions.player.onTimeshiftSeek,
+                onTogglePlay = actions.player.onTimeshiftTogglePlay,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+        if (!state.frame.isFullBox) {
+            PlayerCornerButtons(actions.player, Modifier.align(Alignment.TopEnd))
+        } else if (state.overlay.visible) {
+            IconButton(
+                onClick = actions.player.onExitFullscreen,
+                modifier = Modifier.align(Alignment.TopStart),
+                minWidth = 48.dp,
+                minHeight = 48.dp,
+                cornerRadius = 24.dp,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
+                    contentDescription = stringResource(Res.string.live_exit_fullscreen),
+                    tint = Color.White,
+                )
+            }
+            PlayerCornerButtons(actions.player, Modifier.align(Alignment.TopEnd))
+        }
+    }
+}
+
+@Composable
+private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) {
+    Row(modifier = modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayerCornerButton(
+            icon = {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Schedule),
+                    contentDescription = stringResource(Res.string.live_epg),
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+            onClick = actions.onEpgSheetOpen,
+        )
+        PlayerCornerButton(
+            icon = {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Settings),
+                    contentDescription = stringResource(Res.string.live_settings),
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+            onClick = actions.onSettingsSheetOpen,
+        )
+    }
+}
+
+@Composable
+private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
+    // 官方 TonalIconButton 一体（玻璃面/描边/阴影/按压），
+    // 直径官方 ButtonSize 44dp、字形 28dp（example 玻璃
+    // 顶栏钮同档）；视频之上 backdrop=null 不采样
+    // SurfaceView，fill 走播放器深色面保白字可读。
+    TonalIconButton(
+        onClick = onClick,
+        size = Md3TopAppBarDefaults.ButtonSize,
+        fill = rememberPlayerDarkColors().surfaceContainer,
+    ) { icon() }
+}
+
+@Composable
+private fun TimeshiftBar(
+    timeshift: LiveTimeshiftUi,
+    paused: Boolean,
+    onSeek: (Float) -> Unit,
+    onTogglePlay: () -> Unit,
+    modifier: Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = onTogglePlay,
+            minWidth = 48.dp,
+            minHeight = 48.dp,
+            cornerRadius = 24.dp,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(
+                    if (paused) Md3Icons.Symbol.Play else Md3Icons.Symbol.Pause,
+                ),
+                contentDescription = stringResource(Res.string.player_play_pause),
+                tint = Color.White,
+            )
+        }
+        val seekRange = 0f..max(timeshift.duration, 1).toFloat()
+        val seekPosition = timeshift.position.toFloat().coerceIn(seekRange)
+        Box(Modifier.weight(1f)) {
+            PlayerDarkTheme {
+                Slider(
+                    value = seekPosition,
+                    onValueChange = onSeek,
+                    valueRange = seekRange,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        Text(
+            text = LiveEpgParser.durationToString(timeshift.position) + " / " + LiveEpgParser.durationToString(timeshift.duration),
+            color = Color.White,
+            style = Md3Theme.textStyles.labelMedium,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+@Composable
 private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions) {
     val info = state.channelInfo
     if (info.name.isEmpty()) return
@@ -321,10 +502,11 @@ private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions)
                 )
             }
             if (state.timeshift.isBackState) {
-                val playingRow = state.channelList.rows.firstOrNull {
-                    it.channel != null &&
-                        it.group?.groupIndex == state.channelList.playingGroupIndex &&
-                        it.channel.channelIndex == state.channelList.playingChannelIndex
+                val playingRow = state.channelList.rows.firstOrNull { row ->
+                    val channel = row.channel
+                    channel != null &&
+                        row.group?.groupIndex == state.channelList.playingGroupIndex &&
+                        channel.channelIndex == state.channelList.playingChannelIndex
                 }
                 if (playingRow != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -443,8 +625,9 @@ private fun ChannelWallSection(
     ) {
         gridItemsIndexed(channels, key = { index, _ -> rowKeys.getOrElse(index) { "__idx_$index" } }) { _, row ->
             val channel = row.channel ?: return@gridItemsIndexed
-            val selected = row.group != null &&
-                row.group.groupIndex == channelList.playingGroupIndex &&
+            val group = row.group
+            val selected = group != null &&
+                group.groupIndex == channelList.playingGroupIndex &&
                 channel.channelIndex == channelList.playingChannelIndex
             val subtitle = when {
                 selected && state.channelInfo.currentEpgTitle.isNotEmpty() ->
