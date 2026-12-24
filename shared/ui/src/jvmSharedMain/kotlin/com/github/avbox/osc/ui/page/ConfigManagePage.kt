@@ -68,23 +68,22 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.VerticalScrollBar
-import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleBackground
+import com.github.avbox.osc.ui.md3.Checkbox
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.TabRowDefaults
+import com.github.avbox.osc.ui.md3.TabRowWithContour
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.VerticalScrollBar
+import com.github.avbox.osc.ui.md3glass.rememberScrollBarAdapter
+import com.github.avbox.osc.ui.md3glass.GlassTextField
+import com.github.avbox.osc.ui.md3glass.ExperimentalScrollBarApi
+import com.github.avbox.osc.ui.md3glass.overScrollVertical
+import com.github.avbox.osc.ui.md3glass.scrollEndHaptic
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.squircleBackground
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private fun badgeText(name: String, url: String, emptyText: String): String = when {
@@ -117,7 +116,7 @@ fun ConfigManageScreen(
         isVod && currentItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.config_empty_subscribe),
-            emptyIcon = MiuixIcons.Symbol.NoContent,
+            emptyIcon = Md3Icons.Symbol.NoContent,
         )
 
         else -> null
@@ -162,7 +161,7 @@ fun ConfigManageScreen(
         largeTitle = stringResource(Res.string.settings_config_manage),
         navigationIcon = {
             TopBarActionBox(
-                MiuixIcons.Symbol.Back,
+                Md3Icons.Symbol.Back,
                 stringResource(Res.string.common_back),
                 onClick = { if (state.manageMode) actions.exitManageMode() else onNavigateBack() },
             )
@@ -185,7 +184,7 @@ fun ConfigManageScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Edit,
+                            icon = Md3Icons.Symbol.Edit,
                             contentDescription = stringResource(Res.string.common_edit),
                             enabled = state.selected.size == 1,
                             onClick = {
@@ -193,7 +192,7 @@ fun ConfigManageScreen(
                             },
                         )
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Delete,
+                            icon = Md3Icons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete),
                             enabled = state.selected.isNotEmpty(),
                             onClick = {
@@ -211,13 +210,13 @@ fun ConfigManageScreen(
                         if (!isTmdb) {
                             if (canSwitchRepo) {
                                 TopBarActionBox(
-                                    icon = MiuixIcons.Symbol.Replace,
+                                    icon = Md3Icons.Symbol.Replace,
                                     contentDescription = stringResource(Res.string.config_switch_repo),
                                     onClick = { repoSheetOpen = true },
                                 )
                             }
                             TopBarActionBox(
-                                icon = MiuixIcons.Symbol.AddCircle,
+                                icon = Md3Icons.Symbol.AddCircle,
                                 contentDescription = if (isVod) {
                                     stringResource(Res.string.config_add_subscribe)
                                 } else {
@@ -248,7 +247,7 @@ fun ConfigManageScreen(
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
                 // 胶囊分段同记录页口径（轨道 Highest 防与画布同色）。
                 colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                    backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
                 ),
                 cornerRadius = 17.5.dp,
             )
@@ -521,7 +520,7 @@ private fun RepoSwitchSheet(
                         index == entries.size - 1 -> SettingsCardPosition.LAST
                         else -> SettingsCardPosition.MIDDLE
                     },
-                    color = MiuixTheme.colorScheme.surfaceContainer,
+                    color = Md3Theme.colorScheme.surfaceContainer,
                 ) {
                     SettingsOptionRow(
                         title = HistoryHelper.apiLineName(entry),
@@ -540,8 +539,8 @@ private fun RepoSwitchSheet(
                                 }
                                 Text(
                                     text = url,
-                                    style = MiuixTheme.textStyles.footnote2,
-                                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    style = Md3Theme.textStyles.footnote2,
+                                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.widthIn(max = 180.dp),
@@ -604,9 +603,9 @@ private fun SubscribeCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = item.name,
-                        style = MiuixTheme.textStyles.headline1,
+                        style = Md3Theme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
+                        color = Md3Theme.colorScheme.onSurfaceContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -619,8 +618,8 @@ private fun SubscribeCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = item.url,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    style = Md3Theme.textStyles.body2,
+                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -652,11 +651,11 @@ private fun SubscribeCard(
 private fun DisabledSourceTag() {
     Text(
         text = stringResource(Res.string.config_source_disabled_tag),
-        style = MiuixTheme.textStyles.footnote2,
-        color = MiuixTheme.colorScheme.onErrorContainer,
+        style = Md3Theme.textStyles.footnote2,
+        color = Md3Theme.colorScheme.onErrorContainer,
         modifier = Modifier
             .squircleBackground(
-                color = MiuixTheme.colorScheme.errorContainer,
+                color = Md3Theme.colorScheme.errorContainer,
                 cornerRadius = 8.dp,
             )
             .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -681,8 +680,8 @@ private fun AddSubscribeDialog(
         {
             Text(
                 text = urlSupportingText,
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                style = Md3Theme.textStyles.footnote2,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             )
         }
     }
@@ -707,15 +706,15 @@ private fun AddSubscribeDialog(
                             if (name.isBlank()) name = pickedName
                         }
                     },
-                    backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                    backgroundColor = Md3Theme.colorScheme.surfaceContainer,
                     cornerRadius = 20.dp,
                     minWidth = 40.dp,
                     minHeight = 40.dp,
                 ) {
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Folder),
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Folder),
                         contentDescription = stringResource(Res.string.config_pick_local),
-                        tint = MiuixTheme.colorScheme.onSurface,
+                        tint = Md3Theme.colorScheme.onSurface,
                     )
                 }
             }

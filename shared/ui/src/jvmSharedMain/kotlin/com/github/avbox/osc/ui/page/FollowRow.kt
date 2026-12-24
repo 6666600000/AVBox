@@ -48,16 +48,15 @@ import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.squircleClip
 
 private val ScheduleIconSize = 16.dp
 
@@ -113,11 +112,11 @@ fun FollowRow(
         // 卡圆角 20 与封面 8 在 12dp 内距下同心（20-12=8，登记偏离官方 16）。
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(20.dp)),
+            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(20.dp)),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            color = Md3Theme.colorScheme.surfaceContainer,
+            contentColor = Md3Theme.colorScheme.onSurfaceContainer,
         ),
         showIndication = true,
         onClick = onClick,
@@ -163,9 +162,9 @@ fun FollowRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = follow.name ?: "",
-                        style = MiuixTheme.textStyles.headline1,
+                        style = Md3Theme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
+                        color = Md3Theme.colorScheme.onSurfaceContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -178,7 +177,7 @@ fun FollowRow(
                         modifier = Modifier
                             .size(FollowStatusDotSize)
                             .clip(CircleShape)
-                            .background(if (watched) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error)
+                            .background(if (watched) Md3Theme.colorScheme.primary else Md3Theme.colorScheme.error)
                             .semantics { contentDescription = statusText },
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -194,16 +193,16 @@ fun FollowRow(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Schedule),
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.size(ScheduleIconSize),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = scheduleText,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = Md3Theme.textStyles.body2,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -213,8 +212,8 @@ fun FollowRow(
                         Spacer(modifier = Modifier.width(ScheduleTextIndent))
                         Text(
                             text = stringResource(Res.string.following_update_time, hourText),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                         )
                     }
@@ -230,8 +229,8 @@ fun FollowRow(
                                 traktSchedule.number,
                                 formatTraktAirDate(traktSchedule.airsAtMillis),
                             ),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.primary,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -242,7 +241,7 @@ fun FollowRow(
                     ((history?.playIndex ?: 0) + 1).coerceIn(1, total).toFloat() / total
                 }
                 val barProgress = playedPercent?.let { it / 100f } ?: episodeFraction ?: 0f
-                val barColor = MiuixTheme.colorScheme.primary
+                val barColor = Md3Theme.colorScheme.primary
                 val progressAnim = remember {
                     Animatable(if (progressEntered) barProgress else 0f)
                 }
@@ -273,7 +272,7 @@ fun FollowRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = progressText,
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.footnote2,
                             color = barColor,
                         )
                     }

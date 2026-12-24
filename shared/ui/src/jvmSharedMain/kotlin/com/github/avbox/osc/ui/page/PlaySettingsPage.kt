@@ -32,8 +32,7 @@ import com.github.avbox.osc.ui.settings.PlaybackSettingsUi
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 private const val DecodeHard = "硬解码" // i18n: keep
 private const val DecodeSoft = "软解码" // i18n: keep
@@ -53,7 +52,7 @@ fun PlaySettingsScreen(
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_play),
         navigationIcon = {
-            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 
 @Immutable
 data class LoadStateOverlayData(

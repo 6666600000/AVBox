@@ -12,12 +12,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 /**
  * 胶囊档圆角：chip 实际高不是标称 [ButtonDefaults.MinHeight]
@@ -187,9 +187,9 @@ private fun ChipLabel(label: String, compact: Boolean) {
     Text(
         text = label,
         style = if (compact) {
-            MiuixTheme.textStyles.body2
+            Md3Theme.textStyles.body2
         } else {
-            MiuixTheme.textStyles.button
+            Md3Theme.textStyles.button
         },
         maxLines = 1,
         softWrap = false,

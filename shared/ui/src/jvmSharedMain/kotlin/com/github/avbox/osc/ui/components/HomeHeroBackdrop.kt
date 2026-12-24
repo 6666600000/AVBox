@@ -25,7 +25,7 @@ private const val HOME_HERO_BACKDROP_TOP_SCRIM = 0.42f
 private const val HOME_HERO_BACKDROP_MIN_SCRIM = 0.44f
 
 // 官方默认模糊档 BlurDefaults.BlurRadius（20dp），不再自创 24dp。
-private val HomeHeroBackdropBlurRadius = top.yukonga.miuix.kmp.blur.BlurDefaults.BlurRadius.dp
+private val HomeHeroBackdropBlurRadius = 20.dp
 
 // B 案（2026-12-23 用户选定）+ 延满慢曲线（同日用户
 // 实机后定）：种子色晕越过 hero 底边延满剩余屏高淡至

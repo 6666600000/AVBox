@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.Color
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -19,7 +19,7 @@ import coil3.compose.AsyncImagePainter
 private const val BackdropScale = 1.3f
 
 // 官方渐进模糊档 GlassTopAppBarDefaults.ProgressiveBlurRadius（32dp），不再自创 40dp。
-private val BackdropBlurRadius = top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults.ProgressiveBlurRadius
+private val BackdropBlurRadius = 32.dp
 
 private val BackdropScrimAlphas = listOf(0.22f, 0.48f, 0.80f)
 
@@ -46,7 +46,7 @@ fun PosterBackdrop(
     immersiveFade: Boolean = false,
     onImage: ((Image) -> Unit)? = null,
 ) {
-    val scrim = scrimColor ?: MiuixTheme.colorScheme.surface
+    val scrim = scrimColor ?: Md3Theme.colorScheme.surface
     Box(modifier = modifier.fillMaxSize()) {
         if (!pic.isNullOrEmpty()) {
             AsyncImage(

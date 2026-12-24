@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.PullToRefreshDefaults
-import top.yukonga.miuix.kmp.basic.PullToRefreshState
-import top.yukonga.miuix.kmp.basic.RefreshState
-import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3glass.PullToRefresh
+import com.github.avbox.osc.ui.md3glass.PullToRefreshDefaults
+import com.github.avbox.osc.ui.md3glass.PullToRefreshState
+import com.github.avbox.osc.ui.md3glass.RefreshState
+import com.github.avbox.osc.ui.md3glass.rememberPullToRefreshState
 import kotlin.math.roundToInt
 
 /**

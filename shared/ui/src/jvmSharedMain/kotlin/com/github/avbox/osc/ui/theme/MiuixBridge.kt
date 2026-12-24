@@ -4,19 +4,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.util.ThemeMode
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.Colors
-import top.yukonga.miuix.kmp.theme.ThemeController
-import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
-import top.yukonga.miuix.kmp.theme.darkColorScheme as miuixDarkColorScheme
-import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
+import com.github.avbox.osc.ui.md3glass.ColorSchemeMode
+import com.github.avbox.osc.ui.md3glass.Colors
+import com.github.avbox.osc.ui.md3glass.ThemeController
+import com.github.avbox.osc.ui.md3glass.ThemePaletteStyle
+import com.github.avbox.osc.ui.md3glass.darkColorScheme as miuixDarkColorScheme
+import com.github.avbox.osc.ui.md3glass.lightColorScheme as miuixLightColorScheme
 
 /**
  * Miuix 全面接入（feat/miuix）：主题真源为 Miuix ThemeController，色板固定
- * HyperOS 原生色（非 Monet）：不再消费种子色/动态色/配色风格，
+ * MD3ex 混合版色（非 Monet）：不再消费种子色/动态色/配色风格，
  * ThemeConfig 的 source/seedArgb/style 字段仅保留兼容旧存储数据。
  * 深浅模式映射 ColorSchemeMode 的 Light/Dark/System。
- * M3 兼容层已删：全站只读 MiuixTheme.colorScheme/textStyles。
+ * M3 兼容层已删：全站只读 Md3Theme.colorScheme/textStyles。
  * 纯黑模式用 HyperOsDarkPureBlackColors（容器层压黑，数值同旧
  * M3 toPureBlack）。Hero 海报取色走 rememberSeedColors 的
  * Monet 控制器，只喂显式用色点，不整页换色；详情样式二自有
@@ -32,75 +32,75 @@ import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 // error/禁用等无 HyperOS 对应值的取官方值。三档角色集合一致，
 // 仅层级色按浅/深/纯黑变化。
 
-// HyperOS 原生色板（浅）：灰底白卡、主蓝、近黑主文字、灰次级、浅分隔线。
+// MD3ex 混合版色板（浅）：灰底白卡、主蓝、近黑主文字、灰次级、浅分隔线。
 // 角色分层（官方口径）：surface/background = 页面画布灰，
 // surfaceContainer = 卡片白，surfaceContainerHigh = 卡内嵌灰/轨道灰。
 private val HyperOsLightColors: Colors = miuixLightColorScheme(
-    primary = Color(0xFF0A59F7),
+    primary = Color(0xFF0066FF),
     onPrimary = Color(0xFFFFFFFF),
-    primaryVariant = Color(0xFF0A59F7),
+    primaryVariant = Color(0xFF0066FF),
     onPrimaryVariant = Color(0xFFFFFFFF),
     error = Color(0xFFE94634),
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFDF6F4),
     onErrorContainer = Color(0xFF410002),
-    disabledPrimary = Color(0xFFD6E4FE),
-    disabledOnPrimary = Color(0xFFE2EBFE),
-    disabledPrimaryButton = Color(0xFFD6E4FE),
+    disabledPrimary = Color(0xFFE6EFFF),
+    disabledOnPrimary = Color(0xFFE6EFFF),
+    disabledPrimaryButton = Color(0xFFE6EFFF),
     disabledOnPrimaryButton = Color(0xFFFFFFFF),
-    disabledPrimarySlider = Color(0xFFC9DBFE),
+    disabledPrimarySlider = Color(0xFFCCE0FF),
     // 主色 12% 叠白的派生浅底，供选中态容器用。
-    primaryContainer = Color(0xFFE2EBFE),
-    onPrimaryContainer = Color(0xFF0A59F7),
+    primaryContainer = Color(0xFFE6EFFF),
+    onPrimaryContainer = Color(0xFF003D99),
     secondary = Color(0xFFE6E6E6),
     // 官方 lightColorScheme 原值：Switch 关闭态圆取 onSecondary，须为白。
     onSecondary = Color(0xFFFFFFFF),
     secondaryVariant = Color(0xFFF2F2F2),
-    onSecondaryVariant = Color(0xFF191919),
+    onSecondaryVariant = Color(0xFF111111),
     disabledSecondary = Color(0xFFF2F2F2),
     disabledOnSecondary = Color(0xFFFCFCFC),
     disabledSecondaryVariant = Color(0xFFF2F2F2),
     disabledOnSecondaryVariant = Color(0xFFB2B2B2),
     // 官方 TextField 底色角色：与卡内嵌灰同值。
     secondaryContainer = Color(0xFFF2F2F2),
-    onSecondaryContainer = Color(0xFF8A8A8A),
+    onSecondaryContainer = Color(0xFF666666),
     secondaryContainerVariant = Color(0xFFF2F2F2),
-    onSecondaryContainerVariant = Color(0xFF8A8A8A),
-    tertiaryContainer = Color(0xFFE2EBFE),
-    onTertiaryContainer = Color(0xFF0A59F7),
-    tertiaryContainerVariant = Color(0xFFE2EBFE),
-    background = Color(0xFFF7F7F7),
-    onBackground = Color(0xFF191919),
-    onBackgroundVariant = Color(0xFF8A8A8A),
-    surface = Color(0xFFF7F7F7),
-    onSurface = Color(0xFF191919),
+    onSecondaryContainerVariant = Color(0xFF666666),
+    tertiaryContainer = Color(0xFFEEEEEE),
+    onTertiaryContainer = Color(0xFF111111),
+    tertiaryContainerVariant = Color(0xFFEEEEEE),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF111111),
+    onBackgroundVariant = Color(0xFF666666),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111111),
     surfaceVariant = Color(0xFFFFFFFF),
-    onSurfaceSecondary = Color(0xCC191919),
-    onSurfaceVariantSummary = Color(0xFF8A8A8A),
-    onSurfaceVariantActions = Color(0x66191919),
+    onSurfaceSecondary = Color(0xCC111111),
+    onSurfaceVariantSummary = Color(0xFF666666),
+    onSurfaceVariantActions = Color(0x66111111),
     disabledOnSurface = Color(0xFFB2B2B2),
-    surfaceContainer = Color(0xFFFFFFFF),
-    onSurfaceContainer = Color(0xFF191919),
-    onSurfaceContainerVariant = Color(0xFF8A8A8A),
+    surfaceContainer = Color(0xFFF5F5F5),
+    onSurfaceContainer = Color(0xFF111111),
+    onSurfaceContainerVariant = Color(0xFF666666),
     // 卡内嵌灰层（版本横条/胶囊轨底）。
-    surfaceContainerHigh = Color(0xFFF2F2F2),
-    onSurfaceContainerHigh = Color(0xFF8A8A8A),
-    surfaceContainerHighest = Color(0xFFE8E8E8),
-    onSurfaceContainerHighest = Color(0xFF191919),
-    outline = Color(0xFFD9D9D9),
-    dividerLine = Color(0xFFEDEDED),
+    surfaceContainerHigh = Color(0xFFEEEEEE),
+    onSurfaceContainerHigh = Color(0xFF666666),
+    surfaceContainerHighest = Color(0xFFE0E0E0),
+    onSurfaceContainerHighest = Color(0xFF111111),
+    outline = Color(0xFFDCDCDC),
+    dividerLine = Color(0xFFEEEEEE),
     windowDimming = Color(0x4D000000),
-    sliderKeyPoint = Color(0x4D0A59F7),
-    sliderKeyPointForeground = Color(0xFF0A59F7),
+    sliderKeyPoint = Color(0x4D0066FF),
+    sliderKeyPointForeground = Color(0xFF0066FF),
     sliderBackground = Color(0x0F000000),
 )
 
-// HyperOS 原生色板（深）：纯黑画布、#1C1C1E 卡、主蓝略提亮保对比、白字灰次级。
+// MD3ex 混合版色板（深）：纯黑画布、#1C1C1E 卡、主蓝略提亮保对比、白字灰次级。
 // surface/background = 纯黑画布，surfaceContainer = 卡面。
 private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
-    primary = Color(0xFF2E7CF6),
+    primary = Color(0xFF4D94FF),
     onPrimary = Color(0xFFFFFFFF),
-    primaryVariant = Color(0xFF2E7CF6),
+    primaryVariant = Color(0xFF4D94FF),
     onPrimaryVariant = Color(0xFFFFFFFF),
     error = Color(0xFFF12522),
     onError = Color(0xFFFFFFFF),
@@ -112,8 +112,8 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
     disabledOnPrimaryButton = Color(0xFF677893),
     disabledPrimarySlider = Color(0xFF44587C),
     // 主色 25% 叠卡面色的派生深底，供选中态容器用。
-    primaryContainer = Color(0xFF203453),
-    onPrimaryContainer = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF1A2B4A),
+    onPrimaryContainer = Color(0xFF99C2FF),
     secondary = Color(0xFF505050),
     onSecondary = Color(0xFFFFFFFF),
     secondaryVariant = Color(0xFF434343),
@@ -126,13 +126,13 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
     onSecondaryContainer = Color(0xFF8A8A8A),
     secondaryContainerVariant = Color(0xFF2C2C2E),
     onSecondaryContainerVariant = Color(0xFF8A8A8A),
-    tertiaryContainer = Color(0xFF203453),
-    onTertiaryContainer = Color(0xFF2E7CF6),
-    tertiaryContainerVariant = Color(0xFF203453),
-    background = Color(0xFF000000),
+    tertiaryContainer = Color(0xFF2C2C2E),
+    onTertiaryContainer = Color(0xFFF5F5F5),
+    tertiaryContainerVariant = Color(0xFF2C2C2E),
+    background = Color(0xFF0C0C0C),
     onBackground = Color(0xFFFFFFFF),
     onBackgroundVariant = Color(0xFF8A8A8A),
-    surface = Color(0xFF000000),
+    surface = Color(0xFF0C0C0C),
     onSurface = Color(0xFFFFFFFF),
     surfaceVariant = Color(0xFF1C1C1E),
     onSurfaceSecondary = Color(0xCCFFFFFF),
@@ -149,8 +149,8 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
     outline = Color(0xFF404040),
     dividerLine = Color(0xFF2C2C2E),
     windowDimming = Color(0x99000000),
-    sliderKeyPoint = Color(0x4D2E7CF6),
-    sliderKeyPointForeground = Color(0xFF2E7CF6),
+    sliderKeyPoint = Color(0x4D4D94FF),
+    sliderKeyPointForeground = Color(0xFF4D94FF),
     sliderBackground = Color(0x26FFFFFF),
 )
 
@@ -158,9 +158,9 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
 // surfaceContainer 黑、High #0B0B0B、Highest #121212、Variant #1A1A1A）。
 // 其余角色与深色档同源，容器类角色随纯黑层级下压。
 private val HyperOsDarkPureBlackColors: Colors = miuixDarkColorScheme(
-    primary = Color(0xFF2E7CF6),
+    primary = Color(0xFF4D94FF),
     onPrimary = Color(0xFFFFFFFF),
-    primaryVariant = Color(0xFF2E7CF6),
+    primaryVariant = Color(0xFF4D94FF),
     onPrimaryVariant = Color(0xFFFFFFFF),
     error = Color(0xFFF12522),
     onError = Color(0xFFFFFFFF),
@@ -171,8 +171,8 @@ private val HyperOsDarkPureBlackColors: Colors = miuixDarkColorScheme(
     disabledPrimaryButton = Color(0xFF253E64),
     disabledOnPrimaryButton = Color(0xFF677893),
     disabledPrimarySlider = Color(0xFF44587C),
-    primaryContainer = Color(0xFF203453),
-    onPrimaryContainer = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF1A2B4A),
+    onPrimaryContainer = Color(0xFF99C2FF),
     secondary = Color(0xFF2C2C2E),
     onSecondary = Color(0xFFFFFFFF),
     secondaryVariant = Color(0xFF121212),
@@ -185,9 +185,9 @@ private val HyperOsDarkPureBlackColors: Colors = miuixDarkColorScheme(
     onSecondaryContainer = Color(0xFF8A8A8A),
     secondaryContainerVariant = Color(0xFF0B0B0B),
     onSecondaryContainerVariant = Color(0xFF8A8A8A),
-    tertiaryContainer = Color(0xFF203453),
-    onTertiaryContainer = Color(0xFF2E7CF6),
-    tertiaryContainerVariant = Color(0xFF203453),
+    tertiaryContainer = Color(0xFF2C2C2E),
+    onTertiaryContainer = Color(0xFFF5F5F5),
+    tertiaryContainerVariant = Color(0xFF2C2C2E),
     background = Color(0xFF000000),
     onBackground = Color(0xFFFFFFFF),
     onBackgroundVariant = Color(0xFF8A8A8A),
@@ -208,8 +208,8 @@ private val HyperOsDarkPureBlackColors: Colors = miuixDarkColorScheme(
     outline = Color(0xFF1A1A1A),
     dividerLine = Color(0xFF1A1A1A),
     windowDimming = Color(0x99000000),
-    sliderKeyPoint = Color(0x4D2E7CF6),
-    sliderKeyPointForeground = Color(0xFF2E7CF6),
+    sliderKeyPoint = Color(0x4D4D94FF),
+    sliderKeyPointForeground = Color(0xFF4D94FF),
     sliderBackground = Color(0x26FFFFFF),
 )
 
@@ -234,7 +234,7 @@ fun rememberMiuixController(config: ThemeConfig): ThemeController {
  * 海报种子色 → Miuix Monet Colors（官方 ThemeController 的
  * MonetLight/MonetDark + keyColor + paletteStyle，0.9.5-rc06）。
  * 只供 Hero/详情/首页背景等显式用色点取色，不替换整页主题，
- * 避免海报色污染全站 HyperOS 色板（旧 M3 customScheme 同理只
+ * 避免海报色污染全站 混合版色板（旧 M3 customScheme 同理只
  * 喂 surface/secondary/tertiary 等显式角色）。
  */
 @Composable

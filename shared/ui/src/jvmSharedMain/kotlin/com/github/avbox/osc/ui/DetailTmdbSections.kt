@@ -45,16 +45,15 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.mouseDragScroll
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 private val CastAvatarSize = 80.dp
 
@@ -116,7 +115,7 @@ internal fun DetailSynopsisSection(
     ) {
         Text(
             text = stringResource(Res.string.detail_synopsis),
-            style = MiuixTheme.textStyles.title4,
+            style = Md3Theme.textStyles.title4,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
@@ -124,7 +123,7 @@ internal fun DetailSynopsisSection(
         )
         Text(
             text = text,
-            style = MiuixTheme.textStyles.body1,
+            style = Md3Theme.textStyles.body1,
             fontSize = 15.sp,
             // 行高 1.6 倍字号。
             lineHeight = 24.sp,
@@ -171,12 +170,12 @@ private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
                 .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
             if (!card) {
-                SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Tags))
+                SectionTitleIcon(rememberSymbolPainter(Md3Icons.Symbol.Tags))
             }
             Text(
                 text = stringResource(Res.string.detail_genres),
-                style = MiuixTheme.textStyles.title4,
-                color = MiuixTheme.colorScheme.onSurface,
+                style = Md3Theme.textStyles.title4,
+                color = Md3Theme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
             )
         }
@@ -240,12 +239,12 @@ private fun TmdbCastBlock(
                 .padding(start = 16.dp, end = 16.dp, bottom = if (immersive) 14.dp else 8.dp),
         ) {
             if (!card && !immersive) {
-                SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Contacts))
+                SectionTitleIcon(rememberSymbolPainter(Md3Icons.Symbol.Contacts))
             }
             if (immersive) {
                 Text(
                     text = stringResource(Res.string.detail_cast_crew),
-                    style = MiuixTheme.textStyles.title4,
+                    style = Md3Theme.textStyles.title4,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -253,8 +252,8 @@ private fun TmdbCastBlock(
             } else {
                 Text(
                     text = stringResource(Res.string.detail_cast),
-                    style = MiuixTheme.textStyles.title4,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    style = Md3Theme.textStyles.title4,
+                    color = Md3Theme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
                 )
             }
@@ -295,7 +294,7 @@ private fun TmdbCastItem(
             shape = CircleShape,
             color = when {
                 immersive -> Color.White.copy(alpha = 0.08f)
-                card -> MiuixTheme.colorScheme.surfaceContainerHigh
+                card -> Md3Theme.colorScheme.surfaceContainerHigh
                 else -> detailCardColor()
             },
             modifier = Modifier.size(avatarSize),
@@ -312,7 +311,7 @@ private fun TmdbCastItem(
         if (immersive) {
             Text(
                 text = member.name,
-                style = MiuixTheme.textStyles.footnote1,
+                style = Md3Theme.textStyles.footnote1,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
@@ -326,7 +325,7 @@ private fun TmdbCastItem(
             if (member.character.isNotBlank()) {
                 Text(
                     text = member.character,
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = Md3Theme.textStyles.footnote2,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     color = Color.White.copy(alpha = 0.55f),
@@ -344,8 +343,8 @@ private fun TmdbCastItem(
         } else {
             Text(
                 text = member.name,
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurface,
+                style = Md3Theme.textStyles.footnote1,
+                color = Md3Theme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -417,8 +416,8 @@ private fun TmdbCastSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = person?.name?.takeIf { it.isNotBlank() } ?: member.name,
-                        style = MiuixTheme.textStyles.title4,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        style = Md3Theme.textStyles.title4,
+                        color = Md3Theme.colorScheme.onSurface,
                     )
                     val meta = listOfNotNull(
                         person?.birthday?.takeIf { it.isNotBlank() },
@@ -427,8 +426,8 @@ private fun TmdbCastSheet(
                     if (meta.isNotEmpty()) {
                         Text(
                             text = meta,
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
@@ -456,8 +455,8 @@ private fun TmdbCastSheet(
                 if (biography.isNotBlank()) {
                     Text(
                         text = biography,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = Md3Theme.textStyles.body2,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             // fill=false：短简介按内容收拢，长简介

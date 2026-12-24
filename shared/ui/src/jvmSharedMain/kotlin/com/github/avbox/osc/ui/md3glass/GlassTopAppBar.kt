@@ -1,0 +1,416 @@
+package com.github.avbox.osc.ui.md3glass
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** 顶栏默认（数值对位 rc06 GlassTopAppBarDefaults，按钮 tonal 实色）。 */
+object GlassTopAppBarDefaults {
+    val HorizontalPadding: Dp = 12.dp
+    val ButtonSize: Dp = 44.dp
+    val ProgressiveBlurRadius: Dp = 32.dp
+    val BandOverhang: Dp = 10.dp
+    val BarHeight: Dp = 52.dp
+
+    @Composable
+    @ReadOnlyComposable
+    fun buttonFill(): Color = MaterialTheme.colorScheme.secondaryContainer
+
+    @Composable
+    fun buttonMaterial(): GlassMaterial =
+        tonalMaterial(MaterialTheme.colorScheme.secondaryContainer)
+
+    @Composable
+    @ReadOnlyComposable
+    fun buttonStroke(): EdgeStroke = GlassEdgeStrokes.forTheme(
+        isDark = isDarkTheme(),
+        light = GlassEdgeStrokes.SmallLight,
+        dark = GlassEdgeStrokes.SmallDark,
+    )
+
+    /** 顶栏色带 brush：容器色到透明的纵向渐变（内容滚入栏下时遮罩）。 */
+    fun bandBrush(containerColor: Color): Brush = Brush.verticalGradient(
+        colors = listOf(containerColor, containerColor.copy(alpha = 0f)),
+    )
+}
+
+/**
+ * 顶栏垫片：签名对位 rc06 `GlassTopAppBar`，material3
+ * LargeTopAppBar 语义——52dp 紧凑栏行（navigationIcon/
+ * actions 44dp 钮、居中小标题随折叠淡入），[expandable]
+ * 时大标题区随 [scrollBehavior] 折叠（heightOffsetLimit
+ * 由大标题区实测高度回填），[subtitle] 在大标题下。
+ * [bandBrush] 色带垫在栏体后（含 [bandOverhang] 下延），
+ * [backgroundAlpha]/[titleAlpha] 由宿主滚动协调驱动。
+ * 向子树提供 header context 供 GlassIconButton 继承钮面。
+ * progressiveBlur/backdrop/titleBlurRadius 仅兼容参数，
+ * tonal 实色不采样。
+ */
+@Composable
+fun GlassTopAppBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
+    expandable: Boolean = true,
+    progressiveBlur: Boolean = false,
+    backdrop: Backdrop? = null,
+    largeTitle: String = title,
+    subtitle: String = "",
+    scrollBehavior: ScrollBehavior? = null,
+    bandBrush: Brush? = null,
+    bandOverhang: Dp = GlassTopAppBarDefaults.BandOverhang,
+    titleBlurRadius: Dp = 8.dp,
+    style: GlassStyle = GlassDefaults.style(isDarkTheme()),
+    material: GlassMaterial? = null,
+    alpha: Float = 1f,
+    buttonSize: Dp = GlassTopAppBarDefaults.ButtonSize,
+    buttonShape: Shape? = null,
+    fill: Color = GlassTopAppBarDefaults.buttonFill(),
+    stroke: EdgeStroke? = GlassTopAppBarDefaults.buttonStroke(),
+    buttonShadow: GlassShadow? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titleAlpha: () -> Float = { 1f },
+    backgroundAlpha: Float = 1f,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomContent: @Composable () -> Unit = {},
+) {
+    GlassTopAppBarImpl(
+        title = title,
+        modifier = modifier,
+        contentModifier = contentModifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        subtitle = subtitle,
+        scrollBehavior = scrollBehavior,
+        collapsedFractionOverride = null,
+        bandBrush = bandBrush,
+        bandOverhang = bandOverhang,
+        style = style,
+        material = material,
+        alpha = alpha,
+        buttonSize = buttonSize,
+        fill = fill,
+        stroke = stroke,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        titleAlpha = titleAlpha,
+        backgroundAlpha = backgroundAlpha,
+        centerObstructionStart = centerObstructionStart,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        bottomContent = bottomContent,
+    )
+}
+
+/** isContentScrolled 版重载（对位 rc06 第二重载）：以动画折叠进度代替 scrollBehavior。 */
+@Composable
+fun GlassTopAppBar(
+    title: String,
+    isContentScrolled: Boolean,
+    modifier: Modifier = Modifier,
+    contentModifier: Modifier = Modifier,
+    expandable: Boolean = true,
+    progressiveBlur: Boolean = false,
+    backdrop: Backdrop? = null,
+    largeTitle: String = title,
+    subtitle: String = "",
+    bandBrush: Brush? = null,
+    bandOverhang: Dp = GlassTopAppBarDefaults.BandOverhang,
+    titleBlurRadius: Dp = 8.dp,
+    style: GlassStyle = GlassDefaults.style(isDarkTheme()),
+    material: GlassMaterial? = null,
+    alpha: Float = 1f,
+    buttonSize: Dp = GlassTopAppBarDefaults.ButtonSize,
+    buttonShape: Shape? = null,
+    fill: Color = GlassTopAppBarDefaults.buttonFill(),
+    stroke: EdgeStroke? = GlassTopAppBarDefaults.buttonStroke(),
+    buttonShadow: GlassShadow? = null,
+    defaultWindowInsetsPadding: Boolean = true,
+    titleAlpha: () -> Float = { 1f },
+    backgroundAlpha: Float = 1f,
+    centerObstructionStart: Dp = Dp.Unspecified,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    bottomContent: @Composable () -> Unit = {},
+) {
+    val collapsedFraction by animateFloatAsState(
+        targetValue = if (isContentScrolled) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "glassTopBarCollapsed",
+    )
+    GlassTopAppBarImpl(
+        title = title,
+        modifier = modifier,
+        contentModifier = contentModifier,
+        expandable = expandable,
+        largeTitle = largeTitle,
+        subtitle = subtitle,
+        scrollBehavior = null,
+        collapsedFractionOverride = collapsedFraction,
+        bandBrush = bandBrush,
+        bandOverhang = bandOverhang,
+        style = style,
+        material = material,
+        alpha = alpha,
+        buttonSize = buttonSize,
+        fill = fill,
+        stroke = stroke,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        titleAlpha = titleAlpha,
+        backgroundAlpha = backgroundAlpha,
+        centerObstructionStart = centerObstructionStart,
+        navigationIcon = navigationIcon,
+        actions = actions,
+        bottomContent = bottomContent,
+    )
+}
+
+@Composable
+private fun GlassTopAppBarImpl(
+    title: String,
+    modifier: Modifier,
+    contentModifier: Modifier,
+    expandable: Boolean,
+    largeTitle: String,
+    subtitle: String,
+    scrollBehavior: ScrollBehavior?,
+    collapsedFractionOverride: Float?,
+    bandBrush: Brush?,
+    bandOverhang: Dp,
+    style: GlassStyle,
+    material: GlassMaterial?,
+    alpha: Float,
+    buttonSize: Dp,
+    fill: Color,
+    stroke: EdgeStroke?,
+    defaultWindowInsetsPadding: Boolean,
+    titleAlpha: () -> Float,
+    backgroundAlpha: Float,
+    centerObstructionStart: Dp,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    bottomContent: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    var largeTitleHeightPx by remember { mutableStateOf(0f) }
+    val state = scrollBehavior?.state
+    if (state != null && expandable && largeTitleHeightPx > 0f) {
+        SideEffect {
+            state.heightOffsetLimit = -largeTitleHeightPx
+        }
+    }
+    val collapsedFraction = when {
+        collapsedFractionOverride != null -> collapsedFractionOverride
+        !expandable -> 1f
+        state != null && largeTitleHeightPx > 0f ->
+            (-state.heightOffset / largeTitleHeightPx).coerceIn(0f, 1f)
+        else -> 0f
+    }
+    val largeTitleVisibleHeight = if (expandable) {
+        with(density) {
+            (largeTitleHeightPx * (1f - collapsedFraction)).toDp()
+        }
+    } else {
+        0.dp
+    }
+    val headerContext = remember(fill, stroke, buttonSize, style, material) {
+        GlassHeaderContext(
+            fill = fill,
+            stroke = stroke,
+            size = buttonSize,
+            style = style,
+            material = material,
+        )
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer { this.alpha = alpha.coerceIn(0f, 1f) },
+    ) {
+        // 色带背景：栏体 + overhang 下延，滚入内容渐隐遮罩。
+        if (bandBrush != null) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .layout { measurable, constraints ->
+                        val overhangPx = bandOverhang.roundToPx()
+                        val placeable = measurable.measure(
+                            constraints.copy(
+                                maxHeight = constraints.maxHeight + overhangPx,
+                            ),
+                        )
+                        layout(placeable.width, constraints.maxHeight) {
+                            placeable.placeRelative(0, 0)
+                        }
+                    }
+                    .graphicsLayer { this.alpha = backgroundAlpha.coerceIn(0f, 1f) }
+                    .background(bandBrush),
+            )
+        }
+        Column(
+            modifier = contentModifier
+                .fillMaxWidth()
+                .then(
+                    if (defaultWindowInsetsPadding) {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.statusBars
+                                .union(WindowInsets.displayCutout)
+                                .union(WindowInsets.navigationBars),
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            CompositionLocalProvider(
+                LocalGlassHeaderContext provides headerContext,
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            ) {
+                // 紧凑栏行：左 navigationIcon、居中小标题、右 actions。
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(GlassTopAppBarDefaults.BarHeight),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = GlassTopAppBarDefaults.HorizontalPadding),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        navigationIcon()
+                    }
+                    val obstructionPadding =
+                        if (centerObstructionStart == Dp.Unspecified) {
+                            0.dp
+                        } else {
+                            centerObstructionStart
+                        }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(start = obstructionPadding)
+                            .graphicsLayer {
+                                this.alpha =
+                                    (collapsedFraction * titleAlpha()).coerceIn(0f, 1f)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = GlassTopAppBarDefaults.HorizontalPadding),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        actions()
+                    }
+                }
+                // 大标题区：高度随折叠进度收起，内容上移淡出。
+                if (expandable) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (largeTitleHeightPx > 0f) {
+                                    Modifier.height(largeTitleVisibleHeight)
+                                } else {
+                                    Modifier.graphicsLayer { this.alpha = 0f }
+                                },
+                            )
+                            .clipToBounds(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onSizeChanged {
+                                    if (it.height > 0) {
+                                        largeTitleHeightPx = it.height.toFloat()
+                                    }
+                                }
+                                .padding(
+                                    start = 20.dp,
+                                    end = 20.dp,
+                                    top = 4.dp,
+                                    bottom = 12.dp,
+                                )
+                                .graphicsLayer {
+                                    translationY =
+                                        -largeTitleHeightPx * collapsedFraction * 0.5f
+                                    this.alpha = (1f - collapsedFraction).coerceIn(0f, 1f)
+                                },
+                        ) {
+                            Text(
+                                text = largeTitle,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (subtitle.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+                bottomContent()
+            }
+        }
+    }
+}

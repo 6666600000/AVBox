@@ -34,8 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 private const val SuggestDebounceMs = 120L
 
@@ -155,7 +154,7 @@ fun SearchScreen(
             // 一体 44dp、面色 surfaceContainerHigh）。返回钮
             // 恒离开页面，展开态亦然；清词回空闲是「取消」。
             TopBarActionBox(
-                icon = MiuixIcons.Symbol.Back,
+                icon = Md3Icons.Symbol.Back,
                 contentDescription = stringResource(Res.string.common_back),
                 onClick = { onClose() },
             )

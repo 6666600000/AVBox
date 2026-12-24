@@ -68,11 +68,11 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.theme.LocalThemeConfig
 import com.github.avbox.osc.ui.theme.rememberSeedColors
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import com.github.avbox.osc.ui.md3glass.layerBackdrop
+import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -80,7 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.github.avbox.osc.ui.page.jumpToSearch
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.github.avbox.osc.ui.md3.CardDefaults
 
 private const val ContentSlideRatio = 0.2f
 // 复位落位时飞行海报淡出的进度跨度：与 hero 同图同位置，淡出过程画面本身无变化，
@@ -215,9 +215,9 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     // 沉浸式画布取种子色 surfaceContainer（深棕档，照参考图），
     // surface 过暗去饱和会发黑绿；样式二/flat 维持 surface 不动。
     val surfaceColor = if (!style2 && !flatHero) {
-        seedColors?.surfaceContainer ?: MiuixTheme.colorScheme.surface
+        seedColors?.surfaceContainer ?: Md3Theme.colorScheme.surface
     } else {
-        seedColors?.surface ?: MiuixTheme.colorScheme.surface
+        seedColors?.surface ?: Md3Theme.colorScheme.surface
     }
 
     val uiState = detailUiState(vm)

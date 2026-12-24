@@ -32,15 +32,14 @@ import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.page.SearchSourceResult
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 @Composable
 fun SearchListResults(
@@ -126,15 +125,15 @@ fun SearchListResults(
                 ) {
                     Text(
                         text = displaySiteName(result.sourceName, commonPrefix),
-                        style = MiuixTheme.textStyles.headline1,
+                        style = Md3Theme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onBackground,
+                        color = Md3Theme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(percent = 50))
-                            .background(MiuixTheme.colorScheme.secondaryVariant)
+                            .background(Md3Theme.colorScheme.secondaryVariant)
                             .clickable {
                                 onOpenAll(result.videos, result.sourceName)
                             }
@@ -143,13 +142,13 @@ fun SearchListResults(
                     ) {
                         Text(
                             text = stringResource(Res.string.common_all),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         )
                         Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                             contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.size(20.dp),
                         )
                     }

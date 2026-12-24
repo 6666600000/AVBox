@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.md3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,9 +36,9 @@ import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.state.VideoRect
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.util.PlayerTime
-import top.yukonga.miuix.kmp.squircle.squircleBackground
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.squircleBackground
+import com.github.avbox.osc.ui.md3.squircleBorder
+import com.github.avbox.osc.ui.md3.squircleClip
 
 @Composable
 internal fun PlayerSurfaceHost(controller: VideoPlayerController) {

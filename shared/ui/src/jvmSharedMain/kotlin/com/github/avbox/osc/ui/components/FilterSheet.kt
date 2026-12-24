@@ -18,10 +18,10 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.SmallTitle
+import com.github.avbox.osc.ui.md3.Text
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

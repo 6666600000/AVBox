@@ -9,10 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassDialogButton
+import com.github.avbox.osc.ui.md3glass.GlassDialogButtonRole
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 fun AVBoxDialog(
@@ -87,7 +87,7 @@ fun AVBoxAlertDialog(
                         modifier = Modifier.weight(1f),
                         role = GlassDialogButtonRole.Normal,
                     ) {
-                        Text(text = dismissText, style = MiuixTheme.textStyles.button)
+                        Text(text = dismissText, style = Md3Theme.textStyles.button)
                     }
                 }
                 GlassDialogButton(
@@ -100,7 +100,7 @@ fun AVBoxAlertDialog(
                         GlassDialogButtonRole.Primary
                     },
                 ) {
-                    Text(text = confirmText, style = MiuixTheme.textStyles.button)
+                    Text(text = confirmText, style = Md3Theme.textStyles.button)
                 }
             }
         },

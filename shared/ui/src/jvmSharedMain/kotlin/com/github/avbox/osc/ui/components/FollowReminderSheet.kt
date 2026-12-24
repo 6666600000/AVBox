@@ -8,14 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3glass.GlassCard
+import com.github.avbox.osc.ui.md3.SmallTitle
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 private val ReminderHours = 0..23
 
@@ -105,16 +104,16 @@ fun FollowReminderSheet(
                 BasicComponent(
                     startAction = {
                         Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Schedule),
                             contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            tint = Md3Theme.colorScheme.onSurfaceVariantActions,
                         )
                     },
                     endActions = {
                         Icon(
-                            painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                             contentDescription = null,
-                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                            tint = Md3Theme.colorScheme.onSurfaceVariantActions,
                             modifier = Modifier
                                 .size(20.dp)
                                 .rotate(if (timeMenuOpen) 90f else 0f),
@@ -124,9 +123,9 @@ fun FollowReminderSheet(
                 ) {
                     Text(
                         text = timeText,
-                        style = MiuixTheme.textStyles.headline1,
+                        style = Md3Theme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
-                        color = MiuixTheme.colorScheme.onSurfaceContainer,
+                        color = Md3Theme.colorScheme.onSurfaceContainer,
                     )
                 }
             }
@@ -153,17 +152,17 @@ fun FollowReminderSheet(
             BasicComponent(
                 startAction = {
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Weeks),
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Weeks),
                         contentDescription = null,
-                        tint = MiuixTheme.colorScheme.primary,
+                        tint = Md3Theme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
                     )
                 },
             ) {
                 Text(
                     text = stringResource(Res.string.follow_summary, daysText, timeText),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    style = Md3Theme.textStyles.body1,
+                    color = Md3Theme.colorScheme.onSurfaceContainer,
                 )
             }
         }

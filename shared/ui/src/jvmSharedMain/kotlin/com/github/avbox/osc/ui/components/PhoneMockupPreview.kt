@@ -30,8 +30,8 @@ import com.github.avbox.osc.ui.platform.screenWidthDp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 private val MockupScaleBase = 480.dp
 
@@ -145,7 +145,7 @@ private fun PhoneMockupBody(
     frame: DpSize,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MiuixTheme.colorScheme
+    val scheme = Md3Theme.colorScheme
     val cardColor = scheme.surfaceContainerHighest
     val ghostColor = scheme.onSurfaceContainerVariant.copy(alpha = 0.5f)
     Surface(

@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import top.yukonga.miuix.kmp.glass.GlassMotion
+import com.github.avbox.osc.ui.md3glass.GlassMotion
 
 class PlayerPressState {
 

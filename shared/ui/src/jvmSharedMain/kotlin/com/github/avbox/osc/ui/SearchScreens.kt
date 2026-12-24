@@ -50,28 +50,27 @@ import com.github.avbox.osc.ui.components.PressableCard
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.page.SearchSourceResult
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.NavigationRail
-import top.yukonga.miuix.kmp.basic.SearchClearButton
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.InputField
+import com.github.avbox.osc.ui.md3glass.NavigationRail
+import com.github.avbox.osc.ui.md3.SearchClearButton
+import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
+import com.github.avbox.osc.ui.md3glass.GlassPopupItem
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3.toImageVector
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
 
 @Composable
 fun LayoutSwitchAction(
@@ -85,9 +84,9 @@ fun LayoutSwitchAction(
         // 官方 IconButton 默认 40x40（恢复，不再缩 30dp）。
         IconButton(onClick = { expanded = true }) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                painter = rememberSymbolPainter(Md3Icons.Symbol.More),
                 contentDescription = stringResource(Res.string.search_settings),
-                tint = MiuixTheme.colorScheme.onSurface,
+                tint = Md3Theme.colorScheme.onSurface,
                             )
         }
         // 布局菜单并入官方 GlassPopup 形态（同 OptionMenu）：
@@ -107,7 +106,7 @@ fun LayoutSwitchAction(
             ) {
                 GlassPopupItem(
                     text = stringResource(Res.string.search_result_layout_horizontal),
-                    icon = MiuixIcons.Symbol.HorizontalSplit.toImageVector(),
+                    icon = Md3Icons.Symbol.HorizontalSplit.toImageVector(),
                     selected = selected == SearchLayout.Horizontal,
                     onClick = {
                         expanded = false
@@ -116,7 +115,7 @@ fun LayoutSwitchAction(
                 )
                 GlassPopupItem(
                     text = stringResource(Res.string.search_result_layout_vertical),
-                    icon = MiuixIcons.Symbol.VerticalSplit.toImageVector(),
+                    icon = Md3Icons.Symbol.VerticalSplit.toImageVector(),
                     selected = selected == SearchLayout.Vertical,
                     onClick = {
                         expanded = false
@@ -128,7 +127,7 @@ fun LayoutSwitchAction(
                 // 同样可从此关掉。点击后关菜单看重筛结果。
                 GlassPopupItem(
                     text = stringResource(Res.string.search_exact),
-                    icon = MiuixIcons.Symbol.Filter.toImageVector(),
+                    icon = Md3Icons.Symbol.Filter.toImageVector(),
                     selected = exactMatch,
                     onClick = {
                         expanded = false
@@ -254,7 +253,7 @@ fun RailResults(
                         .padding(horizontal = 12.dp),
                 )
             },
-            color = MiuixTheme.colorScheme.surface,
+            color = Md3Theme.colorScheme.surface,
             showDivider = true,
             defaultWindowInsetsPadding = false,
             minWidth = SearchRailWidth,
@@ -394,7 +393,7 @@ fun SearchRailItem(
                 .then(
                     if (selected) {
                         Modifier.background(
-                            MiuixTheme.colorScheme.surfaceContainerHigh,
+                            Md3Theme.colorScheme.surfaceContainerHigh,
                         )
                     } else {
                         Modifier
@@ -405,9 +404,9 @@ fun SearchRailItem(
         ) {
             Text(
                 text = name,
-                style = MiuixTheme.textStyles.body2,
+                style = Md3Theme.textStyles.body2,
                 fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurfaceContainer,
+                color = Md3Theme.colorScheme.onSurfaceContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -433,7 +432,7 @@ fun SearchResultRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(96.dp)
-                .background(MiuixTheme.colorScheme.surfaceContainer),
+                .background(Md3Theme.colorScheme.surfaceContainer),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VodPoster(
@@ -456,9 +455,9 @@ fun SearchResultRow(
             ) {
                 Text(
                     text = video.name ?: "",
-                    style = MiuixTheme.textStyles.headline1,
+                    style = Md3Theme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    color = Md3Theme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -466,8 +465,8 @@ fun SearchResultRow(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = video.note.orEmpty(),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = Md3Theme.textStyles.footnote2,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -478,8 +477,8 @@ fun SearchResultRow(
                     if (meta.isNotEmpty()) {
                         Text(
                             text = meta,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.footnote2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -491,8 +490,8 @@ fun SearchResultRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = siteName,
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.footnote2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             // 站点标签胶囊形灰底（四页优化图①），
@@ -500,7 +499,7 @@ fun SearchResultRow(
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
                                 .clip(CircleShape)
-                                .background(MiuixTheme.colorScheme.secondaryVariant)
+                                .background(Md3Theme.colorScheme.secondaryVariant)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }

@@ -48,9 +48,9 @@ import com.github.avbox.shared.ui.resources.common_refresh
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 fun CastSheet(sheet: CastSheetState, onDismiss: () -> Unit) {
@@ -179,7 +179,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
         SheetPanel(width = playerDim(PlayerDims.VS_520)) {
                 Text(
                     text = stringResource(Res.string.cast_hint),
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     style = playerTextStyle(PlayerDims.TS_18),
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
@@ -218,7 +218,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                             Spacer(Modifier.height(playerDim(PlayerDims.VS_10)))
                             Text(
                                 text = stringResource(Res.string.cast_searching),
-                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                                 style = playerTextStyle(PlayerDims.TS_20),
                             )
                         }

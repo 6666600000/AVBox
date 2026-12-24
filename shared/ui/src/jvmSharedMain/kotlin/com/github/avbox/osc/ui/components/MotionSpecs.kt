@@ -2,7 +2,7 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.runtime.Composable
-import top.yukonga.miuix.kmp.glass.GlassMotion
+import com.github.avbox.osc.ui.md3glass.GlassMotion
 
 /**
  * 全站动效规格：只取 Miuix 官方 GlassMotion folme 预设

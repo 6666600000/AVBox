@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 fun DetailPage(
@@ -51,8 +51,8 @@ fun DetailPage(
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 text = loadingText,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = Md3Theme.textStyles.body2,
+                                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                             )
                         }
                     }

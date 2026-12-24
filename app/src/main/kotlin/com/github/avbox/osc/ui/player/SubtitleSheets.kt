@@ -43,8 +43,8 @@ import com.github.avbox.osc.util.SubtitleHelper
 import com.github.avbox.osc.sourcedata.SubtitleViewModel
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
@@ -115,7 +115,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         }, modifier = Modifier.width(92.dp), contentPadding = 6.dp)
                         Text(
                             text = sizeText,
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = Md3Theme.colorScheme.onSurface,
                             style = playerTextStyle(PlayerDims.TS_26),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -194,7 +194,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     if (exo) {
                         Text(
                             text = stringResource(Res.string.subtitle_position_value, posText),
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             style = playerTextStyle(PlayerDims.TS_20),
                             textAlign = TextAlign.Center,
                             modifier = Modifier
@@ -205,7 +205,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = stringResource(if (exo) Res.string.subtitle_delay_exo_hint else Res.string.subtitle_delay_hint),
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         style = playerTextStyle(PlayerDims.TS_20),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
@@ -223,7 +223,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
                         }, modifier = Modifier.width(92.dp), contentPadding = 6.dp)
                         Text(
                             text = delayText,
-                            color = MiuixTheme.colorScheme.onSurface,
+                            color = Md3Theme.colorScheme.onSurface,
                             style = playerTextStyle(PlayerDims.TS_26),
                             textAlign = TextAlign.Center,
                             modifier = Modifier

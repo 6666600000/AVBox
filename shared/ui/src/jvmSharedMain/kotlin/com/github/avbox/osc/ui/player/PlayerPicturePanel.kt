@@ -25,10 +25,9 @@ import com.github.avbox.shared.ui.resources.*
 import java.util.Locale
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -41,7 +40,7 @@ fun PictureParams(state: PictureParamsState) {
         state.unavailableReason.hintRes()?.let { hintRes ->
             Text(
                 text = stringResource(hintRes),
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 style = playerTextStyle(PlayerDims.TS_18),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
@@ -59,7 +58,7 @@ fun PictureParams(state: PictureParamsState) {
                     selected = state.preset == preset,
                     onClick = { state.onPresetSelected(preset) },
                     contentPadding = 12.dp,
-                    iconSymbol = if (preset == PicturePreset.Custom) MiuixIcons.Symbol.Edit else null,
+                    iconSymbol = if (preset == PicturePreset.Custom) Md3Icons.Symbol.Edit else null,
                 )
             }
         }
@@ -98,7 +97,7 @@ fun PictureParams(state: PictureParamsState) {
             Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
             Text(
                 text = stringResource(Res.string.player_anime4k_unavailable),
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 style = playerTextStyle(PlayerDims.TS_18),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),

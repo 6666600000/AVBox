@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -238,8 +238,8 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = MiuixTheme.textStyles.title2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = Md3Theme.textStyles.title2,
+            color = Md3Theme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -269,7 +269,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                     value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
                     // 评分行压 hero 底部种子色晕（浅色为浅色晕），
                     // 白字不可读，改 onSurface（深色下即白）。
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = Md3Theme.colorScheme.onSurface,
                 )
             }
             if (!noteRating.isNullOrBlank()) {
@@ -277,15 +277,15 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                     label = "豆", // i18n: keep(豆瓣评分徽标)
                     badgeColor = Color(0xFF00B51D),
                     value = noteRating,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = Md3Theme.colorScheme.onSurface,
                 )
             }
         }
     } else if (!fallback.isNullOrBlank()) {
         Text(
             text = fallback,
-            style = MiuixTheme.textStyles.headline2,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = Md3Theme.textStyles.headline2,
+            color = Md3Theme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -314,9 +314,9 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                     .clip(RoundedCornerShape(percent = 50))
                     .background(
                         if (active) {
-                            MiuixTheme.colorScheme.onSurface
+                            Md3Theme.colorScheme.onSurface
                         } else {
-                            MiuixTheme.colorScheme.outline
+                            Md3Theme.colorScheme.outline
                         },
                     ),
             )

@@ -19,20 +19,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassMotion
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassMotion
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.VariableSymbol
+import com.github.avbox.osc.ui.md3.SymbolWeights
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.squircleClip
 
 // 徽章几何与全站 SettingsIconBadge 同档（官方 Icon 默认 24dp、
 // 盒 40dp、圆角 12dp）；旧 96/40/28 无官方出处已退役，
@@ -76,13 +75,13 @@ fun LoadStateBox(
             LoadState.Loading -> loadingContent()
 
             LoadState.Empty -> StateColumn(
-                icon = emptyIcon ?: MiuixIcons.Symbol.NoContent,
+                icon = emptyIcon ?: Md3Icons.Symbol.NoContent,
                 text = emptyText,
                 action = emptyAction,
             )
 
             is LoadState.Error -> StateColumn(
-                icon = errorIcon ?: MiuixIcons.Symbol.Error1,
+                icon = errorIcon ?: Md3Icons.Symbol.Error1,
                 text = state.message ?: errorText,
                 action = onRetry?.let { retry ->
                     { LoadStateActionButton(text = retryText, onClick = retry) }
@@ -106,8 +105,8 @@ private fun StateColumn(
         EmptyIconBadge(icon)
         Text(
             text = text,
-            style = MiuixTheme.textStyles.body1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = Md3Theme.textStyles.body1,
+            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
             textAlign = TextAlign.Center,
         )
         action?.invoke()
@@ -138,12 +137,12 @@ private fun EmptyIconBadge(icon: VariableSymbol) {
                 .squircleClip(EmptyIconCornerRadius)
                 // 填充角色 surfaceContainerHigh（卡内嵌灰），
                 // dividerLine 只作分隔/描边，不作填充。
-                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+                .background(Md3Theme.colorScheme.surfaceContainerHigh),
         )
         Icon(
             painter = rememberSymbolPainter(icon, weight = SymbolWeights.Max),
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+            tint = Md3Theme.colorScheme.onSurfaceVariantActions,
             modifier = Modifier.size(EmptyIconSize),
         )
     }
@@ -158,7 +157,7 @@ fun LoadStateActionButton(text: String, onClick: () -> Unit) {
     ) {
         Text(
             text = text,
-            style = MiuixTheme.textStyles.button,
+            style = Md3Theme.textStyles.button,
         )
     }
 }

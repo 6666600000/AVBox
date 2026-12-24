@@ -7,8 +7,8 @@ import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.Checkbox
+import com.github.avbox.osc.ui.md3.VariableSymbol
 
 /**
  * 编辑选择框：官方 Checkbox 本体（26dp、全默认色），不自绘圆底/对勾。

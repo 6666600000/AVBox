@@ -36,14 +36,13 @@ import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.page.ManageActionIcon
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.basic.BasicComponent
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.BasicComponent
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -79,17 +78,17 @@ fun SearchIdleContent(
             cornerRadius = CardDefaults.CornerRadius,
             insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+                color = Md3Theme.colorScheme.surfaceContainer,
+                contentColor = Md3Theme.colorScheme.onSurfaceContainer,
             ),
         ) {
             BasicComponent(
                 startAction = {
-                    SettingsIconBadge(MiuixIcons.Symbol.Recent, stringResource(Res.string.search_history))
+                    SettingsIconBadge(Md3Icons.Symbol.Recent, stringResource(Res.string.search_history))
                 },
                 endActions = {
                     ManageActionIcon(
-                        icon = MiuixIcons.Symbol.Delete,
+                        icon = Md3Icons.Symbol.Delete,
                         contentDescription = stringResource(Res.string.search_history_clear),
                         onClick = onClearHistory,
                     )
@@ -97,9 +96,9 @@ fun SearchIdleContent(
             ) {
                 Text(
                     text = stringResource(Res.string.search_history),
-                    style = MiuixTheme.textStyles.headline1,
+                    style = Md3Theme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    color = Md3Theme.colorScheme.onSurfaceContainer,
                 )
             }
             if (incognito) {
@@ -161,8 +160,8 @@ fun SearchIdleContent(
             cornerRadius = CardDefaults.CornerRadius,
             insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-                contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+                color = Md3Theme.colorScheme.surfaceContainer,
+                contentColor = Md3Theme.colorScheme.onSurfaceContainer,
             ),
         ) {
             val suggestTitle = if (query.isBlank()) {
@@ -172,14 +171,14 @@ fun SearchIdleContent(
             }
             BasicComponent(
                 startAction = {
-                    SettingsIconBadge(MiuixIcons.Symbol.Promotions, suggestTitle)
+                    SettingsIconBadge(Md3Icons.Symbol.Promotions, suggestTitle)
                 },
             ) {
                 Text(
                     text = suggestTitle,
-                    style = MiuixTheme.textStyles.headline1,
+                    style = Md3Theme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    color = Md3Theme.colorScheme.onSurfaceContainer,
                 )
             }
             AnimatedContent(
@@ -229,11 +228,11 @@ fun SearchIdleContent(
                                         startAction = {
                                             Text(
                                                 text = rank.toString(),
-                                                style = MiuixTheme.textStyles.body2,
+                                                style = Md3Theme.textStyles.body2,
                                                 color = if (rank <= 3) {
-                                                    MiuixTheme.colorScheme.primary
+                                                    Md3Theme.colorScheme.primary
                                                 } else {
-                                                    MiuixTheme.colorScheme.onSurfaceContainerVariant
+                                                    Md3Theme.colorScheme.onSurfaceContainerVariant
                                                 },
                                                 modifier = Modifier.width(20.dp),
                                             )
@@ -242,8 +241,8 @@ fun SearchIdleContent(
                                     ) {
                                         Text(
                                             text = title,
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceContainer,
+                                            style = Md3Theme.textStyles.body2,
+                                            color = Md3Theme.colorScheme.onSurfaceContainer,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )

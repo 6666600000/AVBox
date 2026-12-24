@@ -61,17 +61,16 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.TabRowDefaults
+import com.github.avbox.osc.ui.md3.TabRow
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.TextButton
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.LoadStateActionButton
 
 private val HomeTabWheelStep = 64.dp
@@ -207,7 +206,7 @@ fun HomeGridLayout(
                                     emptyText = "",
                                     errorText = stringResource(Res.string.common_load_failed_network),
                                     retryText = stringResource(Res.string.common_retry),
-                                    errorIcon = MiuixIcons.Symbol.Error1,
+                                    errorIcon = Md3Icons.Symbol.Error1,
                                     onRetry = onRetrySort,
                                     modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                                 )
@@ -255,7 +254,7 @@ fun HomeGridLayout(
                             emptyText = "",
                             errorText = stringResource(Res.string.common_load_failed_network),
                             retryText = stringResource(Res.string.common_retry),
-                            errorIcon = MiuixIcons.Symbol.Error1,
+                            errorIcon = Md3Icons.Symbol.Error1,
                             onRetry = { onRetryPartition(tabId) },
                             modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
                         )
@@ -286,8 +285,8 @@ fun HomeGridLayout(
                                     text = stringResource(
                     if (tabPartition.hasMore) Res.string.common_loading_more else Res.string.common_no_more,
                 ),
-                                    style = MiuixTheme.textStyles.footnote2,
-                                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    style = Md3Theme.textStyles.footnote2,
+                                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                                 )
                             }
                         }
@@ -392,9 +391,9 @@ private fun HomeSortTabRow(
                 cornerRadius = 20.dp,
             ) {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Filter),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Filter),
                     contentDescription = stringResource(Res.string.common_filter),
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                                     )
             }
         }
@@ -422,7 +421,7 @@ private fun HomeFilterChipsRow(sort: MovieSort.SortData, onPick: (Map<String, St
     val entries = remember(filter) { filter.values.orEmpty().entries.toList() }
     val selectedKey = sort.filterSelect[filter.key]
     // chip 文字走官方 button 字阶（MiuixChip 本体），测宽同阶。
-    val style = MiuixTheme.textStyles.button
+    val style = Md3Theme.textStyles.button
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
 

@@ -21,8 +21,7 @@ import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
 import java.io.File
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 /**
  * LogVar 管理页（Miuix 全统一）：官方顶栏脚手架（同日志页
@@ -69,7 +68,7 @@ class LogVarAdminActivity : ComponentActivity() {
                     largeTitle = stringResource(Res.string.settings_danmu_local_admin),
                     navigationIcon = {
                         TopBarActionBox(
-                            MiuixIcons.Symbol.Back,
+                            Md3Icons.Symbol.Back,
                             stringResource(Res.string.common_back),
                             onClick = { finish() },
                         )

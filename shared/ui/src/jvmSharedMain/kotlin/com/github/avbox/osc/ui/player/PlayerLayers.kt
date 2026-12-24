@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import top.yukonga.miuix.kmp.basic.Icon
+import com.github.avbox.osc.ui.md3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,15 +37,15 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
+import com.github.avbox.osc.ui.md3glass.glassPanel
+import com.github.avbox.osc.ui.md3glass.GlassDefaults
+import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
+import com.github.avbox.osc.ui.md3glass.GlassShape
+import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.ui.draw.clip
 
 private const val NET_SPEED_CENTER_DELAY_MS = 300L
@@ -124,7 +124,7 @@ fun PlayerTipLayer(state: PlayerUiState) {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = state.tipMsg,
-                    style = MiuixTheme.textStyles.body2,
+                    style = Md3Theme.textStyles.body2,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp),

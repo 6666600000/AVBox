@@ -35,8 +35,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONObject
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.md3.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.Text
 
 object AppUpdater {
 

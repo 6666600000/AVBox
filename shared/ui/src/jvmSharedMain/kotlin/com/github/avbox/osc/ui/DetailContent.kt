@@ -53,14 +53,14 @@ import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3glass.layerBackdrop
+import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.squircleBorder
+import com.github.avbox.osc.ui.md3.squircleClip
 
 val HeroScrollFadeDistance = 300.dp
 
@@ -475,13 +475,13 @@ private fun DetailInlineHeader(
                 // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
                 .squircleBorder(
                     width = 0.75.dp,
-                    color = MiuixTheme.colorScheme.dividerLine,
+                    color = Md3Theme.colorScheme.dividerLine,
                     cornerRadius = CardDefaults.CornerRadius,
                 ),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
-                color = MiuixTheme.colorScheme.surfaceContainer,
-                contentColor = MiuixTheme.colorScheme.onSurface,
+                color = Md3Theme.colorScheme.surfaceContainer,
+                contentColor = Md3Theme.colorScheme.onSurface,
             ),
             insideMargin = PaddingValues(
                 horizontal = DetailInlineCardInsidePadding,
@@ -559,7 +559,7 @@ private fun DetailInlineHeaderContent(
                     // 官方 Card 无投影：去 shadow，0.75dp 分界 + squircle 裁剪。
                     .squircleBorder(
                         width = 0.75.dp,
-                        color = MiuixTheme.colorScheme.dividerLine,
+                        color = Md3Theme.colorScheme.dividerLine,
                         cornerRadius = 8.dp,
                     )
                     .squircleClip(8.dp),
@@ -568,17 +568,17 @@ private fun DetailInlineHeaderContent(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = info.name ?: "TVBox",
-                    style = MiuixTheme.textStyles.title4,
+                    style = Md3Theme.textStyles.title4,
                     fontWeight = FontWeight.Normal,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = Md3Theme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = Md3Theme.textStyles.footnote2,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
@@ -587,8 +587,8 @@ private fun DetailInlineHeaderContent(
                 if (!description.isNullOrEmpty()) {
                     Text(
                         text = description,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = Md3Theme.textStyles.footnote2,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 8.dp),

@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.rememberScrollState
-import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3glass.GlassCard
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassTextField
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -50,8 +50,7 @@ import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 @Stable
 data class SettingsPageUi(
@@ -153,7 +152,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_config_manage),
                         subtitle = stringResource(Res.string.settings_config_manage_subtitle),
-                        icon = MiuixIcons.Symbol.Link,
+                        icon = Md3Icons.Symbol.Link,
                         iconContainerColor = blue.container,
                         iconTint = blue.tint,
                         onClick = actions.openConfigManage,
@@ -163,7 +162,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_theme),
                         subtitle = stringResource(Res.string.settings_theme_subtitle),
-                        icon = MiuixIcons.Symbol.SystemPersonalization,
+                        icon = Md3Icons.Symbol.SystemPersonalization,
                         iconContainerColor = purple.container,
                         iconTint = purple.tint,
                         onClick = actions.openTheme,
@@ -176,7 +175,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_play_subtitle),
-                        icon = MiuixIcons.Symbol.ShortVideo,
+                        icon = Md3Icons.Symbol.ShortVideo,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                         onClick = actions.openPlaySettings,
@@ -192,7 +191,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_preference_title),
                         subtitle = stringResource(Res.string.settings_preference_subtitle),
-                        icon = MiuixIcons.Symbol.AppSettings,
+                        icon = Md3Icons.Symbol.AppSettings,
                         iconContainerColor = orange.container,
                         iconTint = orange.tint,
                         onClick = actions.openPreference,
@@ -209,7 +208,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_tmdb_title),
                             subtitle = stringResource(Res.string.settings_tmdb_subtitle),
-                            icon = MiuixIcons.Symbol.Movie,
+                            icon = Md3Icons.Symbol.Movie,
                         iconContainerColor = pink.container,
                         iconTint = pink.tint,
                             onClick = openTmdb,
@@ -221,7 +220,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_trakt_title),
                             subtitle = stringResource(Res.string.settings_trakt_subtitle),
-                            icon = MiuixIcons.Symbol.Schedule,
+                            icon = Md3Icons.Symbol.Schedule,
                             iconContainerColor = red.container,
                             iconTint = red.tint,
                             onClick = openTrakt,
@@ -236,7 +235,7 @@ fun SettingsPage(
                         SettingsOptionMenuRow(
                             title = stringResource(Res.string.settings_default_page),
                             subtitle = stringResource(Res.string.settings_default_page_subtitle),
-                            icon = MiuixIcons.Symbol.HomeScreen,
+                            icon = Md3Icons.Symbol.HomeScreen,
                         iconContainerColor = cyan.container,
                         iconTint = cyan.tint,
                             valueText = stringResource(
@@ -258,7 +257,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_danmu_title),
                             subtitle = stringResource(Res.string.settings_danmu_subtitle),
-                            icon = MiuixIcons.Symbol.Messages,
+                            icon = Md3Icons.Symbol.Messages,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                             onClick = openDanmu,
@@ -275,7 +274,7 @@ fun SettingsPage(
                     SettingsOptionMenuRow(
                         title = stringResource(Res.string.settings_history_limit),
                         subtitle = stringResource(Res.string.settings_history_limit_subtitle),
-                        icon = MiuixIcons.Symbol.Recent,
+                        icon = Md3Icons.Symbol.Recent,
                         iconContainerColor = indigo.container,
                         iconTint = indigo.tint,
                         valueText = ui.historyLimitLabel,
@@ -289,7 +288,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_clear_cache),
                         subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
-                        icon = MiuixIcons.Symbol.DeletedApps,
+                        icon = Md3Icons.Symbol.DeletedApps,
                         iconContainerColor = red.container,
                         iconTint = red.tint,
                         valueText = ui.cacheSizeText,
@@ -318,7 +317,7 @@ fun SettingsPage(
                     SettingsOptionMenuRow(
                         title = "DOH",
                         subtitle = stringResource(Res.string.settings_doh_subtitle),
-                        icon = MiuixIcons.Symbol.Wlan,
+                        icon = Md3Icons.Symbol.Wlan,
                         iconContainerColor = blue.container,
                         iconTint = blue.tint,
                         valueText = ui.dohOptions.getOrNull(ui.dohIndex) ?: stringResource(Res.string.common_off),
@@ -331,7 +330,7 @@ fun SettingsPage(
                     SettingsRow(
                         title = stringResource(Res.string.settings_about),
                         subtitle = stringResource(Res.string.settings_about_subtitle),
-                        icon = MiuixIcons.Symbol.NotesFill,
+                        icon = Md3Icons.Symbol.NotesFill,
                         iconContainerColor = grey.container,
                         iconTint = grey.tint,
                         onClick = { aboutOpen = true },
@@ -343,7 +342,7 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_check_update),
                         subtitle = stringResource(Res.string.settings_check_update_subtitle),
                         valueText = PlaySettingsPort.versionText(),
-                        icon = MiuixIcons.Symbol.SystemUpdate,
+                        icon = Md3Icons.Symbol.SystemUpdate,
                         iconContainerColor = green.container,
                         iconTint = green.tint,
                         onClick = { PlaySettingsPort.checkUpdate() },
@@ -368,7 +367,7 @@ fun SettingsPage(
                         SettingsRow(
                             title = stringResource(Res.string.settings_logs_title),
                             subtitle = stringResource(Res.string.settings_logs_subtitle),
-                            icon = MiuixIcons.Symbol.Log1,
+                            icon = Md3Icons.Symbol.Log1,
                         iconContainerColor = amber.container,
                         iconTint = amber.tint,
                             onClick = openLogs,
@@ -403,7 +402,7 @@ private fun AboutPage(
         largeTitle = stringResource(Res.string.settings_about),
         navigationIcon = {
             TopBarActionBox(
-                MiuixIcons.Symbol.Back,
+                Md3Icons.Symbol.Back,
                 stringResource(Res.string.common_back),
                 onClick = onNavigateBack,
             )
@@ -434,7 +433,7 @@ private fun AboutPage(
             Text(
                 text = "OneBox",
                 modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
-                color = MiuixTheme.colorScheme.onBackground,
+                color = Md3Theme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
                 fontSize = 35.sp,
                 textAlign = TextAlign.Center,
@@ -443,7 +442,7 @@ private fun AboutPage(
                 Text(
                     text = stringResource(Res.string.settings_about_version, versionName),
                     modifier = Modifier.fillMaxWidth(),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center,
                 )
@@ -453,8 +452,8 @@ private fun AboutPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = Md3Theme.textStyles.body2,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
@@ -478,8 +477,8 @@ private fun AboutPage(
             ) {
                 Text(
                     text = stringResource(Res.string.settings_about_disclaimer),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.onBackground,
+                    style = Md3Theme.textStyles.body1,
+                    color = Md3Theme.colorScheme.onBackground,
                 )
             }
         }
@@ -496,7 +495,7 @@ private fun settingsIconColors(
     darkContainer: Long,
     darkTint: Long,
 ): SettingsIconColors {
-    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = Md3Theme.colorScheme.background.luminance() < 0.5f
     return if (isDark) {
         SettingsIconColors(Color(darkContainer), Color(darkTint))
     } else {

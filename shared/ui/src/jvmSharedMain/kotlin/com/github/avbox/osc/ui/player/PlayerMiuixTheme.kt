@@ -3,7 +3,7 @@ package com.github.avbox.osc.ui.player
 import androidx.compose.runtime.Composable
 import com.github.avbox.osc.ui.theme.ConstantDarkTheme
 import com.github.avbox.osc.ui.theme.rememberConstantDarkColors
-import top.yukonga.miuix.kmp.theme.Colors
+import com.github.avbox.osc.ui.md3glass.Colors
 
 /**
  * 播放弹窗恒深色主题（feat/miuix）：实现收口到 ui.theme 的

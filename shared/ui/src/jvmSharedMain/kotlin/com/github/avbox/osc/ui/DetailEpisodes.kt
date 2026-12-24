@@ -75,22 +75,21 @@ import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleBorder
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.squircleBorder
 
 private val EpisodeThumbWidth = 210.dp
 
@@ -167,28 +166,28 @@ internal fun EpisodeRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!card) {
-                SectionTitleIcon(rememberSymbolPainter(MiuixIcons.Symbol.Playlist))
+                SectionTitleIcon(rememberSymbolPainter(Md3Icons.Symbol.Playlist))
             }
             Text(
                 text = stringResource(Res.string.detail_episodes),
-                style = MiuixTheme.textStyles.title4,
-                color = MiuixTheme.colorScheme.onSurface,
+                style = Md3Theme.textStyles.title4,
+                color = Md3Theme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = if (card) 0.dp else 8.dp),
             )
             PillAction(
                 icon = if (info.reverseSort) {
-                    MiuixIcons.Symbol.Sort1
+                    Md3Icons.Symbol.Sort1
                 } else {
-                    MiuixIcons.Symbol.Sort2
+                    Md3Icons.Symbol.Sort2
                 },
                 text = stringResource(if (info.reverseSort) Res.string.detail_order_asc else Res.string.detail_order_desc),
                 onClick = { host.onToggleReverse() },
             )
             Spacer(Modifier.width(2.dp))
             PillAction(
-                icon = MiuixIcons.Symbol.GridView,
+                icon = Md3Icons.Symbol.GridView,
                 text = stringResource(Res.string.common_all),
                 onClick = { host.onEpisodeSheetOpen() },
             )
@@ -252,7 +251,7 @@ private fun ImmersiveEpisodeSection(
     episodeMeta: List<TmdbEpisode>?,
     listState: LazyListState,
 ) {
-    val primary = MiuixTheme.colorScheme.primary
+    val primary = Md3Theme.colorScheme.primary
     // 集数范围/工具胶囊接柔光玻璃+Regular 阴影（采样页级海报
     // backdrop；无模糊回退深灰、白字可读，同 hero 胶囊）。
     val capsuleFallback = Color(0xFF26262A)
@@ -327,7 +326,7 @@ private fun ImmersiveEpisodeSection(
                             }
                             Text(
                                 text = label.toString(),
-                                style = MiuixTheme.textStyles.body1,
+                                style = Md3Theme.textStyles.body1,
                                 fontSize = 12.sp,
                                 fontWeight = if (label == selectedSegment) {
                                     FontWeight.SemiBold
@@ -376,9 +375,9 @@ private fun ImmersiveEpisodeSection(
                 ImmersiveToolIcon(
                     modifier = Modifier.weight(1f),
                     icon = if (info.reverseSort) {
-                        MiuixIcons.Symbol.Sort1
+                        Md3Icons.Symbol.Sort1
                     } else {
-                        MiuixIcons.Symbol.Sort2
+                        Md3Icons.Symbol.Sort2
                     },
                     tint = Color.White,
                     onClick = { host.onToggleReverse() },
@@ -506,7 +505,7 @@ private fun ImmersiveEpisodeCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val primary = MiuixTheme.colorScheme.primary
+    val primary = Md3Theme.colorScheme.primary
     Column(
         modifier = Modifier
             .width(160.dp)
@@ -549,7 +548,7 @@ private fun ImmersiveEpisodeCard(
                 ) {
                     Text(
                         text = episodeNumber.toString(),
-                        style = MiuixTheme.textStyles.footnote1,
+                        style = Md3Theme.textStyles.footnote1,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
@@ -586,7 +585,7 @@ private fun ImmersiveEpisodeCard(
         }
         Text(
             text = title,
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             fontSize = 14.sp,
             color = Color.White,
             textAlign = TextAlign.Start,
@@ -614,7 +613,7 @@ private fun ImmersiveEpisodeNameCard(
             .border(
                 width = if (selected) 2.dp else 0.75.dp,
                 color = if (selected) {
-                    MiuixTheme.colorScheme.primary
+                    Md3Theme.colorScheme.primary
                 } else {
                     Color.White.copy(alpha = 0.15f)
                 },
@@ -626,7 +625,7 @@ private fun ImmersiveEpisodeNameCard(
     ) {
         Text(
             text = name,
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             color = Color.White,
             textAlign = TextAlign.Center,
             maxLines = 3,
@@ -677,7 +676,7 @@ private fun EpisodeCard(
         cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
             color = Color.Transparent,
-            contentColor = MiuixTheme.colorScheme.onSurface,
+            contentColor = Md3Theme.colorScheme.onSurface,
         ),
         showIndication = true,
         onClick = onClick,
@@ -688,7 +687,7 @@ private fun EpisodeCard(
                 .aspectRatio(16f / 9f)
                 .squircleClip(CardDefaults.CornerRadius)
                 .background(
-                    if (card) MiuixTheme.colorScheme.surfaceContainerHigh else detailCardColor(),
+                    if (card) Md3Theme.colorScheme.surfaceContainerHigh else detailCardColor(),
                 )
                 // 选集三形态统一选中语言：选中 1dp primary 描边 +
                 // primary 标题（同名卡/sheet chip）；未选中
@@ -696,9 +695,9 @@ private fun EpisodeCard(
                 .squircleBorder(
                     width = if (selected) 1.dp else 0.75.dp,
                     color = if (selected) {
-                        MiuixTheme.colorScheme.primary
+                        Md3Theme.colorScheme.primary
                     } else {
-                        MiuixTheme.colorScheme.dividerLine
+                        Md3Theme.colorScheme.dividerLine
                     },
                     cornerRadius = CardDefaults.CornerRadius,
                 ),
@@ -720,7 +719,7 @@ private fun EpisodeCard(
             }
             Text(
                 text = episodeNumber.toString(),
-                style = MiuixTheme.textStyles.footnote1,
+                style = Md3Theme.textStyles.footnote1,
                 color = Color.White,
                 maxLines = 1,
                 modifier = Modifier
@@ -733,8 +732,8 @@ private fun EpisodeCard(
         }
         Text(
             text = title,
-            style = MiuixTheme.textStyles.body2,
-            color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
+            style = Md3Theme.textStyles.body2,
+            color = if (selected) Md3Theme.colorScheme.primary else Md3Theme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
@@ -759,7 +758,7 @@ private fun EpisodeNameCard(
     // + primary 字 + 1dp primary 描边，不再 primaryContainer
     // 蓝填充；未选中卡内嵌灰（白卡内）/白卡（卡外），纯黑下
     // 选中黑卡靠 primary 描边、未选中靠 dividerLine 描边分界。
-    val colors = MiuixTheme.colorScheme
+    val colors = Md3Theme.colorScheme
     Card(
         modifier = modifier
             .defaultMinSize(minHeight = DetailItemHeight)
@@ -785,7 +784,7 @@ private fun EpisodeNameCard(
     ) {
         Text(
             text = name,
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             color = if (selected) colors.primary else colors.onSurface,
             maxLines = Int.MAX_VALUE,
             softWrap = true,
@@ -803,18 +802,18 @@ private fun PillAction(icon: VariableSymbol, text: String, onClick: () -> Unit) 
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(
             color = Color.Transparent,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            contentColor = Md3Theme.colorScheme.onSurfaceContainer,
         ),
     ) {
         Icon(
             painter = rememberSymbolPainter(icon),
             contentDescription = null,
-            tint = MiuixTheme.colorScheme.onSurfaceContainer,
+            tint = Md3Theme.colorScheme.onSurfaceContainer,
         )
         Text(
             text = text,
-            style = MiuixTheme.textStyles.button,
-            color = MiuixTheme.colorScheme.onSurfaceContainer,
+            style = Md3Theme.textStyles.button,
+            color = Md3Theme.colorScheme.onSurfaceContainer,
             modifier = Modifier.padding(start = 4.dp),
         )
     }
@@ -968,7 +967,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                 .weight(1f, fill = false),
         ) {
             val fontSizeDp = with(LocalDensity.current) {
-                MiuixTheme.textStyles.body2.fontSize.toDp().value
+                Md3Theme.textStyles.body2.fontSize.toDp().value
             }
             val columnCount = episodeGridColumns(
                 maxWidthDp = maxWidth.value,
@@ -991,7 +990,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
             val pageRows = ((minOf(episodes.size, groupCount) + columnCount - 1) / columnCount)
                 .coerceAtLeast(1)
             val buttonFontSizeDp = with(LocalDensity.current) {
-                MiuixTheme.textStyles.button.fontSize.toDp().value
+                Md3Theme.textStyles.button.fontSize.toDp().value
             }
             val chipHeight = miuixChipHeightDp(buttonFontSizeDp).dp
             val gridContentHeight = chipHeight * pageRows +

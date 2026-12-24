@@ -48,9 +48,8 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.VodKeys
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.SmallTitle
+import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.components.LoadStateActionButton
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
@@ -102,7 +101,7 @@ fun FollowingPage(
         items.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.following_empty),
-            emptyIcon = MiuixIcons.Symbol.Starred,
+            emptyIcon = Md3Icons.Symbol.Starred,
         )
 
         else -> null
@@ -131,24 +130,24 @@ fun FollowingPage(
                 ) {
                     if (managing) {
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Ok,
+                            icon = Md3Icons.Symbol.Ok,
                             contentDescription = stringResource(Res.string.common_done),
                             onClick = { onExitEdit() },
                         )
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Delete,
+                            icon = Md3Icons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete_selected),
                             enabled = selected.isNotEmpty(),
                             onClick = { deleteDialog = true },
                         )
                     } else if (items.isNotEmpty()) {
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Edit,
+                            icon = Md3Icons.Symbol.Edit,
                             contentDescription = stringResource(Res.string.common_edit),
                             onClick = { onEnterEdit(null) },
                         )
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Delete,
+                            icon = Md3Icons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.following_clear),
                             onClick = { clearDialog = true },
                         )

@@ -69,33 +69,32 @@ import java.util.ArrayList
 import java.util.Date
 import kotlin.math.max
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Slider
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
+import com.github.avbox.osc.ui.md3.Slider
+import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassTextField
+import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.components.miuixGlassBar
 import com.github.avbox.osc.ui.player.PlayerDarkTheme
 import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.squircle.squircleBackground
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3glass.GlassIconButton
+import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3.squircleBackground
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
-    val background = if (state.frame.isFullBox) Color.Black else MiuixTheme.colorScheme.surface
+    val background = if (state.frame.isFullBox) Color.Black else Md3Theme.colorScheme.surface
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -115,7 +114,7 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                 emptyText = stringResource(Res.string.live_empty_channels),
                 errorText = "",
                 retryText = stringResource(Res.string.common_retry),
-                emptyIcon = MiuixIcons.Symbol.NoContent,
+                emptyIcon = Md3Icons.Symbol.NoContent,
                 emptyAction = {
                     Button(
                         onClick = actions.page.onRetryLoad,
@@ -123,7 +122,7 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
                     ) {
                         Text(
                             text = stringResource(Res.string.common_retry),
-                            style = MiuixTheme.textStyles.button,
+                            style = Md3Theme.textStyles.button,
                         )
                     }
                 },
@@ -285,7 +284,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 Text(
                     text = state.player.resolutionText,
                     color = Color.White,
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = Md3Theme.textStyles.footnote2,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
@@ -299,7 +298,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 Text(
                     text = hint,
                     color = Color.White,
-                    style = MiuixTheme.textStyles.body2,
+                    style = Md3Theme.textStyles.body2,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 )
             }
@@ -324,7 +323,7 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                 cornerRadius = 20.dp,
             ) {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Back),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
                     contentDescription = stringResource(Res.string.live_exit_fullscreen),
                     tint = Color.White,
                 )
@@ -340,7 +339,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
         PlayerCornerButton(
             icon = {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Schedule),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Schedule),
                     contentDescription = stringResource(Res.string.live_epg),
                     tint = Color.White,
                     modifier = Modifier.size(28.dp),
@@ -351,7 +350,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
         PlayerCornerButton(
             icon = {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Settings),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Settings),
                     contentDescription = stringResource(Res.string.live_settings),
                     tint = Color.White,
                     modifier = Modifier.size(28.dp),
@@ -397,7 +396,7 @@ private fun TimeshiftBar(
         ) {
             Icon(
                 painter = rememberSymbolPainter(
-                    if (paused) MiuixIcons.Symbol.Play else MiuixIcons.Symbol.Pause,
+                    if (paused) Md3Icons.Symbol.Play else Md3Icons.Symbol.Pause,
                 ),
                 contentDescription = stringResource(Res.string.player_play_pause),
                 tint = Color.White,
@@ -418,7 +417,7 @@ private fun TimeshiftBar(
         Text(
             text = LiveEpgParser.durationToString(timeshift.position) + " / " + LiveEpgParser.durationToString(timeshift.duration),
             color = Color.White,
-            style = MiuixTheme.textStyles.footnote2,
+            style = Md3Theme.textStyles.footnote2,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -436,48 +435,48 @@ private fun ChannelInfoSection(
             Box(
                 modifier = Modifier
                     .squircleClip(8.dp)
-                    .background(MiuixTheme.colorScheme.primaryContainer),
+                    .background(Md3Theme.colorScheme.primaryContainer),
             ) {
                 Text(
                     text = info.num.toString(),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = Md3Theme.textStyles.footnote2,
                     fontWeight = FontWeight.Normal,
-                    color = MiuixTheme.colorScheme.onPrimaryContainer,
+                    color = Md3Theme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = info.name,
-                style = MiuixTheme.textStyles.title3,
-                color = MiuixTheme.colorScheme.onBackground,
+                style = Md3Theme.textStyles.title3,
+                color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (timeshift.isBackState) {
-                Text(text = stringResource(Res.string.live_replaying), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onTertiaryContainer)
+                Text(text = stringResource(Res.string.live_replaying), style = Md3Theme.textStyles.footnote2, color = Md3Theme.colorScheme.onTertiaryContainer)
             } else {
-                Text(text = stringResource(Res.string.live_on_air), style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.primary)
+                Text(text = stringResource(Res.string.live_on_air), style = Md3Theme.textStyles.footnote2, color = Md3Theme.colorScheme.primary)
             }
             if (info.sourceText.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = info.sourceText, style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                Text(text = info.sourceText, style = Md3Theme.textStyles.footnote2, color = Md3Theme.colorScheme.onSurfaceContainerVariant)
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = info.currentEpgTime + "  " + info.currentEpgTitle,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onBackground,
+            style = Md3Theme.textStyles.footnote1,
+            color = Md3Theme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = info.nextEpgTime + "  " + info.nextEpgTitle,
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            style = Md3Theme.textStyles.footnote1,
+            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -488,8 +487,8 @@ private fun ChannelInfoSection(
             if (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty()) parts.add(overlay.netSpeedText)
             Text(
                 text = parts.joinToString("  "),
-                style = MiuixTheme.textStyles.footnote2,
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                style = Md3Theme.textStyles.footnote2,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             )
         }
     }
@@ -589,17 +588,17 @@ private fun GroupHeaderRow(
         endActions = {
             if (locked) {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Lock),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Lock),
                     contentDescription = stringResource(Res.string.live_need_password),
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
             }
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
+                painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier
                     .size(20.dp)
                     .rotate(if (expanded) 90f else 0f),
@@ -608,9 +607,9 @@ private fun GroupHeaderRow(
     ) {
         Text(
             text = group.groupName ?: "",
-            style = MiuixTheme.textStyles.headline1,
+            style = Md3Theme.textStyles.headline1,
             fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onBackground,
+            color = Md3Theme.colorScheme.onBackground,
         )
     }
 }
@@ -638,7 +637,7 @@ private fun ChannelRow(
                 if (selected) {
                     Modifier
                         .clip(selectedShape)
-                        .background(MiuixTheme.colorScheme.secondaryContainer)
+                        .background(Md3Theme.colorScheme.secondaryContainer)
                 } else {
                     Modifier
                 },
@@ -647,11 +646,11 @@ private fun ChannelRow(
         startAction = {
             Text(
                 text = channel.channelNum.toString(),
-                style = MiuixTheme.textStyles.footnote2,
+                style = Md3Theme.textStyles.footnote2,
                 color = if (selected) {
-                    MiuixTheme.colorScheme.onBackground
+                    Md3Theme.colorScheme.onBackground
                 } else {
-                    MiuixTheme.colorScheme.onSurfaceContainerVariant
+                    Md3Theme.colorScheme.onSurfaceContainerVariant
                 },
                 modifier = Modifier.width(36.dp),
             )
@@ -659,12 +658,12 @@ private fun ChannelRow(
     ) {
         Text(
             text = channel.channelName ?: "",
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             color = if (selected) {
-                MiuixTheme.colorScheme.onBackground
+                Md3Theme.colorScheme.onBackground
             } else {
-                MiuixTheme.colorScheme.onSurfaceContainer
+                Md3Theme.colorScheme.onSurfaceContainer
             },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -699,8 +698,8 @@ private fun EpgSheet(
         if (epgList.isEmpty()) {
             Text(
                 text = stringResource(Res.string.live_epg_empty),
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                style = Md3Theme.textStyles.body2,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
             )
             return@AVBoxBottomSheet
@@ -742,8 +741,8 @@ private fun EpgSheet(
                     startAction = {
                         Text(
                             text = item.start + "-" + item.end,
-                            style = MiuixTheme.textStyles.footnote1,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.footnote1,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                     },
@@ -751,22 +750,22 @@ private fun EpgSheet(
                         when {
                             selected -> Text(
                                 text = stringResource(Res.string.live_replaying),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.primary,
+                                style = Md3Theme.textStyles.footnote2,
+                                color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
                                     .squircleBackground(
-                                        MiuixTheme.colorScheme.primaryContainer,
+                                        Md3Theme.colorScheme.primaryContainer,
                                         999.dp,
                                     )
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                             )
                             isNow -> Text(
                                 text = stringResource(Res.string.live_now_playing),
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.primary,
+                                style = Md3Theme.textStyles.footnote2,
+                                color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
                                     .squircleBackground(
-                                        MiuixTheme.colorScheme.primaryContainer,
+                                        Md3Theme.colorScheme.primaryContainer,
                                         999.dp,
                                     )
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
@@ -776,12 +775,12 @@ private fun EpgSheet(
                 ) {
                     Text(
                         text = item.title.orEmpty(),
-                        style = MiuixTheme.textStyles.body2,
+                        style = Md3Theme.textStyles.body2,
                         color = when {
-                            selected -> MiuixTheme.colorScheme.primary
-                            isNow -> MiuixTheme.colorScheme.onSurfaceContainer
-                            clickable -> MiuixTheme.colorScheme.onSurfaceContainer
-                            else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
+                            selected -> Md3Theme.colorScheme.primary
+                            isNow -> Md3Theme.colorScheme.onSurfaceContainer
+                            clickable -> Md3Theme.colorScheme.onSurfaceContainer
+                            else -> Md3Theme.colorScheme.onSurfaceContainerVariant
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

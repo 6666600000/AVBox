@@ -29,11 +29,11 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassMotion
-import top.yukonga.miuix.kmp.glass.GlassPopup
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3glass.Backdrop
+import com.github.avbox.osc.ui.md3glass.GlassMotion
+import com.github.avbox.osc.ui.md3glass.GlassPopup
+import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
 
 /**
  * 锚定菜单宿主：官方 miuix-glass [GlassPopup]（0.9.5-rc06）。

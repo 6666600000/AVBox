@@ -22,7 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.md3.Text
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -50,19 +50,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.layout.BottomSheetDefaults
-import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.glass.GlassBottomSheet
-import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
-import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.theme.LocalContentColor
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
+import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3glass.Scaffold
+import com.github.avbox.osc.ui.md3glass.Backdrop
+import com.github.avbox.osc.ui.md3glass.BottomSheetDefaults
+import com.github.avbox.osc.ui.md3glass.DialogDefaults
+import com.github.avbox.osc.ui.md3glass.GlassBottomSheet
+import com.github.avbox.osc.ui.md3glass.GlassBottomSheetDefaults
+import com.github.avbox.osc.ui.md3glass.GlassDialog
+import com.github.avbox.osc.ui.md3glass.GlassDialogDefaults
+import com.github.avbox.osc.ui.md3glass.isRuntimeShaderSupported
+import com.github.avbox.osc.ui.md3.LocalContentColor
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3glass.MiuixPopupUtils
 
 /**
  * 弹窗/抽屉宿主（Miuix 化第 2 项，玻璃全改 A 组）。
@@ -588,7 +588,7 @@ private fun rememberOfficialSheetShow(
  * themeWrapper 双包的渲染位一半：BOTTOM/CENTER/RIGHT 宿主
  * renderInRootScaffold=true，内容 lambda 在根 Scaffold 的
  * MiuixPopupHost 组合，注册点外层 wrapper 的
- * CompositionLocal（MiuixTheme 等）不随行。故渲染 lambda
+ * CompositionLocal（Md3Theme 等）不随行。故渲染 lambda
  * 内部（RightPanel DialogLayout 体、SheetRequestContent、
  * headerBottomContent）再应用一次 req.themeWrapper，容器/
  * 标题/内容同主题；注册点外层保留，容器色/描边/材质参数
@@ -620,10 +620,10 @@ private fun SheetSelfTitle(title: String) {
     ) {
         Text(
             text = title,
-            fontSize = MiuixTheme.textStyles.title4.fontSize,
+            fontSize = Md3Theme.textStyles.title4.fontSize,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = Md3Theme.colorScheme.onSurface,
         )
     }
 }
@@ -657,7 +657,7 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
         containerColor = req.containerColor ?: if (
             backdrop != null && isRuntimeShaderSupported()
         ) {
-            MiuixTheme.colorScheme.background
+            Md3Theme.colorScheme.background
         } else {
             GlassBottomSheetDefaults.containerColor()
         },
@@ -810,16 +810,16 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
                         ) {
                             Text(
                                 text = panelTitle,
-                                style = MiuixTheme.textStyles.title4,
-                                color = MiuixTheme.colorScheme.onSurface,
+                                style = Md3Theme.textStyles.title4,
+                                color = Md3Theme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 text = "×",
-                                style = MiuixTheme.textStyles.title3,
-                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                style = Md3Theme.textStyles.title3,
+                                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable(
@@ -869,7 +869,7 @@ private fun SheetRequestLocals(
         LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
         LocalSheetBackdrop provides req.backdrop,
         LocalOverlayBlurSuppression provides req.blurSuppression,
-        LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+        LocalContentColor provides Md3Theme.colorScheme.onSurface,
         content = content,
     )
 }

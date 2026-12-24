@@ -42,11 +42,10 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.TabRowDefaults
+import com.github.avbox.osc.ui.md3.TabRowWithContour
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private enum class RecordsMode {
@@ -137,7 +136,7 @@ fun RecordsPage(
         isHistory && state.historyIncognito -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.history_incognito),
-            emptyIcon = MiuixIcons.Symbol.NoContent,
+            emptyIcon = Md3Icons.Symbol.NoContent,
         )
 
         isHistory && state.historyLoadError && state.historyItems.isEmpty() ->
@@ -148,7 +147,7 @@ fun RecordsPage(
         isHistory && state.historyItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.history_empty),
-            emptyIcon = MiuixIcons.Symbol.NoContent,
+            emptyIcon = Md3Icons.Symbol.NoContent,
         )
 
         !isHistory && state.collectLoadError && state.collectItems.isEmpty() ->
@@ -159,7 +158,7 @@ fun RecordsPage(
         !isHistory && state.collectItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.collect_empty),
-            emptyIcon = MiuixIcons.Symbol.NoContent,
+            emptyIcon = Md3Icons.Symbol.NoContent,
         )
 
         else -> null
@@ -212,12 +211,12 @@ fun RecordsPage(
                 ) {
                     if (managing) {
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Ok,
+                            icon = Md3Icons.Symbol.Ok,
                             contentDescription = stringResource(Res.string.common_done),
                             onClick = { actions.exitEdit() },
                         )
                         ManageActionIcon(
-                            icon = MiuixIcons.Symbol.Delete,
+                            icon = Md3Icons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete_selected),
                             enabled = selectedCount > 0,
                             onClick = {
@@ -231,14 +230,14 @@ fun RecordsPage(
                     } else {
                         if (canEdit) {
                             ManageActionIcon(
-                                icon = MiuixIcons.Symbol.Edit,
+                                icon = Md3Icons.Symbol.Edit,
                                 contentDescription = stringResource(Res.string.common_edit),
                                 onClick = {
                                     if (isHistory) actions.enterHistoryEdit() else actions.enterCollectEdit()
                                 },
                             )
                             ManageActionIcon(
-                                icon = MiuixIcons.Symbol.Delete,
+                                icon = Md3Icons.Symbol.Delete,
                                 contentDescription = if (isHistory) {
                                     stringResource(Res.string.history_clear)
                                 } else {
@@ -278,7 +277,7 @@ fun RecordsPage(
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
                 colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                    backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
                 ),
                 cornerRadius = 17.5.dp,
             )

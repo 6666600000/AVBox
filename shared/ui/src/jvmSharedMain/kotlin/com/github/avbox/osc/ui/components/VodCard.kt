@@ -16,9 +16,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.CardDefaults
 
 enum class VodCardStyle { Overlay, Stacked }
 
@@ -43,8 +43,8 @@ fun VodCard(
             }
             Text(
                 text = video.name ?: "",
-                style = MiuixTheme.textStyles.body2,
-                color = MiuixTheme.colorScheme.onBackground,
+                style = Md3Theme.textStyles.body2,
+                color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 // 剧名居中卡宽（用户拍板）：首页横滑/分区网格/
@@ -80,7 +80,7 @@ fun VodCard(
             Column(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)) {
                 Text(
                     text = video.name ?: "",
-                    style = MiuixTheme.textStyles.body2,
+                    style = Md3Theme.textStyles.body2,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -95,7 +95,7 @@ fun VodCard(
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
-                        style = MiuixTheme.textStyles.body2,
+                        style = Md3Theme.textStyles.body2,
                         color = Color.White.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

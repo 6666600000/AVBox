@@ -34,7 +34,7 @@ import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.util.doubanLargePosterUrl
-import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.md3.Text
 
 private const val UnnamedPosterKey = "！"
 

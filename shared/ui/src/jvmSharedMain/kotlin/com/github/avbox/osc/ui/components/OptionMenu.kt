@@ -13,26 +13,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3.VariableSymbol
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
+import com.github.avbox.osc.ui.md3glass.GlassPopupItem
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3.DropdownArrowEndAction
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassDropdownPreference
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 @Composable
 fun AVBoxOptionMenu(
@@ -92,9 +91,9 @@ fun AVBoxOptionMenuAction(
             minHeight = 40.dp,
         ) {
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.More),
+                painter = rememberSymbolPainter(Md3Icons.Symbol.More),
                 contentDescription = contentDescription,
-                tint = MiuixTheme.colorScheme.onSurface,
+                tint = Md3Theme.colorScheme.onSurface,
             )
         }
         // 锚点标记对齐图标底末角：面板在图标下方展开、右缘与
@@ -174,9 +173,9 @@ fun SettingsOptionMenuRow(
     var expanded by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
     val actionColor = if (enabled) {
-        MiuixTheme.colorScheme.onSurfaceVariantActions
+        Md3Theme.colorScheme.onSurfaceVariantActions
     } else {
-        MiuixTheme.colorScheme.disabledOnSecondaryVariant
+        Md3Theme.colorScheme.disabledOnSecondaryVariant
     }
     Box(modifier = modifier) {
         BasicComponent(
@@ -188,7 +187,7 @@ fun SettingsOptionMenuRow(
                     Text(
                         text = valueText,
                         modifier = Modifier.padding(end = 8.dp),
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        fontSize = Md3Theme.textStyles.body2.fontSize,
                         color = actionColor,
                         textAlign = TextAlign.End,
                     )

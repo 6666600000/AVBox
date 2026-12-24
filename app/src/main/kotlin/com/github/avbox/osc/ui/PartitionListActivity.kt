@@ -64,12 +64,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.github.avbox.osc.ui.page.jumpToSearch
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 class PartitionListActivity : BaseActivity() {
@@ -214,7 +213,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
     }
 
     AppTopBarScaffold(
-        containerColor = MiuixTheme.colorScheme.surface,
+        containerColor = Md3Theme.colorScheme.surface,
         // 分区标题与首页分区标题统一（用户拍板）：不用官方
         // largeTitle 32sp 大标题，降 title4 18sp Bold 入
         // bottomContent 左对齐网格左线（页边距 12dp），
@@ -223,9 +222,9 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         bottomContent = {
             Text(
                 text = title,
-                style = MiuixTheme.textStyles.title4,
+                style = Md3Theme.textStyles.title4,
                 fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.onBackground,
+                color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -234,18 +233,18 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
             )
         },
         navigationIcon = {
-            BarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back)) { onBack() }
+            BarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back)) { onBack() }
         },
         actions = {
             if (mode == PartitionListActivity.MODE_PARTITION) {
                 val selectedCount = vm.sort?.filterSelectCount() ?: 0
                 BarActionBox(
-                    MiuixIcons.Symbol.Filter,
+                    Md3Icons.Symbol.Filter,
                     stringResource(Res.string.common_filter),
                     tint = if (selectedCount > 0) {
-                        MiuixTheme.colorScheme.primary
+                        Md3Theme.colorScheme.primary
                     } else {
-                        MiuixTheme.colorScheme.onSurface
+                        Md3Theme.colorScheme.onSurface
                     },
                 ) { filterOpen = true }
             }
@@ -351,7 +350,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
 private fun BarActionBox(
     icon: VariableSymbol,
     contentDescription: String,
-    tint: Color = MiuixTheme.colorScheme.onSurface,
+    tint: Color = Md3Theme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
     // 全站玻璃顶栏钮统一入口（官方 GlassIconButton 一体

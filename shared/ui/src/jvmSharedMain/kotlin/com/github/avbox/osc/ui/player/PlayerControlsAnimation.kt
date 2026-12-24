@@ -22,7 +22,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.glass.GlassMotion
+import com.github.avbox.osc.ui.md3glass.GlassMotion
 
 // 播放器控件显隐动效：Miuix 官方 GlassMotion folme 预设
 // （入场 popupEnter 空间档、退场 dialogExit、alpha 走

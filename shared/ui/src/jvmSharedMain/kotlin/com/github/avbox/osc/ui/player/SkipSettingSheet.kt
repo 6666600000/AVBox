@@ -19,8 +19,8 @@ import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: () -> Unit) {
@@ -56,14 +56,14 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             )
             Text(
                 text = skipDataText(state),
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 style = playerTextStyle(PlayerDims.TS_18),
                 modifier = Modifier.padding(vertical = playerDim(PlayerDims.VS_5)),
             )
             ParamsGroupDivider()
             Text(
                 text = stringResource(Res.string.player_skip_manual),
-                color = MiuixTheme.colorScheme.onSurface,
+                color = Md3Theme.colorScheme.onSurface,
                 style = playerTextStyle(PlayerDims.TS_20),
                 modifier = Modifier,
             )
@@ -88,7 +88,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
             )
             Text(
                 text = stringResource(Res.string.player_skip_manual_hint),
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 style = playerTextStyle(PlayerDims.TS_18),
                 modifier = Modifier.padding(vertical = playerDim(PlayerDims.VS_5)),
             )
@@ -126,8 +126,8 @@ private fun SkipManualRow(
         // 走 SheetTextAction 紧凑档同高 36dp。
         Text(
             text = label,
-            color = MiuixTheme.colorScheme.onSurface,
-            style = MiuixTheme.textStyles.footnote1,
+            color = Md3Theme.colorScheme.onSurface,
+            style = Md3Theme.textStyles.footnote1,
             modifier = Modifier.width(72.dp),
         )
         SheetInput(

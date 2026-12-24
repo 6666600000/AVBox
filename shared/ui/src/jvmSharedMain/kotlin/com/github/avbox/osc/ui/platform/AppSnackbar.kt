@@ -27,11 +27,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.SnackbarDuration
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3glass.SnackbarDuration
+import com.github.avbox.osc.ui.md3glass.SnackbarHost
+import com.github.avbox.osc.ui.md3glass.SnackbarHostState
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 /**
  * 全站唯一消息反馈通道：Miuix 官方 Snackbar（SnackbarHostState +
@@ -190,7 +190,7 @@ object AppSnackbar {
                     ) {
                         Text(
                             text = data.visuals.message,
-                            style = MiuixTheme.textStyles.body2,
+                            style = Md3Theme.textStyles.body2,
                             color = Color.White,
                             textAlign = TextAlign.Center,
                         )

@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.ui.platform.LocalSnackbarScope
 import com.github.avbox.osc.ui.theme.AVBoxTheme
-import top.yukonga.miuix.kmp.basic.Scaffold
+import com.github.avbox.osc.ui.md3glass.Scaffold
 
 @Composable
 internal fun AppThemeHost(

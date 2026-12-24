@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import top.yukonga.miuix.kmp.glass.GlassMotion
+import com.github.avbox.osc.ui.md3glass.GlassMotion
 
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,

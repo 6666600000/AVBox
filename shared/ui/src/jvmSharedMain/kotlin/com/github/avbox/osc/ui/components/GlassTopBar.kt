@@ -10,13 +10,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.material.GlassShape
+import com.github.avbox.osc.ui.md3glass.Backdrop
+import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3glass.glassPanel
+import com.github.avbox.osc.ui.md3glass.GlassDefaults
+import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
+import com.github.avbox.osc.ui.md3glass.GlassMaterials
+import com.github.avbox.osc.ui.md3glass.GlassShape
 
 /**
  * 玻璃面（feat/miuix）：miuix-glass 官方形态——bar 档

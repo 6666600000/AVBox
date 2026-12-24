@@ -87,9 +87,9 @@ import com.github.avbox.osc.ui.components.ratingBadgeText
 import com.github.avbox.osc.ui.components.rememberHeroImageSizes
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3glass.GlassPopupItem
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
 import com.github.avbox.osc.ui.platform.PlatformStartedEffect
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
@@ -111,20 +111,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.IconButtonDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleBorder
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
+import com.github.avbox.osc.ui.md3.IconButtonDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.squircleBorder
 
 private const val HERO_ROLL_INTERVAL_MS = 5000L
 
@@ -391,7 +390,7 @@ internal fun DetailHero(
             if (genreLine.isNotEmpty()) {
                 Text(
                     text = genreLine,
-                    style = MiuixTheme.textStyles.body2,
+                    style = Md3Theme.textStyles.body2,
                     fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
@@ -446,7 +445,7 @@ private fun ImmersiveMetaCapsules(
             ) {
                 Text(
                     text = label,
-                    style = MiuixTheme.textStyles.body2,
+                    style = Md3Theme.textStyles.body2,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color.White,
@@ -500,7 +499,7 @@ private fun ImmersivePlayRow(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = continueLabel,
-                style = MiuixTheme.textStyles.title4,
+                style = Md3Theme.textStyles.title4,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
@@ -528,7 +527,7 @@ private fun ImmersivePlayRow(
         ) {
             Text(
                 text = info?.playFlag.orEmpty().ifEmpty { stringResource(Res.string.detail_line) },
-                style = MiuixTheme.textStyles.title4,
+                style = Md3Theme.textStyles.title4,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
@@ -539,7 +538,7 @@ private fun ImmersivePlayRow(
             if (episodes.isNotEmpty()) {
                 Text(
                     text = " (${episodes.size})",
-                    style = MiuixTheme.textStyles.title4,
+                    style = Md3Theme.textStyles.title4,
                     fontSize = 13.sp,
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
@@ -548,7 +547,7 @@ private fun ImmersivePlayRow(
             Spacer(Modifier.width(4.dp))
             // 详情线路胶囊照参考图保留下拉 ∨（其他页面胶囊箭头仍去除）。
             Icon(
-                painter = rememberSymbolPainter(MiuixIcons.Symbol.ExpandMore2),
+                painter = rememberSymbolPainter(Md3Icons.Symbol.ExpandMore2),
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
@@ -582,7 +581,7 @@ internal fun DetailHeroTopActions(
     onCollect: () -> Unit = {},
 ) {
     // 沉浸式恒白字压海报/深色画布；flat 跟随主题。
-    val actionTint = if (immersive) Color.White else MiuixTheme.colorScheme.onSurface
+    val actionTint = if (immersive) Color.White else Md3Theme.colorScheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -591,7 +590,7 @@ internal fun DetailHeroTopActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TopBarActionBox(
-            icon = MiuixIcons.Symbol.ChevronBackward,
+            icon = Md3Icons.Symbol.ChevronBackward,
             contentDescription = stringResource(Res.string.common_back),
             onClick = onBack,
             tint = actionTint,
@@ -622,7 +621,7 @@ internal fun DetailHeroTopActions(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Cut),
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Cut),
                         contentDescription = stringResource(Res.string.detail_tmdb_manual_match),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp),
@@ -637,11 +636,11 @@ internal fun DetailHeroTopActions(
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(
-                            if (followed) MiuixIcons.Symbol.BookmarkSelected
-                            else MiuixIcons.Symbol.Bookmark,
+                            if (followed) Md3Icons.Symbol.BookmarkSelected
+                            else Md3Icons.Symbol.Bookmark,
                         ),
                         contentDescription = stringResource(Res.string.tab_following),
-                        tint = if (followed) MiuixTheme.colorScheme.primary else Color.White,
+                        tint = if (followed) Md3Theme.colorScheme.primary else Color.White,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -654,12 +653,12 @@ internal fun DetailHeroTopActions(
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(
-                            if (collected) MiuixIcons.Symbol.FavoritesFill else MiuixIcons.Symbol.Favorites,
+                            if (collected) Md3Icons.Symbol.FavoritesFill else Md3Icons.Symbol.Favorites,
                         ),
                         contentDescription = stringResource(
                             if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                         ),
-                        tint = if (collected) MiuixTheme.colorScheme.primary else Color.White,
+                        tint = if (collected) Md3Theme.colorScheme.primary else Color.White,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -688,7 +687,7 @@ private fun DetailHeroInfoBlock(
 ) {
     var lineMenuOpen by rememberSaveable { mutableStateOf(false) }
     val darkTheme = LocalThemeConfig.current.isDark(isSystemDarkTheme()) || flat
-    val heroSeed = LocalDetailSeed.current ?: MiuixTheme.colorScheme.primary.toArgb()
+    val heroSeed = LocalDetailSeed.current ?: Md3Theme.colorScheme.primary.toArgb()
     // 海报种子色走 Miuix Monet（Expressive），只喂下方显式角色色。
     val expressiveScheme = rememberSeedColors(heroSeed, darkTheme, PaletteStyle.Expressive)
     Column(
@@ -706,7 +705,7 @@ private fun DetailHeroInfoBlock(
                 color = captionColor,
                 // A 白卡：元信息行走官方次级色（灰），评分值保持主文字色居中。
                 tailColor = if (card) {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    Md3Theme.colorScheme.onSurfaceVariantSummary
                 } else {
                     captionColor
                 },
@@ -720,7 +719,7 @@ private fun DetailHeroInfoBlock(
                 // 白卡内简介走官方次级色角色，不再 caption α0.82；
                 // flat 压海报保留白色（alpha 在组件内仅 flat 生效）。
                 color = if (card) {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    Md3Theme.colorScheme.onSurfaceVariantSummary
                 } else {
                     captionColor
                 },
@@ -733,12 +732,12 @@ private fun DetailHeroInfoBlock(
         // 白卡内圆钮走卡内嵌灰 surfaceContainerHigh（浅 #F2F2F2 /
         // 深 #2C2C2E，方案图灰圆钮），不用海报种子色；flat 保留种子色。
         val circleContainer = if (card) {
-            MiuixTheme.colorScheme.surfaceContainerHigh
+            Md3Theme.colorScheme.surfaceContainerHigh
         } else {
             expressiveScheme.secondary
         }
         val circleTint = if (card) {
-            MiuixTheme.colorScheme.onSurface
+            Md3Theme.colorScheme.onSurface
         } else {
             expressiveScheme.onSecondary
         }
@@ -752,7 +751,7 @@ private fun DetailHeroInfoBlock(
             if (!card) {
                 Box {
                     HeroCircleButton(
-                        icon = MiuixIcons.Symbol.ConnectionSpeed,
+                        icon = Md3Icons.Symbol.ConnectionSpeed,
                         contentDescription = stringResource(Res.string.detail_line),
                         tint = circleTint,
                         shape = CircleShape,
@@ -787,25 +786,25 @@ private fun DetailHeroInfoBlock(
                 insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             ) {
                 Image(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
+                    colorFilter = ColorFilter.tint(Md3Theme.colorScheme.onPrimary),
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(Res.string.common_play),
-                    style = MiuixTheme.textStyles.button,
-                    color = MiuixTheme.colorScheme.onPrimary,
+                    style = Md3Theme.textStyles.button,
+                    color = Md3Theme.colorScheme.onPrimary,
                 )
             }
             HeroCircleButton(
-                icon = if (collected) MiuixIcons.Symbol.BookmarkSelected else MiuixIcons.Symbol.Bookmark,
+                icon = if (collected) Md3Icons.Symbol.BookmarkSelected else Md3Icons.Symbol.Bookmark,
                 contentDescription = stringResource(
                     if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                 ),
                 tint = when {
-                    card && collected -> MiuixTheme.colorScheme.primary
+                    card && collected -> Md3Theme.colorScheme.primary
                     card -> circleTint
                     collected -> expressiveScheme.onSecondaryContainer
                     else -> expressiveScheme.onSecondary
@@ -821,7 +820,7 @@ private fun DetailHeroInfoBlock(
             if (card) {
                 Box {
                     HeroCircleButton(
-                        icon = MiuixIcons.Symbol.ConnectionSpeed,
+                        icon = Md3Icons.Symbol.ConnectionSpeed,
                         contentDescription = stringResource(Res.string.detail_line),
                         tint = circleTint,
                         shape = CircleShape,
@@ -855,7 +854,7 @@ private fun HeroCircleButton(
     tint: Color,
     shape: Shape,
     onClick: () -> Unit,
-    containerColor: Color = MiuixTheme.colorScheme.secondary,
+    containerColor: Color = Md3Theme.colorScheme.secondary,
 ) {
     // 按压反馈由 Miuix IconButton 自带 indication 洗色承担（旧 pressScale 已删）。
     IconButton(
@@ -973,7 +972,7 @@ internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: Stri
 private fun DetailHeroTitleText(title: String, color: Color) {
     Text(
         text = title,
-        style = MiuixTheme.textStyles.title2,
+        style = Md3Theme.textStyles.title2,
         fontWeight = FontWeight.Normal,
         color = color,
         textAlign = TextAlign.Center,
@@ -1008,7 +1007,7 @@ private fun DetailHeroRatingLine(
         if (tail.isNotEmpty()) {
             Text(
                 text = tail,
-                style = MiuixTheme.textStyles.body2,
+                style = Md3Theme.textStyles.body2,
                 color = tailColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1031,14 +1030,14 @@ fun RatingBadge(label: String, badgeColor: Color, value: String, color: Color) {
             Text(
                 text = label,
                 color = Color.White,
-                style = MiuixTheme.textStyles.footnote2,
+                style = Md3Theme.textStyles.footnote2,
                 fontWeight = FontWeight.Normal,
             )
         }
         // 评分值 Medium 为 B 组有意保留（核对后决定），勿回 Normal。
         Text(
             text = value,
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             fontWeight = FontWeight.Medium,
             color = color,
             modifier = Modifier.padding(start = 6.dp),
@@ -1057,7 +1056,7 @@ private fun DetailHeroDescription(
 ) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.body2,
+        style = Md3Theme.textStyles.body2,
         // 次级色角色已由调用方给色；alpha 压暗仅 flat 海报态。
         color = if (flat) color.copy(alpha = HeroDescriptionAlpha) else color,
         textAlign = if (flat) TextAlign.Center else TextAlign.Start,

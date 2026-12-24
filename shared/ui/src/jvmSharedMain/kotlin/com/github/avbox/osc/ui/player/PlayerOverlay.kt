@@ -50,13 +50,13 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassShape
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
+import com.github.avbox.osc.ui.md3glass.glassPanel
+import com.github.avbox.osc.ui.md3glass.GlassDefaults
+import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
+import com.github.avbox.osc.ui.md3glass.GlassShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -352,12 +352,12 @@ fun playerDim(mm: Float): Dp {
 @Composable
 fun playerTextStyle(mm: Float): TextStyle {
     val role = when {
-        mm >= PlayerDims.TS_30 -> MiuixTheme.textStyles.title3
-        mm >= PlayerDims.TS_26 -> MiuixTheme.textStyles.title4
-        mm >= PlayerDims.TS_24 -> MiuixTheme.textStyles.headline1
-        mm >= PlayerDims.TS_22 -> MiuixTheme.textStyles.headline2
-        mm >= PlayerDims.TS_20 -> MiuixTheme.textStyles.body2
-        else -> MiuixTheme.textStyles.footnote1
+        mm >= PlayerDims.TS_30 -> Md3Theme.textStyles.title3
+        mm >= PlayerDims.TS_26 -> Md3Theme.textStyles.title4
+        mm >= PlayerDims.TS_24 -> Md3Theme.textStyles.headline1
+        mm >= PlayerDims.TS_22 -> Md3Theme.textStyles.headline2
+        mm >= PlayerDims.TS_20 -> Md3Theme.textStyles.body2
+        else -> Md3Theme.textStyles.footnote1
     }
     return role.copy(fontSize = playerTextSize(mm))
 }

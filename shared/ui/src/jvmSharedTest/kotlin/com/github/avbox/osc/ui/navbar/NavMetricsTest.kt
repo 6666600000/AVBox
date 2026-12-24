@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassNavigationRailDefaults
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
+import com.github.avbox.osc.ui.md3glass.GlassNavigationRailDefaults
 
 class NavMetricsTest {
 

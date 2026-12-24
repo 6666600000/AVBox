@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 /**
  * 海报/结果卡：官方 miuix [Card] 本体（squircle 圆角 +
@@ -27,7 +27,7 @@ fun PressableCard(
 ) {
     val colors = CardDefaults.defaultColors(
         color = Color.Transparent,
-        contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+        contentColor = Md3Theme.colorScheme.onSurfaceContainer,
     )
     if (enabled) {
         Card(

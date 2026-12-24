@@ -28,14 +28,13 @@ import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 enum class TraktConnectError { None, Failed, Expired, Denied }
 
@@ -85,7 +84,7 @@ fun TraktSettingsScreen(
         largeTitle = stringResource(Res.string.settings_trakt_title),
         navigationIcon = {
             TopBarActionBox(
-                MiuixIcons.Symbol.Back,
+                Md3Icons.Symbol.Back,
                 stringResource(Res.string.common_back),
                 onClick = onNavigateBack,
             )
@@ -138,8 +137,8 @@ private fun TraktSettingsContent(
                     if (!state.connected) {
                         Text(
                             text = stringResource(if (state.configured) Res.string.trakt_onekey_hint else Res.string.trakt_not_configured),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         )
                     } else if (state.syncMatched >= 0) {
                         Text(
@@ -148,8 +147,8 @@ private fun TraktSettingsContent(
                                 state.syncMatched,
                                 state.syncUnmatched,
                             ),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         )
                     }
                     if (state.error != TraktConnectError.None) {
@@ -161,8 +160,8 @@ private fun TraktSettingsContent(
                                     else -> Res.string.trakt_error_failed
                                 },
                             ),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.error,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.error,
                         )
                     }
                     if (state.connected) {
@@ -245,8 +244,8 @@ private fun TraktSettingsContent(
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(Res.string.trakt_schedule_note),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            style = Md3Theme.textStyles.body2,
+            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             modifier = Modifier.padding(horizontal = 28.dp),
         )
         if (state.connecting || state.userCode.isNotEmpty()) {
@@ -281,8 +280,8 @@ private fun TraktDeviceCodeSheet(
                 ) {
                     Text(
                         text = stringResource(Res.string.trakt_device_authorize_title),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = Md3Theme.textStyles.body2,
+                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         textAlign = TextAlign.Center,
                     )
                     if (state.userCode.isEmpty()) {
@@ -294,9 +293,9 @@ private fun TraktDeviceCodeSheet(
                     } else {
                         Text(
                             text = state.userCode.chunked(4).joinToString(" "),
-                            style = MiuixTheme.textStyles.title1,
+                            style = Md3Theme.textStyles.title1,
                             fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.onSurfaceContainer,
+                            color = Md3Theme.colorScheme.onSurfaceContainer,
                             textAlign = TextAlign.Center,
                         )
                         val minutes = state.remainingSeconds / 60L
@@ -306,8 +305,8 @@ private fun TraktDeviceCodeSheet(
                                 Res.string.trakt_device_waiting_remaining,
                                 "$minutes:${seconds.toString().padStart(2, '0')}",
                             ),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -333,8 +332,8 @@ private fun TraktDeviceCodeSheet(
         }
         Text(
             text = stringResource(Res.string.trakt_device_hint),
-            style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            style = Md3Theme.textStyles.body2,
+            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         )
     }

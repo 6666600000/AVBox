@@ -5,9 +5,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.github.avbox.osc.util.DefaultThemeSeedArgb
 import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.osc.util.ThemeSource
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Preview(name = "浅色", showBackground = true) // i18n: keep(IDE 预览名,不进应用)
 @Composable
@@ -15,7 +15,7 @@ private fun AVBoxThemeLightPreview() {
     AVBoxTheme(
         config = ThemeConfig(ThemeSource.CUSTOM, ThemeMode.LIGHT, DefaultThemeSeedArgb, PaletteStyle.TonalSpot, pureBlack = false),
     ) {
-        Surface(color = MiuixTheme.colorScheme.surfaceContainer) {
+        Surface(color = Md3Theme.colorScheme.surfaceContainer) {
             Text("AVBox")
         }
     }
@@ -27,7 +27,7 @@ private fun AVBoxThemeDarkPreview() {
     AVBoxTheme(
         config = ThemeConfig(ThemeSource.CUSTOM, ThemeMode.DARK, DefaultThemeSeedArgb, PaletteStyle.TonalSpot, pureBlack = false),
     ) {
-        Surface(color = MiuixTheme.colorScheme.surfaceContainer) {
+        Surface(color = Md3Theme.colorScheme.surfaceContainer) {
             Text("AVBox")
         }
     }

@@ -59,16 +59,16 @@ import com.github.avbox.osc.util.PlayerTime.stringForTime
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassShape
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
+import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
+import com.github.avbox.osc.ui.md3glass.GlassPopupItem
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3glass.glassPanel
+import com.github.avbox.osc.ui.md3glass.GlassDefaults
+import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
+import com.github.avbox.osc.ui.md3glass.GlassShape
 import androidx.compose.ui.draw.clip
 
 private const val SEEK_MAX = 1000
@@ -90,7 +90,7 @@ fun PlayerBottomBar(
     modifier: Modifier = Modifier,
     showCast: Boolean = true,
 ) {
-    val seekOnSurface = MiuixTheme.colorScheme.onSurface
+    val seekOnSurface = Md3Theme.colorScheme.onSurface
     val edge = playerEdgePadding()
     val portraitActions = !screenOrientationLandscape()
     val bottomPad = if (state.previewMode) {
@@ -348,7 +348,7 @@ private fun TransportButton(
     onClick: () -> Unit,
     testTag: String? = null,
 ) {
-    val seekOnSurface = MiuixTheme.colorScheme.onSurface
+    val seekOnSurface = Md3Theme.colorScheme.onSurface
     val iconSet = LocalPlayerIconSet.current
     // 触控面 = 整个 box（>=40dp 官方档，见 PlayerTransportRow），
     // 不再只有图标/文字本身可点；Role.Button 语义由
@@ -383,7 +383,7 @@ private fun speedLabel(value: Float): String =
 
 @Composable
 private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
-    val seekOnSurface = MiuixTheme.colorScheme.onSurface
+    val seekOnSurface = Md3Theme.colorScheme.onSurface
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(state.controlsVisible) {
         if (!state.controlsVisible) open = false
@@ -475,7 +475,7 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
 
 @Composable
 private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier) {
-    val seekOnSurface = MiuixTheme.colorScheme.onSurface
+    val seekOnSurface = Md3Theme.colorScheme.onSurface
     Text(
         text = stringForTime(state.seekPreviewOrPosition),
         color = seekOnSurface,
@@ -629,7 +629,7 @@ private fun PlayerSeekRow(
 
     // seek 自绘形态保留，仅颜色引官方 token（播放恒深色
     // onSurface 即白，alpha 档不变）。
-    val seekOnSurface = MiuixTheme.colorScheme.onSurface
+    val seekOnSurface = Md3Theme.colorScheme.onSurface
     Canvas(seekModifier) {
         val progress: Float = when {
             draggingLocal -> dragProgress

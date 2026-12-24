@@ -30,14 +30,13 @@ import com.github.avbox.osc.ui.platform.htmlToPlainText
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.squircle.squircleBorder
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.squircleBorder
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.semantics.Role
@@ -47,7 +46,7 @@ internal fun SectionTitleIcon(painter: Painter) {
     Icon(
         painter = painter,
         contentDescription = null,
-        tint = MiuixTheme.colorScheme.onSurface,
+        tint = Md3Theme.colorScheme.onSurface,
             )
 }
 
@@ -56,13 +55,13 @@ internal fun SectionTitleIcon(imageVector: ImageVector) {
     Icon(
         imageVector = imageVector,
         contentDescription = null,
-        tint = MiuixTheme.colorScheme.onSurface,
+        tint = Md3Theme.colorScheme.onSurface,
             )
 }
 
 @Composable
 internal fun detailCardColor(): Color =
-    MiuixTheme.colorScheme.surfaceContainer
+    Md3Theme.colorScheme.surfaceContainer
 
 internal val DetailItemHeight = 70.dp
 internal val DetailCardHorizontalMargin = 12.dp
@@ -81,7 +80,7 @@ internal val DetailItemMinWidth = 160.dp
 internal fun detailTopBarFallbackColor(): Color =
     // 与全站玻璃顶栏钮面色统一 surfaceContainerHigh（官方
     // buttonFill 口径），不再 surfaceContainer 一档。
-    MiuixTheme.colorScheme.surfaceContainerHigh
+    Md3Theme.colorScheme.surfaceContainerHigh
 
 /**
  * A 白卡流分段卡：选集/演员/分类各自一张官方 Card（圆角
@@ -104,13 +103,13 @@ internal fun DetailWhiteCard(content: @Composable () -> Unit) {
             // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
             .squircleBorder(
                 width = 0.75.dp,
-                color = MiuixTheme.colorScheme.dividerLine,
+                color = Md3Theme.colorScheme.dividerLine,
                 cornerRadius = CardDefaults.CornerRadius,
             ),
         cornerRadius = CardDefaults.CornerRadius,
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurface,
+            color = Md3Theme.colorScheme.surfaceContainer,
+            contentColor = Md3Theme.colorScheme.onSurface,
         ),
         insideMargin = PaddingValues(0.dp),
     ) {
@@ -140,7 +139,7 @@ internal fun DetailSourceCapsule(
     }
     // 字色恒跟随主题 onSurface：有模糊时压玻璃、无模糊时压
     // surfaceContainerHigh 回退底，深浅/纯黑都可读。
-    val contentColor = MiuixTheme.colorScheme.onSurface
+    val contentColor = Md3Theme.colorScheme.onSurface
     val label = currentSourceName
         ?: if (sourcesSearching) {
             stringResource(Res.string.detail_finding_source)
@@ -169,7 +168,7 @@ internal fun DetailSourceCapsule(
         ) {
             Text(
                 text = label,
-                style = MiuixTheme.textStyles.body2,
+                style = Md3Theme.textStyles.body2,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

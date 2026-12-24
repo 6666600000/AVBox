@@ -48,38 +48,37 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.glass.GlassCard
-import top.yukonga.miuix.kmp.glass.GlassCardDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Checkbox
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Surface
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.squircle.squircleSurface
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.CheckboxLocation
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.basic.verticalScrollBar
-import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3glass.GlassCard
+import com.github.avbox.osc.ui.md3glass.GlassCardDefaults
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Checkbox
+import com.github.avbox.osc.ui.md3.SmallTitle
+import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.Switch
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.TextField
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.SymbolWeights
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.SliderDefaults
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.squircleSurface
+import com.github.avbox.osc.ui.md3.ArrowPreference
+import com.github.avbox.osc.ui.md3.CheckboxLocation
+import com.github.avbox.osc.ui.md3.CheckboxPreference
+import com.github.avbox.osc.ui.md3.SliderPreference
+import com.github.avbox.osc.ui.md3.SwitchPreference
+import com.github.avbox.osc.ui.md3glass.verticalScrollBar
+import com.github.avbox.osc.ui.md3glass.ExperimentalScrollBarApi
+import com.github.avbox.osc.ui.md3glass.overScrollVertical
+import com.github.avbox.osc.ui.md3glass.scrollEndHaptic
 
 private val RowLeadingIconSize = 24.dp
 
@@ -172,7 +171,7 @@ fun SettingsCard(
         val container = color ?: if (glass) {
             GlassCardDefaults.color()
         } else {
-            MiuixTheme.colorScheme.surfaceContainer
+            Md3Theme.colorScheme.surfaceContainer
         }
         if (shape == null && position != SettingsCardPosition.SINGLE) {
             val r = if (glass) GlassCardDefaults.CornerRadius else CardDefaults.CornerRadius
@@ -221,7 +220,7 @@ fun SettingsCard(
                 modifier = modifier.fillMaxWidth(),
                 shape = shape,
                 color = container,
-                contentColor = MiuixTheme.colorScheme.onSurface,
+                contentColor = Md3Theme.colorScheme.onSurface,
             ) {
                 Column(content = content)
             }
@@ -286,7 +285,7 @@ fun SettingsGroup(
                     .padding(horizontal = cardHorizontalPadding),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
+                    color = Md3Theme.colorScheme.surfaceContainer,
                 ),
             ) {
                 CompositionLocalProvider(LocalSettingsGroupState provides true) {
@@ -395,22 +394,22 @@ private fun SettingsRowText(
 ) {
     Text(
         text = title,
-        style = MiuixTheme.textStyles.headline1,
+        style = Md3Theme.textStyles.headline1,
         fontWeight = FontWeight.Medium,
         color = if (enabled) {
-            MiuixTheme.colorScheme.onBackground
+            Md3Theme.colorScheme.onBackground
         } else {
-            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+            Md3Theme.colorScheme.disabledOnSecondaryVariant
         },
     )
     if (subtitle != null) {
         Text(
             text = subtitle,
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             color = if (enabled) {
-                MiuixTheme.colorScheme.onSurfaceVariantSummary
+                Md3Theme.colorScheme.onSurfaceVariantSummary
             } else {
-                MiuixTheme.colorScheme.disabledOnSecondaryVariant
+                Md3Theme.colorScheme.disabledOnSecondaryVariant
             },
             maxLines = subtitleMaxLines,
             overflow = TextOverflow.Ellipsis,
@@ -509,13 +508,13 @@ private fun SettingsIconBadgeBox(
         modifier = Modifier
             .size(IconBadgeSize)
             .squircleClip(IconBadgeRadius)
-            .background(containerColor ?: MiuixTheme.colorScheme.primaryContainer),
+            .background(containerColor ?: Md3Theme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painter,
             contentDescription = contentDescription,
-            tint = tint ?: MiuixTheme.colorScheme.onPrimaryContainer,
+            tint = tint ?: Md3Theme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(IconBadgeGlyphSize),
         )
     }
@@ -716,9 +715,9 @@ fun SettingsOptionRow(
         )
         Text(
             text = title,
-            style = MiuixTheme.textStyles.headline1,
+            style = Md3Theme.textStyles.headline1,
             fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurface,
+            color = Md3Theme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         trailing?.let { it() }
@@ -731,9 +730,9 @@ fun RowLeadingIcon(icon: VariableSymbol, enabled: Boolean) {
         painter = rememberSymbolPainter(icon),
         contentDescription = null,
         tint = if (enabled) {
-            MiuixTheme.colorScheme.onBackground
+            Md3Theme.colorScheme.onBackground
         } else {
-            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+            Md3Theme.colorScheme.disabledOnSecondaryVariant
         },
         modifier = Modifier.size(RowLeadingIconSize),
     )
@@ -744,13 +743,13 @@ fun RowLeadingIcon(icon: VariableSymbol, enabled: Boolean) {
 internal fun RowValue(text: String, enabled: Boolean, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MiuixTheme.textStyles.body2,
+        style = Md3Theme.textStyles.body2,
         // 官方 value 区色 onSurfaceVariantActions（example
         // BasicComponentSection endActions / SliderPreference 同档）。
         color = if (enabled) {
-            MiuixTheme.colorScheme.onSurfaceVariantActions
+            Md3Theme.colorScheme.onSurfaceVariantActions
         } else {
-            MiuixTheme.colorScheme.disabledOnSecondaryVariant
+            Md3Theme.colorScheme.disabledOnSecondaryVariant
         },
         modifier = modifier,
     )
@@ -807,7 +806,7 @@ fun SettingsTextFieldRow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (clearable && value.isNotEmpty()) {
                             TextFieldIcon(
-                                symbol = MiuixIcons.Symbol.Close1,
+                                symbol = Md3Icons.Symbol.Close1,
                                 contentDescription = stringResource(Res.string.common_clear),
                                 enabled = enabled,
                                 onClick = { onValueChange("") },
@@ -816,9 +815,9 @@ fun SettingsTextFieldRow(
                         if (masked) {
                             TextFieldIcon(
                                 symbol = if (revealed) {
-                                    MiuixIcons.Symbol.Hide
+                                    Md3Icons.Symbol.Hide
                                 } else {
-                                    MiuixIcons.Symbol.Show
+                                    Md3Icons.Symbol.Show
                                 },
                                 contentDescription = null,
                                 enabled = enabled,
@@ -837,11 +836,11 @@ fun SettingsTextFieldRow(
         if (supporting != null) {
             Text(
                 text = supporting,
-                style = MiuixTheme.textStyles.body2,
+                style = Md3Theme.textStyles.body2,
                 color = if (errorText != null) {
-                    MiuixTheme.colorScheme.error
+                    Md3Theme.colorScheme.error
                 } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    Md3Theme.colorScheme.onSurfaceVariantSummary
                 },
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
@@ -866,7 +865,7 @@ private fun TextFieldIcon(
     Icon(
         painter = rememberSymbolPainter(symbol),
         contentDescription = contentDescription,
-        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+        tint = Md3Theme.colorScheme.onSurfaceVariantActions,
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
             .clickable(enabled = enabled, onClick = onClick)

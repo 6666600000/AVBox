@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.github.avbox.shared.ui.resources.*
-import top.yukonga.miuix.kmp.basic.Badge
-import top.yukonga.miuix.kmp.basic.BadgedBox
-import top.yukonga.miuix.kmp.basic.Text
+import com.github.avbox.osc.ui.md3.Badge
+import com.github.avbox.osc.ui.md3.BadgedBox
+import com.github.avbox.osc.ui.md3.Text
 
 val WeekdayRes = listOf(
     Res.string.weekday_mon,

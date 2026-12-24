@@ -12,13 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassNavigationItem
-import top.yukonga.miuix.kmp.glass.GlassNavigationRail
-import top.yukonga.miuix.kmp.glass.GlassNavigationRailState
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3glass.Backdrop
+import com.github.avbox.osc.ui.md3glass.GlassIconButton
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
+import com.github.avbox.osc.ui.md3glass.GlassNavigationItem
+import com.github.avbox.osc.ui.md3glass.GlassNavigationRail
+import com.github.avbox.osc.ui.md3glass.GlassNavigationRailState
 
 /**
  * 宽屏竖轨宿主：官方 [GlassNavigationRail] 本体（展开面板 /

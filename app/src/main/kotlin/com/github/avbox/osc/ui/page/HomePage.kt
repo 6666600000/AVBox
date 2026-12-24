@@ -101,23 +101,22 @@ import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.SearchBarDefaults
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.HorizontalDivider
+import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
+import com.github.avbox.osc.ui.md3glass.GlassPopupItem
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.SearchBarDefaults
+import com.github.avbox.osc.ui.md3.SmallTitle
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.TextButton
+import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.components.miuixGlassBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.toImageVector
+import com.github.avbox.osc.ui.md3.squircleClip
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
 
@@ -193,7 +192,7 @@ fun HomePage(
     val seedColors = backdropSeedValue?.let { seed ->
         rememberSeedColors(seed, darkTheme, themeConfig.style)
     }
-    val surfaceColor = MiuixTheme.colorScheme.surface
+    val surfaceColor = Md3Theme.colorScheme.surface
     val backdropContainer by animateColorAsState(
         targetValue = if (seedColors == null) {
             surfaceColor
@@ -238,7 +237,7 @@ fun HomePage(
                             // 保留自组胶囊但与右侧圆钮共用同一高度和
                             // 柔光玻璃面（glassTopBarSurface 采样顶栏
                             // backdrop），上下边严格对齐。
-                            .glassTopBarSurface(RoundedCornerShape(999.dp), MiuixTheme.colorScheme.surfaceContainerHigh)
+                            .glassTopBarSurface(RoundedCornerShape(999.dp), Md3Theme.colorScheme.surfaceContainerHigh)
                             .height(HomeTopBarControlHeight)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -273,8 +272,8 @@ fun HomePage(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
-                            style = MiuixTheme.textStyles.body2,
-                            color = MiuixTheme.colorScheme.onSecondaryVariant,
+                            style = Md3Theme.textStyles.body2,
+                            color = Md3Theme.colorScheme.onSecondaryVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
@@ -294,7 +293,7 @@ fun HomePage(
                 // 保留在底部导航独立钮）。
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TopBarActionBox(
-                        icon = MiuixIcons.Symbol.More,
+                        icon = Md3Icons.Symbol.More,
                         contentDescription = stringResource(Res.string.home_search_settings_title),
                         onClick = { showSearchSettings = true },
                         size = HomeTopBarControlHeight,
@@ -302,7 +301,7 @@ fun HomePage(
                     )
                     Box {
                         TopBarActionBox(
-                            icon = MiuixIcons.Symbol.Replace,
+                            icon = Md3Icons.Symbol.Replace,
                             contentDescription = stringResource(Res.string.home_switch_config),
                             onClick = {
                                 vm.refreshSubscribes()
@@ -363,7 +362,7 @@ fun HomePage(
                                     )
                                     GlassPopupItem(
                                         text = stringResource(Res.string.settings_config_manage),
-                                        icon = MiuixIcons.Symbol.AppSettings.toImageVector(),
+                                        icon = Md3Icons.Symbol.AppSettings.toImageVector(),
                                         showArrow = true,
                                         selected = false,
                                         onClick = {
@@ -406,7 +405,7 @@ fun HomePage(
                     emptyText = stringResource(Res.string.home_no_source),
                     errorText = "",
                     retryText = "",
-                    emptyIcon = MiuixIcons.Symbol.NoContent,
+                    emptyIcon = Md3Icons.Symbol.NoContent,
                     emptyAction = {
                         Button(onClick = { ConfigManageActivity.start(context) }) {
                             Text(stringResource(Res.string.config_add_subscribe))
@@ -499,7 +498,7 @@ fun HomePage(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp))
-                                        .background(MiuixTheme.colorScheme.surface),
+                                        .background(Md3Theme.colorScheme.surface),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     LoadStateBox(
@@ -507,7 +506,7 @@ fun HomePage(
                                         emptyText = "",
                                         errorText = stringResource(Res.string.home_load_timeout),
                                         retryText = stringResource(Res.string.common_retry),
-                                        errorIcon = MiuixIcons.Symbol.Error1,
+                                        errorIcon = Md3Icons.Symbol.Error1,
                                         onRetry = { vm.loadHome() },
                                     )
                                 }
@@ -549,7 +548,7 @@ fun HomePage(
                                 emptyText = "",
                                 errorText = stringResource(Res.string.common_load_failed_network),
                                 retryText = stringResource(Res.string.common_retry),
-                                errorIcon = MiuixIcons.Symbol.Error1,
+                                errorIcon = Md3Icons.Symbol.Error1,
                                 onRetry = { vm.retrySort() },
                                 modifier = Modifier
                                     .fillParentMaxWidth()
@@ -635,7 +634,7 @@ fun HomePage(
                             ),
                             errorText = "",
                             retryText = "",
-                            emptyIcon = MiuixIcons.Symbol.NoContent,
+                            emptyIcon = Md3Icons.Symbol.NoContent,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp),
@@ -652,7 +651,7 @@ fun HomePage(
                             else -> SettingsCardPosition.MIDDLE
                         },
                         // 分组段无行间隙、白卡面（官方 groupedCardItems）。
-                        color = MiuixTheme.colorScheme.surfaceContainer,
+                        color = Md3Theme.colorScheme.surfaceContainer,
                     ) {
                         SettingsOptionRow(
                             title = bean.name ?: bean.key.orEmpty(),
@@ -740,9 +739,9 @@ private fun PartitionSection(
             // 小标题 subtitle 14sp 灰、卡名 body2 14sp 拉开层次。
             Text(
                 text = title,
-                style = MiuixTheme.textStyles.title4,
+                style = Md3Theme.textStyles.title4,
                 fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.onBackground,
+                color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 modifier = Modifier
                     .weight(1f)
@@ -873,7 +872,7 @@ private fun HomeCapsule(
         modifier = modifier
             .miuixGlassBar(
                 cornerRadius = 20.dp,
-                fallbackColor = MiuixTheme.colorScheme.secondaryVariant,
+                fallbackColor = Md3Theme.colorScheme.secondaryVariant,
                 shadow = true,
             )
             .heightIn(min = 30.dp)
@@ -888,9 +887,9 @@ private fun HomeCapsule(
     ) {
         Text(
             text = text,
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             fontWeight = fontWeight,
-            color = MiuixTheme.colorScheme.onSecondaryVariant,
+            color = Md3Theme.colorScheme.onSecondaryVariant,
             maxLines = 1,
         )
     }

@@ -39,11 +39,11 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.squircleClip
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -145,11 +145,11 @@ private fun CollectCard(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 // 全幅海报无白卡：同款 1dp outline 描边定边界，不加内距。
-                .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(CardDefaults.CornerRadius)),
+                .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(CardDefaults.CornerRadius)),
             cornerRadius = CardDefaults.CornerRadius,
             colors = CardDefaults.defaultColors(
                 color = Color.Transparent,
-                contentColor = MiuixTheme.colorScheme.onBackground,
+                contentColor = Md3Theme.colorScheme.onBackground,
             ),
             showIndication = true,
             onClick = onClick,
@@ -169,7 +169,7 @@ private fun CollectCard(
             if (unavailable) {
                 Text(
                     text = stringResource(Res.string.source_unavailable),
-                    style = MiuixTheme.textStyles.footnote2,
+                    style = Md3Theme.textStyles.footnote2,
                     color = Color.White,
                     maxLines = 1,
                     modifier = Modifier
@@ -178,7 +178,7 @@ private fun CollectCard(
                         // top = 6dp 内距 + 26dp 本体 + 4dp 间隙；非编辑态与选择框同为 6dp。
                         .padding(start = 6.dp, top = if (editMode) 36.dp else 6.dp)
                         .squircleClip(8.dp)
-                        .background(MiuixTheme.colorScheme.error)
+                        .background(Md3Theme.colorScheme.error)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
@@ -186,8 +186,8 @@ private fun CollectCard(
         }
         Text(
             text = item.name ?: "",
-            style = MiuixTheme.textStyles.title4,
-            color = MiuixTheme.colorScheme.onBackground,
+            style = Md3Theme.textStyles.title4,
+            color = Md3Theme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,

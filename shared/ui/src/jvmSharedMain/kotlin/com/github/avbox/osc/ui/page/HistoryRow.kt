@@ -46,15 +46,14 @@ import com.github.avbox.osc.util.timeAgoValueOf
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.squircle.squircleClip
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.squircleClip
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -76,11 +75,11 @@ fun HistoryRow(
         // 卡圆角 20 与封面 8 在 12dp 内距下同心（20-12=8，登记偏离官方 16）。
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, MiuixTheme.colorScheme.outline, RoundedCornerShape(20.dp)),
+            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(20.dp)),
         cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(
-            color = MiuixTheme.colorScheme.surfaceContainer,
-            contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
+            color = Md3Theme.colorScheme.surfaceContainer,
+            contentColor = Md3Theme.colorScheme.onSurfaceContainer,
         ),
         showIndication = true,
         onClick = onClick,
@@ -134,9 +133,9 @@ fun HistoryRow(
                 val watchedLabel = playedPercent?.let { stringResource(Res.string.history_see_percent, it) }
                 Text(
                     text = item.name ?: "",
-                    style = MiuixTheme.textStyles.headline1,
+                    style = Md3Theme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onSurfaceContainer,
+                    color = Md3Theme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -144,8 +143,8 @@ fun HistoryRow(
                     text = listOf(episodeLabel, watchedLabel.orEmpty())
                         .filter { it.isNotEmpty() }
                         .joinToString(HistoryMetaSeparator),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    style = Md3Theme.textStyles.body2,
+                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -158,7 +157,7 @@ fun HistoryRow(
                     (item.playIndex + 1).coerceIn(1, total).toFloat() / total
                 }
                 val barProgress = playedPercent?.let { it / 100f } ?: episodeFraction ?: 0f
-                val barColor = MiuixTheme.colorScheme.primary
+                val barColor = Md3Theme.colorScheme.primary
                 val progressAnim = remember {
                     Animatable(if (progressEntered) barProgress else 0f)
                 }
@@ -183,14 +182,14 @@ fun HistoryRow(
                                 (item.playIndex + 1).coerceIn(1, eps),
                                 eps,
                             ),
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.footnote2,
                             color = barColor,
                         )
                     } else if (playedPercent != null) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(Res.string.history_watched_percent, (barProgress * 100).roundToInt()),
-                            style = MiuixTheme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.footnote2,
                             color = barColor,
                         )
                     }
@@ -207,11 +206,11 @@ fun HistoryRow(
                 if (metaText.isNotEmpty()) {
                     Text(
                         text = metaText,
-                        style = MiuixTheme.textStyles.footnote2,
+                        style = Md3Theme.textStyles.footnote2,
                         color = if (item.sourceUnavailable) {
-                            MiuixTheme.colorScheme.error
+                            Md3Theme.colorScheme.error
                         } else {
-                            MiuixTheme.colorScheme.onSurfaceContainerVariant
+                            Md3Theme.colorScheme.onSurfaceContainerVariant
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -223,13 +222,13 @@ fun HistoryRow(
                 modifier = Modifier
                     .size(HistoryPlayBadgeSize)
                     .clip(CircleShape)
-                    .background(MiuixTheme.colorScheme.primary),
+                    .background(Md3Theme.colorScheme.primary),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Play),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(MiuixTheme.colorScheme.onPrimary),
+                    colorFilter = ColorFilter.tint(Md3Theme.colorScheme.onPrimary),
                     modifier = Modifier.size(HistoryPlayIconSize),
                 )
             }

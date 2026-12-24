@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import top.yukonga.miuix.kmp.basic.Icon
+import com.github.avbox.osc.ui.md3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,23 +50,23 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.SliderDefaults
-import top.yukonga.miuix.kmp.preference.CheckboxLocation
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.SliderPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.TextField
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassDialogButton
+import com.github.avbox.osc.ui.md3glass.GlassDialogButtonRole
+import com.github.avbox.osc.ui.md3glass.DialogDefaults
+import com.github.avbox.osc.ui.md3.VariableSymbol
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.BasicComponent
+import com.github.avbox.osc.ui.md3.SliderDefaults
+import com.github.avbox.osc.ui.md3.CheckboxLocation
+import com.github.avbox.osc.ui.md3.CheckboxPreference
+import com.github.avbox.osc.ui.md3.SliderPreference
+import com.github.avbox.osc.ui.md3.SwitchPreference
 
 // 弹窗面板：并入统一弹窗宿主（OverlayRequest CENTER/RIGHT，官方
 // GlassDialog 全默认形态）——largeScreen 不传（官方按窗口尺寸
@@ -224,7 +224,7 @@ fun SheetButton(
         Text(
             text = text,
             color = contentColor,
-            style = MiuixTheme.textStyles.footnote1,
+            style = Md3Theme.textStyles.footnote1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -347,7 +347,7 @@ fun SheetTextAction(
     ) {
         Text(
             text = text,
-            style = MiuixTheme.textStyles.footnote1,
+            style = Md3Theme.textStyles.footnote1,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -417,8 +417,8 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
         startAction = {
             Text(
                 text = label,
-                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                style = MiuixTheme.textStyles.footnote1,
+                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                style = Md3Theme.textStyles.footnote1,
                 textAlign = TextAlign.End,
                 modifier = Modifier.width(64.dp),
             )
@@ -468,8 +468,8 @@ fun SheetStepper(
         SheetButton("-", onClick = onMinus, modifier = Modifier.width(48.dp), contentPadding = 6.dp)
         Text(
             text = valueText,
-            color = MiuixTheme.colorScheme.onSurface,
-            style = MiuixTheme.textStyles.footnote1,
+            color = Md3Theme.colorScheme.onSurface,
+            style = Md3Theme.textStyles.footnote1,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
@@ -498,8 +498,8 @@ fun SheetInput(
         cornerRadius = 12.dp,
         label = hint,
         useLabelAsPlaceholder = true,
-        textStyle = MiuixTheme.textStyles.footnote1
-            .copy(color = MiuixTheme.colorScheme.onSurface),
+        textStyle = Md3Theme.textStyles.footnote1
+            .copy(color = Md3Theme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = onSubmit?.let { submit ->
             KeyboardActionHandler { submit() }
@@ -513,9 +513,9 @@ fun SheetLoading(modifier: Modifier = Modifier) {
     // 全站统一官方默认 30dp 环（不再随播放面板 VS 缩放）。
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
-            colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+            colors = com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
                 .progressIndicatorColors(
-                    foregroundColor = MiuixTheme.colorScheme.primary,
+                    foregroundColor = Md3Theme.colorScheme.primary,
                     backgroundColor = Color.Transparent,
                 ),
         )

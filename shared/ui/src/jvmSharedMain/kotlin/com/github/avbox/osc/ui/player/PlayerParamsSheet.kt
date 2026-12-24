@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import top.yukonga.miuix.kmp.basic.Icon
+import com.github.avbox.osc.ui.md3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -31,14 +31,13 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.HorizontalDivider
+import com.github.avbox.osc.ui.md3.TabRowDefaults
+import com.github.avbox.osc.ui.md3.TabRowWithContour
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 @Composable
 fun PlayerParamsSheet(
@@ -86,7 +85,7 @@ fun PlayerParamsSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                        backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
                     ),
                     cornerRadius = 17.5.dp,
                     // 胶囊分段同记录/配置口径：cornerRadius 17.5 + 轨道 Highest
@@ -130,9 +129,9 @@ private fun PlaybackParams(
             onCheckedChange = { onToggleOsd() },
             startAction = {
                 Icon(
-                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Info),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Info),
                     contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier
                         .padding(end = 8.dp)
                         .size(24.dp),
@@ -191,21 +190,21 @@ fun ParamsGroupHeader(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.size(playerDim(PlayerDims.VS_24)),
             )
             Spacer(Modifier.width(playerDim(PlayerDims.VS_10)))
         }
         Text(
             text = stringResource(labelRes),
-            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             style = playerTextStyle(PlayerDims.TS_22),
             modifier = Modifier.weight(1f),
         )
         valueText?.let {
             Text(
                 text = it,
-                color = MiuixTheme.colorScheme.onSurface,
+                color = Md3Theme.colorScheme.onSurface,
                 style = playerTextStyle(PlayerDims.TS_22),
             )
         }
@@ -217,7 +216,7 @@ fun ParamsGroupHeader(
 fun ParamsGroupDivider() {
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
     HorizontalDivider(
-        color = MiuixTheme.colorScheme.dividerLine,
+        color = Md3Theme.colorScheme.dividerLine,
     )
     Spacer(Modifier.height(playerDim(PlayerDims.VS_15)))
 }
@@ -246,7 +245,7 @@ private fun ParamsSliderGroup(
                 Icon(
                     painter = painterResource(res),
                     contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier
                         .padding(end = 8.dp)
                         .size(24.dp),
@@ -284,7 +283,7 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
         )
         SheetActionButton(
             text = stringResource(Res.string.common_clear),
-            iconSymbol = MiuixIcons.Symbol.Delete,
+            iconSymbol = Md3Icons.Symbol.Delete,
             onClick = sheet.onResetTime,
             modifier = Modifier.weight(1f),
             contentPadding = 6.dp,

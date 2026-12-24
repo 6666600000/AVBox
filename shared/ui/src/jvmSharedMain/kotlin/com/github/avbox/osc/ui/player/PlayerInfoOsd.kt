@@ -27,12 +27,12 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
-import top.yukonga.miuix.kmp.glass.glassPanel
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3glass.GlassDialogDefaults
+import com.github.avbox.osc.ui.md3glass.glassPanel
+import com.github.avbox.osc.ui.md3glass.GlassDefaults
+import com.github.avbox.osc.ui.md3glass.GlassShape
+import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 
@@ -54,7 +54,7 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     val landscape = screenOrientationLandscape()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val baseStyle = MiuixTheme.textStyles.footnote1
+    val baseStyle = Md3Theme.textStyles.footnote1
     val leftLabels = state.infoOsdLeft.map { it.first }
     val rightLabels = state.infoOsdRight.map { it.first }
     val leftLabelWidth = remember(measurer, density, lineSize, baseStyle, leftLabels) {
@@ -182,8 +182,8 @@ private fun OsdLabel(text: String, size: TextUnit, modifier: Modifier = Modifier
         text = text,
         modifier = modifier,
         // 标签色走官方摘要色（PlayerDarkTheme 内恒深色档），不再自定 alpha。
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        style = MiuixTheme.textStyles.footnote1,
+        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+        style = Md3Theme.textStyles.footnote1,
         fontSize = size,
         maxLines = 1,
     )
@@ -194,8 +194,8 @@ private fun OsdValue(text: String, size: TextUnit, modifier: Modifier = Modifier
     Text(
         text = text,
         modifier = modifier,
-        color = MiuixTheme.colorScheme.onBackground,
-        style = MiuixTheme.textStyles.footnote1,
+        color = Md3Theme.colorScheme.onBackground,
+        style = Md3Theme.textStyles.footnote1,
         fontSize = size,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,

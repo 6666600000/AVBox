@@ -36,8 +36,7 @@ import com.github.avbox.osc.ui.settings.UiSettingsUi
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 @Composable
 fun PreferenceSettingsScreen(
@@ -64,7 +63,7 @@ fun PreferenceSettingsScreen(
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_preference_title),
         navigationIcon = {
-            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(

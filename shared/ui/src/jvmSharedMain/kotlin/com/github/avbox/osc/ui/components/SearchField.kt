@@ -20,12 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.basic.SearchClearButton
-import top.yukonga.miuix.kmp.basic.SearchBarDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.InputField
+import com.github.avbox.osc.ui.md3.SearchBar
+import com.github.avbox.osc.ui.md3.SearchClearButton
+import com.github.avbox.osc.ui.md3.SearchBarDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 /**
  * 搜索输入体：官方 miuix [InputField]（45dp 最小高、17sp、
@@ -73,7 +73,7 @@ fun SearchField(
     onCancel: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = Md3Theme.colorScheme
     var internalExpanded by remember { mutableStateOf(false) }
     val isExpanded = expanded ?: internalExpanded
     val updateExpanded: (Boolean) -> Unit = { next ->
@@ -143,7 +143,7 @@ private fun SearchInputField(
     onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = Md3Theme.colorScheme
     val glass = Modifier.miuixGlassBar(cornerRadius = 999.dp, fallbackColor = colors.surfaceContainerHigh)
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Box(

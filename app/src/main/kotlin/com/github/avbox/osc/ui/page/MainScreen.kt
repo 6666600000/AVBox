@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import top.yukonga.miuix.kmp.basic.Scaffold
+import com.github.avbox.osc.ui.md3glass.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -71,28 +71,27 @@ import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.shared.ui.resources.*
-import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassNavigationBar
-import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassNavigationItem
-import top.yukonga.miuix.kmp.glass.rememberGlassNavigationRailState
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.toImageVector
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3glass.GlassIconButton
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBar
+import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
+import com.github.avbox.osc.ui.md3glass.GlassNavigationItem
+import com.github.avbox.osc.ui.md3glass.rememberGlassNavigationRailState
+import com.github.avbox.osc.ui.md3glass.layerBackdrop
+import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
+import com.github.avbox.osc.ui.md3.Md3Theme
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
-    HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen),
-    RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks),
-    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.BookmarkSelected),
-    SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile),
+    HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen),
+    RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks),
+    FOLLOWING(Res.string.tab_following, Md3Icons.Symbol.BookmarkSelected),
+    SETTINGS(Res.string.tab_mine, Md3Icons.Symbol.Profile),
 }
 
 /**
@@ -108,11 +107,11 @@ private enum class NavEntry(
     val icon: VariableSymbol,
     val tab: AppTab?,
 ) {
-    HOME(Res.string.tab_home, MiuixIcons.Symbol.HomeScreen, AppTab.HOME),
-    LIVE(Res.string.common_live, MiuixIcons.Symbol.ShortVideo, null),
-    RECORDS(Res.string.tab_records, MiuixIcons.Symbol.RecentTasks, AppTab.RECORDS),
-    FOLLOWING(Res.string.tab_following, MiuixIcons.Symbol.BookmarkSelected, AppTab.FOLLOWING),
-    SETTINGS(Res.string.tab_mine, MiuixIcons.Symbol.Profile, AppTab.SETTINGS),
+    HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen, AppTab.HOME),
+    LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo, null),
+    RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks, AppTab.RECORDS),
+    FOLLOWING(Res.string.tab_following, Md3Icons.Symbol.BookmarkSelected, AppTab.FOLLOWING),
+    SETTINGS(Res.string.tab_mine, Md3Icons.Symbol.Profile, AppTab.SETTINGS),
 }
 
 @Composable
@@ -243,7 +242,7 @@ private fun MainContent(bootErrorMsg: String?) {
     // 请求发起点捕获交 SheetHost 采样（各页 AppTopBarScaffold
     // 会以其页级录制覆盖；无顶栏脚手架的页回退到此 pager 录制）。
     // 系统不支持模糊时 pager 未录制，注入 null 走不透明回退。
-    val glassBackdropBgColor = MiuixTheme.colorScheme.surface
+    val glassBackdropBgColor = Md3Theme.colorScheme.surface
     val glassBackdrop = key(glassBackdropBgColor) {
         rememberLayerBackdrop(backgroundColor = glassBackdropBgColor)
     }
@@ -291,7 +290,7 @@ private fun MainContent(bootErrorMsg: String?) {
     val entryIconVectors = remember {
         NavEntry.entries.associateWith { entry -> entry.icon.toImageVector() }
     }
-    val searchIconVector = remember { MiuixIcons.Symbol.Search.toImageVector() }
+    val searchIconVector = remember { Md3Icons.Symbol.Search.toImageVector() }
     val navItems = remember(visibleEntries, entryLabels) {
         visibleEntries.mapIndexed { index, entry ->
             GlassNavigationItem(icon = entryIconVectors.getValue(entry), label = entryLabels[index])
@@ -335,7 +334,7 @@ private fun MainContent(bootErrorMsg: String?) {
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
-                    containerColor = MiuixTheme.colorScheme.surface,
+                    containerColor = Md3Theme.colorScheme.surface,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {},
                 ) { innerPadding ->

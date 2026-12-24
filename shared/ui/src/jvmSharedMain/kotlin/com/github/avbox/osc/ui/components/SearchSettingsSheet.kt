@@ -33,17 +33,16 @@ import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.HorizontalDivider
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.TabRowDefaults
+import com.github.avbox.osc.ui.md3.TabRowWithContour
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.TextButton
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 // 首页和搜索抽屉（2026-12-23 用户参考图照抄）：
 // - 固定头行：取消胶囊 / 居中标题「首页和搜索」/ 确定胶囊；
@@ -100,15 +99,15 @@ fun SearchSettingsSheet(
                     minHeight = 38.dp,
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     colors = ButtonDefaults.textButtonColors(
-                        color = MiuixTheme.colorScheme.surfaceContainer,
-                        textColor = MiuixTheme.colorScheme.onSurface,
+                        color = Md3Theme.colorScheme.surfaceContainer,
+                        textColor = Md3Theme.colorScheme.onSurface,
                     ),
                 )
                 Text(
                     text = stringResource(Res.string.home_search_settings_title),
-                    style = MiuixTheme.textStyles.title3,
+                    style = Md3Theme.textStyles.title3,
                     fontWeight = FontWeight.SemiBold,
-                    color = MiuixTheme.colorScheme.onSurface,
+                    color = Md3Theme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
@@ -134,8 +133,8 @@ fun SearchSettingsSheet(
                     minHeight = 38.dp,
                     insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     colors = ButtonDefaults.textButtonColors(
-                        color = MiuixTheme.colorScheme.surfaceContainer,
-                        textColor = MiuixTheme.colorScheme.onSurface,
+                        color = Md3Theme.colorScheme.surfaceContainer,
+                        textColor = Md3Theme.colorScheme.onSurface,
                     ),
                 )
             }
@@ -145,8 +144,8 @@ fun SearchSettingsSheet(
             if (showPosterStyle) {
                 Text(
                     text = stringResource(Res.string.search_home_poster),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = Md3Theme.textStyles.body2,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp),
                 )
                 TabRowWithContour(
@@ -167,7 +166,7 @@ fun SearchSettingsSheet(
                         .padding(horizontal = 4.dp, vertical = 10.dp),
                     // 胶囊分段同记录页口径（轨道 Highest 防与抽屉画布同色）。
                     colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHighest,
+                        backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
                     ),
                     cornerRadius = 17.5.dp,
                 )
@@ -190,9 +189,9 @@ fun SearchSettingsSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(Res.string.search_sites),
-                        style = MiuixTheme.textStyles.title4,
+                        style = Md3Theme.textStyles.title4,
                         fontWeight = FontWeight.SemiBold,
-                        color = MiuixTheme.colorScheme.onSurface,
+                        color = Md3Theme.colorScheme.onSurface,
                     )
                     Text(
                         text = if (draftSelected.isEmpty()) {
@@ -204,23 +203,23 @@ fun SearchSettingsSheet(
                                 allKeys.size,
                             )
                         },
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = Md3Theme.textStyles.body2,
+                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
                 Text(
                     text = stringResource(Res.string.common_select_all),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.primary,
+                    style = Md3Theme.textStyles.body1,
+                    color = Md3Theme.colorScheme.primary,
                     modifier = Modifier
                         .clickable { draftSelected = allKeys }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 )
                 Text(
                     text = stringResource(Res.string.common_invert_selection),
-                    style = MiuixTheme.textStyles.body1,
-                    color = MiuixTheme.colorScheme.primary,
+                    style = Md3Theme.textStyles.body1,
+                    color = Md3Theme.colorScheme.primary,
                     modifier = Modifier
                         .clickable { draftSelected = allKeys - draftSelected }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -229,8 +228,8 @@ fun SearchSettingsSheet(
             if (sources.isEmpty()) {
                 Text(
                     text = stringResource(Res.string.search_sites_empty),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = Md3Theme.textStyles.body2,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                 )
             } else {
@@ -261,9 +260,9 @@ fun SearchSettingsSheet(
                         ) {
                             Text(
                                 text = source.name?.takeIf { it.isNotEmpty() } ?: key,
-                                style = MiuixTheme.textStyles.headline1,
+                                style = Md3Theme.textStyles.headline1,
                                 fontWeight = FontWeight.Medium,
-                                color = MiuixTheme.colorScheme.onSurface,
+                                color = Md3Theme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
@@ -275,9 +274,9 @@ fun SearchSettingsSheet(
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(
                                         if (checked) {
-                                            MiuixTheme.colorScheme.primary
+                                            Md3Theme.colorScheme.primary
                                         } else {
-                                            MiuixTheme.colorScheme.secondaryVariant
+                                            Md3Theme.colorScheme.secondaryVariant
                                         },
                                     ),
                                 contentAlignment = Alignment.Center,
@@ -285,10 +284,10 @@ fun SearchSettingsSheet(
                                 if (checked) {
                                     Icon(
                                         painter = rememberSymbolPainter(
-                                            MiuixIcons.Symbol.Ok,
+                                            Md3Icons.Symbol.Ok,
                                         ),
                                         contentDescription = null,
-                                        tint = MiuixTheme.colorScheme.onPrimary,
+                                        tint = Md3Theme.colorScheme.onPrimary,
                                         modifier = Modifier.size(16.dp),
                                     )
                                 }
@@ -297,7 +296,7 @@ fun SearchSettingsSheet(
                         if (index != sources.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                color = MiuixTheme.colorScheme.dividerLine,
+                                color = Md3Theme.colorScheme.dividerLine,
                             )
                         }
                     }

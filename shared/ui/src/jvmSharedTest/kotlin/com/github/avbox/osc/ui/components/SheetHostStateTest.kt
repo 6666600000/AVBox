@@ -2,7 +2,7 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

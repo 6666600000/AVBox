@@ -30,24 +30,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.symbol.VariableSymbol
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Back
-import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
-import top.yukonga.miuix.kmp.material.GlassDefaults
-import top.yukonga.miuix.kmp.material.GlassEdgeStrokes
-import top.yukonga.miuix.kmp.material.GlassMaterials
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.VariableSymbol
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3glass.MiuixScrollBehavior
+import com.github.avbox.osc.ui.md3glass.Scaffold
+import com.github.avbox.osc.ui.md3glass.rememberTopAppBarState
+import com.github.avbox.osc.ui.md3glass.layerBackdrop
+import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
+import com.github.avbox.osc.ui.md3glass.GlassIconButton
+import com.github.avbox.osc.ui.md3glass.GlassTopAppBar
+import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3glass.GlassDefaults
+import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
+import com.github.avbox.osc.ui.md3glass.GlassMaterials
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 /**
  * 边到边顶栏脚手架（feat/miuix）：宿主用 miuix
@@ -102,7 +100,7 @@ fun AppTopBarScaffold(
     // 版本号，example SettingsPage 同款；不再自创头卡承载）。
     largeSubtitle: String = "",
     modifier: Modifier = Modifier,
-    containerColor: Color = MiuixTheme.colorScheme.surface,
+    containerColor: Color = Md3Theme.colorScheme.surface,
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     // 官方 bottomContent：钉在栏行之下的次行（TabRow/搜索框
@@ -233,8 +231,8 @@ fun TopBarActionBox(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = MiuixTheme.colorScheme.onSurface,
-    fallbackColor: Color = MiuixTheme.colorScheme.surfaceContainerHigh,
+    tint: Color = Md3Theme.colorScheme.onSurface,
+    fallbackColor: Color = Md3Theme.colorScheme.surfaceContainerHigh,
     enabled: Boolean = true,
     size: Dp = GlassTopAppBarDefaults.ButtonSize,
     iconSize: Dp = 28.dp,
@@ -248,7 +246,7 @@ fun TopBarActionBox(
     // 顶栏 underlay，避免浅档遮罩洗白。
     forceDark: Boolean = false,
 ) {
-    val isBack = icon.name == MiuixIcons.Symbol.Back.name
+    val isBack = icon.name == Md3Icons.Symbol.Back.name
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     if (forceDark) {
         GlassIconButton(
@@ -272,7 +270,7 @@ fun TopBarActionBox(
         ) {
             Icon(
                 painter = rememberSymbolPainter(
-                    if (isBack) MiuixIcons.Symbol.ChevronBackward else icon,
+                    if (isBack) Md3Icons.Symbol.ChevronBackward else icon,
                 ),
                 contentDescription = contentDescription,
                 tint = tint,
@@ -302,7 +300,7 @@ fun TopBarActionBox(
         ) {
             Icon(
                 painter = rememberSymbolPainter(
-                    if (isBack) MiuixIcons.Symbol.ChevronBackward else icon,
+                    if (isBack) Md3Icons.Symbol.ChevronBackward else icon,
                 ),
                 contentDescription = contentDescription,
                 tint = tint,

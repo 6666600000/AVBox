@@ -42,14 +42,13 @@ import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
-import top.yukonga.miuix.kmp.squircle.squircleBorder
-import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.squircleBorder
+import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 /**
  * 主题页（官方 example ThemeSettingsPage 形态）：Light/Dark
@@ -77,7 +76,7 @@ fun ThemeSettingsScreen(
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_theme),
         navigationIcon = {
-            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
+            TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
         Column(
@@ -122,7 +121,7 @@ fun ThemeSettingsScreen(
                     .padding(bottom = 12.dp),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
+                    color = Md3Theme.colorScheme.surfaceContainer,
                 ),
             ) {
                 SettingsSwitchRow(
@@ -178,7 +177,7 @@ private fun ThemeModePreview(
                 .fillMaxWidth()
                 .squircleBorder(
                     width = 3.dp,
-                    color = if (isSelected) MiuixTheme.colorScheme.primary else Color.Transparent,
+                    color = if (isSelected) Md3Theme.colorScheme.primary else Color.Transparent,
                     cornerRadius = 26.dp,
                 )
                 .padding(6.dp),
@@ -189,11 +188,11 @@ private fun ThemeModePreview(
             text = title,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             color = if (isSelected) {
-                MiuixTheme.colorScheme.primary
+                Md3Theme.colorScheme.primary
             } else {
-                MiuixTheme.colorScheme.onSurfaceSecondary
+                Md3Theme.colorScheme.onSurfaceSecondary
             },
-            style = MiuixTheme.textStyles.body2,
+            style = Md3Theme.textStyles.body2,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
         )

@@ -27,8 +27,7 @@ import com.github.avbox.shared.ui.resources.Res
 import com.github.avbox.shared.ui.resources.search_no_exact_result
 import com.github.avbox.shared.ui.resources.search_no_result
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 @Composable
 fun SearchEmptyBox(text: String) {
@@ -37,7 +36,7 @@ fun SearchEmptyBox(text: String) {
         emptyText = text,
         errorText = "",
         retryText = "",
-        emptyIcon = MiuixIcons.Symbol.NoContent,
+        emptyIcon = Md3Icons.Symbol.NoContent,
         modifier = Modifier.fillMaxSize(),
     )
 }

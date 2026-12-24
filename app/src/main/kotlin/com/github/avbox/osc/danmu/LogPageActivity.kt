@@ -47,15 +47,14 @@ import com.github.avbox.osc.ui.theme.AVBoxTheme
 import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.ui.theme.paletteStyleByName
 import java.io.File
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.*
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3glass.Scaffold
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Md3Icons
 
 /**
  * LogVar 日志页（Miuix 全统一）：原纯原生 View 页 Compose 化，
@@ -170,7 +169,7 @@ private fun LogPageScreen(
     AppTopBarScaffold(
         largeTitle = title,
         navigationIcon = {
-            TopBarActionBox(MiuixIcons.Symbol.Back, stringResource(Res.string.common_back), onClick = onBack)
+            TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onBack)
         },
     ) { topPad, _ ->
         Column(
@@ -199,8 +198,8 @@ private fun LogPageScreen(
                     .padding(start = 12.dp, end = 12.dp, top = 12.dp),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
-                    color = MiuixTheme.colorScheme.surfaceContainer,
-                    contentColor = MiuixTheme.colorScheme.onSurface,
+                    color = Md3Theme.colorScheme.surfaceContainer,
+                    contentColor = Md3Theme.colorScheme.onSurface,
                 ),
                 insideMargin = PaddingValues(0.dp),
             ) {
@@ -232,10 +231,10 @@ private fun LogPageScreen(
                         SelectionContainer {
                             Text(
                                 text = logText,
-                                style = MiuixTheme.textStyles.footnote2.copy(
+                                style = Md3Theme.textStyles.footnote2.copy(
                                     fontFamily = FontFamily.Monospace,
                                 ),
-                                color = MiuixTheme.colorScheme.onSurface,
+                                color = Md3Theme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -259,7 +258,7 @@ private fun LogPageScreen(
                     enabled = hasLog,
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
-                    Text(exportText, style = MiuixTheme.textStyles.button)
+                    Text(exportText, style = Md3Theme.textStyles.button)
                 }
                 Button(
                     onClick = { onCopy(displayedLog.orEmpty()) },
@@ -268,7 +267,7 @@ private fun LogPageScreen(
                 ) {
                     Text(
                         stringResource(Res.string.logvar_copy_log),
-                        style = MiuixTheme.textStyles.button,
+                        style = Md3Theme.textStyles.button,
                     )
                 }
                 Button(
@@ -279,13 +278,13 @@ private fun LogPageScreen(
                     modifier = Modifier.weight(1f),
                     enabled = hasLog,
                     colors = ButtonDefaults.buttonColors(
-                        color = MiuixTheme.colorScheme.error,
-                        contentColor = MiuixTheme.colorScheme.onError,
+                        color = Md3Theme.colorScheme.error,
+                        contentColor = Md3Theme.colorScheme.onError,
                     ),
                 ) {
                     Text(
                         stringResource(Res.string.logvar_clear_log),
-                        style = MiuixTheme.textStyles.button,
+                        style = Md3Theme.textStyles.button,
                     )
                 }
             }
