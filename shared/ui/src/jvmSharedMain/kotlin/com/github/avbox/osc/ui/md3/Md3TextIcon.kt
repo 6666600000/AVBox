@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge as M3Badge
 import androidx.compose.material3.BadgedBox as M3BadgedBox
+import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
 import androidx.compose.material3.Icon as M3Icon
 import androidx.compose.material3.IconButton as M3IconButton
