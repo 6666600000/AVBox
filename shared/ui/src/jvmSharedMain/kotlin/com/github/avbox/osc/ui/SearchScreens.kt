@@ -59,7 +59,6 @@ import com.github.avbox.osc.ui.components.PressableCard
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.page.SearchSourceResult
-import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
@@ -190,6 +189,8 @@ internal fun displaySiteName(name: String, commonPrefix: String?): String {
 fun RailResults(
     hits: List<SearchSourceResult>,
     running: Boolean,
+    totalSites: Int = hits.size,
+    doneSites: Int = hits.size,
     selectedSource: String?,
     onSelectSource: (String?) -> Unit,
     topPad: Dp,
@@ -324,6 +325,20 @@ fun RailResults(
                         }
                     }
                 }
+                if (!compact) {
+                    Text(
+                        text = stringResource(
+                            Res.string.search_group_count,
+                            selectedLabel,
+                            rows.size,
+                        ),
+                        style = Md3Theme.textStyles.titleLarge,
+                        color = Md3Theme.colorScheme.onSurface,
+                        modifier = Modifier.padding(
+                            start = 16.dp, end = 16.dp, top = topPad + 12.dp,
+                        ),
+                    )
+                }
                 SearchResultsGrid(
                     rows = rows,
                     running = running,
@@ -385,6 +400,24 @@ fun RailResults(
                     .padding(top = topPad + 16.dp, bottom = 16.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
+                Text(
+                    text = stringResource(Res.string.search_select_site),
+                    style = Md3Theme.textStyles.titleLarge,
+                    color = Md3Theme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp),
+                )
+                Text(
+                    text = stringResource(
+                        Res.string.search_select_site_sub,
+                        totalSites,
+                        doneSites,
+                    ),
+                    style = Md3Theme.textStyles.labelMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(
+                        start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp,
+                    ),
+                )
                 RailSiteFilterField(
                     query = siteQuery,
                     onQueryChange = { siteQuery = it },
@@ -413,6 +446,16 @@ fun RailResults(
                         },
                     )
                 }
+                Text(
+                    text = stringResource(
+                        Res.string.search_site_disable_hint,
+                    ),
+                    style = Md3Theme.textStyles.labelMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(
+                        start = 24.dp, end = 24.dp, top = 16.dp,
+                    ),
+                )
             }
         }
     }
@@ -448,15 +491,7 @@ private fun SearchResultsGrid(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (running) {
-                item(key = "rail_progress") {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                    )
-                }
-            }
+            // 波浪进度+状态行由 SearchResultsSection 顶部统一承接。
             itemsIndexed(
                 pageRows,
                 key = { index, _ -> pageRowKeys.getOrElse(index) { "__idx_$index" } },
@@ -546,6 +581,14 @@ private fun SearchDrawerItem(
             style = Md3Theme.textStyles.labelMedium,
             color = contentColor,
         )
+        if (selected) {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 

@@ -148,7 +148,7 @@ fun SearchScreen(
 
     AppTopBarScaffold(
         collapseEnabled = false,
-        largeTitle = stringResource(Res.string.common_search),
+        largeTitle = "",
         navigationIcon = {
             // 全站玻璃顶栏钮统一入口（官方 TonalIconButton
             // 一体 44dp、面色 surfaceContainerHigh）。返回钮
@@ -214,6 +214,13 @@ fun SearchScreen(
                     suggest = suggest,
                     query = query,
                     incognito = incognito,
+                    exactMatch = exactMatch,
+                    onExactMatchChange = { value ->
+                        selectedSource = null
+                        vm.setExactMatch(value)
+                    },
+                    resultLayout = resultLayout,
+                    onSelectLayout = vm::setResultLayout,
                     onSearch = { submit(it) },
                     onClearHistory = { vm.clearSearchHistory() },
                     onRemoveHistory = { word -> vm.removeSearchHistory(word) },
@@ -237,6 +244,13 @@ fun SearchScreen(
                             suggest = suggest,
                             query = query,
                             incognito = incognito,
+                            exactMatch = exactMatch,
+                            onExactMatchChange = { value ->
+                                selectedSource = null
+                                vm.setExactMatch(value)
+                            },
+                            resultLayout = resultLayout,
+                            onSelectLayout = vm::setResultLayout,
                             onSearch = { submit(it) },
                             onClearHistory = { vm.clearSearchHistory() },
                             onRemoveHistory = { word -> vm.removeSearchHistory(word) },
@@ -249,11 +263,21 @@ fun SearchScreen(
                         // 线性进度条一处，不再与刷新头圆环+「正在
                         // 刷新…」重复。下拉手势仍可重搜，搜索中
                         // 拉下不重复提交。
+                        Column(modifier = Modifier.fillMaxSize()) {
+                        SearchOptionChipRow(
+                            exactMatch = exactMatch,
+                            onExactMatchChange = { value ->
+                                selectedSource = null
+                                vm.setExactMatch(value)
+                            },
+                            resultLayout = resultLayout,
+                            onSelectLayout = vm::setResultLayout,
+                        )
                         OfficialPullToRefresh(
                             isRefreshing = false,
                             onRefresh = { if (!running) submit(searchedTitle) },
                             enabled = searchedTitle.isNotBlank(),
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.weight(1f),
                         ) {
                             SearchResultsSection(
                                 tmdbCache = vm,
@@ -268,6 +292,12 @@ fun SearchScreen(
                                 listState = resultListState,
                                 searchedTitle = searchedTitle,
                                 exactMatch = exactMatch,
+                                hotSearch = hotSearch,
+                                onDisableExact = {
+                                    selectedSource = null
+                                    vm.setExactMatch(false)
+                                },
+                                onSearchWord = { submit(it) },
                                 // 结果区已在 SearchBar 下方，
                                 // 顶距只剩组件自带 8dp，不再
                                 // 叠顶栏 topPad。
@@ -285,6 +315,7 @@ fun SearchScreen(
                                     )
                                 },
                             )
+                        }
                         }
                     }
                 }

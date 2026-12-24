@@ -1,7 +1,21 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.util.SearchLayout
+import com.github.avbox.shared.ui.resources.Res
+import com.github.avbox.shared.ui.resources.search_exact
+import com.github.avbox.shared.ui.resources.search_layout_group
+import com.github.avbox.shared.ui.resources.search_layout_sites
+import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.components.Md3Chip
 
 /** 历史词 chip：胶囊形（用户拍板保留），无选中语义走
@@ -58,3 +72,45 @@ internal fun MiuixFilterChip(
     modifier: Modifier = Modifier,
     capsule: Boolean = false,
 ) = Md3FilterChip(selected, onClick, label, modifier, capsule)
+
+/**
+ * A 深化选项行：精准搜索/横版分组/竖版站点外露为
+ * FilterChip 胶囊带勾（不再只藏搜索框 ⋮ 菜单，菜单保留
+ * 同步勾选态）。空闲/输入/结果三态同行同位。
+ */
+@Composable
+fun SearchOptionChipRow(
+    exactMatch: Boolean,
+    onExactMatchChange: (Boolean) -> Unit,
+    resultLayout: SearchLayout,
+    onSelectLayout: (SearchLayout) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Md3FilterChip(
+            selected = exactMatch,
+            onClick = { onExactMatchChange(!exactMatch) },
+            label = stringResource(Res.string.search_exact),
+            capsule = true,
+        )
+        Md3FilterChip(
+            selected = resultLayout == SearchLayout.Horizontal,
+            onClick = { onSelectLayout(SearchLayout.Horizontal) },
+            label = stringResource(Res.string.search_layout_group),
+            capsule = true,
+        )
+        Md3FilterChip(
+            selected = resultLayout == SearchLayout.Vertical,
+            onClick = { onSelectLayout(SearchLayout.Vertical) },
+            label = stringResource(Res.string.search_layout_sites),
+            capsule = true,
+        )
+    }
+}

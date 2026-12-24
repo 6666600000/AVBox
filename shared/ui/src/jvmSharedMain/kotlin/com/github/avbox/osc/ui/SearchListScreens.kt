@@ -33,7 +33,6 @@ import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.page.SearchSourceResult
-import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Icon
@@ -74,18 +73,13 @@ fun SearchListResults(
             item(key = "search_leading") {
                 Column {
                     val chipRowState = rememberLazyListState()
-                    if (running) {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
-                    }
+                    // 波浪进度+已搜状态行由 SearchResultsSection
+                    // 顶部统一承接，此处只留站点 FilterChip 行。
                     if (done.size > 1) {
                         val chipKeys = remember(done) { done.uniqueLazyKeys { it.sourceKey.orEmpty() } }
                         LazyRow(
                             modifier = Modifier
-                                .padding(top = if (running) 0.dp else 16.dp)
+                                .padding(top = 12.dp)
                                 .mouseDragScroll(chipRowState),
                             state = chipRowState,
                             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -125,7 +119,11 @@ fun SearchListResults(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = displaySiteName(result.sourceName, commonPrefix),
+                        text = stringResource(
+                            Res.string.search_group_count,
+                            displaySiteName(result.sourceName, commonPrefix),
+                            result.videos.size,
+                        ),
                         style = Md3Theme.textStyles.titleLarge,
                         color = Md3Theme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
