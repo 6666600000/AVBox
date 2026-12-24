@@ -33,6 +33,13 @@
     <string name="live_replaying">回看中</string>
     <string name="live_on_air">直播中</string>
     <string name="live_now_playing">正在播出</string>
+    <string name="live_channel_group_count">已展開 %1$d 個頻道 · %2$d 個分組</string>
+    <string name="live_no_channels">暫無頻道</string>
+    <string name="live_loading_channels">正在載入頻道…</string>
+    <string name="live_back_to_live">回到直播</string>
+    <string name="live_lines_count">%1$d 條線路</string>
+    <string name="live_pick_group_hint">點上方分組展開頻道</string>
+    <string name="live_catchup">回看</string>
     <string name="live_group_long_press_delete">%1$s（長按可刪除）</string>
     <string name="player_play_pause">播放/暫停</string>
 

@@ -33,6 +33,13 @@
     <string name="live_replaying">Replaying</string>
     <string name="live_on_air">On Air</string>
     <string name="live_now_playing">Now Playing</string>
+    <string name="live_channel_group_count">%1$d channels expanded · %2$d groups</string>
+    <string name="live_no_channels">No channels</string>
+    <string name="live_loading_channels">Loading channels…</string>
+    <string name="live_back_to_live">Back to live</string>
+    <string name="live_lines_count">%1$d lines</string>
+    <string name="live_pick_group_hint">Tap a group above to expand channels</string>
+    <string name="live_catchup">Catch-up</string>
     <string name="live_group_long_press_delete">%1$s (long-press to delete)</string>
     <string name="player_play_pause">Play/Pause</string>
 
