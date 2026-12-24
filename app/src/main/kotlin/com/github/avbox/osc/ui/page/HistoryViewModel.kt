@@ -189,6 +189,10 @@ class HistoryViewModel(
         _selected.value = emptySet()
     }
 
+    fun selectAll() {
+        _selected.value = _items.value.map { historyKey(it) }.toSet()
+    }
+
     fun toggleSelected(key: String) {
         _selected.value = if (key in _selected.value) _selected.value - key else _selected.value + key
     }

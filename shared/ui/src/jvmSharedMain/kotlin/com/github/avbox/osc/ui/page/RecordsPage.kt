@@ -7,15 +7,20 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,7 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -36,31 +41,36 @@ import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
-import com.github.avbox.osc.ui.components.RowListSkeleton
+import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
+import com.github.avbox.osc.ui.components.RowListSkeleton
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.TabRowWithContour
+import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.github.avbox.osc.ui.md3.TabRowDefaults
-import com.github.avbox.osc.ui.md3.TabRowWithContour
-import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 private enum class RecordsMode {
     History,
     Collect,
+    Following,
 }
 
 private sealed interface RecordsDialog {
     data object ClearHistory : RecordsDialog
     data object ClearCollect : RecordsDialog
+    data object ClearFollowing : RecordsDialog
     data object DeleteSelectedHistory : RecordsDialog
     data object DeleteSelectedCollect : RecordsDialog
+    data object DeleteSelectedFollowing : RecordsDialog
     data class DeleteHistoryItem(val item: VodInfo) : RecordsDialog
     data class DeleteCollectItem(val item: CollectRowModel) : RecordsDialog
+    data class DeleteFollowingItem(val item: FollowRowModel) : RecordsDialog
 }
 
 @Immutable
@@ -82,6 +92,18 @@ data class RecordsUiState(
     val collectSelected: Set<Int> = emptySet(),
     val historyLoadError: Boolean = false,
     val collectLoadError: Boolean = false,
+    // 追更段（原独立追剧 tab 合并入三段）。
+    val showFollowing: Boolean = true,
+    val followingItems: List<FollowEntry> = emptyList(),
+    val followingLoading: Boolean = true,
+    val followingToday: Int = 0,
+    val followingSelectedDay: Int? = null,
+    val followingEdit: Boolean = false,
+    val followingSelected: Set<Int> = emptySet(),
+    val followingEpisodeTotals: Map<String, Int> = emptyMap(),
+    val followingPlayedPercents: Map<String, Int> = emptyMap(),
+    val followingTraktSchedule: Map<String, TraktScheduleUi> = emptyMap(),
+    val followingLoadError: Boolean = false,
 )
 
 @Immutable
@@ -89,20 +111,40 @@ data class RecordsUiActions(
     val exitEdit: () -> Unit,
     val enterHistoryEdit: () -> Unit,
     val enterCollectEdit: () -> Unit,
+    val enterFollowingEdit: () -> Unit = {},
     val toggleHistorySelected: (String) -> Unit,
     val toggleCollectSelected: (Int) -> Unit,
+    val toggleFollowingSelected: (Int) -> Unit = {},
+    val selectAllHistory: () -> Unit = {},
+    val selectAllCollect: () -> Unit = {},
+    val selectAllFollowing: () -> Unit = {},
     val pruneHistorySelection: (Set<String>) -> Unit,
     val pruneCollectSelection: (Set<Int>) -> Unit,
+    val pruneFollowingSelection: (Set<Int>) -> Unit = {},
     val deleteHistoryItems: (List<VodInfo>) -> Unit,
     val deleteCollectItems: (List<CollectRowModel>) -> Unit,
+    val deleteFollowingSelected: () -> Unit = {},
+    val deleteFollowingItem: (Int) -> Unit = {},
     val clearHistory: () -> Unit,
     val clearCollect: () -> Unit,
+    val clearFollowing: () -> Unit = {},
     val openHistoryItem: (VodInfo) -> Unit,
     val openCollectItem: (CollectRowModel) -> Unit,
+    val openFollowingItem: (FollowRowModel) -> Unit = {},
+    val selectFollowingDay: (Int?) -> Unit = {},
+    val setFollowingWatched: (Int, Boolean) -> Unit = { _, _ -> },
     val retryHistoryLoad: () -> Unit = {},
     val retryCollectLoad: () -> Unit = {},
+    val retryFollowingLoad: () -> Unit = {},
+    val refreshFollowing: () -> Unit = {},
+    val goHome: () -> Unit = {},
 )
 
+/**
+ * 记录页 B 深化：Display 大标题「记录」+ 计数副标题，
+ * 记录/收藏/追更三段合并（底栏追剧 tab 已去掉），
+ * 编辑态选中色操作条（已选/全选/删除），删除走 MD3 Dialog。
+ */
 @Composable
 fun RecordsPage(
     state: RecordsUiState,
@@ -110,6 +152,7 @@ fun RecordsPage(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     historyLookup: TmdbPosterCache? = null,
     collectLookup: TmdbPosterCache? = null,
+    followingLookup: TmdbPosterCache? = null,
     scrollToTopSignal: Int = 0,
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
@@ -121,45 +164,116 @@ fun RecordsPage(
     var mode by rememberSaveable { mutableStateOf(RecordsMode.History) }
     var dialog by remember { mutableStateOf<RecordsDialog?>(null) }
 
+    // 偏好设置关追更后三段收为两段，停在追更段时回记录段。
+    LaunchedEffect(state.showFollowing) {
+        if (!state.showFollowing && mode == RecordsMode.Following) {
+            mode = RecordsMode.History
+        }
+    }
+
     val historyListState = rememberLazyGridState()
     val collectListState = rememberLazyGridState()
 
-    val isHistory = mode == RecordsMode.History
-    val editing = if (isHistory) state.historyEdit else state.collectEdit
-    val canEdit = if (isHistory) {
-        !state.historyIncognito && state.historyItems.isNotEmpty()
-    } else {
-        state.collectItems.isNotEmpty()
+    val editing = when (mode) {
+        RecordsMode.History -> state.historyEdit
+        RecordsMode.Collect -> state.collectEdit
+        RecordsMode.Following -> state.followingEdit
     }
-    val selectedCount = if (isHistory) state.historySelected.size else state.collectSelected.size
+    val canEdit = when (mode) {
+        RecordsMode.History -> !state.historyIncognito && state.historyItems.isNotEmpty()
+        RecordsMode.Collect -> state.collectItems.isNotEmpty()
+        RecordsMode.Following -> state.followingItems.isNotEmpty()
+    }
+    val selectedCount = when (mode) {
+        RecordsMode.History -> state.historySelected.size
+        RecordsMode.Collect -> state.collectSelected.size
+        RecordsMode.Following -> state.followingSelected.size
+    }
+
+    val weekUpdateCount = remember(state.followingItems) {
+        FollowListRules.dayCounts(state.followingItems).values.sum()
+    }
+    val todayUpdateCount = remember(state.followingItems, state.followingToday) {
+        FollowListRules.dayCounts(state.followingItems)[state.followingToday] ?: 0
+    }
+    val collectUnavailableCount = remember(state.collectItems, state.collectUnavailable) {
+        state.collectItems.count { it.sourceKey in state.collectUnavailable }
+    }
+    val subtitle = when {
+        editing && canEdit -> stringResource(Res.string.records_subtitle_selected, selectedCount)
+        mode == RecordsMode.History && weekUpdateCount > 0 -> stringResource(
+            Res.string.records_subtitle_history,
+            state.historyItems.size,
+            weekUpdateCount,
+        )
+
+        mode == RecordsMode.History -> stringResource(
+            Res.string.records_subtitle_history_plain,
+            state.historyItems.size,
+        )
+
+        mode == RecordsMode.Collect && collectUnavailableCount > 0 -> stringResource(
+            Res.string.records_subtitle_collect,
+            state.collectItems.size,
+            collectUnavailableCount,
+        )
+
+        mode == RecordsMode.Collect -> stringResource(
+            Res.string.records_subtitle_collect_plain,
+            state.collectItems.size,
+        )
+
+        else -> stringResource(
+            Res.string.records_subtitle_following,
+            state.followingItems.size,
+            todayUpdateCount,
+        )
+    }
 
     val overlayData = when {
-        isHistory && state.historyIncognito -> LoadStateOverlayData(
+        mode == RecordsMode.History && state.historyIncognito -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.history_incognito),
             emptyIcon = Md3Icons.Symbol.NoContent,
         )
 
-        isHistory && state.historyLoadError && state.historyItems.isEmpty() ->
+        mode == RecordsMode.History && state.historyLoadError && state.historyItems.isEmpty() ->
             LoadStateOverlayData(state = LoadState.Error())
 
-        isHistory && state.historyLoading -> LoadStateOverlayData(state = LoadState.Loading)
+        mode == RecordsMode.History && state.historyLoading ->
+            LoadStateOverlayData(state = LoadState.Loading)
 
-        isHistory && state.historyItems.isEmpty() -> LoadStateOverlayData(
+        mode == RecordsMode.History && state.historyItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
-            emptyText = stringResource(Res.string.history_empty),
-            emptyIcon = Md3Icons.Symbol.NoContent,
+            emptyText = stringResource(Res.string.records_empty_title),
+            emptyIcon = Md3Icons.Symbol.RecentTasks,
+            emptySupportingText = stringResource(Res.string.records_empty_support),
+            emptyActionText = stringResource(Res.string.records_go_home),
         )
 
-        !isHistory && state.collectLoadError && state.collectItems.isEmpty() ->
+        mode == RecordsMode.Collect && state.collectLoadError && state.collectItems.isEmpty() ->
             LoadStateOverlayData(state = LoadState.Error())
 
-        !isHistory && state.collectLoading -> LoadStateOverlayData(state = LoadState.Loading)
+        mode == RecordsMode.Collect && state.collectLoading ->
+            LoadStateOverlayData(state = LoadState.Loading)
 
-        !isHistory && state.collectItems.isEmpty() -> LoadStateOverlayData(
+        mode == RecordsMode.Collect && state.collectItems.isEmpty() -> LoadStateOverlayData(
             state = LoadState.Empty,
             emptyText = stringResource(Res.string.collect_empty),
             emptyIcon = Md3Icons.Symbol.NoContent,
+        )
+
+        mode == RecordsMode.Following &&
+            state.followingLoadError && state.followingItems.isEmpty() ->
+            LoadStateOverlayData(state = LoadState.Error())
+
+        mode == RecordsMode.Following && state.followingLoading ->
+            LoadStateOverlayData(state = LoadState.Loading)
+
+        mode == RecordsMode.Following && state.followingItems.isEmpty() -> LoadStateOverlayData(
+            state = LoadState.Empty,
+            emptyText = stringResource(Res.string.following_empty),
+            emptyIcon = Md3Icons.Symbol.Starred,
         )
 
         else -> null
@@ -196,6 +310,7 @@ fun RecordsPage(
     AppTopBarScaffold(
         topBarStartInset = navStart,
         largeTitle = stringResource(Res.string.tab_records),
+        largeSubtitle = subtitle,
         actions = {
             AnimatedContent(
                 targetState = editing && canEdit,
@@ -221,70 +336,120 @@ fun RecordsPage(
                             contentDescription = stringResource(Res.string.common_delete_selected),
                             enabled = selectedCount > 0,
                             onClick = {
-                                dialog = if (isHistory) {
-                                    RecordsDialog.DeleteSelectedHistory
-                                } else {
-                                    RecordsDialog.DeleteSelectedCollect
+                                dialog = when (mode) {
+                                    RecordsMode.History -> RecordsDialog.DeleteSelectedHistory
+                                    RecordsMode.Collect -> RecordsDialog.DeleteSelectedCollect
+                                    RecordsMode.Following -> RecordsDialog.DeleteSelectedFollowing
                                 }
                             },
                         )
-                    } else {
-                        if (canEdit) {
-                            ManageActionIcon(
-                                icon = Md3Icons.Symbol.Edit,
-                                contentDescription = stringResource(Res.string.common_edit),
-                                onClick = {
-                                    if (isHistory) actions.enterHistoryEdit() else actions.enterCollectEdit()
-                                },
-                            )
-                            ManageActionIcon(
-                                icon = Md3Icons.Symbol.Delete,
-                                contentDescription = if (isHistory) {
-                                    stringResource(Res.string.history_clear)
-                                } else {
-                                    stringResource(Res.string.collect_clear)
-                                },
-                                onClick = {
-                                    dialog = if (isHistory) {
-                                        RecordsDialog.ClearHistory
-                                    } else {
-                                        RecordsDialog.ClearCollect
-                                    }
-                                },
-                            )
-                        }
+                    } else if (canEdit) {
+                        ManageActionIcon(
+                            icon = Md3Icons.Symbol.Edit,
+                            contentDescription = stringResource(Res.string.common_edit),
+                            onClick = {
+                                when (mode) {
+                                    RecordsMode.History -> actions.enterHistoryEdit()
+                                    RecordsMode.Collect -> actions.enterCollectEdit()
+                                    RecordsMode.Following -> actions.enterFollowingEdit()
+                                }
+                            },
+                        )
+                        ManageActionIcon(
+                            icon = Md3Icons.Symbol.Delete,
+                            contentDescription = when (mode) {
+                                RecordsMode.History -> stringResource(Res.string.history_clear)
+                                RecordsMode.Collect -> stringResource(Res.string.collect_clear)
+                                RecordsMode.Following -> stringResource(Res.string.following_clear)
+                            },
+                            onClick = {
+                                dialog = when (mode) {
+                                    RecordsMode.History -> RecordsDialog.ClearHistory
+                                    RecordsMode.Collect -> RecordsDialog.ClearCollect
+                                    RecordsMode.Following -> RecordsDialog.ClearFollowing
+                                }
+                            },
+                        )
                     }
                 }
             }
         },
-        // 分段钉顶栏下（官方 bottomContent，padding top6/bottom12；
-        // 横向页边距 12，navStart 已由 topBarStartInset 承担不重复加）。
-        // 胶囊分段（2026-12-23 拍板不要圆角矩形）：cornerRadius 17.5 全胶囊
-        // （外轨 22.5），轨道覆写 surfaceContainerHighest——官方默认轨道 surface
-        // 与本页画布同色会被吃掉（example 放白卡上才可见）；其余官方默认。
-        // （rc06 高 45dp、contourPadding 5、圆角 8+5、间距 5、
-        // 选中 surfaceContainer+Bold），无计数徽标，纯文本无图标。
+        // 三段 Segmented40 连接式带勾钉顶栏下；编辑态其下
+        // 选中色操作条（已选计数/全选/删除）。
         bottomContent = {
-            TabRowWithContour(
-                tabs = listOf(
-                    stringResource(Res.string.history_title),
-                    stringResource(Res.string.common_collect),
-                ),
-                selectedTabIndex = if (mode == RecordsMode.History) 0 else 1,
-                onTabSelected = { index ->
-                    mode = if (index == 0) RecordsMode.History else RecordsMode.Collect
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                // SegmentedButton 40 连接式：无轨道灰传参，选中
-                // secondaryContainer + 勾（原语默认）。
-                cornerRadius = 20.dp,
-            )
+            Column {
+                val tabs = if (state.showFollowing) {
+                    listOf(
+                        stringResource(Res.string.tab_records),
+                        stringResource(Res.string.common_collect),
+                        stringResource(Res.string.records_segment_following),
+                    )
+                } else {
+                    listOf(
+                        stringResource(Res.string.tab_records),
+                        stringResource(Res.string.common_collect),
+                    )
+                }
+                TabRowWithContour(
+                    tabs = tabs,
+                    selectedTabIndex = mode.ordinal.coerceAtMost(tabs.lastIndex),
+                    onTabSelected = { index ->
+                        mode = RecordsMode.entries[index]
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                    cornerRadius = 20.dp,
+                )
+                if (editing && canEdit) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Md3Theme.colorScheme.secondaryContainer)
+                            .padding(start = 16.dp, end = 8.dp)
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                Res.string.records_subtitle_selected,
+                                selectedCount,
+                            ),
+                            style = Md3Theme.textStyles.labelLarge,
+                            color = Md3Theme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(
+                            text = stringResource(Res.string.common_select_all),
+                            onClick = {
+                                when (mode) {
+                                    RecordsMode.History -> actions.selectAllHistory()
+                                    RecordsMode.Collect -> actions.selectAllCollect()
+                                    RecordsMode.Following -> actions.selectAllFollowing()
+                                }
+                            },
+                            minHeight = 48.dp,
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        TextButton(
+                            text = stringResource(Res.string.common_delete),
+                            onClick = {
+                                dialog = when (mode) {
+                                    RecordsMode.History -> RecordsDialog.DeleteSelectedHistory
+                                    RecordsMode.Collect -> RecordsDialog.DeleteSelectedCollect
+                                    RecordsMode.Following -> RecordsDialog.DeleteSelectedFollowing
+                                }
+                            },
+                            enabled = selectedCount > 0,
+                            minHeight = 48.dp,
+                        )
+                    }
+                }
+            }
         },
     ) { topPad, _ ->
-        // 分段已迁入顶栏 bottomContent（M10），topPad 含其高，
-        // 内容整体下移 topPad，首行不被盖/不跳位。
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -293,7 +458,7 @@ fun RecordsPage(
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
-                    val toRight = targetState == RecordsMode.Collect
+                    val toRight = targetState.ordinal > initialState.ordinal
                     (
                         slideInHorizontally(slideSpec) { full ->
                             if (toRight) full / 4 else -full / 4
@@ -327,8 +492,6 @@ fun RecordsPage(
                             )
                         }
                         OfficialPullToRefresh(
-                            // isRefreshing 恒 false 同搜索页：绑 loading 锁滚动
-                            // 且与覆盖层圆环重复，进度只留覆盖层一处。
                             isRefreshing = state.historyLoading && state.historyItems.isNotEmpty(),
                             onRefresh = actions.retryHistoryLoad,
                             enabled = !state.historyEdit,
@@ -373,6 +536,45 @@ fun RecordsPage(
                             }
                         }
                     }
+
+                    RecordsMode.Following -> {
+                        val body: @Composable () -> Unit = {
+                            FollowingTab(
+                                items = state.followingItems,
+                                loading = state.followingLoading,
+                                today = state.followingToday,
+                                selectedDay = state.followingSelectedDay,
+                                editMode = state.followingEdit,
+                                selected = state.followingSelected,
+                                episodeTotals = state.followingEpisodeTotals,
+                                playedPercents = state.followingPlayedPercents,
+                                traktSchedule = state.followingTraktSchedule,
+                                navStart = navStart,
+                                navBottom = navBottom,
+                                onSelectDay = actions.selectFollowingDay,
+                                onToggleSelected = actions.toggleFollowingSelected,
+                                onPruneSelection = actions.pruneFollowingSelection,
+                                onSetWatched = actions.setFollowingWatched,
+                                onRequestDelete = {
+                                    dialog = RecordsDialog.DeleteFollowingItem(it)
+                                },
+                                onOpenItem = actions.openFollowingItem,
+                            )
+                        }
+                        OfficialPullToRefresh(
+                            isRefreshing = state.followingLoading &&
+                                state.followingItems.isNotEmpty(),
+                            onRefresh = actions.refreshFollowing,
+                            enabled = !state.followingEdit,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            if (followingLookup != null) {
+                                ProvideTmdbPosterLookup(followingLookup) { body() }
+                            } else {
+                                body()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -381,7 +583,12 @@ fun RecordsPage(
             modifier = Modifier.fillMaxSize(),
             errorText = stringResource(Res.string.common_load_failed_network),
             retryText = stringResource(Res.string.common_retry),
-            onRetry = if (isHistory) actions.retryHistoryLoad else actions.retryCollectLoad,
+            onRetry = when (mode) {
+                RecordsMode.History -> actions.retryHistoryLoad
+                RecordsMode.Collect -> actions.retryCollectLoad
+                RecordsMode.Following -> actions.retryFollowingLoad
+            },
+            onEmptyAction = actions.goHome,
             loadingContent = {
                 RowListSkeleton(
                     modifier = Modifier.fillMaxSize().padding(top = topPad),
@@ -407,9 +614,19 @@ fun RecordsPage(
             onDismiss = { dialog = null },
         )
 
+        RecordsDialog.ClearFollowing -> ConfirmDeleteDialog(
+            title = stringResource(Res.string.following_clear),
+            text = stringResource(Res.string.following_clear_message),
+            onConfirm = { actions.clearFollowing() },
+            onDismiss = { dialog = null },
+        )
+
         RecordsDialog.DeleteSelectedHistory -> ConfirmDeleteDialog(
-            title = stringResource(Res.string.common_delete_selected),
-            text = stringResource(Res.string.history_delete_selected_message, state.historySelected.size),
+            title = stringResource(
+                Res.string.records_delete_selected_title,
+                state.historySelected.size,
+            ),
+            text = stringResource(Res.string.records_delete_selected_support),
             onConfirm = {
                 val targets = state.historyItems.filter { historyKey(it) in state.historySelected }
                 actions.deleteHistoryItems(targets)
@@ -426,6 +643,16 @@ fun RecordsPage(
                 actions.deleteCollectItems(targets)
                 actions.exitEdit()
             },
+            onDismiss = { dialog = null },
+        )
+
+        RecordsDialog.DeleteSelectedFollowing -> ConfirmDeleteDialog(
+            title = stringResource(Res.string.common_delete_selected),
+            text = stringResource(
+                Res.string.following_delete_selected_message,
+                state.followingSelected.size,
+            ),
+            onConfirm = { actions.deleteFollowingSelected() },
             onDismiss = { dialog = null },
         )
 
@@ -446,6 +673,16 @@ fun RecordsPage(
                 current.item.name ?: stringResource(Res.string.common_unnamed),
             ),
             onConfirm = { actions.deleteCollectItems(listOf(current.item)) },
+            onDismiss = { dialog = null },
+        )
+
+        is RecordsDialog.DeleteFollowingItem -> ConfirmDeleteDialog(
+            title = stringResource(Res.string.common_delete),
+            text = stringResource(
+                Res.string.following_remove_message,
+                current.item.name.orEmpty(),
+            ),
+            onConfirm = { actions.deleteFollowingItem(current.item.id) },
             onDismiss = { dialog = null },
         )
     }

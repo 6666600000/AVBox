@@ -225,6 +225,10 @@ internal class FollowingViewModel(
         _selected.value = emptySet()
     }
 
+    fun selectAll() {
+        _selected.value = _items.value.map { it.follow.id }.toSet()
+    }
+
     fun toggleSelected(id: Int) {
         _selected.value = if (id in _selected.value) _selected.value - id else _selected.value + id
     }

@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -21,19 +20,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.WindowSize
-import com.github.avbox.osc.ui.components.LoadState
-import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.uniqueLazyKeys
+import com.github.avbox.osc.util.EpisodeText
+import com.github.avbox.osc.util.TimeAgoUnit
 import com.github.avbox.osc.util.VodKeys
+import com.github.avbox.osc.util.timeAgoValueOf
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -46,6 +45,10 @@ private data class HistoryContent(
 
 fun historyKey(item: VodInfo): String = item.sourceKey + "|" + item.id
 
+/**
+ * 记录段 B 深化：首项 hero 继续观看大卡（全宽），其余两列
+ * 大卡（宽屏按目标卡宽增列）；波浪续播进度 + 已看百分比。
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HistoryTab(
@@ -87,7 +90,10 @@ fun HistoryTab(
                 Box(modifier = Modifier.fillMaxSize())
             } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = WindowSize.rowColumns((maxWidth - 32.dp - navStart).value.toInt(), 3)
+                    val columns = WindowSize.gridColumns(
+                        availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
+                        minColumns = 2,
+                    )
                     LazyVerticalGrid(
                         state = listState,
                         columns = GridCells.Fixed(columns),
@@ -101,40 +107,142 @@ fun HistoryTab(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        itemsIndexed(content.items, key = { index, _ -> itemKeys.getOrElse(index) { "__idx_$index" } }) { _, item ->
+                        itemsIndexed(
+                            content.items,
+                            key = { index, _ -> itemKeys.getOrElse(index) { "__idx_$index" } },
+                            span = { index, _ ->
+                                if (index == 0) GridItemSpan(maxLineSpan) else GridItemSpan(1)
+                            },
+                        ) { index, item ->
                             val itemKey = historyKey(item)
-                            HistoryRow(
-                                item = item,
-                                totalEpisodes = content.episodeTotals[
-                                    VodKeys.of(item.sourceKey, item.id),
-                                ],
-                                playedPercent = content.playedPercents[
-                                    VodKeys.of(item.sourceKey, item.id),
-                                ],
-                                nowMs = nowMsState,
-                                editMode = editMode,
-                                selected = itemKey in selected,
-                                modifier = Modifier.animateItem(
-                                    fadeInSpec = effectsSpec,
-                                    placementSpec = if (placementAnim) spatialSpec else null,
-                                    fadeOutSpec = effectsSpec,
-                                ),
-                                onClick = {
-                                    if (editMode) {
-                                        onToggleSelected(itemKey)
-                                    } else {
-                                        onOpenItem(item)
-                                    }
-                                },
-                                onLongClick = {
-                                    if (editMode) onToggleSelected(itemKey) else onRequestDelete(item)
-                                },
+                            val totalEpisodes = content.episodeTotals[
+                                VodKeys.of(item.sourceKey, item.id),
+                            ]
+                            val playedPercent = content.playedPercents[
+                                VodKeys.of(item.sourceKey, item.id),
+                            ]
+                            val onClick = {
+                                if (editMode) onToggleSelected(itemKey) else onOpenItem(item)
+                            }
+                            val onLongClick = {
+                                if (editMode) onToggleSelected(itemKey) else onRequestDelete(item)
+                            }
+                            val animModifier = Modifier.animateItem(
+                                fadeInSpec = effectsSpec,
+                                placementSpec = if (placementAnim) spatialSpec else null,
+                                fadeOutSpec = effectsSpec,
                             )
+                            if (index == 0) {
+                                RecordsHeroCard(
+                                    title = stringResource(
+                                        Res.string.records_continue_watching,
+                                    ) + " · " + item.name.orEmpty(),
+                                    meta = historyMeta(item, playedPercent, nowMsState.value),
+                                    pic = item.pic,
+                                    sourceKey = item.sourceKey,
+                                    year = item.year,
+                                    altName = item.en,
+                                    progress = historyProgress(item, totalEpisodes, playedPercent),
+                                    resumeText = stringResource(Res.string.records_resume),
+                                    editMode = editMode,
+                                    selected = itemKey in selected,
+                                    modifier = animModifier,
+                                    onClick = onClick,
+                                    onLongClick = onLongClick,
+                                )
+                            } else {
+                                RecordsBigCard(
+                                    name = item.name,
+                                    pic = item.pic,
+                                    sourceKey = item.sourceKey,
+                                    year = item.year,
+                                    altName = item.en,
+                                    meta = historyMeta(item, playedPercent, nowMsState.value),
+                                    progress = historyProgress(item, totalEpisodes, playedPercent),
+                                    progressText = historyProgressText(
+                                        item,
+                                        totalEpisodes,
+                                        playedPercent,
+                                    ),
+                                    badge = null,
+                                    editMode = editMode,
+                                    selected = itemKey in selected,
+                                    modifier = animModifier,
+                                    onClick = onClick,
+                                    onLongClick = onLongClick,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun historyEpisodeLabel(item: VodInfo): String {
+    val numbered = item.playNote.isNullOrEmpty() || EpisodeText.isNumberedEpisode(item.playNote)
+    return when {
+        item.playNote.isNullOrEmpty() -> item.note ?: ""
+        numbered -> stringResource(Res.string.history_episode_num, item.playIndex + 1)
+        else -> item.playNote
+    }
+}
+
+@Composable
+private fun historyMeta(item: VodInfo, playedPercent: Int?, nowMs: Long): String {
+    val watched = playedPercent?.let { stringResource(Res.string.history_see_percent, it) }
+    val time = historyTimeAgo(item.updateTime, nowMs)
+    val unavailable = if (item.sourceUnavailable) {
+        stringResource(Res.string.source_unavailable)
+    } else {
+        ""
+    }
+    return listOf(historyEpisodeLabel(item), watched.orEmpty(), time, unavailable)
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
+}
+
+private fun historyEpisodeTotal(item: VodInfo, totalEpisodes: Int?): Int? {
+    val numbered = item.playNote.isNullOrEmpty() || EpisodeText.isNumberedEpisode(item.playNote)
+    if (!numbered) return null
+    return totalEpisodes ?: parseEpisodeTotal(item.note) ?: parseEpisodeTotal(item.state)
+}
+
+private fun historyProgress(item: VodInfo, totalEpisodes: Int?, playedPercent: Int?): Float {
+    val eps = historyEpisodeTotal(item, totalEpisodes)
+    val fraction = eps?.let { total ->
+        (item.playIndex + 1).coerceIn(1, total).toFloat() / total
+    }
+    return playedPercent?.let { it / 100f } ?: fraction ?: 0f
+}
+
+@Composable
+private fun historyProgressText(item: VodInfo, totalEpisodes: Int?, playedPercent: Int?): String? {
+    val eps = historyEpisodeTotal(item, totalEpisodes)
+    return when {
+        eps != null -> stringResource(
+            Res.string.history_episode_progress,
+            (item.playIndex + 1).coerceIn(1, eps),
+            eps,
+        )
+
+        playedPercent != null -> stringResource(Res.string.history_watched_percent, playedPercent)
+        else -> null
+    }
+}
+
+@Composable
+private fun historyTimeAgo(atMs: Long, nowMs: Long): String {
+    if (atMs <= 0L) return ""
+    val ago = timeAgoValueOf(atMs, nowMs)
+    return when (ago.unit) {
+        TimeAgoUnit.JustNow -> stringResource(Res.string.time_ago_just_now)
+        TimeAgoUnit.Minutes -> stringResource(Res.string.time_ago_minutes, ago.value)
+        TimeAgoUnit.Hours -> stringResource(Res.string.time_ago_hours, ago.value)
+        TimeAgoUnit.Days -> stringResource(Res.string.time_ago_days, ago.value)
+        TimeAgoUnit.Months -> stringResource(Res.string.time_ago_months, ago.value)
     }
 }
 

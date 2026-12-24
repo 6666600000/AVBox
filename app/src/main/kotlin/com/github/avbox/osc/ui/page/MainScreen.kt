@@ -83,10 +83,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
 
+// 记录页 B 深化：追更合并入记录页三段，底栏去追剧 tab
+// （pager 三页：首页/记录/我的；直播为非 pager 入口）。
 private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
     HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen),
     RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks),
-    FOLLOWING(Res.string.tab_following, Md3Icons.Symbol.BookmarkSelected),
     SETTINGS(Res.string.tab_mine, Md3Icons.Symbol.Profile),
 }
 
@@ -106,7 +107,6 @@ private enum class NavEntry(
     HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen, AppTab.HOME),
     LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo, null),
     RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks, AppTab.RECORDS),
-    FOLLOWING(Res.string.tab_following, Md3Icons.Symbol.BookmarkSelected, AppTab.FOLLOWING),
     SETTINGS(Res.string.tab_mine, Md3Icons.Symbol.Profile, AppTab.SETTINGS),
 }
 
@@ -146,7 +146,6 @@ private fun MainContent(bootErrorMsg: String?) {
     val visibleTabs = AppTab.entries.filter { tab ->
         when (tab) {
             AppTab.RECORDS -> !uiSettings.navRecordsHidden
-            AppTab.FOLLOWING -> !uiSettings.navFollowingHidden
             else -> true
         }
     }
@@ -154,7 +153,6 @@ private fun MainContent(bootErrorMsg: String?) {
         when (entry) {
             NavEntry.LIVE -> !uiSettings.navLiveHidden
             NavEntry.RECORDS -> !uiSettings.navRecordsHidden
-            NavEntry.FOLLOWING -> !uiSettings.navFollowingHidden
             else -> true
         }
     }
@@ -356,8 +354,16 @@ private fun MainContent(bootErrorMsg: String?) {
                             CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                                 when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
-                                    AppTab.RECORDS -> RecordsPageHost(contentPadding = pageContentPadding)
-                                    AppTab.FOLLOWING -> FollowingPageHost(contentPadding = pageContentPadding)
+                                    AppTab.RECORDS -> RecordsPageHost(
+                                        contentPadding = pageContentPadding,
+                                        showFollowing = !uiSettings.navFollowingHidden,
+                                        onGoHome = {
+                                            selectTab(
+                                                visibleTabs.indexOf(AppTab.HOME)
+                                                    .coerceAtLeast(0),
+                                            )
+                                        },
+                                    )
                                     AppTab.SETTINGS -> SettingsPageHost(contentPadding = pageContentPadding)
                                 }
                             }

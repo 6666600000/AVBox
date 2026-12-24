@@ -15,6 +15,8 @@ data class LoadStateOverlayData(
     val state: LoadState,
     val emptyText: String = "",
     val emptyIcon: VariableSymbol? = null,
+    val emptySupportingText: String = "",
+    val emptyActionText: String = "",
 ) {
     val contentKey: Any
         get() = when (val s = state) {
@@ -34,6 +36,7 @@ fun LoadStateOverlay(
     // 加载态内容（骨架屏）：页面按自身几何传 PosterGrid/RowList 骨架，
     // 缺省 contained LoadingIndicator。
     loadingContent: (@Composable () -> Unit)? = null,
+    onEmptyAction: (() -> Unit)? = null,
 ) {
     val effectsSpec = motionEffectsSpec<Float>()
     AnimatedContent(
@@ -56,6 +59,12 @@ fun LoadStateOverlay(
                 retryText = retryText,
                 onRetry = onRetry,
                 emptyIcon = current.emptyIcon,
+                emptySupportingText = current.emptySupportingText.ifEmpty { null },
+                emptyAction = if (current.emptyActionText.isNotEmpty() && onEmptyAction != null) {
+                    { LoadStateActionButton(text = current.emptyActionText, onClick = onEmptyAction) }
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
