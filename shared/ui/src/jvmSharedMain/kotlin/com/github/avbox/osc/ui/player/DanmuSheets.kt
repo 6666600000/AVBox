@@ -46,7 +46,7 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
         isScrollable = true,
     ) {
         val dismissThen = LocalPlayerSheetDismissThen.current
-        SheetPanel(width = playerDim(PlayerDims.VS_520)) {
+        SheetPanel(width = PlayerPanelWidth.Medium) {
             val settings = sheet.settings()
             var open by remember { mutableStateOf(settings.open) }
             var colorIdx by remember { mutableIntStateOf(if (settings.randomColor) 1 else 0) }
@@ -231,6 +231,7 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         rightInLandscape = true,
         title = stringResource(Res.string.danmu_search_title),
+        panelWidth = PlayerPanelWidth.Wide,
     ) {
         val dismiss = LocalPlayerSheetDismiss.current
         SheetPanel(

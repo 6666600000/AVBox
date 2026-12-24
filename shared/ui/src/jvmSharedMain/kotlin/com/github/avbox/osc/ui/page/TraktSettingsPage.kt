@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -108,9 +109,9 @@ private fun TraktSettingsContent(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .settingsPageScroll(listState, PaddingValues(top = 12.dp, bottom = 12.dp))
-            .padding(top = 12.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .settingsPageScroll(listState, PaddingValues(top = 16.dp, bottom = 16.dp))
+            .padding(top = 16.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SettingsGroup(title = null) {
             SettingsCard(SettingsCardPosition.FIRST) {
@@ -130,14 +131,14 @@ private fun TraktSettingsContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // 设备码说明只在未连接时展示；已连接改展示同步结果计数。
                     if (!state.connected) {
                         Text(
                             text = stringResource(if (state.configured) Res.string.trakt_onekey_hint else Res.string.trakt_not_configured),
-                            style = Md3Theme.textStyles.body2,
+                            style = Md3Theme.textStyles.bodyMedium,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         )
                     } else if (state.syncMatched >= 0) {
@@ -147,7 +148,7 @@ private fun TraktSettingsContent(
                                 state.syncMatched,
                                 state.syncUnmatched,
                             ),
-                            style = Md3Theme.textStyles.body2,
+                            style = Md3Theme.textStyles.bodyMedium,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         )
                     }
@@ -160,12 +161,12 @@ private fun TraktSettingsContent(
                                     else -> Res.string.trakt_error_failed
                                 },
                             ),
-                            style = Md3Theme.textStyles.body2,
+                            style = Md3Theme.textStyles.bodyMedium,
                             color = Md3Theme.colorScheme.error,
                         )
                     }
                     if (state.connected) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = actions.syncNow,
                                 enabled = !state.syncing,
@@ -244,9 +245,9 @@ private fun TraktSettingsContent(
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(Res.string.trakt_schedule_note),
-            style = Md3Theme.textStyles.body2,
+            style = Md3Theme.textStyles.bodyMedium,
             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-            modifier = Modifier.padding(horizontal = 28.dp),
+            modifier = Modifier.padding(horizontal = 32.dp),
         )
         if (state.connecting || state.userCode.isNotEmpty()) {
             TraktDeviceCodeSheet(state = state, actions = actions)
@@ -275,26 +276,25 @@ private fun TraktDeviceCodeSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = stringResource(Res.string.trakt_device_authorize_title),
-                        style = Md3Theme.textStyles.body2,
+                        style = Md3Theme.textStyles.bodyMedium,
                         color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         textAlign = TextAlign.Center,
                     )
                     if (state.userCode.isEmpty()) {
-                        CircularProgressIndicator(
-                            size = 24.dp,
-                            strokeWidth = 2.dp,
-                            colors = ProgressIndicatorDefaults.progressIndicatorColors(),
-                        )
+                        com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
                     } else {
                         Text(
                             text = state.userCode.chunked(4).joinToString(" "),
-                            style = Md3Theme.textStyles.title1,
-                            fontWeight = FontWeight.Bold,
+                            // 设备码：等宽 + 字距（全规范批 5 G21）。
+                            style = Md3Theme.textStyles.headlineLarge.copy(
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                letterSpacing = 4.sp,
+                            ),
                             color = Md3Theme.colorScheme.onSurfaceContainer,
                             textAlign = TextAlign.Center,
                         )
@@ -305,12 +305,12 @@ private fun TraktDeviceCodeSheet(
                                 Res.string.trakt_device_waiting_remaining,
                                 "$minutes:${seconds.toString().padStart(2, '0')}",
                             ),
-                            style = Md3Theme.textStyles.body2,
+                            style = Md3Theme.textStyles.bodyMedium,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             textAlign = TextAlign.Center,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = actions.cancelConnect,
                             modifier = Modifier.weight(1f),
@@ -332,7 +332,7 @@ private fun TraktDeviceCodeSheet(
         }
         Text(
             text = stringResource(Res.string.trakt_device_hint),
-            style = Md3Theme.textStyles.body2,
+            style = Md3Theme.textStyles.bodyMedium,
             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         )

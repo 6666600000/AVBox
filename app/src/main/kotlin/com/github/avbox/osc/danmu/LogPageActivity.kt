@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
+import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -51,7 +52,7 @@ import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3glass.Scaffold
+import com.github.avbox.osc.ui.md3host.Scaffold
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -159,6 +160,7 @@ private fun LogPageScreen(
 ) {
     // null = 读取失败（真 Error 带重试重读）；空串 = 暂无日志（Empty）。
     var displayedLog by remember { mutableStateOf(initialLog) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     var enabled by remember { mutableStateOf(initialEnabled) }
     val logScrollState = rememberScrollState()
     // 设置形态：官方顶栏脚手架（返回钮带无障碍名）+ 设置分组卡
@@ -175,9 +177,9 @@ private fun LogPageScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topPad + 12.dp)
+                .padding(top = topPad + 16.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 12.dp),
+                .padding(bottom = 16.dp),
         ) {
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.SINGLE) {
@@ -195,7 +197,7 @@ private fun LogPageScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
                     color = Md3Theme.colorScheme.surfaceContainer,
@@ -243,22 +245,25 @@ private fun LogPageScreen(
             // 按钮行与卡同列宽（外边距 12、间距 12，官方 Button
             // 默认 InsideMargin/MinHeight/button 字阶）：导出主钮、
             // 复制次钮、清除危险色（error/onError，同官方
-            // GlassDialogButtonRole.Destructive 取色）；无日志时
+            // Md3DialogButtonRole.Destructive 取色）；无日志时
             // 三钮禁用，不再导出/复制空占位文案。
             val hasLog = !displayedLog.isNullOrEmpty()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
                     onClick = { onExport(displayedLog.orEmpty()) },
                     modifier = Modifier.weight(1f),
                     enabled = hasLog,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
+                    colors = ButtonDefaults.buttonColors(
+                        color = Md3Theme.colorScheme.secondaryContainer,
+                        contentColor = Md3Theme.colorScheme.onSecondaryContainer,
+                    ),
                 ) {
-                    Text(exportText, style = Md3Theme.textStyles.button)
+                    Text(exportText, style = Md3Theme.textStyles.labelLarge)
                 }
                 Button(
                     onClick = { onCopy(displayedLog.orEmpty()) },
@@ -271,15 +276,14 @@ private fun LogPageScreen(
                     )
                 }
                 Button(
-                    onClick = {
-                        onClear()
-                        displayedLog = ""
-                    },
+                    onClick = { showClearConfirm = true },
                     modifier = Modifier.weight(1f),
                     enabled = hasLog,
+                    // 危险操作 error container（全规范批 5 G23），
+                    // 不再 error 实心；点击先确认。
                     colors = ButtonDefaults.buttonColors(
-                        color = Md3Theme.colorScheme.error,
-                        contentColor = Md3Theme.colorScheme.onError,
+                        color = Md3Theme.colorScheme.errorContainer,
+                        contentColor = Md3Theme.colorScheme.onErrorContainer,
                     ),
                 ) {
                     Text(
@@ -289,5 +293,21 @@ private fun LogPageScreen(
                 }
             }
         }
+    }
+    if (showClearConfirm) {
+        AVBoxAlertDialog(
+            title = stringResource(Res.string.logvar_clear_log),
+            summary = stringResource(Res.string.logvar_clear_confirm),
+            confirmText = stringResource(Res.string.common_clear),
+            confirmDestructive = true,
+            dismissText = stringResource(Res.string.common_cancel),
+            onConfirm = {
+                showClearConfirm = false
+                onClear()
+                displayedLog = ""
+            },
+            onDismiss = { showClearConfirm = false },
+            onDismissRequest = { showClearConfirm = false },
+        )
     }
 }

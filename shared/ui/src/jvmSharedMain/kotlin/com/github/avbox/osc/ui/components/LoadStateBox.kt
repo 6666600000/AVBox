@@ -19,30 +19,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.CookieBadge
+import com.github.avbox.osc.ui.md3.LoadingIndicator
 import kotlinx.coroutines.launch
 import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassMotion
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.SymbolWeights
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.squircleClip
 
-// 徽章几何与全站 SettingsIconBadge 同档（官方 Icon 默认 24dp、
-// 盒 40dp、圆角 12dp）；旧 96/40/28 无官方出处已退役，
-// 卡内/面板内空态也因此可直接复用本组件。
-private val EmptyIconContainerSize = 40.dp
+// 空/错误态大 cookie 徽章（全规范批 4，效果图记录页
+// 空态）：cookie 96、图标 40、选中容器色；错误态
+// errorContainer 语义色。
+private val EmptyIconContainerSize = 96.dp
 
-private val EmptyIconSize = 24.dp
+private val EmptyIconSize = 40.dp
 
-private val EmptyIconCornerRadius = 12.dp
-
-private const val EmptyIconEnterScale = 0.8f
+private const val EmptyIconEnterScale = 0.92f
 
 sealed interface LoadState {
     data object Loading : LoadState
@@ -55,7 +53,7 @@ sealed interface LoadState {
  * 加载 = 官方 CircularProgressIndicator 默认 30dp 环；
  * 空/错误 = 图标徽章（默认 NoContent/Error1）+ body1 摘要色文案
  * + 可选主色 Button。入场只走官方 folme 预设
- * （GlassMotion.scaleIn/fadeIn），无旋转、无自创弹簧参数。
+ * （Md3Motion.scaleIn/fadeIn），无旋转、无自创弹簧参数。
  */
 @Composable
 fun LoadStateBox(
@@ -68,7 +66,11 @@ fun LoadStateBox(
     emptyIcon: VariableSymbol? = null,
     emptyAction: (@Composable () -> Unit)? = null,
     errorIcon: VariableSymbol? = null,
-    loadingContent: @Composable () -> Unit = { CircularProgressIndicator() },
+    emptySupportingText: String? = null,
+    errorSupportingText: String? = null,
+    loadingContent: @Composable () -> Unit = {
+        LoadingIndicator(contained = true)
+    },
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         when (state) {
@@ -76,13 +78,18 @@ fun LoadStateBox(
 
             LoadState.Empty -> StateColumn(
                 icon = emptyIcon ?: Md3Icons.Symbol.NoContent,
-                text = emptyText,
+                headline = emptyText,
+                supporting = emptySupportingText,
+                isError = false,
                 action = emptyAction,
             )
 
             is LoadState.Error -> StateColumn(
                 icon = errorIcon ?: Md3Icons.Symbol.Error1,
-                text = state.message ?: errorText,
+                headline = errorText.ifEmpty { state.message.orEmpty() },
+                supporting = errorSupportingText
+                    ?: state.message?.takeIf { errorText.isNotEmpty() },
+                isError = true,
                 action = onRetry?.let { retry ->
                     { LoadStateActionButton(text = retryText, onClick = retry) }
                 },
@@ -94,55 +101,72 @@ fun LoadStateBox(
 @Composable
 private fun StateColumn(
     icon: VariableSymbol,
-    text: String,
+    headline: String,
+    supporting: String?,
+    isError: Boolean,
     action: (@Composable () -> Unit)?,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        EmptyIconBadge(icon)
+        EmptyIconBadge(icon, isError)
         Text(
-            text = text,
-            style = Md3Theme.textStyles.body1,
-            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+            text = headline,
+            style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+            color = Md3Theme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
         )
-        action?.invoke()
+        if (!supporting.isNullOrEmpty()) {
+            Text(
+                text = supporting,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (action != null) {
+            Box(modifier = Modifier.padding(top = 8.dp)) {
+                action()
+            }
+        }
     }
 }
 
 @Composable
-private fun EmptyIconBadge(icon: VariableSymbol) {
+private fun EmptyIconBadge(icon: VariableSymbol, isError: Boolean) {
     val appear = remember { Animatable(0f) }
     val fade = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { fade.animateTo(1f, GlassMotion.fadeIn()) }
-        appear.animateTo(1f, GlassMotion.scaleIn())
+        launch { fade.animateTo(1f, Md3Motion.fadeIn()) }
+        appear.animateTo(1f, Md3Motion.scaleIn())
     }
-    Box(
-        modifier = Modifier.size(EmptyIconContainerSize),
-        contentAlignment = Alignment.Center,
+    val containerColor = if (isError) {
+        Md3Theme.colorScheme.errorContainer
+    } else {
+        Md3Theme.colorScheme.secondaryContainer
+    }
+    val iconTint = if (isError) {
+        Md3Theme.colorScheme.onErrorContainer
+    } else {
+        Md3Theme.colorScheme.onSecondaryContainer
+    }
+    CookieBadge(
+        size = EmptyIconContainerSize,
+        containerColor = containerColor,
+        modifier = Modifier.graphicsLayer {
+            val scale = EmptyIconEnterScale + (1f - EmptyIconEnterScale) * appear.value
+            scaleX = scale
+            scaleY = scale
+            alpha = fade.value
+        },
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val scale = EmptyIconEnterScale + (1f - EmptyIconEnterScale) * appear.value
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = fade.value
-                }
-                .squircleClip(EmptyIconCornerRadius)
-                // 填充角色 surfaceContainerHigh（卡内嵌灰），
-                // dividerLine 只作分隔/描边，不作填充。
-                .background(Md3Theme.colorScheme.surfaceContainerHigh),
-        )
         Icon(
             painter = rememberSymbolPainter(icon, weight = SymbolWeights.Max),
             contentDescription = null,
-            tint = Md3Theme.colorScheme.onSurfaceVariantActions,
+            tint = iconTint,
             modifier = Modifier.size(EmptyIconSize),
         )
     }

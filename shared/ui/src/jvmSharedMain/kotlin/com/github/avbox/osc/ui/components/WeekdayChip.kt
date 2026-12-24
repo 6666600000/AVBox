@@ -33,7 +33,7 @@ fun WeekdayChip(
     modifier: Modifier = Modifier,
     badgeCount: Int = 0,
     // 等宽窄格（追更 8 格/提醒 7 格）传 true 走
-    // MiuixChip 紧凑档，防窄屏星期文字截断。
+    // Md3Chip 紧凑档，防窄屏星期文字截断。
     compact: Boolean = false,
 ) {
     // 官方 BadgedBox 定位（徽章探出锚点右上），Text 裸传吃
@@ -52,7 +52,7 @@ fun WeekdayChip(
             }
         },
     ) {
-        MiuixChip(
+        Md3Chip(
             label = label,
             selected = selected,
             onClick = onClick,

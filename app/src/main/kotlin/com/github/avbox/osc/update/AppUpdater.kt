@@ -149,11 +149,11 @@ object AppUpdater {
 
     /**
      * 单层挂载：ComposeView 直接挂到 Activity decor 顶层，
-     * AVBoxAlertDialog/AVBoxDialog 内部的官方 GlassDialog
+     * AVBoxAlertDialog/AVBoxDialog 内部的官方 Md3Dialog
      * （scrim+面板+预测返回）是唯一弹窗层。不再套原生
      * android.app.Dialog 窗口——旧形态是原生窗口（透明全屏）
-     * 里再渲染一层 GlassDialog，双层窗口/scrim/返回语义
-     * 叠加。返回键由 GlassDialog 的 NavigationBackHandler
+     * 里再渲染一层 Md3Dialog，双层窗口/scrim/返回语义
+     * 叠加。返回键由 Md3Dialog 的 NavigationBackHandler
      * 与宿主 PlatformBackHandler 经 Activity dispatcher 承担，
      * 与页内弹窗一致。
      */
@@ -244,7 +244,7 @@ object AppUpdater {
         // 返回键不摘层；下载结束由 download() 摘除。
         return showComposeOverlay(activity) {
             val percent by percentState
-            // 官方槽位：title 直达 GlassDialog 官方标题槽，
+            // 官方槽位：title 直达 Md3Dialog 官方标题槽，
             // 不再走旧 composable 槽位重载。
             AVBoxDialog(
                 onDismissRequest = {},
@@ -257,8 +257,12 @@ object AppUpdater {
                         progress = { percent / 100f },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.height(12.dp))
-                    Text("$percent%")
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = "$percent%",
+                        style = com.github.avbox.osc.ui.md3.Md3Theme.textStyles.labelMedium
+                            .copy(fontFeatureSettings = "tnum"),
+                    )
                 }
             }
         }

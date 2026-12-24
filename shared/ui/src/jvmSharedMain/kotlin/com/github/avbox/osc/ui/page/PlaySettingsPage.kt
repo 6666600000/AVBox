@@ -58,8 +58,8 @@ fun PlaySettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 12.dp))
-                .padding(bottom = 12.dp),
+                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .padding(bottom = 16.dp),
         ) {
             // 首尾距 12（官方 example 首组 outerTop/末 spacer 12）。
             Spacer(Modifier.height(topPad + 12.dp))

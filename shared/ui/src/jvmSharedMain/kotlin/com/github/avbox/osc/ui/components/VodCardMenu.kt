@@ -49,24 +49,35 @@ fun VodCardMenu(state: VodCardMenuState, onSearchSimilar: (String) -> Unit) {
         val collectLabel = stringResource(Res.string.detail_collect)
         val uncollectLabel = stringResource(Res.string.detail_uncollect)
         val searchSimilarLabel = stringResource(Res.string.vodcard_search_similar)
-        AVBoxOptionSheet(
+        // 长按两项走 menu 形态（居中 dialog 内的 menu item
+        // 行），不再占整张底抽屉。
+        AVBoxDialog(
             onDismissRequest = { state.menu = null },
             title = video.name,
-            options = if (collected) {
+        ) {
+            val dismissThen = LocalSheetDismissThen.current
+            val options = if (collected) {
                 listOf(uncollectLabel, searchSimilarLabel)
             } else {
                 listOf(collectLabel, searchSimilarLabel)
-            },
-            selected = null,
-            action = true,
-            onSelect = { option ->
-                when (option) {
-                    collectLabel -> state.collect(video, true)
-                    uncollectLabel -> state.collect(video, false)
-                    searchSimilarLabel -> onSearchSimilar(video.name ?: "")
-                }
-            },
-        )
+            }
+            options.forEach { option ->
+                com.github.avbox.osc.ui.md3host.Md3MenuItem(
+                    text = option,
+                    onClick = {
+                        dismissThen {
+                            when (option) {
+                                collectLabel -> state.collect(video, true)
+                                uncollectLabel -> state.collect(video, false)
+                                searchSimilarLabel ->
+                                    onSearchSimilar(video.name ?: "")
+                            }
+                            state.menu = null
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 

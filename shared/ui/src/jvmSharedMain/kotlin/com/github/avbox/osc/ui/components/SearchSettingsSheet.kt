@@ -94,25 +94,15 @@ fun SearchSettingsSheet(
                 TextButton(
                     text = stringResource(Res.string.common_cancel),
                     onClick = { dismissAnimated() },
-                    cornerRadius = 999.dp,
-                    minWidth = 64.dp,
-                    minHeight = 38.dp,
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    colors = ButtonDefaults.textButtonColors(
-                        color = Md3Theme.colorScheme.surfaceContainer,
-                        textColor = Md3Theme.colorScheme.onSurface,
-                    ),
                 )
                 Text(
                     text = stringResource(Res.string.home_search_settings_title),
-                    style = Md3Theme.textStyles.title3,
-                    fontWeight = FontWeight.SemiBold,
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                     color = Md3Theme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(
-                    text = stringResource(Res.string.common_confirm),
+                com.github.avbox.osc.ui.md3.Button(
                     onClick = {
                         if (!accepted) {
                             accepted = true
@@ -128,15 +118,10 @@ fun SearchSettingsSheet(
                             dismissAnimated()
                         }
                     },
-                    cornerRadius = 999.dp,
-                    minWidth = 64.dp,
-                    minHeight = 38.dp,
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                    colors = ButtonDefaults.textButtonColors(
-                        color = Md3Theme.colorScheme.surfaceContainer,
-                        textColor = Md3Theme.colorScheme.onSurface,
-                    ),
-                )
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(text = stringResource(Res.string.common_confirm))
+                }
             }
         },
     ) {
@@ -144,7 +129,7 @@ fun SearchSettingsSheet(
             if (showPosterStyle) {
                 Text(
                     text = stringResource(Res.string.search_home_poster),
-                    style = Md3Theme.textStyles.body2,
+                    style = Md3Theme.textStyles.bodyMedium,
                     color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp),
                 )
@@ -163,12 +148,8 @@ fun SearchSettingsSheet(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 10.dp),
-                    // 胶囊分段同记录页口径（轨道 Highest 防与抽屉画布同色）。
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
-                    ),
-                    cornerRadius = 17.5.dp,
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    cornerRadius = 20.dp,
                 )
             }
             SettingsGroup(title = null, cardHorizontalPadding = 0.dp) {
@@ -183,14 +164,13 @@ fun SearchSettingsSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, top = 20.dp, end = 4.dp),
+                    .padding(start = 16.dp, top = 16.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(Res.string.search_sites),
-                        style = Md3Theme.textStyles.title4,
-                        fontWeight = FontWeight.SemiBold,
+                        style = Md3Theme.textStyles.titleMediumEmphasized,
                         color = Md3Theme.colorScheme.onSurface,
                     )
                     Text(
@@ -203,39 +183,31 @@ fun SearchSettingsSheet(
                                 allKeys.size,
                             )
                         },
-                        style = Md3Theme.textStyles.body2,
+                        style = Md3Theme.textStyles.bodyMedium,
                         color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
-                Text(
+                TextButton(
                     text = stringResource(Res.string.common_select_all),
-                    style = Md3Theme.textStyles.body1,
-                    color = Md3Theme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable { draftSelected = allKeys }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    onClick = { draftSelected = allKeys },
                 )
-                Text(
+                TextButton(
                     text = stringResource(Res.string.common_invert_selection),
-                    style = Md3Theme.textStyles.body1,
-                    color = Md3Theme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable { draftSelected = allKeys - draftSelected }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    onClick = { draftSelected = allKeys - draftSelected },
                 )
             }
             if (sources.isEmpty()) {
                 Text(
                     text = stringResource(Res.string.search_sites_empty),
-                    style = Md3Theme.textStyles.body2,
+                    style = Md3Theme.textStyles.bodyMedium,
                     color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                 )
             } else {
                 SettingsGroup(
                     title = null,
-                    modifier = Modifier.padding(top = 12.dp),
+                    modifier = Modifier.padding(top = 16.dp),
                     cardHorizontalPadding = 0.dp,
                 ) {
                     sources.forEachIndexed { index, source ->
@@ -244,7 +216,7 @@ fun SearchSettingsSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 52.dp)
+                                .heightIn(min = 56.dp)
                                 .toggleable(
                                     value = checked,
                                     role = Role.Checkbox,
@@ -260,38 +232,21 @@ fun SearchSettingsSheet(
                         ) {
                             Text(
                                 text = source.name?.takeIf { it.isNotEmpty() } ?: key,
-                                style = Md3Theme.textStyles.headline1,
-                                fontWeight = FontWeight.Medium,
+                                style = Md3Theme.textStyles.bodyLarge,
                                 color = Md3Theme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            Spacer(Modifier.width(12.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        if (checked) {
-                                            Md3Theme.colorScheme.primary
-                                        } else {
-                                            Md3Theme.colorScheme.secondaryVariant
-                                        },
-                                    ),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (checked) {
-                                    Icon(
-                                        painter = rememberSymbolPainter(
-                                            Md3Icons.Symbol.Ok,
-                                        ),
-                                        contentDescription = null,
-                                        tint = Md3Theme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                }
-                            }
+                            Spacer(Modifier.width(16.dp))
+                            com.github.avbox.osc.ui.md3.Checkbox(
+                                state = if (checked) {
+                                    androidx.compose.ui.state.ToggleableState.On
+                                } else {
+                                    androidx.compose.ui.state.ToggleableState.Off
+                                },
+                                onClick = null,
+                            )
                         }
                         if (index != sources.lastIndex) {
                             HorizontalDivider(
@@ -302,7 +257,7 @@ fun SearchSettingsSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

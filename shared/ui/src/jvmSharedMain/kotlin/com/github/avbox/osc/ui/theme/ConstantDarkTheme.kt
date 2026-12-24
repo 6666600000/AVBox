@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import com.github.avbox.osc.util.ThemeMode
-import com.github.avbox.osc.ui.md3glass.Colors
+import com.github.avbox.osc.ui.md3host.Colors
 
 /**
  * 恒深色主题包装：视频/恒深画布之上的表面（播放器 chrome、
@@ -15,17 +15,35 @@ import com.github.avbox.osc.ui.md3glass.Colors
  * 不新增包级循环边。
  */
 @Composable
-fun rememberConstantDarkColors(): Colors {
+fun rememberConstantDarkColors(forceNonPureBlack: Boolean = false): Colors {
     val config = LocalThemeConfig.current
-    val darkConfig = remember(config) { config.copy(mode = ThemeMode.DARK) }
+    val darkConfig = remember(config, forceNonPureBlack) {
+        config.copy(
+            mode = ThemeMode.DARK,
+            pureBlack = if (forceNonPureBlack) false else config.pureBlack,
+        )
+    }
     val controller = rememberMiuixController(darkConfig)
     return controller.currentColors()
 }
 
 @Composable
 fun ConstantDarkTheme(content: @Composable () -> Unit) {
+    ConstantDarkTheme(forceNonPureBlack = false, content = content)
+}
+
+@Composable
+fun ConstantDarkTheme(
+    forceNonPureBlack: Boolean,
+    content: @Composable () -> Unit,
+) {
     val config = LocalThemeConfig.current
-    val darkConfig = remember(config) { config.copy(mode = ThemeMode.DARK) }
+    val darkConfig = remember(config, forceNonPureBlack) {
+        config.copy(
+            mode = ThemeMode.DARK,
+            pureBlack = if (forceNonPureBlack) false else config.pureBlack,
+        )
+    }
     Md3HybridTheme(dark = true, pureBlack = darkConfig.pureBlack) {
         CompositionLocalProvider(
             LocalThemeConfig provides darkConfig,

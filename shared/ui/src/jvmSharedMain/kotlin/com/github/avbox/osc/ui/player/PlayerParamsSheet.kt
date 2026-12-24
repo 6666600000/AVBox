@@ -84,9 +84,6 @@ fun PlayerParamsSheet(
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
-                    ),
                     cornerRadius = 17.5.dp,
                     // 胶囊分段同记录/配置口径：cornerRadius 17.5 + 轨道 Highest
                     // （恒深色下轨道 #3A3A3C、选中 surfaceContainer）。
@@ -262,7 +259,7 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
     val endActive = sheet.timeEndText.isNotEmpty()
     Row(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SheetButton(
             text = timeMarkText(sheet.timeStartText, Res.string.player_time_start, Res.string.player_params_set_start),
@@ -271,7 +268,7 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
             onClick = sheet.onSetTimeStart,
             modifier = Modifier.weight(1f),
             // 三钮均分窄钮：横内距 6dp（紧凑档登记见 SheetButton）。
-            contentPadding = 6.dp,
+            contentPadding = 8.dp,
         )
         SheetButton(
             text = timeMarkText(sheet.timeEndText, Res.string.player_time_end, Res.string.player_params_set_end),
@@ -279,14 +276,14 @@ private fun ParamsTimeGroup(sheet: ParamsSheetState) {
             selected = endActive,
             onClick = sheet.onSetTimeEnd,
             modifier = Modifier.weight(1f),
-            contentPadding = 6.dp,
+            contentPadding = 8.dp,
         )
         SheetActionButton(
             text = stringResource(Res.string.common_clear),
             iconSymbol = Md3Icons.Symbol.Delete,
             onClick = sheet.onResetTime,
             modifier = Modifier.weight(1f),
-            contentPadding = 6.dp,
+            contentPadding = 8.dp,
         )
     }
 }

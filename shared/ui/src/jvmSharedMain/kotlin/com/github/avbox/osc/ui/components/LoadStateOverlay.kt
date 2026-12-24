@@ -31,6 +31,9 @@ fun LoadStateOverlay(
     errorText: String = "",
     retryText: String = "",
     onRetry: (() -> Unit)? = null,
+    // 加载态内容（骨架屏）：页面按自身几何传 PosterGrid/RowList 骨架，
+    // 缺省 contained LoadingIndicator。
+    loadingContent: (@Composable () -> Unit)? = null,
 ) {
     val effectsSpec = motionEffectsSpec<Float>()
     AnimatedContent(
@@ -44,6 +47,9 @@ fun LoadStateOverlay(
     ) { current ->
         if (current != null) {
             LoadStateBox(
+                loadingContent = loadingContent ?: {
+                    com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
+                },
                 state = current.state,
                 emptyText = current.emptyText,
                 errorText = errorText,

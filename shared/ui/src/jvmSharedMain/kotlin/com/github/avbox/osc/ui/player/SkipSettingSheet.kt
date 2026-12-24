@@ -32,7 +32,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
         // 宿主封顶纵滚，防上下行被裁。
         isScrollable = true,
     ) {
-        SheetPanel(width = playerDim(460f)) {
+        SheetPanel(width = PlayerPanelWidth.Medium) {
             var autoSkip by remember { mutableStateOf(state.introSkip.enabled) }
             var notify by remember { mutableStateOf(state.introSkip.notify) }
             var startText by remember { mutableStateOf(state.timeStartText) }

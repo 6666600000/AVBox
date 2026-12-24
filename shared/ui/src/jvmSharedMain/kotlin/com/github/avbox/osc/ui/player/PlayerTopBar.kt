@@ -56,15 +56,15 @@ private const val TopBarTitleLineHeight = 34f
 
 private const val TopBarMetaLineHeight = 24f
 
-val TopBarActionSize = 42.dp
+val TopBarActionSize = 48.dp
 
-val TopBarActionIconSize = 28.dp
+val TopBarActionIconSize = 24.dp
 
 @Composable
 fun PlayerActionIcons(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
-    size: Dp = playerDim(PlayerDims.VS_60),
+    size: Dp = maxOf(48.dp, playerDim(PlayerDims.VS_60)),
     iconSize: Dp = playerDim(PlayerDims.VS_40),
     spread: Boolean = false,
     showCast: Boolean = true,
@@ -208,7 +208,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
     }
     val titleLineHeight = playerDim(TopBarTitleLineHeight * density.fontScale)
     val metaLineHeight = playerDim(TopBarMetaLineHeight * density.fontScale)
-    val actionBoxHeight = playerDim(PlayerDims.VS_60)
+    val actionBoxHeight = maxOf(48.dp, playerDim(PlayerDims.VS_60))
     val sysInfoTextHeight = if (state.batteryPercent in 0..100 || state.sysTime.isNotBlank()) {
         playerDim(22f * density.fontScale)
     } else {
@@ -256,7 +256,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier
-                                .size(playerDim(PlayerDims.VS_50))
+                                .size(maxOf(48.dp, playerDim(PlayerDims.VS_50)))
                                 .playerPressEffect(onTap = { actions.onBackClicked() }),
                             contentAlignment = Alignment.Center,
                         ) {

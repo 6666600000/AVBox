@@ -36,9 +36,6 @@ import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.state.VideoRect
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.util.PlayerTime
-import com.github.avbox.osc.ui.md3.squircleBackground
-import com.github.avbox.osc.ui.md3.squircleBorder
-import com.github.avbox.osc.ui.md3.squircleClip
 
 @Composable
 internal fun PlayerSurfaceHost(controller: VideoPlayerController) {
@@ -161,10 +158,9 @@ private fun SeekPreviewWindow(
             Modifier
                 .width(windowWidthDp.dp)
                 .height(windowHeightDp.dp)
-                .squircleClip(10.dp)
+                .clip(RoundedCornerShape(10.dp))
                 .background(Color.Black)
-                .squircleBorder(width = 2.dp, color = Color.White, cornerRadius = 10.dp),
-        ) {
+                .border(width = 2.dp, color = Color.White, shape = RoundedCornerShape(10.dp))) {
             AndroidView(
                 factory = { adopt(controller.seekPreviewTextureView()) },
                 update = { controller.attachSeekPreviewSurface() },
@@ -178,7 +174,7 @@ private fun SeekPreviewWindow(
             fontSize = 14.sp,
             modifier = Modifier
                 .padding(top = 6.dp)
-                .squircleBackground(color = Color.Black.copy(alpha = 0.65f), cornerRadius = 8.dp)
+                .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }

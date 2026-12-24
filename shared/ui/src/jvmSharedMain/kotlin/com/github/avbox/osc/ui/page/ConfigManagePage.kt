@@ -69,22 +69,24 @@ import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Checkbox
+import com.github.avbox.osc.ui.md3.RadioButton
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.TabRowDefaults
 import com.github.avbox.osc.ui.md3.TabRowWithContour
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.VerticalScrollBar
-import com.github.avbox.osc.ui.md3glass.rememberScrollBarAdapter
-import com.github.avbox.osc.ui.md3glass.GlassTextField
-import com.github.avbox.osc.ui.md3glass.ExperimentalScrollBarApi
-import com.github.avbox.osc.ui.md3glass.overScrollVertical
-import com.github.avbox.osc.ui.md3glass.scrollEndHaptic
+import com.github.avbox.osc.ui.md3host.VerticalScrollBar
+import com.github.avbox.osc.ui.md3host.rememberScrollBarAdapter
+import com.github.avbox.osc.ui.md3host.TonalTextField
+import com.github.avbox.osc.ui.md3host.ExperimentalScrollBarApi
+import com.github.avbox.osc.ui.md3host.overScrollVertical
+import com.github.avbox.osc.ui.md3host.scrollEndHaptic
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
-import com.github.avbox.osc.ui.md3.squircleBackground
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 private fun badgeText(name: String, url: String, emptyText: String): String = when {
     name.isNotEmpty() -> name
@@ -113,9 +115,11 @@ fun ConfigManageScreen(
         state.loadError && currentItems.isEmpty() ->
             LoadStateOverlayData(state = LoadState.Error())
 
-        isVod && currentItems.isEmpty() -> LoadStateOverlayData(
+        currentItems.isEmpty() && !isTmdb -> LoadStateOverlayData(
             state = LoadState.Empty,
-            emptyText = stringResource(Res.string.config_empty_subscribe),
+            emptyText = stringResource(
+                if (isVod) Res.string.config_empty_subscribe else Res.string.config_empty_live_source,
+            ),
             emptyIcon = Md3Icons.Symbol.NoContent,
         )
 
@@ -244,12 +248,9 @@ fun ConfigManageScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
-                // 胶囊分段同记录页口径（轨道 Highest 防与画布同色）。
-                colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
-                ),
-                cornerRadius = 17.5.dp,
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                // SegmentedButton 40：无轨道灰传参。
+                cornerRadius = 20.dp,
             )
         },
     ) { topPad, _ ->
@@ -296,7 +297,7 @@ fun ConfigManageScreen(
                                 onFollow = { actions.followLiveNow() },
                                 modifier = Modifier
                                     .align(Alignment.TopCenter)
-                                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
+                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
                             )
                         }
                     }
@@ -336,8 +337,8 @@ fun ConfigManageScreen(
                             .clearFocusOnDrag(focusManager),
                         overscrollEffect = null,
                         contentPadding = PaddingValues(
-                            top = 12.dp,
-                            bottom = 12.dp,
+                            top = 16.dp,
+                            bottom = 16.dp,
                         ),
                     ) {
                         if (!vodMode) {
@@ -352,7 +353,7 @@ fun ConfigManageScreen(
                                     },
                                     onFollow = { actions.followLiveNow() },
                                     modifier = Modifier
-                                        .padding(horizontal = 12.dp)
+                                        .padding(horizontal = 16.dp)
                                         .animateItem(
                                             fadeInSpec = motionEffectsSpec(),
                                             placementSpec = motionSpatialSpec(),
@@ -382,7 +383,7 @@ fun ConfigManageScreen(
                                     else -> SettingsCardPosition.MIDDLE
                                 },
                                 modifier = Modifier
-                                    .padding(horizontal = 12.dp)
+                                    .padding(horizontal = 16.dp)
                                     .animateItem(
                                         fadeInSpec = motionEffectsSpec(),
                                         placementSpec = motionSpatialSpec(),
@@ -419,7 +420,7 @@ fun ConfigManageScreen(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .fillMaxHeight(),
-                        trackPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
+                        trackPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
                     )
                     }
                 }
@@ -603,8 +604,7 @@ private fun SubscribeCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = item.name,
-                        style = Md3Theme.textStyles.headline1,
-                        fontWeight = FontWeight.Medium,
+                        style = Md3Theme.textStyles.titleMediumEmphasized,
                         color = Md3Theme.colorScheme.onSurfaceContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -618,31 +618,28 @@ private fun SubscribeCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = item.url,
-                    style = Md3Theme.textStyles.body2,
+                    style = Md3Theme.textStyles.bodyMedium,
                     color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            // 选中统一 B 勾选行（用户拍板）：在用订阅与管理多选
+            Spacer(Modifier.width(16.dp))
+            // 在用=Radio 单选、管理多选=Checkbox（全规范批 5 G22）；（用户拍板）：在用订阅与管理多选
             // 同为官方 Checkbox 勾选钮，不再用 Switch 表示在用；
             // 点勾选钮与点行同义（管理=多选切换，非管理=切换
             // 在用/直播取消跟随回点播源）。
-            Checkbox(
-                state = if (if (manageMode) selected else active) {
-                    ToggleableState.On
-                } else {
-                    ToggleableState.Off
-                },
-                onClick = {
-                    if (manageMode) {
-                        onClick()
-                    } else {
-                        onCheckedChange(!active)
-                    }
-                },
-            )
+            if (manageMode) {
+                Checkbox(
+                    state = if (selected) ToggleableState.On else ToggleableState.Off,
+                    onClick = onClick,
+                )
+            } else {
+                RadioButton(
+                    selected = active,
+                    onClick = { onCheckedChange(!active) },
+                )
+            }
         }
     }
 }
@@ -651,14 +648,11 @@ private fun SubscribeCard(
 private fun DisabledSourceTag() {
     Text(
         text = stringResource(Res.string.config_source_disabled_tag),
-        style = Md3Theme.textStyles.footnote2,
+        style = Md3Theme.textStyles.labelSmall,
         color = Md3Theme.colorScheme.onErrorContainer,
         modifier = Modifier
-            .squircleBackground(
-                color = Md3Theme.colorScheme.errorContainer,
-                cornerRadius = 8.dp,
-            )
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .background(Md3Theme.colorScheme.errorContainer, RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 
@@ -680,8 +674,8 @@ private fun AddSubscribeDialog(
         {
             Text(
                 text = urlSupportingText,
-                style = Md3Theme.textStyles.footnote2,
-                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                style = Md3Theme.textStyles.bodySmall,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
             )
         }
     }
@@ -707,9 +701,9 @@ private fun AddSubscribeDialog(
                         }
                     },
                     backgroundColor = Md3Theme.colorScheme.surfaceContainer,
-                    cornerRadius = 20.dp,
-                    minWidth = 40.dp,
-                    minHeight = 40.dp,
+                    cornerRadius = 24.dp,
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(Md3Icons.Symbol.Folder),
@@ -719,22 +713,22 @@ private fun AddSubscribeDialog(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            // 对话框玻璃面官方 GlassTextField（state 版浮动标签）。
-            GlassTextField(
+            // 对话框玻璃面官方 TonalTextField（state 版浮动标签）。
+            TonalTextField(
                 state = rememberHoistedTextFieldState(name) { name = it },
                 modifier = Modifier.fillMaxWidth(),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 label = stringResource(Res.string.config_field_name),
             )
             Spacer(Modifier.height(12.dp))
-            GlassTextField(
+            TonalTextField(
                 state = rememberHoistedTextFieldState(url) { url = it },
                 modifier = Modifier.fillMaxWidth(),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 label = stringResource(Res.string.config_field_url),
             )
             urlHint?.let { hint ->
-                Box(modifier = Modifier.padding(start = 4.dp, top = 6.dp)) { hint() }
+                Box(modifier = Modifier.padding(start = 16.dp, top = 4.dp)) { hint() }
             }
         }
     }

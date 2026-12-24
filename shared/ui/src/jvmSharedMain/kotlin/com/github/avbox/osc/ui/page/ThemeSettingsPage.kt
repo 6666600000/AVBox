@@ -46,9 +46,10 @@ import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.squircleBorder
-import com.github.avbox.osc.ui.md3.squircleClip
 import com.github.avbox.osc.ui.md3.Md3Theme
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 
 /**
  * 主题页（官方 example ThemeSettingsPage 形态）：Light/Dark
@@ -82,8 +83,8 @@ fun ThemeSettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 12.dp))
-                .padding(bottom = 12.dp),
+                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .padding(bottom = 16.dp),
         ) {
             Spacer(Modifier.height(topPad))
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -91,9 +92,9 @@ fun ThemeSettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
                         .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     ThemeModePreview(
                         title = stringResource(Res.string.theme_mode_light),
@@ -117,8 +118,8 @@ fun ThemeSettingsScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .padding(bottom = 12.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
                     color = Md3Theme.colorScheme.surfaceContainer,
@@ -167,20 +168,16 @@ private fun ThemeModePreview(
             role = Role.RadioButton
             selected = isSelected
         },
-        cornerRadius = 26.dp,
-        insideMargin = PaddingValues(vertical = 6.dp),
+        cornerRadius = 28.dp,
+        insideMargin = PaddingValues(vertical = 8.dp),
         colors = CardDefaults.defaultColors(color = Color.Transparent),
         onClick = onClick,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .squircleBorder(
-                    width = 3.dp,
-                    color = if (isSelected) Md3Theme.colorScheme.primary else Color.Transparent,
-                    cornerRadius = 26.dp,
-                )
-                .padding(6.dp),
+                .border(width = 2.dp, color = if (isSelected) Md3Theme.colorScheme.primary else Color.Transparent, shape = RoundedCornerShape(28.dp))
+                .padding(8.dp),
         ) {
             ThemeModeIllustration(dark = dark, wide = wide)
         }
@@ -192,7 +189,7 @@ private fun ThemeModePreview(
             } else {
                 Md3Theme.colorScheme.onSurfaceSecondary
             },
-            style = Md3Theme.textStyles.body2,
+            style = Md3Theme.textStyles.labelLarge,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
         )
@@ -210,11 +207,13 @@ private fun ThemeModeIllustration(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(if (wide) 2f else 1f)
-            .squircleClip(20.dp)
+            .clip(RoundedCornerShape(20.dp))
             .drawWithCache {
-                val bgBrush = Brush.verticalGradient(ThemeIllustrationGradientColors)
-                val panelColor = if (dark) Color.Black.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.2f)
-                val lineColor = if (dark) Color.White.copy(alpha = 0.35f) else Color(0xFF285ABC).copy(alpha = 0.6f)
+                val bgBrush = Brush.verticalGradient(
+                    if (dark) ThemeIllustrationDarkColors else ThemeIllustrationLightColors,
+                )
+                val panelColor = if (dark) Color(0xFF1C1C1E) else Color(0xFFF5F5F5)
+                val lineColor = if (dark) Color(0xFF4D94FF).copy(alpha = 0.7f) else Color(0xFF0066FF).copy(alpha = 0.55f)
                 onDrawBehind {
                     drawRect(brush = bgBrush)
                     val illustrationWidth = size.width * if (wide) 0.7f else 1f
@@ -249,7 +248,9 @@ private fun ThemeModeIllustration(
     )
 }
 
-private val ThemeIllustrationGradientColors = listOf(Color(0xFF406EFF), Color(0xFF55B9FA))
+// 混合配色预览：浅白灰 + #0066FF、深 #0C0C0C + #4D94FF。
+private val ThemeIllustrationLightColors = listOf(Color(0xFFFFFFFF), Color(0xFFEEEEEE))
+private val ThemeIllustrationDarkColors = listOf(Color(0xFF0C0C0C), Color(0xFF1C1C1E))
 private val ThemeIllustrationRowTops = floatArrayOf(148f, 356f)
 private val ThemeIllustrationLineOffsets = floatArrayOf(52f, 100f)
 private val ThemeIllustrationLineWidths = floatArrayOf(460f, 312f)

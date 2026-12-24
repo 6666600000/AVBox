@@ -27,9 +27,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import com.github.avbox.osc.ui.md3glass.SnackbarDuration
-import com.github.avbox.osc.ui.md3glass.SnackbarHost
-import com.github.avbox.osc.ui.md3glass.SnackbarHostState
+import com.github.avbox.osc.ui.md3host.SnackbarDuration
+import com.github.avbox.osc.ui.md3host.SnackbarHost
+import com.github.avbox.osc.ui.md3host.SnackbarHostState
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 

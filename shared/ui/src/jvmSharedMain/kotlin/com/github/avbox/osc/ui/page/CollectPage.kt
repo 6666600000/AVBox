@@ -43,7 +43,6 @@ import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.squircleClip
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -82,7 +81,7 @@ fun CollectTab(
             } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val gridColumns = WindowSize.gridColumns(
-                        availableWidthDp = (maxWidth - 24.dp - navStart).value.toInt(),
+                        availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
                         minColumns = columns,
                     )
                     LazyVerticalGrid(
@@ -90,10 +89,10 @@ fun CollectTab(
                         columns = GridCells.Fixed(gridColumns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 12.dp + navStart,
-                            end = 12.dp,
-                            top = 12.dp,
-                            bottom = 8.dp + navBottom,
+                            start = 16.dp + navStart,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = 16.dp + navBottom,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -147,7 +146,15 @@ private fun CollectCard(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 // 全幅海报无白卡：同款 1dp outline 描边定边界，不加内距。
-                .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(cornerRadius)),
+                .border(
+                    width = if (editMode && selected) 2.dp else 1.dp,
+                    color = if (editMode && selected) {
+                        Md3Theme.colorScheme.primary
+                    } else {
+                        Md3Theme.colorScheme.outline
+                    },
+                    shape = RoundedCornerShape(cornerRadius),
+                ),
             cornerRadius = cornerRadius,
             colors = CardDefaults.defaultColors(
                 color = Color.Transparent,
@@ -165,37 +172,37 @@ private fun CollectCard(
                     selected = selected,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp),
+                        .padding(8.dp),
                 )
             }
             if (unavailable) {
                 Text(
                     text = stringResource(Res.string.source_unavailable),
-                    style = Md3Theme.textStyles.footnote2,
+                    style = Md3Theme.textStyles.labelSmall,
                     color = Color.White,
                     maxLines = 1,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         // 编辑态左上已被 26dp 选择框占位，角标下移避让不重叠：
                         // top = 6dp 内距 + 26dp 本体 + 4dp 间隙；非编辑态与选择框同为 6dp。
-                        .padding(start = 6.dp, top = if (editMode) 36.dp else 6.dp)
-                        .squircleClip(8.dp)
+                        .padding(start = 8.dp, top = if (editMode) 40.dp else 8.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(Md3Theme.colorScheme.error)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             }
         }
         Text(
             text = item.name ?: "",
-            style = Md3Theme.textStyles.title4,
+            style = Md3Theme.textStyles.titleSmallEmphasized,
             color = Md3Theme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 6.dp),
+                .padding(top = 8.dp),
         )
     }
 }

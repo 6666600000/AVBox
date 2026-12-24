@@ -52,8 +52,8 @@ fun DanmuSettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 12.dp))
-                .padding(top = topPad, bottom = 12.dp),
+                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .padding(top = topPad, bottom = 16.dp),
         ) {
             // 组标题同其他设置页 SmallTitle 形态；文案复用现有
             // 字符串（无专用分组文案资源，见汇报未完成项）。

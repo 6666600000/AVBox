@@ -17,7 +17,12 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge as M3Badge
 import androidx.compose.material3.BadgedBox as M3BadgedBox
 import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
+import androidx.compose.material3.FilledIconButton as M3FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButton
 import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.IconButton as M3IconButton
+import androidx.compose.material3.IconButtonDefaults as M3IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton as M3OutlinedIconButton
 import androidx.compose.material3.LocalContentColor as M3LocalContentColor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -259,11 +264,11 @@ fun Icon(
 }
 
 /**
- * 图标按钮：material3 IconButton 强制 48dp 触控盒会撑大存量
- * 40dp 布局，故用 foundation clickable 自组——最小宽高与圆角
- * 按参数（默认 40×40 全圆），backgroundColor 非 Unspecified
- * 时填面，ripple 走 material3。holdDownState 以 8% 状态层
- * 近似存量按压保持态。
+ * 图标按钮：MD3 触控 48dp。默认几何走原生 IconButton
+ * （state layer/形变/disabled 派生全原生）；显式传
+ * backgroundColor 时走 FilledTonal 语义面（灰面填充），
+ * 显式改 minWidth/minHeight/cornerRadius 的存量调用点
+ * 保持参数几何 + ripple。holdDownState 以 8% 状态层近似。
  */
 @Composable
 fun IconButton(
@@ -277,6 +282,30 @@ fun IconButton(
     minWidth: Dp = IconButtonDefaults.MinWidth,
     content: @Composable () -> Unit,
 ) {
+    val defaultGeometry = minWidth == IconButtonDefaults.MinWidth &&
+        minHeight == IconButtonDefaults.MinHeight &&
+        cornerRadius == IconButtonDefaults.CornerRadius
+    if (defaultGeometry && !holdDownState) {
+        if (backgroundColor == Color.Unspecified) {
+            M3IconButton(
+                onClick = onClick,
+                modifier = modifier,
+                enabled = enabled,
+                content = content,
+            )
+        } else {
+            M3FilledTonalIconButton(
+                onClick = onClick,
+                modifier = modifier,
+                enabled = enabled,
+                colors = M3IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = backgroundColor,
+                ),
+                content = content,
+            )
+        }
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(cornerRadius)
     val stateLayer = if (holdDownState) {
@@ -309,13 +338,66 @@ fun IconButton(
     }
 }
 
-object IconButtonDefaults {
-    val MinWidth = 40.dp
-    val MinHeight = 40.dp
-    val CornerRadius = 40.dp
+/** Filled IconButton（primary 容器档，全规范批 2 新增变体）。 */
+@Composable
+fun FilledIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    M3FilledIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
 }
 
-/** 分组小标题：subtitle 字阶，默认内距 28×8（与卡内文字列对齐）。 */
+/** FilledTonal IconButton（灰面档，全规范批 2 新增变体）。 */
+@Composable
+fun FilledTonalIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    M3FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = M3IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = Md3Theme.colorScheme.surfaceContainerHigh,
+            contentColor = Md3Theme.colorScheme.onSurface,
+        ),
+        content = content,
+    )
+}
+
+/** Outlined IconButton（全规范批 2 新增变体）。 */
+@Composable
+fun OutlinedIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    M3OutlinedIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
+}
+
+object IconButtonDefaults {
+    /** MD3 触控目标 48dp。 */
+    val MinWidth = 48.dp
+    val MinHeight = 48.dp
+    val CornerRadius = 48.dp
+}
+
+/** 分组小标题：titleSmall 14 Medium，默认横内距 16（MD3 compact 边距）。 */
 @Composable
 fun SmallTitle(
     text: String,
@@ -326,13 +408,13 @@ fun SmallTitle(
     Text(
         text = text,
         modifier = modifier.padding(insideMargin),
-        style = Md3Theme.textStyles.subtitle,
+        style = Md3Theme.textStyles.titleSmall,
         color = textColor,
     )
 }
 
 object SmallTitleDefaults {
-    val InsideMargin = PaddingValues(horizontal = 28.dp, vertical = 8.dp)
+    val InsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 }
 
 @Composable
@@ -345,7 +427,8 @@ fun HorizontalDivider(
 }
 
 object DividerDefaults {
-    val Thickness = 0.75.dp
+    /** MD3 Divider 1dp outlineVariant。 */
+    val Thickness = 1.dp
 
     val DividerColor: Color
         @Composable
@@ -353,7 +436,7 @@ object DividerDefaults {
         get() = Md3Theme.colorScheme.dividerLine
 }
 
-/** 下拉行尾箭头（RowScope 接收者同存量）：ChevronForward 20dp。 */
+/** 下拉行尾箭头（RowScope 接收者同存量）：ChevronForward 24dp。 */
 @Composable
 fun RowScope.DropdownArrowEndAction(
     actionColor: Color,
@@ -365,7 +448,7 @@ fun RowScope.DropdownArrowEndAction(
         tint = actionColor,
         modifier = modifier
             .align(Alignment.CenterVertically)
-            .size(20.dp),
+            .size(24.dp),
     )
 }
 
@@ -413,7 +496,7 @@ object BadgeDefaults {
         get() = Md3Theme.colorScheme.onError
 }
 
-/** 圆形底（内部共用）：搜索清除钮等。 */
+/** 圆形底（内部共用）：搜索清除钮等。触控 48dp、视觉圆 24dp。 */
 @Composable
 internal fun CircleIconButton(
     onClick: () -> Unit,
@@ -425,20 +508,26 @@ internal fun CircleIconButton(
 ) {
     Box(
         modifier = modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(containerColor, CircleShape)
+            .size(48.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(),
+                indication = ripple(bounded = false, radius = 24.dp),
                 role = Role.Button,
                 onClickLabel = contentDescription,
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
     ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(containerColor, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                content()
+            }
         }
     }
 }

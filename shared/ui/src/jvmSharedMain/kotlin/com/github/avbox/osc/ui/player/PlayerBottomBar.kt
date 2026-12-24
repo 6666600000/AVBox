@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -63,21 +67,33 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
-import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
-import com.github.avbox.osc.ui.md3glass.GlassPopupItem
-import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
-import com.github.avbox.osc.ui.md3glass.glassPanel
-import com.github.avbox.osc.ui.md3glass.GlassDefaults
-import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
-import com.github.avbox.osc.ui.md3glass.GlassShape
+import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
+import com.github.avbox.osc.ui.md3host.tonalPanel
+import com.github.avbox.osc.ui.md3host.TonalDefaults
+import com.github.avbox.osc.ui.md3host.EdgeStrokes
+import com.github.avbox.osc.ui.md3host.TonalShape
 import androidx.compose.ui.draw.clip
 
 private const val SEEK_MAX = 1000
 
+private fun formatSeekMs(ms: Long): String {
+    val totalSec = (ms / 1000).coerceAtLeast(0)
+    val h = totalSec / 3600
+    val m = (totalSec % 3600) / 60
+    val s = totalSec % 60
+    return if (h > 0) {
+        "$h:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
+    } else {
+        "${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
+    }
+}
+
 private const val SEEK_STEP_MS = 10_000L
 
-private val PreviewPlayPauseBox = 40.dp
+private val PreviewPlayPauseBox = 48.dp
 
 private const val SEEK_TRACK_DIM = 8f
 
@@ -98,7 +114,7 @@ fun PlayerBottomBar(
     val bottomPad = if (state.previewMode) {
         (16.dp + playerDim(PlayerDims.VS_30) / 2 - PreviewPlayPauseBox / 2).coerceAtLeast(0.dp)
     } else {
-        6.dp
+        8.dp
     }
     Column(
         modifier
@@ -110,7 +126,7 @@ fun PlayerBottomBar(
                     1f to Color.Black.copy(alpha = 0.7f),
                 )
             )
-            .padding(start = edge, end = edge, top = 10.dp, bottom = bottomPad)
+            .padding(start = edge, end = edge, top = 8.dp, bottom = bottomPad)
     ) {
         if (!state.previewMode && !state.inlineMode) {
             Box(
@@ -123,7 +139,10 @@ fun PlayerBottomBar(
                         Text(
                             text = state.netSpeedTopRight,
                             color = seekOnSurface,
-                            style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
+                            style = playerTextStyle(PlayerDims.TS_20).copy(
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum",
+                            ),
                             maxLines = 1,
                         )
                     }
@@ -137,7 +156,7 @@ fun PlayerBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
-                size = if (state.previewMode) TopBarActionSize else playerDim(PlayerDims.VS_70),
+                size = if (state.previewMode) TopBarActionSize else maxOf(48.dp, playerDim(PlayerDims.VS_70)),
                 iconSize = if (state.previewMode) TopBarActionIconSize else playerDim(PlayerDims.VS_40),
                 spread = true,
                 showCast = showCast,
@@ -148,7 +167,7 @@ fun PlayerBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(
                 end = when {
-                    state.previewMode -> 44.dp
+                    state.previewMode -> 48.dp
                     state.inlineMode -> TopBarActionSize + playerDim(PlayerDims.VS_10)
                     else -> 0.dp
                 },
@@ -192,7 +211,7 @@ fun PlayerBottomBar(
             PlayerActionRow(
                 state = state,
                 actions = actions,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
 
@@ -200,7 +219,7 @@ fun PlayerBottomBar(
             val parseList = remember(state.parseListVersion) { ParseListSource.provider() }
             val parseRowState = rememberLazyListState()
             Row(
-                Modifier.padding(top = 6.dp),
+                Modifier.padding(top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -217,12 +236,28 @@ fun PlayerBottomBar(
                 ) {
                     items(parseList.size) { index ->
                         val item = parseList[index]
-                        PlayerMenuButton(
-                            item.name.orEmpty(),
-                            onClick = { actions.onParseSelected(index) },
-                            textColor = if (item.isDefault) rememberPlayerDarkColors().primary else Color.White,
-                            textSizeMm = PlayerDims.TS_20,
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    if (item.isDefault) {
+                                        Md3Theme.colorScheme.secondaryContainer
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                ),
+                        ) {
+                            PlayerMenuButton(
+                                item.name.orEmpty(),
+                                onClick = { actions.onParseSelected(index) },
+                                textColor = if (item.isDefault) {
+                                    Md3Theme.colorScheme.onSecondaryContainer
+                                } else {
+                                    Color.White
+                                },
+                                textSizeMm = PlayerDims.TS_20,
+                            )
+                        }
                     }
                 }
             }
@@ -236,7 +271,7 @@ private fun PlayerActionRow(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    val actionBox = playerDim(PlayerDims.VS_70)
+    val actionBox = maxOf(48.dp, playerDim(PlayerDims.VS_70))
     val actionIcon = playerDim(PlayerDims.VS_40)
     Row(
         modifier.fillMaxWidth(),
@@ -279,11 +314,11 @@ private fun PlayerTransportRow(
     modifier: Modifier = Modifier,
 ) {
     val preferredGap = playerDim(PlayerDims.VS_12)
-    val preferred = playerDim(PlayerDims.VS_70)
+    val preferred = maxOf(48.dp, playerDim(PlayerDims.VS_70))
     BoxWithConstraints(modifier) {
         // 触控面官方档 >=40dp：宽度不足时先收间距保 box 40dp，
         // 总宽连 5x40 都放不下才等分缩小（不溢出挤压右侧按钮）。
-        val minTouch = 40.dp
+        val minTouch = 48.dp
         val gap = if (maxWidth >= minTouch * TRANSPORT_COUNT) {
             minOf(
                 preferredGap,
@@ -394,11 +429,11 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
         Modifier.size(box).playerPressEffect(onTap = { open = !open }),
         contentAlignment = Alignment.Center,
     ) {
-        // 倍速菜单走官方 GlassPopup（经 AnchoredMenu 根宿主，
-        // 无宿主时其全屏 Popup 回退渲染同一 GlassPopup）：
+        // 倍速菜单走官方 Md3MenuPopup（经 AnchoredMenu 根宿主，
+        // 无宿主时其全屏 Popup 回退渲染同一 Md3MenuPopup）：
         // popup 60dp 材质、Small 描边、SafeMargin 12dp、入/退场
         // morph、sizing 全官方（宽 200-288dp、maxHeight 416dp），
-        // 行用官方 GlassPopupItem（项高 44dp、选中勾 + primary）。
+        // 行用官方 Md3MenuItem（项高 44dp、选中勾 + primary）。
         // 锚点取钮顶末角 + Alignment.End，面板右缘对齐钮右缘
         // 向左展开，放不下由官方 placement 翻到锚点上方。
         // themeWrapper 使材质/描边/底色与行色恒深色（视频之上
@@ -408,7 +443,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
             AnchoredMenu(
                 expanded = open && state.controlsVisible,
                 onDismissRequest = { open = false },
-                sizing = GlassPopupSizing(),
+                sizing = Md3MenuSizing(),
                 horizontalAlignment = Alignment.End,
                 // 上开菜单：锚点上移 8dp，弹窗底与倍速钮顶留间隙。
                 anchorOffset = (-8).dp,
@@ -416,12 +451,12 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
             ) {
                 Column(
                     modifier = Modifier.widthIn(
-                        min = GlassPopupDefaults.MinWidth,
-                        max = GlassPopupDefaults.MaxWidth,
+                        min = Md3MenuDefaults.MinWidth,
+                        max = Md3MenuDefaults.MaxWidth,
                     ),
                 ) {
                     SpeedOptions.forEach { option ->
-                        GlassPopupItem(
+                        Md3MenuItem(
                             text = speedLabel(option),
                             selected = option == state.playbackSpeed,
                             onClick = {
@@ -443,8 +478,8 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
 }
 
 // 信息胶囊玻璃：官方 bar 档（同 HintPill）——material 经
-// GlassNavigationBarDefaults.material dynamic 染色、style 固定
-// GlassDefaults.Style、Middle 描边（bar 档官方档位，
+// Md3NavigationBarDefaults.material dynamic 染色、style 固定
+// TonalDefaults.Style、Middle 描边（bar 档官方档位，
 // 恒深色经官方 forTheme(isDark=true) 取 Middle 档）；整面包 PlayerDarkTheme 使
 // material 恒深色保白字可读，backdrop 恒 null 不采样视频。
 @Composable
@@ -453,16 +488,15 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
     PlayerDarkTheme {
         Row(
             modifier
-                .glassPanel(
-                    backdrop = null,
-                    shape = GlassShape(999.dp),
-                    style = GlassDefaults.Style,
+                .tonalPanel(
+                    shape = TonalShape(999.dp),
+                    style = TonalDefaults.Style,
                     alpha = 1f,
-                    material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassEdgeStrokes.forTheme(isDark = true),
+                    material = Md3NavigationBarDefaults.material(),
+                    stroke = EdgeStrokes.forTheme(isDark = true),
                     shading = false,
                     fallback = Modifier
-                        .clip(GlassShape(999.dp))
+                        .clip(TonalShape(999.dp))
                         .background(darkColors.surfaceContainer),
                 )
                 .padding(
@@ -525,8 +559,9 @@ private fun PlayerSeekRow(
     // 松手随直径回落淡出。旧实现算了半径却从未绘制（死变量）。
     val thumbNormalDp = playerDim(SEEK_THUMB_DIM)
     val thumbActiveDp = playerDim(SEEK_THUMB_ACTIVE_DIM)
+    // 竖 pill thumb：高 24 拖动 32（批 6 E3），宽 4。
     val thumbDiameterDp = animateFloatAsState(
-        targetValue = if (thumbActive) thumbActiveDp.value else thumbNormalDp.value,
+        targetValue = if (thumbActive) 32f else 24f,
         animationSpec = motionFastSpatialSpec<Float>(),
         label = "seekThumbDiameter",
     ).value
@@ -540,9 +575,28 @@ private fun PlayerSeekRow(
         else -> 0f
     }.coerceIn(0f, 1f)
     val seekDescription = stringResource(Res.string.player_seek_progress)
+    val wavePhase = if (state.playbackActive) {
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(
+            label = "seekWave",
+        )
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * kotlin.math.PI).toFloat(),
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(
+                    1200,
+                    easing = androidx.compose.animation.core.LinearEasing,
+                ),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+            ),
+            label = "seekWavePhase",
+        ).value
+    } else {
+        0f
+    }
 
     var seekModifier = modifier
-        .height(playerDim(PlayerDims.VS_30))
+        .height(48.dp)
         .semantics {
             contentDescription = seekDescription
             progressBarRangeInfo = ProgressBarRangeInfo(seekFraction, 0f..1f)
@@ -627,7 +681,8 @@ private fun PlayerSeekRow(
     // 未播/缓冲/刻度仍恒深色 onSurface alpha 档。
     val seekOnSurface = Md3Theme.colorScheme.onSurface
     val seekPrimary = Md3Theme.colorScheme.primary
-    Canvas(seekModifier) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = seekModifier) {
+        Canvas(Modifier.fillMaxSize()) {
         val progress: Float = when {
             draggingLocal -> dragProgress
             state.dragging && state.duration > 0 ->
@@ -637,60 +692,57 @@ private fun PlayerSeekRow(
         }
         val buffered: Float =
             if (state.duration > 0) state.bufferedPercent / 100f * SEEK_MAX else 0f
-        val trackHeight = trackHeightDp.toPx()
+        // track 4dp 圆角端点（批 6 E3），触控区外层 48。
+        val trackHeight = 4.dp.toPx()
         val centerY = size.height / 2
-        drawRect(
+        val corner = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2, trackHeight / 2)
+        drawRoundRect(
             color = seekOnSurface.copy(alpha = 0.3f),
             topLeft = Offset(0f, centerY - trackHeight / 2),
             size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
+            cornerRadius = corner,
         )
         if (buffered > 0f) {
-            drawRect(
+            drawRoundRect(
                 color = seekOnSurface.copy(alpha = 0.4f),
                 topLeft = Offset(0f, centerY - trackHeight / 2),
-                size = androidx.compose.ui.geometry.Size(size.width * (buffered / SEEK_MAX), trackHeight),
-                )
+                size = androidx.compose.ui.geometry.Size(
+                    size.width * (buffered / SEEK_MAX), trackHeight,
+                ),
+                cornerRadius = corner,
+            )
         }
-        if (state.duration > 0) {
-            val tickHalfHeight = trackHeight * 0.65f
-            listOf(0f, size.width).forEach { tickX ->
-                drawLine(
-                    color = seekOnSurface,
-                    start = Offset(tickX, centerY - tickHalfHeight),
-                    end = Offset(tickX, centerY + tickHalfHeight),
-                    strokeWidth = 2.dp.toPx(),
-                )
-            }
-            state.introSkip.segments.forEach { segment ->
-                val tickPositions = if (segment.kind == SkipSegmentKind.INTRO) {
-                    listOf(segment.startMs, segment.endMs)
-                } else {
-                    listOf(segment.startMs)
-                }
-                tickPositions.forEach { tickMs ->
-                    val tickX = size.width * (tickMs.toFloat() / state.duration)
-                    drawLine(
-                        color = seekOnSurface,
-                        start = Offset(tickX, centerY - tickHalfHeight),
-                        end = Offset(tickX, centerY + tickHalfHeight),
-                        strokeWidth = 2.dp.toPx(),
-                    )
-                }
-            }
-        }
-        // 加强版波浪进度：已播段正弦波（振幅 4dp、波长 28dp、
-        // 线宽 5dp 主色），终点与拇指同心。
         val progressX = size.width * (progress / SEEK_MAX)
-        val waveAmpPx = 4.dp.toPx()
-        val waveLengthPx = 28.dp.toPx()
+        // stop indicator 小圆点：起点/终点/跳过段（替代竖 tick）。
+        if (state.duration > 0) {
+            val stopXs = mutableListOf(2.dp.toPx(), size.width - 2.dp.toPx())
+            state.introSkip.segments.forEach { segment ->
+                stopXs += size.width * (segment.startMs.toFloat() / state.duration)
+                if (segment.kind == SkipSegmentKind.INTRO) {
+                    stopXs += size.width * (segment.endMs.toFloat() / state.duration)
+                }
+            }
+            stopXs.forEach { x ->
+                drawCircle(
+                    color = seekOnSurface,
+                    radius = 2.dp.toPx(),
+                    center = Offset(x.coerceIn(2.dp.toPx(), size.width - 2.dp.toPx()), centerY),
+                )
+            }
+        }
+        // 已播波浪：振幅 3dp、波长 24dp、线宽 4dp，播放相位动画。
+        val waveAmpPx = 3.dp.toPx()
+        val waveLengthPx = 24.dp.toPx()
         fun waveY(x: Float): Float =
             centerY + waveAmpPx * kotlin.math.sin(
-                2.0 * kotlin.math.PI * x / waveLengthPx,
+                2.0 * kotlin.math.PI * x / waveLengthPx - wavePhase,
             ).toFloat()
-        if (progress > 0f) {
+        val gapPx = 4.dp.toPx()
+        val waveEndX = (progressX - gapPx).coerceAtLeast(0f)
+        if (progress > 0f && waveEndX > 0f) {
             val wavePath = Path()
             var waveX = 0f
-            while (waveX <= progressX) {
+            while (waveX <= waveEndX) {
                 if (waveX == 0f) {
                     wavePath.moveTo(waveX, waveY(waveX))
                 } else {
@@ -698,23 +750,57 @@ private fun PlayerSeekRow(
                 }
                 waveX += 2f
             }
-            wavePath.lineTo(progressX, waveY(progressX))
+            wavePath.lineTo(waveEndX, waveY(waveEndX))
             drawPath(
                 path = wavePath,
                 color = seekPrimary,
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
             )
         }
-        // 拇指常显主色圆（拖动放大动画保留），圆心落在波浪
-        // 终点、钳在轨道内不被裁切。
-        val thumbRadius = maxOf(thumbDiameterDp, 16f).dp.toPx() / 2f
+        // 竖 pill thumb 4×24（拖动 32），固定中线不跟波浪。
+        val thumbWidthPx = 4.dp.toPx()
+        val thumbHeightPx = thumbDiameterDp.dp.toPx()
         val thumbCenterX = progressX
-            .coerceIn(thumbRadius, (size.width - thumbRadius).coerceAtLeast(thumbRadius))
-        drawCircle(
+            .coerceIn(thumbWidthPx / 2, (size.width - thumbWidthPx / 2).coerceAtLeast(thumbWidthPx / 2))
+        drawRoundRect(
             color = seekPrimary,
-            radius = thumbRadius,
-            center = Offset(thumbCenterX, waveY(progressX)),
+            topLeft = Offset(thumbCenterX - thumbWidthPx / 2, centerY - thumbHeightPx / 2),
+            size = androidx.compose.ui.geometry.Size(thumbWidthPx, thumbHeightPx),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                thumbWidthPx / 2, thumbWidthPx / 2,
+            ),
         )
+        }
+        // value indicator：拖动时 thumb 上方时间 pill。
+        if (thumbActive && state.duration > 0) {
+            val targetMs = (seekFraction * state.duration).toLong()
+            val label = formatSeekMs(targetMs)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .offset {
+                        val w = 72.dp.roundToPx()
+                        val total = maxWidth.roundToPx()
+                        val x = (seekFraction * total).toInt()
+                        androidx.compose.ui.unit.IntOffset(
+                            x = (x - w / 2).coerceIn(0, (total - w).coerceAtLeast(0)),
+                            y = (-40).dp.roundToPx(),
+                        )
+                    }
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Md3Theme.colorScheme.inverseSurface)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = Md3Theme.textStyles.labelMedium.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = Md3Theme.colorScheme.inverseOnSurface,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

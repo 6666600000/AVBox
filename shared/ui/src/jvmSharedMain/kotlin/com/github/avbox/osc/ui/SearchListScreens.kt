@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardStyle
+import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.page.SearchSourceResult
@@ -67,7 +68,7 @@ fun SearchListResults(
         modifier = Modifier
             .fillMaxSize()
             .clearFocusOnDrag(focusManager),
-        contentPadding = PaddingValues(top = topPad - 4.dp, bottom = 12.dp),
+        contentPadding = PaddingValues(top = topPad, bottom = 16.dp),
     ) {
         if (running || done.size > 1) {
             item(key = "search_leading") {
@@ -77,21 +78,21 @@ fun SearchListResults(
                         LinearProgressIndicator(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
                     if (done.size > 1) {
                         val chipKeys = remember(done) { done.uniqueLazyKeys { it.sourceKey.orEmpty() } }
                         LazyRow(
                             modifier = Modifier
-                                .padding(top = if (running) 0.dp else 12.dp)
+                                .padding(top = if (running) 0.dp else 16.dp)
                                 .mouseDragScroll(chipRowState),
                             state = chipRowState,
-                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             item(key = "filter_all") {
-                                MiuixFilterChip(
+                                Md3FilterChip(
                                     selected = selectedSource == null,
                                     onClick = { onSelectSource(null) },
                                     label = stringResource(Res.string.common_all),
@@ -99,7 +100,7 @@ fun SearchListResults(
                                 )
                             }
                             itemsIndexed(done, key = { index, _ -> chipKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
-                                MiuixFilterChip(
+                                Md3FilterChip(
                                     selected = selectedSource == result.sourceKey,
                                     onClick = {
                                         onSelectSource(
@@ -116,49 +117,33 @@ fun SearchListResults(
             }
         }
         itemsIndexed(shown, key = { index, _ -> shownKeys.getOrElse(index) { "__idx_$index" } }) { index, result ->
-            Column(modifier = Modifier.padding(top = 12.dp)) {
+            Column(modifier = Modifier.padding(top = 16.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = displaySiteName(result.sourceName, commonPrefix),
-                        style = Md3Theme.textStyles.headline1,
-                        fontWeight = FontWeight.Medium,
+                        style = Md3Theme.textStyles.titleLarge,
                         color = Md3Theme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(Md3Theme.colorScheme.secondaryVariant)
-                            .clickable {
-                                onOpenAll(result.videos, result.sourceName)
-                            }
-                            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.common_all),
-                            style = Md3Theme.textStyles.body2,
-                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                        )
-                        Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
-                            contentDescription = null,
-                            tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    Md3Chip(
+                        label = stringResource(Res.string.common_all),
+                        selected = false,
+                        selectable = false,
+                        capsule = true,
+                        onClick = { onOpenAll(result.videos, result.sourceName) },
+                    )
                 }
                 val rowState = rememberLazyListState()
                 val videoKeys = remember(result.videos) { result.videos.uniqueLazyKeys { it.id.orEmpty() } }
                 LazyRow(
                     state = rowState,
                     modifier = Modifier.mouseDragScroll(rowState),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     itemsIndexed(

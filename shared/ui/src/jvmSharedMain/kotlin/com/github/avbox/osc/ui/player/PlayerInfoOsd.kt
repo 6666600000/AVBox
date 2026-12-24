@@ -28,10 +28,10 @@ import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassDialogDefaults
-import com.github.avbox.osc.ui.md3glass.glassPanel
-import com.github.avbox.osc.ui.md3glass.GlassDefaults
-import com.github.avbox.osc.ui.md3glass.GlassShape
+import com.github.avbox.osc.ui.md3host.Md3DialogDefaults
+import com.github.avbox.osc.ui.md3host.tonalPanel
+import com.github.avbox.osc.ui.md3host.TonalDefaults
+import com.github.avbox.osc.ui.md3host.TonalShape
 import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
@@ -44,17 +44,17 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
     val visible = state.infoOsdVisible
     val edge = playerEdgePadding()
     // 圆角取播放器面板档 VS_12，四角一致（原顶角直角贴边退役）。
-    val corner = playerDim(PlayerDims.VS_12)
-    val padH = playerDim(PlayerDims.VS_12)
-    val padV = playerDim(PlayerDims.VS_10)
-    val gap = playerDim(PlayerDims.VS_5)
-    val columnGap = playerDim(PlayerDims.VS_30)
-    val labelGap = playerDim(PlayerDims.VS_15)
+    val corner = 16.dp
+    val padH = 16.dp
+    val padV = 16.dp
+    val gap = 8.dp
+    val columnGap = 32.dp
+    val labelGap = 16.dp
     val lineSize = playerTextSize(PlayerDims.TS_18)
     val landscape = screenOrientationLandscape()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val baseStyle = Md3Theme.textStyles.footnote1
+    val baseStyle = Md3Theme.textStyles.bodySmall
     val leftLabels = state.infoOsdLeft.map { it.first }
     val rightLabels = state.infoOsdRight.map { it.first }
     val leftLabelWidth = remember(measurer, density, lineSize, baseStyle, leftLabels) {
@@ -79,8 +79,8 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
         Modifier
     }
     // OSD 玻璃：官方 dialog 档——material/stroke 经
-    // GlassDialogDefaults dynamic 染色/Small 描边、style 固定
-    // GlassDefaults.Style；整面包 PlayerDarkTheme 使 material
+    // Md3DialogDefaults dynamic 染色/Small 描边、style 固定
+    // TonalDefaults.Style；整面包 PlayerDarkTheme 使 material
     // 恒深色保白字可读，backdrop 恒 null 不采样视频。
     Box(Modifier.align(Alignment.TopStart)) {
     PlayerDarkTheme {
@@ -88,16 +88,15 @@ fun BoxScope.PlayerInfoOsd(state: PlayerUiState, actions: PlayerActions, maxWidt
         modifier = Modifier
             .padding(start = padH, top = padV, end = edge)
             .widthIn(max = maxWidth - edge - padH)
-            .glassPanel(
-                backdrop = null,
-                shape = GlassShape(corner),
-                style = GlassDefaults.Style,
+            .tonalPanel(
+                shape = TonalShape(corner),
+                style = TonalDefaults.Style,
                 alpha = 1f,
-                material = GlassDialogDefaults.material(),
-                stroke = GlassDialogDefaults.stroke(),
+                material = Md3DialogDefaults.material(),
+                stroke = Md3DialogDefaults.stroke(),
                 shading = false,
                 fallback = Modifier
-                    .clip(GlassShape(corner))
+                    .clip(TonalShape(corner))
                     .background(rememberPlayerDarkColors().surfaceContainer),
             )
             .then(tapModifier)
@@ -183,7 +182,7 @@ private fun OsdLabel(text: String, size: TextUnit, modifier: Modifier = Modifier
         modifier = modifier,
         // 标签色走官方摘要色（PlayerDarkTheme 内恒深色档），不再自定 alpha。
         color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-        style = Md3Theme.textStyles.footnote1,
+        style = Md3Theme.textStyles.bodySmall,
         fontSize = size,
         maxLines = 1,
     )
@@ -195,7 +194,7 @@ private fun OsdValue(text: String, size: TextUnit, modifier: Modifier = Modifier
         text = text,
         modifier = modifier,
         color = Md3Theme.colorScheme.onBackground,
-        style = Md3Theme.textStyles.footnote1,
+        style = Md3Theme.textStyles.bodySmall,
         fontSize = size,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,

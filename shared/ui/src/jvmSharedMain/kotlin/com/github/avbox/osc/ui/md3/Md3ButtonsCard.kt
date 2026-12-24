@@ -17,6 +17,11 @@ import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.ButtonDefaults as M3ButtonDefaults
 import androidx.compose.material3.Card as M3Card
 import androidx.compose.material3.CardDefaults as M3CardDefaults
+import androidx.compose.material3.ExtendedFloatingActionButton as M3ExtendedFab
+import androidx.compose.material3.FloatingActionButton as M3Fab
+import androidx.compose.material3.LargeFloatingActionButton as M3LargeFab
+import androidx.compose.material3.MediumFloatingActionButton as M3MediumFab
+import androidx.compose.material3.SmallFloatingActionButton as M3SmallFab
 import androidx.compose.material3.LocalContentColor as M3LocalContentColor
 import androidx.compose.material3.Surface as M3Surface
 import androidx.compose.material3.TextButton as M3TextButton
@@ -28,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -61,17 +67,33 @@ fun Button(
     CompositionLocalProvider(
         LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor,
     ) {
+        // 默认全圆走原生 ButtonShapes 按压形变（Expressive），
+        // 显式传角的存量调用点保持固定圆角。
+        val buttonColors = M3ButtonDefaults.buttonColors(
+            containerColor = colors.color,
+            contentColor = colors.contentColor,
+            disabledContainerColor = colors.disabledColor,
+            disabledContentColor = colors.disabledContentColor,
+        )
+        if (cornerRadius == ButtonDefaults.CornerRadius) {
+            M3Button(
+                onClick = onClick,
+                shapes = M3ButtonDefaults.shapes(),
+                modifier = modifier.sizeIn(minWidth = minWidth, minHeight = minHeight),
+                enabled = enabled,
+                colors = buttonColors,
+                contentPadding = insideMargin,
+                interactionSource = interactionSource,
+                content = content,
+            )
+            return@CompositionLocalProvider
+        }
         M3Button(
             onClick = onClick,
             modifier = modifier.sizeIn(minWidth = minWidth, minHeight = minHeight),
             enabled = enabled,
             shape = RoundedCornerShape(cornerRadius),
-            colors = M3ButtonDefaults.buttonColors(
-                containerColor = colors.color,
-                contentColor = colors.contentColor,
-                disabledContainerColor = colors.disabledColor,
-                disabledContentColor = colors.disabledContentColor,
-            ),
+            colors = buttonColors,
             contentPadding = insideMargin,
             interactionSource = interactionSource,
             content = content,
@@ -89,7 +111,7 @@ fun TextButton(
     minWidth: Dp = ButtonDefaults.MinWidth,
     minHeight: Dp = ButtonDefaults.MinHeight,
     colors: TextButtonColors = ButtonDefaults.textButtonColors(),
-    insideMargin: PaddingValues = ButtonDefaults.InsideMargin,
+    insideMargin: PaddingValues = ButtonDefaults.TextButtonInsideMargin,
     textStyle: TextStyle? = null,
     interactionSource: MutableInteractionSource? = null,
     indication: Indication? = LocalIndication.current,
@@ -126,7 +148,11 @@ object ButtonDefaults {
 
     /** MD3ex 按钮全圆：999 与存量胶囊传参口径一致。 */
     val CornerRadius = 999.dp
-    val InsideMargin = PaddingValues(horizontal = 16.dp, vertical = 13.dp)
+    /** MD3 Button 高 40、横内距 24、纵内距 8、labelLarge 14/20。 */
+    val InsideMargin = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
+
+    /** MD3 TextButton 横内距 12、纵内距 8。 */
+    val TextButtonInsideMargin = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
     /**
      * 次级按钮色：存量 secondaryVariant 面 + onSecondaryVariant 字，
@@ -154,21 +180,23 @@ object ButtonDefaults {
         ButtonColors(color, disabledColor, contentColor, disabledContentColor)
     }
 
+    /** MD3 TextButton：透明容器 + primary 文字 + state layer。 */
     @Composable
     fun textButtonColors(
-        color: Color = Md3Theme.colorScheme.secondaryVariant,
-        disabledColor: Color = Md3Theme.colorScheme.disabledSecondaryVariant,
-        textColor: Color = Md3Theme.colorScheme.onSecondaryVariant,
+        color: Color = Color.Transparent,
+        disabledColor: Color = Color.Transparent,
+        textColor: Color = Md3Theme.colorScheme.primary,
         disabledTextColor: Color = Md3Theme.colorScheme.disabledOnSecondaryVariant,
     ): TextButtonColors = remember(color, disabledColor, textColor, disabledTextColor) {
         TextButtonColors(color, disabledColor, textColor, disabledTextColor)
     }
 
+    /** 同 [textButtonColors]（旧实心档按全规范清除，保留工厂名）。 */
     @Composable
     fun textButtonColorsPrimary(
-        color: Color = Md3Theme.colorScheme.primary,
-        disabledColor: Color = Md3Theme.colorScheme.disabledPrimaryButton,
-        textColor: Color = Md3Theme.colorScheme.onPrimary,
+        color: Color = Color.Transparent,
+        disabledColor: Color = Color.Transparent,
+        textColor: Color = Md3Theme.colorScheme.primary,
         disabledTextColor: Color = Md3Theme.colorScheme.disabledOnPrimaryButton,
     ): TextButtonColors = remember(color, disabledColor, textColor, disabledTextColor) {
         TextButtonColors(color, disabledColor, textColor, disabledTextColor)
@@ -233,32 +261,67 @@ fun Card(
     cornerRadius: Dp = CardDefaults.CornerRadius,
     insideMargin: PaddingValues = CardDefaults.InsideMargin,
     colors: CardColors = CardDefaults.defaultColors(),
-    showIndication: Boolean = false,
+    showIndication: Boolean = true,
     holdDownState: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val clickable = onClick != null || onLongPress != null
-    val interactionSource = remember { MutableInteractionSource() }
-    val clickModifier = if (clickable) {
-        Modifier.combinedClickable(
-            interactionSource = interactionSource,
-            indication = if (showIndication || holdDownState) ripple() else null,
-            role = Role.Button,
-            onClick = { onClick?.invoke() },
-            onLongClick = onLongPress,
-        )
+    // holdDownState（弹窗打开时锚点保持按压态）以 onSurface
+    // 8% 状态层叠容器色近似；可点卡恒有 ripple/state layer
+    // （showIndication 保留签名面，false 不再关反馈，全规范 B3）。
+    val container = if (holdDownState) {
+        Md3Theme.colorScheme.onSurface.copy(alpha = 0.08f).compositeOver(colors.color)
     } else {
-        Modifier
+        colors.color
     }
-    Card(
-        modifier = modifier.then(clickModifier),
-        cornerRadius = cornerRadius,
-        insideMargin = insideMargin,
-        colors = colors,
-        content = content,
+    val cardColors = M3CardDefaults.cardColors(
+        containerColor = container,
+        contentColor = colors.contentColor,
     )
+    val shape = RoundedCornerShape(cornerRadius)
+    val elevation = M3CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val body: @Composable () -> Unit = {
+        CompositionLocalProvider(
+            LocalContentColor provides colors.contentColor,
+            M3LocalContentColor provides colors.contentColor,
+        ) {
+            Column(modifier = Modifier.padding(insideMargin), content = content)
+        }
+    }
+    when {
+        onClick != null && onLongPress == null -> M3Card(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            colors = cardColors,
+            elevation = elevation,
+            content = { body() },
+        )
+        onClick != null || onLongPress != null -> {
+            val interactionSource = remember { MutableInteractionSource() }
+            M3Card(
+                modifier = modifier.combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(),
+                    role = Role.Button,
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongPress,
+                ),
+                shape = shape,
+                colors = cardColors,
+                elevation = elevation,
+                content = { body() },
+            )
+        }
+        else -> M3Card(
+            modifier = modifier,
+            shape = shape,
+            colors = cardColors,
+            elevation = elevation,
+            content = { body() },
+        )
+    }
 }
 
 object CardDefaults {
@@ -348,4 +411,96 @@ fun Surface(
 object SurfaceDefaults {
     val Shape: Shape = RectangleShape
     val ShadowElevation: Dp = 0.dp
+}
+
+/**
+ * FAB 家族（全规范批 2 新增原语）：原生 material3
+ * Small/Medium/Large/Extended，容器 primaryContainer、
+ * 内容 onPrimaryContainer（混合版选中浅容器档），
+ * 形状/形变/状态层走原生 Expressive token。
+ * 现无业务调用点，供骨架/页面批次接入。
+ */
+@Composable
+fun FloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+    contentColor: Color = Md3Theme.colorScheme.onPrimaryContainer,
+    content: @Composable () -> Unit,
+) {
+    M3Fab(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = content,
+    )
+}
+
+@Composable
+fun SmallFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+    contentColor: Color = Md3Theme.colorScheme.onPrimaryContainer,
+    content: @Composable () -> Unit,
+) {
+    M3SmallFab(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = content,
+    )
+}
+
+@Composable
+fun MediumFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+    contentColor: Color = Md3Theme.colorScheme.onPrimaryContainer,
+    content: @Composable () -> Unit,
+) {
+    M3MediumFab(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = content,
+    )
+}
+
+@Composable
+fun LargeFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+    contentColor: Color = Md3Theme.colorScheme.onPrimaryContainer,
+    content: @Composable () -> Unit,
+) {
+    M3LargeFab(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = content,
+    )
+}
+
+@Composable
+fun ExtendedFloatingActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+    contentColor: Color = Md3Theme.colorScheme.onPrimaryContainer,
+    content: @Composable RowScope.() -> Unit,
+) {
+    M3ExtendedFab(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        content = content,
+    )
 }

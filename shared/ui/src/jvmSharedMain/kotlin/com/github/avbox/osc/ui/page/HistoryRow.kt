@@ -54,7 +54,6 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
-import com.github.avbox.osc.ui.md3.squircleClip
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -76,7 +75,15 @@ fun HistoryRow(
         // 加强版卡圆角 28 与封面 16 在 12dp 内距下同心（28-12=16）。
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(28.dp)),
+            .border(
+                width = if (editMode && selected) 2.dp else 1.dp,
+                color = if (editMode && selected) {
+                    Md3Theme.colorScheme.primary
+                } else {
+                    Md3Theme.colorScheme.outline
+                },
+                shape = RoundedCornerShape(28.dp),
+            ),
         cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
             color = Md3Theme.colorScheme.surfaceContainer,
@@ -89,7 +96,7 @@ fun HistoryRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(16.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -107,18 +114,18 @@ fun HistoryRow(
                     altName = item.en,
                     modifier = Modifier
                         .fillMaxSize()
-                        .squircleClip(HistoryPosterCorner),
+                        .clip(RoundedCornerShape(HistoryPosterCorner)),
                 )
                 if (editMode) {
                     SelectCheckbox(
                         selected = selected,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(6.dp),
+                            .padding(8.dp),
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -134,8 +141,7 @@ fun HistoryRow(
                 val watchedLabel = playedPercent?.let { stringResource(Res.string.history_see_percent, it) }
                 Text(
                     text = item.name ?: "",
-                    style = Md3Theme.textStyles.headline1,
-                        fontWeight = FontWeight.Medium,
+                    style = Md3Theme.textStyles.titleMediumEmphasized,
                     color = Md3Theme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -144,7 +150,7 @@ fun HistoryRow(
                     text = listOf(episodeLabel, watchedLabel.orEmpty())
                         .filter { it.isNotEmpty() }
                         .joinToString(HistoryMetaSeparator),
-                    style = Md3Theme.textStyles.body2,
+                    style = Md3Theme.textStyles.bodyMedium,
                     color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -183,14 +189,14 @@ fun HistoryRow(
                                 (item.playIndex + 1).coerceIn(1, eps),
                                 eps,
                             ),
-                            style = Md3Theme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.labelSmall,
                             color = barColor,
                         )
                     } else if (playedPercent != null) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(Res.string.history_watched_percent, (barProgress * 100).roundToInt()),
-                            style = Md3Theme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.labelSmall,
                             color = barColor,
                         )
                     }
@@ -207,7 +213,7 @@ fun HistoryRow(
                 if (metaText.isNotEmpty()) {
                     Text(
                         text = metaText,
-                        style = Md3Theme.textStyles.footnote2,
+                        style = Md3Theme.textStyles.labelSmall,
                         color = if (item.sourceUnavailable) {
                             Md3Theme.colorScheme.error
                         } else {
@@ -218,20 +224,26 @@ fun HistoryRow(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            // 加强版记录卡 cookie 播放徽章（34dp，浅容器面）。
+            Spacer(modifier = Modifier.width(8.dp))
+            // cookie 播放徽章：48 触控面 + 40 视觉（全规范批 5 G11）。
+            Box(
+                modifier = Modifier.size(48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
             CookieBadge(
                 size = HistoryPlayBadgeSize,
-                containerColor = Md3Theme.colorScheme.primaryContainer,
+                containerColor = Md3Theme.colorScheme.secondaryContainer,
+                onClick = onClick,
             ) {
                 Image(
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                     contentDescription = null,
                     colorFilter = ColorFilter.tint(
-                        Md3Theme.colorScheme.onPrimaryContainer,
+                        Md3Theme.colorScheme.onSecondaryContainer,
                     ),
                     modifier = Modifier.size(HistoryPlayIconSize),
                 )
+            }
             }
         }
     }
@@ -241,9 +253,9 @@ fun HistoryRow(
 // 卡内海报圆角 16dp，与卡 28dp 在 12dp 内距下同心；封面 72x96（3:4，源图 2:3 上下共裁约 11%）。
 private val HistoryPosterCorner = 16.dp
 
-private val HistoryPlayBadgeSize = 34.dp
+private val HistoryPlayBadgeSize = 40.dp
 
-private val HistoryPlayIconSize = 22.dp
+private val HistoryPlayIconSize = 24.dp
 
 private const val HistoryMetaSeparator = " · "
 

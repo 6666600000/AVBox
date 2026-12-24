@@ -47,17 +47,15 @@ fun VodCard(
             }
             Text(
                 text = video.name ?: "",
-                style = Md3Theme.textStyles.body2,
+                // titleSmall 14 Medium、左对齐（全规范批 5 G4）。
+                style = Md3Theme.textStyles.titleSmallEmphasized,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                // 剧名居中卡宽（用户拍板）：首页横滑/分区网格/
-                // 搜索/宽屏网格同用 Stacked，一并居中；字号
-                // body2 14sp 两处本就同档不变。
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Start,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 6.dp),
+                    .padding(top = 8.dp),
             )
         }
         return
@@ -81,10 +79,10 @@ fun VodCard(
                         )
                     ),
             )
-            Column(modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)) {
+            Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Text(
                     text = video.name ?: "",
-                    style = Md3Theme.textStyles.body2,
+                    style = Md3Theme.textStyles.titleSmallEmphasized,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -99,7 +97,7 @@ fun VodCard(
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
-                        style = Md3Theme.textStyles.body2,
+                        style = Md3Theme.textStyles.bodySmall,
                         color = Color.White.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

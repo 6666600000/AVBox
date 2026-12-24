@@ -40,19 +40,19 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
-import com.github.avbox.osc.ui.md3glass.glassPanel
-import com.github.avbox.osc.ui.md3glass.GlassDefaults
-import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
-import com.github.avbox.osc.ui.md3glass.GlassShape
+import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
+import com.github.avbox.osc.ui.md3host.tonalPanel
+import com.github.avbox.osc.ui.md3host.TonalDefaults
+import com.github.avbox.osc.ui.md3host.EdgeStrokes
+import com.github.avbox.osc.ui.md3host.TonalShape
 import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.ui.draw.clip
 
 private const val NET_SPEED_CENTER_DELAY_MS = 300L
 
 // 提示胶囊玻璃：官方 bar 档——material 经
-// GlassNavigationBarDefaults.material dynamic 染色取材、style
-// 固定 GlassDefaults.Style、Middle 描边（bar 档官方档位，
+// Md3NavigationBarDefaults.material dynamic 染色取材、style
+// 固定 TonalDefaults.Style、Middle 描边（bar 档官方档位，
 // 恒深色主题经官方 forTheme(isDark=true) 取 Middle 档）。material 按主题判深浅，
 // 故整面包 PlayerDarkTheme（同 PlayerSheets 先例），浅色主题下
 // 亦恒深色面、白字可读；backdrop 恒 null 不采样视频，
@@ -63,19 +63,18 @@ private fun HintPill(modifier: Modifier, content: @Composable RowScope.() -> Uni
     PlayerDarkTheme {
         Row(
             modifier
-                .glassPanel(
-                    backdrop = null,
-                    shape = GlassShape(999.dp),
-                    style = GlassDefaults.Style,
+                .tonalPanel(
+                    shape = TonalShape(999.dp),
+                    style = TonalDefaults.Style,
                     alpha = 1f,
-                    material = GlassNavigationBarDefaults.material(),
-                    stroke = GlassEdgeStrokes.forTheme(isDark = true),
+                    material = Md3NavigationBarDefaults.material(),
+                    stroke = EdgeStrokes.forTheme(isDark = true),
                     shading = false,
                     fallback = Modifier
-                        .clip(GlassShape(999.dp))
+                        .clip(TonalShape(999.dp))
                         .background(darkColors.surfaceContainer),
                 )
-                .padding(horizontal = playerDim(PlayerDims.VS_20), vertical = playerDim(PlayerDims.VS_5)),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -106,12 +105,7 @@ fun PlayerTipLayer(state: PlayerUiState) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (state.tipLoading) {
                 // 全站统一官方默认 30dp 环。
-                CircularProgressIndicator(
-                    colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                        foregroundColor = Color.White,
-                        backgroundColor = Color.White.copy(alpha = 0.2f),
-                    ),
-                )
+                com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
             } else {
                 Icon(
                     painter = painterResource(Res.drawable.ic_warning),
@@ -121,10 +115,10 @@ fun PlayerTipLayer(state: PlayerUiState) {
                 )
             }
             if (state.tipMsg.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = state.tipMsg,
-                    style = Md3Theme.textStyles.body2,
+                    style = Md3Theme.textStyles.bodyMedium,
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp),
@@ -183,13 +177,9 @@ fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVis
     if (!visible) return
     Box(Modifier.fillMaxSize()) {
         // 全站统一官方默认 30dp 环。
-        CircularProgressIndicator(
-            modifier = Modifier.align(Alignment.Center),
-            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                foregroundColor = Color.White,
-                backgroundColor = Color.White.copy(alpha = 0.2f),
-            ),
-        )
+        Box(Modifier.align(Alignment.Center)) {
+            com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
+        }
         if (state.netSpeedTopRight.isNotBlank()) {
             Text(
                 text = state.netSpeedTopRight,
@@ -197,7 +187,7 @@ fun PlayerLoadingLayer(state: PlayerUiState, visible: Boolean = state.loadingVis
                 style = playerTextStyle(PlayerDims.TS_20),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = 25.dp),
+                    .offset(y = 32.dp),
             )
         }
     }

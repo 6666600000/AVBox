@@ -251,6 +251,7 @@
     <string name="logvar_read_failed">日志读取失败</string>
     <string name="logvar_copy_log">复制日志</string>
     <string name="logvar_clear_log">清除日志</string>
+    <string name="logvar_clear_confirm">清除后无法恢复，确定要清除全部日志吗？</string>
     <string name="weekday_mon">周一</string>
     <string name="weekday_tue">周二</string>
     <string name="weekday_wed">周三</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.layout.onSizeChanged
@@ -53,12 +54,13 @@ import androidx.compose.ui.text.TextStyle
 import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
-import com.github.avbox.osc.ui.md3glass.glassPanel
-import com.github.avbox.osc.ui.md3glass.GlassDefaults
-import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
-import com.github.avbox.osc.ui.md3glass.GlassShape
+import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
+import com.github.avbox.osc.ui.md3host.tonalPanel
+import com.github.avbox.osc.ui.md3host.TonalDefaults
+import com.github.avbox.osc.ui.md3host.EdgeStrokes
+import com.github.avbox.osc.ui.md3host.TonalShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -127,11 +129,21 @@ fun PlayerOverlay(
             !state.inlineMode && !state.locked
         ) {
             val playing = state.playbackActive
+            val cookieScale = androidx.compose.animation.core.animateFloatAsState(
+                targetValue = 1f,
+                animationSpec = com.github.avbox.osc.ui.components.motionSpatialSpec(),
+                label = "centerCookieScale",
+            ).value
             CookieBadge(
-                size = 100.dp,
+                size = 96.dp,
                 containerColor = Md3Theme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.Center),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .scale(cookieScale),
                 onClick = actions::onPlayPauseClicked,
+                contentDescription = stringResource(
+                    if (playing) Res.string.common_pause else Res.string.common_play,
+                ),
             ) {
                 Image(
                     painter = painterResource(
@@ -142,7 +154,7 @@ fun PlayerOverlay(
                     contentDescription = stringResource(
                         if (playing) Res.string.common_pause else Res.string.common_play,
                     ),
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(40.dp),
                 )
             }
         }
@@ -181,40 +193,25 @@ fun PlayerOverlay(
                         .align(Alignment.BottomEnd)
                         .padding(end = playerEdgePadding(), bottom = maxHeight * 0.30f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(playerDim(PlayerDims.VS_20)),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val darkColors = rememberPlayerDarkColors()
-                    // 跳过胶囊玻璃：官方 bar 档——material 经
-                    // GlassNavigationBarDefaults.material dynamic
-                    // 染色、style 固定 GlassDefaults.Style、Middle
-                    // 描边（bar 档官方档位，恒深色经官方 forTheme(isDark=true) 取 Middle 档）；
-                    // 包 PlayerDarkTheme 使 material 恒深色
-                    // 保白字可读，backdrop 恒 null 不采样视频；
-                    // 跳过钮带官方 Regular 阴影（glassPanel 默认，同全站玻璃钮）。
-                    PlayerDarkTheme {
+                    // 跳过胶囊：secondaryContainer 浅容器 + 倒计时
+                    // primary alpha 进度层，触控高 >=48（批 6 E4）。
                     Box(
                         Modifier
-                            .glassPanel(
-                                backdrop = null,
-                                shape = GlassShape(999.dp),
-                                style = GlassDefaults.Style,
-                                alpha = 1f,
-                                material = GlassNavigationBarDefaults.material(),
-                                stroke = GlassEdgeStrokes.forTheme(isDark = true),
-                                shading = false,
-                                fallback = Modifier
-                                    .clip(GlassShape(999.dp))
-                                    .background(darkColors.surfaceContainer),
-                            )
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Md3Theme.colorScheme.secondaryContainer)
                             .playerPressEffect(onTap = actions::onSkipSegmentClicked),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             Modifier
                                 .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
-                                        0f to Color.White.copy(alpha = 0.35f),
-                                        countdown to Color.White.copy(alpha = 0.35f),
+                                        0f to Md3Theme.colorScheme.primary.copy(alpha = 0.25f),
+                                        countdown to Md3Theme.colorScheme.primary.copy(alpha = 0.25f),
                                         countdown to Color.Transparent,
                                         1f to Color.Transparent,
                                     ),
@@ -229,25 +226,37 @@ fun PlayerOverlay(
                                     Res.string.player_skip_outro
                                 },
                             ),
-                            color = Color.White,
+                            color = Md3Theme.colorScheme.onSecondaryContainer,
                             style = playerTextStyle(PlayerDims.TS_24)
                                 .copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
                             modifier = Modifier.padding(
-                                horizontal = playerDim(PlayerDims.VS_30),
-                                vertical = playerDim(PlayerDims.VS_12),
+                                horizontal = 20.dp,
+                                vertical = 12.dp,
                             ),
                         )
                     }
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .semantics {
+                                role = Role.Button
+                                onClick {
+                                    dismissedSkipKey = dismissKey
+                                    true
+                                }
+                            }
+                            .playerPressEffect(onTap = { dismissedSkipKey = dismissKey }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "×",
+                            color = Color.White,
+                            style = playerTextStyle(PlayerDims.TS_30)
+                                .copy(fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                        )
                     }
-                    Text(
-                        text = "×",
-                        color = Color.White,
-                        style = playerTextStyle(PlayerDims.TS_30)
-                            .copy(fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                        modifier = Modifier.playerPressEffect(onTap = { dismissedSkipKey = dismissKey }),
-                    )
                 }
             }
         }
@@ -268,7 +277,7 @@ fun PlayerOverlay(
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = playerEdgePadding(), bottom = 5.dp)
+                    .padding(end = playerEdgePadding(), bottom = 8.dp)
                     .size(TopBarActionSize)
                     .playerPressEffect(onTap = actions::onFullscreenClicked),
                 contentAlignment = Alignment.Center,
@@ -386,14 +395,23 @@ fun playerTextStyle(mm: Float): TextStyle {
         mm >= PlayerDims.TS_20 -> Md3Theme.textStyles.body2
         else -> Md3Theme.textStyles.footnote1
     }
-    return role.copy(fontSize = playerTextSize(mm))
+    val size = playerTextSize(mm)
+    val ratio = if (role.fontSize.value > 0f) {
+        role.lineHeight.value / role.fontSize.value
+    } else {
+        1.4f
+    }
+    return role.copy(fontSize = size, lineHeight = size * ratio)
 }
 
 @Composable
 fun playerTextSize(mm: Float): TextUnit {
-    val px = mm * playerMmScale()
+    // fontScale 无障碍缩放（批 6 E2）：px→sp 本会抵消 fontScale，
+    // 先乘 fontScale 使渲染字号随系统字号档缩放；控件 dp 尺寸不变。
+    val density = LocalDensity.current
+    val px = mm * playerMmScale() * density.fontScale
     val safePx = if (px.isFinite()) px.coerceAtLeast(0f) else 0f
-    return with(LocalDensity.current) { safePx.toSp() }
+    return with(density) { safePx.toSp() }
 }
 
 @Composable
@@ -433,7 +451,8 @@ fun PlayerMenuButton(
             if (pressed) Color.White.copy(alpha = 0.16f) else Color.Transparent,
             RoundedCornerShape(playerDim(PlayerDims.VS_12)),
         )
-        .padding(horizontal = playerDim(PlayerDims.VS_10), vertical = playerDim(PlayerDims.VS_5))
+        .heightIn(min = 48.dp)
+        .padding(horizontal = 12.dp, vertical = 8.dp)
     Text(
         text = text,
         color = textColor,

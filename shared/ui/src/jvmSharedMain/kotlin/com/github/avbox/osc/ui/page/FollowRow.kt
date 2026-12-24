@@ -56,16 +56,15 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
-import com.github.avbox.osc.ui.md3.squircleClip
 
 private val ScheduleIconSize = 16.dp
 
-private val ScheduleTextIndent = 22.dp
+private val ScheduleTextIndent = 24.dp
 
 
 private val FollowPosterCorner = 16.dp
 
-private val FollowStatusDotSize = 10.dp
+private val FollowStatusDotSize = 8.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -112,7 +111,15 @@ fun FollowRow(
         // 加强版卡圆角 28 与封面 16 在 12dp 内距下同心（28-12=16）。
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(28.dp)),
+            .border(
+                width = if (editMode && selected) 2.dp else 1.dp,
+                color = if (editMode && selected) {
+                    Md3Theme.colorScheme.primary
+                } else {
+                    Md3Theme.colorScheme.outline
+                },
+                shape = RoundedCornerShape(28.dp),
+            ),
         cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
             color = Md3Theme.colorScheme.surfaceContainer,
@@ -125,7 +132,7 @@ fun FollowRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(16.dp)
                 .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -141,18 +148,18 @@ fun FollowRow(
                     tmdbCacheOnly = true,
                     modifier = Modifier
                         .fillMaxSize()
-                        .squircleClip(FollowPosterCorner),
+                        .clip(RoundedCornerShape(FollowPosterCorner)),
                 )
                 if (editMode) {
                     SelectCheckbox(
                         selected = selected,
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(6.dp),
+                            .padding(8.dp),
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -162,8 +169,7 @@ fun FollowRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = follow.name ?: "",
-                        style = Md3Theme.textStyles.headline1,
-                        fontWeight = FontWeight.Medium,
+                        style = Md3Theme.textStyles.titleMediumEmphasized,
                         color = Md3Theme.colorScheme.onSurfaceContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -198,10 +204,10 @@ fun FollowRow(
                         tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.size(ScheduleIconSize),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = scheduleText,
-                        style = Md3Theme.textStyles.body2,
+                        style = Md3Theme.textStyles.bodyMedium,
                         color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -212,7 +218,7 @@ fun FollowRow(
                         Spacer(modifier = Modifier.width(ScheduleTextIndent))
                         Text(
                             text = stringResource(Res.string.following_update_time, hourText),
-                            style = Md3Theme.textStyles.body2,
+                            style = Md3Theme.textStyles.bodyMedium,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                         )
@@ -229,7 +235,7 @@ fun FollowRow(
                                 traktSchedule.number,
                                 formatTraktAirDate(traktSchedule.airsAtMillis),
                             ),
-                            style = Md3Theme.textStyles.body2,
+                            style = Md3Theme.textStyles.bodyMedium,
                             color = Md3Theme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -272,7 +278,7 @@ fun FollowRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = progressText,
-                            style = Md3Theme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.labelSmall,
                             color = barColor,
                         )
                     }

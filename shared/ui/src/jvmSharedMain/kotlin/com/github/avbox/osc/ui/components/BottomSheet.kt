@@ -22,7 +22,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -51,34 +55,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import com.github.avbox.osc.ui.md3.BasicComponent
-import com.github.avbox.osc.ui.md3glass.Scaffold
-import com.github.avbox.osc.ui.md3glass.Backdrop
-import com.github.avbox.osc.ui.md3glass.BottomSheetDefaults
-import com.github.avbox.osc.ui.md3glass.DialogDefaults
-import com.github.avbox.osc.ui.md3glass.GlassBottomSheet
-import com.github.avbox.osc.ui.md3glass.GlassBottomSheetDefaults
-import com.github.avbox.osc.ui.md3glass.GlassDialog
-import com.github.avbox.osc.ui.md3glass.GlassDialogDefaults
-import com.github.avbox.osc.ui.md3glass.isRuntimeShaderSupported
+import com.github.avbox.osc.ui.md3host.Scaffold
+import com.github.avbox.osc.ui.md3host.BottomSheetDefaults
+import com.github.avbox.osc.ui.md3host.DialogDefaults
+import com.github.avbox.osc.ui.md3host.Md3BottomSheet
+import com.github.avbox.osc.ui.md3host.Md3BottomSheetDefaults
+import com.github.avbox.osc.ui.md3host.Md3Dialog
+import com.github.avbox.osc.ui.md3host.Md3DialogDefaults
+import com.github.avbox.osc.ui.md3host.isRuntimeShaderSupported
 import com.github.avbox.osc.ui.md3.LocalContentColor
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3glass.MiuixPopupUtils
+import com.github.avbox.osc.ui.md3host.PopupUtils
 
 /**
  * 弹窗/抽屉宿主（Miuix 化第 2 项，玻璃全改 A 组）。
  *
- * BOTTOM / CENTER 走官方 miuix-glass [GlassBottomSheet] /
- * [GlassDialog]（0.9.5-rc06）：dialogGlass 60dp 材质（Defaults
- * 内含 dynamicGlassMaterial 染色 α0.72，该函数为 internal，
+ * BOTTOM / CENTER 走官方 miuix-glass [Md3BottomSheet] /
+ * [Md3Dialog]（0.9.5-rc06）：dialogTonal 60dp 材质（Defaults
+ * 内含 tonalMaterial 染色 α0.72，该函数为 internal，
  * 只能经 Defaults 间接取）、描边按官方档位（底抽屉 Middle、
  * 对话框 Small）、黑 20% Scrim
- * （GlassDialogDefaults.ScrimColor）、SheetMotion/DialogMotion
- * .Glass、拖拽关闭、嵌套滚动、预测返回、IME/导航栏 insets
+ * （Md3DialogDefaults.ScrimColor）、SheetMotion/DialogMotion
+ * 、拖拽关闭、嵌套滚动、预测返回、IME/导航栏 insets
  * 全由官方承担。遮罩只留官方 dim/Scrim，自研整页模糊
  * 已删除，不再双重遮罩。
  *
- * Glass* 为 Scaffold-hosted Overlay：必须有 Miuix Scaffold 的
- * MiuixPopupHost 承接。官方接法（example + Scaffold 源码）是
+ * Md3* 为 Scaffold-hosted Overlay：必须有 Miuix Scaffold 的
+ * Md3PopupHost 承接。官方接法（example + Scaffold 源码）是
  * 根 Scaffold 自带 popupHost、Overlay 以默认
  * renderInRootScaffold=true 注册到最外层 Scaffold 的
  * dialogStates/popupStates 列表渲染。本宿主同此：AppThemeHost
@@ -93,13 +96,13 @@ import com.github.avbox.osc.ui.md3glass.MiuixPopupUtils
  * 把页级录制注入内容子树（AppTopBarScaffold/MainScreen/
  * DetailScreen），OverlayRequest 捕获后随请求交给本宿主渲染
  * 时采样——宿主位本身在注入子树之外，直接读恒 null。内容内
- * 玻璃面不读该通道（防自采样，见 GlassTopBar）。无注入
+ * 玻璃面不读该通道（防自采样，见 TonalTopBar）。无注入
  * （播放/直播页叠在视频 SurfaceView 上、AppUpdater 独立窗口、
  * 详情样式二）时为 null，走官方不透明回退（containerColor +
  * 描边 + Scrim），永不采样视频。宿主背景色官方：底抽屉
- * GlassBottomSheetDefaults.containerColor()（浅色灰画布、
+ * Md3BottomSheetDefaults.containerColor()（浅色灰画布、
  * 深色黑画布，白/深卡浮于其上）、对话框
- * GlassDialogDefaults.containerColor()（background）；调用方
+ * Md3DialogDefaults.containerColor()（background）；调用方
  * 显式 containerColor 仍优先（样式二/播放深色面板等）。
  *
  * 保留自研的只有调用方 API 形态决定的机制：调用点以条件
@@ -111,13 +114,13 @@ import com.github.avbox.osc.ui.md3glass.MiuixPopupUtils
  * onDismissFinished 落地。菜单同为栈（MenuHostState，见
  * AnchoredMenu：后开叠上、同 id 原地更新不翻序），经官方
  * PopupLayout 注册根 popupStates，
- * 由 MiuixPopupHost 排在 dialogStates 之后渲染，恒在
+ * 由 Md3PopupHost 排在 dialogStates 之后渲染，恒在
  * 抽屉/对话框之上，且其不可见消费层挡住下层点击穿透。
  * 右侧面板（SheetVariant.RIGHT）：Miuix 官方仓库无右侧抽屉
- * 宿主（example 只有 GlassBottomSheet/GlassDialog），此为
+ * 宿主（example 只有 Md3BottomSheet/Md3Dialog），此为
  * 用户已定的自创容器例外——容器自研（靠屏幕右侧、滑入/
  * 滑出、Scrim、返回关闭），行内仍用官方组件；经官方
- * MiuixPopupUtils.DialogLayout 注册根 dialogStates 渲染，
+ * PopupUtils.DialogLayout 注册根 dialogStates 渲染，
  * 栈序/退场看门狗与底抽屉共用同一 SheetHostState。
  * 横屏大面板（播放选集/参数/线路/弹幕等）走右侧，竖屏
  * 保持官方底抽屉。
@@ -130,8 +133,8 @@ fun AVBoxBottomSheet(
     title: String? = null,
     containerColor: Color? = null,
     isScrollable: Boolean = true,
-    // 纯色容器：不捕获页级 backdrop，GlassBottomSheet 走官方
-    // 不透明回退（GlassBottomSheetDefaults.containerColor()，
+    // 纯色容器：不捕获页级 backdrop，Md3BottomSheet 走官方
+    // 不透明回退（Md3BottomSheetDefaults.containerColor()，
     // 即仓库 BottomSheetDefaults.backgroundColor() 纯色画布），
     // 不再透出海报的玻璃采样底。
     solidContainer: Boolean = false,
@@ -141,7 +144,7 @@ fun AVBoxBottomSheet(
     // 同主题求值，浅色主题下不再黑标题/白容器分裂。
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     // 横屏大面板靠屏幕右侧（自创容器，见文件头）；竖屏保持
-    // 官方 GlassBottomSheet 底抽屉。默认关，普通抽屉不受影响。
+    // 官方 Md3BottomSheet 底抽屉。默认关，普通抽屉不受影响。
     rightInLandscape: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -173,7 +176,7 @@ fun OverlayRequest(
     headerContent: (@Composable () -> Unit)? = null,
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
-    // CENTER 官方槽位：title/summary 直达 GlassDialog 官方
+    // CENTER 官方槽位：title/summary 直达 Md3Dialog 官方
     // title/summary（官方字阶/色），footer 固定在滚动区之下
     // （按钮不随长内容滚动消失）。BOTTOM 的 title 走底抽屉
     // 官方标题槽，footer 同理固定。
@@ -187,6 +190,9 @@ fun OverlayRequest(
     // SheetThemed）：PlayerDialog 传 PlayerDarkTheme 恒深色，
     // 不跟随应用主题。
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
+    // 面板宽体系（批 6 E10）：null=官方对话框 420；播放器面板
+    // 传档位宽（360/440/560），CENTER/RIGHT 均按此钳制。
+    panelMaxWidth: androidx.compose.ui.unit.Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 无上层 SheetHost 时（播放设置路由、AppUpdater 窗口）本地
@@ -197,11 +203,6 @@ fun OverlayRequest(
     // LocalGlassBackdrop）；宿主渲染位在注入子树外，读不到。
     // 纯色容器不捕获，恒 null。模糊抑制状态同理捕获后随请求
     // 交内容子树（渲染位在 SheetHostScaffold 注入之外）。
-    val capturedBackdrop = if (solidContainer) {
-        null
-    } else {
-        LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
-    }
     val capturedBlurSuppression = LocalOverlayBlurSuppression.current
     val parentHost = LocalSheetHost.current
     val localHost = remember { SheetHostState() }
@@ -211,8 +212,8 @@ fun OverlayRequest(
         host.submit(
             SheetRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                dismissible, capturedBackdrop, dialogTitle, dialogSummary,
-                footerContent, content, capturedBlurSuppression, themeWrapper,
+                dismissible, dialogTitle, dialogSummary,
+                footerContent, content, capturedBlurSuppression, themeWrapper, panelMaxWidth,
             ),
         )
     }
@@ -301,7 +302,6 @@ class SheetRequest(
     val variant: SheetVariant,
     val dismissible: Boolean,
     /** 发起点捕获的页级录制 backdrop；null=官方不透明回退。 */
-    val backdrop: Backdrop? = null,
     val dialogTitle: String? = null,
     val dialogSummary: String? = null,
     val footerContent: (@Composable () -> Unit)? = null,
@@ -310,10 +310,11 @@ class SheetRequest(
     val blurSuppression: OverlayBlurSuppressionState? = null,
     /** 主题包装：注册点与渲染 lambda 内双包（见 SheetThemed）。 */
     val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
+    val panelMaxWidth: androidx.compose.ui.unit.Dp? = null,
 )
 
 /**
- * 弹窗栈宿主状态机（同官方 MiuixPopupHost 的 dialogStates
+ * 弹窗栈宿主状态机（同官方 Md3PopupHost 的 dialogStates
  * 列表语义）：请求按提交顺序入栈、后开的叠在先开的之上，
  * 嵌套对话框/抽屉内再开一层不顶替父层；同一 id 的重组更新
  * 原地替换内容、不改变栈序（旧单槽下两个同时组合的请求会
@@ -465,7 +466,7 @@ fun SheetHost(state: SheetHostState) {
     val menuRequests = state.menuHost.requests
     if (entries.isEmpty() && menuRequests.isEmpty()) return
     // 本 Box 只做注册点：抽屉/对话框/菜单的实际渲染全在根
-    // Scaffold 的 MiuixPopupHost（renderInRootScaffold=true），
+    // Scaffold 的 Md3PopupHost（renderInRootScaffold=true），
     // 栈序由官方 dialogStates 注册顺序决定，菜单经 popupStates
     // 排在其后恒在最上。Box 本身不绘制、不消费触摸。
     Box(modifier = Modifier.fillMaxSize()) {
@@ -496,16 +497,16 @@ fun SheetHost(state: SheetHostState) {
 }
 
 /**
- * 菜单注册层：官方 [MiuixPopupUtils.PopupLayout]（同
- * GlassDropdownPreference 内部接法）把 GlassPopup 交根
+ * 菜单注册层：官方 [PopupUtils.PopupLayout]（同
+ * Md3DropdownPreference 内部接法）把 Md3MenuPopup 交根
  * Scaffold popupStates 渲染——排在 dialogStates 之后，菜单
  * 恒在抽屉/对话框之上（旧实现菜单画在 SheetHost 的 Box 里，
  * sheet 改注册根宿主后会被 scrim 盖住）。enableWindowDim=false
  * 时官方 PopupEntry 垫一层不可见全屏消费层，外点只关菜单、
  * 不穿透点击下层页面/抽屉行（嵌套双可点）；返回键由
- * GlassMenuOverlay 自带 BackHandler 处理，故
+ * MenuOverlay 自带 BackHandler 处理，故
  * enableBackHandler=false 防双重消费。visible 在请求存续期
- * 恒 true，开关 morph 由 GlassPopup 的 show 驱动，请求注销
+ * 恒 true，开关 morph 由 Md3MenuPopup 的 show 驱动，请求注销
  * （退场播完）后本层随之卸载。
  */
 @Composable
@@ -520,7 +521,7 @@ private fun SheetEntry(state: SheetHostState, entry: SheetHostState.Entry) {
 @Composable
 private fun MenuPopupHostLayer(request: MenuRequest, backEnabled: Boolean) {
     val visible = remember(request.id) { mutableStateOf(true) }
-    MiuixPopupUtils.PopupLayout(
+    PopupUtils.PopupLayout(
         visible = visible,
         enableWindowDim = false,
         enableBackHandler = false,
@@ -529,7 +530,7 @@ private fun MenuPopupHostLayer(request: MenuRequest, backEnabled: Boolean) {
         renderInRootScaffold = true,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            GlassMenuOverlay(request, backEnabled = backEnabled)
+            MenuOverlay(request, backEnabled = backEnabled)
         }
     }
 }
@@ -550,7 +551,7 @@ fun SheetHostScaffold(content: @Composable () -> Unit) {
 }
 
 /**
- * 官方 GlassBottomSheet/GlassDialog 的正常用法是常驻组合、
+ * 官方 Md3BottomSheet/Md3Dialog 的正常用法是常驻组合、
  * show 由 false→true 触发入场；本宿主是请求出现才挂载，若首帧
  * 直接 show=true，官方内部 visible/slide 状态可能停在未入场态，
  * 表现为只有 Scrim、面板不出现。故挂载首帧先 show=false，
@@ -587,7 +588,7 @@ private fun rememberOfficialSheetShow(
 /**
  * themeWrapper 双包的渲染位一半：BOTTOM/CENTER/RIGHT 宿主
  * renderInRootScaffold=true，内容 lambda 在根 Scaffold 的
- * MiuixPopupHost 组合，注册点外层 wrapper 的
+ * Md3PopupHost 组合，注册点外层 wrapper 的
  * CompositionLocal（Md3Theme 等）不随行。故渲染 lambda
  * 内部（RightPanel DialogLayout 体、SheetRequestContent、
  * headerBottomContent）再应用一次 req.themeWrapper，容器/
@@ -601,7 +602,7 @@ private fun SheetThemed(req: SheetRequest, content: @Composable () -> Unit) {
 }
 
 /**
- * BOTTOM 自渲染标题：官方 GlassBottomSheet 无 titleColor、
+ * BOTTOM 自渲染标题：官方 Md3BottomSheet 无 titleColor、
  * 标题在内容 lambda 外（根宿主位）渲染，wrapper 主题到不了
  * 标题槽。故 wrapper!=null 时官方 title 传 null，改在
  * headerBottomContent 内 wrapper 中自渲染，照 rc06 官方
@@ -612,17 +613,17 @@ private fun SheetThemed(req: SheetRequest, content: @Composable () -> Unit) {
  */
 @Composable
 private fun SheetSelfTitle(title: String) {
+    // 与 Md3BottomSheet 标题槽统一：titleLarge 左对齐。
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp, bottom = 12.dp),
-        contentAlignment = Alignment.Center,
+            .padding(bottom = 12.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
         Text(
             text = title,
-            fontSize = Md3Theme.textStyles.title4.fontSize,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
+            style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Start,
             color = Md3Theme.colorScheme.onSurface,
         )
     }
@@ -631,44 +632,37 @@ private fun SheetSelfTitle(title: String) {
 @Composable
 private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Entry) {
     val req = entry.request
-    val backdrop = req.backdrop
-    GlassBottomSheet(
+    Md3BottomSheet(
         onDismissRequest = { state.requestDismiss(req.id) },
         show = rememberOfficialSheetShow(state, entry),
         // 有页级录制注入才真采样；无注入/视频之上为 null，
         // 走官方不透明回退，永不采样 SurfaceView。根 popupHost
         // 在页级录制层之外渲染，满足官方「backdrop 排除宿主
         // 与 scrim」要求。
-        backdrop = backdrop,
         // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准）；
-        // 高度上限走官方 GlassBottomSheet 内部约束，不再自叠
+        // 高度上限走官方 Md3BottomSheet 内部约束，不再自叠
         // 90% 窗高上限。
         modifier = req.modifier,
         // wrapper 非空时标题改 headerBottomContent 内自渲染
         // （SheetSelfTitle），官方标题槽在 wrapper 外会黑字。
         title = if (req.themeWrapper == null) req.title else null,
         // 官方默认：注册最外层 Scaffold（AppThemeHost 根
-        // Scaffold 的 MiuixPopupHost），不再自带临时 Scaffold。
+        // Scaffold 的 Md3PopupHost），不再自带临时 Scaffold。
         renderInRootScaffold = true,
         sheetMaxWidth = BottomSheetDefaults.maxWidth,
         // 宿主背景色官方：显式 containerColor 优先，否则同
-        // GlassBottomSheet 默认（有 backdrop 且支持 shader 时
-        // background，否则 GlassBottomSheetDefaults 画布色）。
-        containerColor = req.containerColor ?: if (
-            backdrop != null && isRuntimeShaderSupported()
-        ) {
-            Md3Theme.colorScheme.background
-        } else {
-            GlassBottomSheetDefaults.containerColor()
-        },
-        // 描边 Middle（官方 GlassBottomSheetDefaults.stroke）；
-        // material/dimColor 走官方默认（60dp dialogGlass
+        // Md3BottomSheet 默认（有 backdrop 且支持 shader 时
+        // background，否则 Md3BottomSheetDefaults 画布色）。
+        containerColor = req.containerColor
+            ?: Md3BottomSheetDefaults.containerColor(),
+        // 描边 Middle（官方 Md3BottomSheetDefaults.stroke）；
+        // material/dimColor 走官方默认（60dp dialogTonal
         // α0.72 染色、黑 20% Scrim）。
-        stroke = GlassBottomSheetDefaults.stroke(),
+        stroke = Md3BottomSheetDefaults.stroke(),
         onDismissFinished = { state.finish(req.id) },
-        // insideMargin 官方 Glass 档（12dp，存量 24dp 退役；
+        // insideMargin MD3 档（12dp，存量 24dp 退役；
         // 内容自带 padding 不再补偿宿主边距）；outsideMargin 官方。
-        insideMargin = GlassBottomSheetDefaults.InsideMargin,
+        insideMargin = Md3BottomSheetDefaults.InsideMargin,
         outsideMargin = BottomSheetDefaults.outsideMargin,
         allowDismiss = req.dismissible,
         // header 走官方 headerBottomContent 槽（标题行之下固定区），
@@ -693,13 +687,11 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
 @Composable
 private fun OfficialDialog(state: SheetHostState, entry: SheetHostState.Entry) {
     val req = entry.request
-    val backdrop = req.backdrop
-    GlassDialog(
+    Md3Dialog(
         onDismissRequest = { state.requestDismiss(req.id) },
         show = rememberOfficialSheetShow(state, entry),
-        backdrop = backdrop,
         modifier = req.modifier,
-        // 官方默认：注册最外层 Scaffold 的 MiuixPopupHost。
+        // 官方默认：注册最外层 Scaffold 的 Md3PopupHost。
         renderInRootScaffold = true,
         // 官方 title/summary 槽（官方字阶/色）；String 版
         // AVBoxAlertDialog 经此渲染，旧 composable 槽位版
@@ -707,13 +699,13 @@ private fun OfficialDialog(state: SheetHostState, entry: SheetHostState.Entry) {
         title = req.dialogTitle,
         summary = req.dialogSummary,
         // 宿主背景色官方 background；material/stroke/dimColor
-        // 走官方默认（60dp dialogGlass α0.72、Small 描边、
+        // 走官方默认（60dp dialogTonal α0.72、Small 描边、
         // 黑 20% Scrim）。
-        containerColor = req.containerColor ?: GlassDialogDefaults.containerColor(),
+        containerColor = req.containerColor ?: Md3DialogDefaults.containerColor(),
         onDismissFinished = { state.finish(req.id) },
         outsideMargin = DialogDefaults.outsideMargin,
         insideMargin = DialogDefaults.insideMargin,
-        maxWidth = DialogMaxWidth,
+        maxWidth = req.panelMaxWidth ?: DialogMaxWidth,
         // largeScreen 走官方默认（DialogDefaults.isLargeScreen
         // 按窗宽判定：小屏底附着、大屏居中），不再强制居中；
         // minWidth 亦官方（原自创 280dp 退役）。
@@ -727,7 +719,7 @@ private fun OfficialDialog(state: SheetHostState, entry: SheetHostState.Entry) {
  * 右侧面板容器（自创例外，官方无右侧抽屉）：靠屏幕右侧、
  * 圆角/Scrim 对齐官方底抽屉档（BottomSheetDefaults
  * .cornerRadius=28dp、黑 20% Scrim，rc06
- * BottomSheetContentLayout.kt:1365 / GlassDialogDefaults
+ * BottomSheetContentLayout.kt:1365 / Md3DialogDefaults
  * .ScrimColor 口径），经官方 DialogLayout 注册根宿主，
  * 挂载首帧 show=false 下一帧 true（同官方时序防整页
  * 模糊/面板不出现），退场滑出播完 finish、看门狗兜底。行内组件仍官方，内容经 SheetRequestContent
@@ -754,14 +746,14 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
     }
     val slide by animateFloatAsState(
         targetValue = if (show) 0f else 1f,
-        animationSpec = tween(durationMillis = 280),
+        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
         label = "rightPanelSlide",
     )
     PlatformBackHandler(enabled = !entry.closing) { state.requestDismiss(req.id) }
     // DialogLayout 注册 dialogStates 与官方底抽屉同层同序，
     // 菜单（popupStates）仍在其上、嵌套对话框按注册序叠放；
     // 不用 PopupLayout（会把面板抬到菜单层盖住嵌套菜单）。
-    MiuixPopupUtils.DialogLayout(
+    PopupUtils.DialogLayout(
         visible = visible,
         enableWindowDim = false,
         enableAutoLargeScreen = false,
@@ -773,33 +765,41 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
         // 见 SheetThemed），否则深容器+黑标题+浅行分裂。
         SheetThemed(req) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val panelWidth = (maxWidth * 0.36f).coerceIn(300.dp, 420.dp)
-            // Scrim：官方黑 20%，随滑入进度淡入；点按关闭
-            // （不可关闭时 requestDismiss 只回调，旧宿主语义）。
+            val panelWidth = req.panelMaxWidth?.coerceIn(320.dp, 560.dp)
+                ?: (maxWidth * 0.36f).coerceIn(320.dp, 400.dp)
+            // Scrim：MD3 黑 32% 单层（修旧双乘近无遮罩），
+            // 随滑入进度淡入；点按关闭。
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(GlassBottomSheetDefaults.ScrimColor.copy(alpha = 0.2f * (1f - slide)))
+                    .background(
+                        Color.Black.copy(alpha = 0.32f * (1f - slide)),
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) { state.requestDismiss(req.id) },
             )
+            // Side sheet 贴边：全高、仅起始侧圆角 16、
+            // surfaceContainerLow（调用方显式容器色优先）。
             Column(
                 modifier = req.modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 16.dp)
                     .offset(x = panelWidth * slide)
                     .width(panelWidth)
-                    .fillMaxHeight(0.94f)
-                    .clip(RoundedCornerShape(BottomSheetDefaults.cornerRadius))
+                    .fillMaxHeight()
+                    .clip(
+                        RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp),
+                    )
                     .background(
-                        req.containerColor ?: GlassBottomSheetDefaults.containerColor(),
+                        req.containerColor
+                            ?: androidx.compose.material3.MaterialTheme
+                                .colorScheme.surfaceContainerLow,
                     )
                     // 横屏导航栏/挖孔在侧边：内容吃 systemBars
                     // inset 不被压住（官方宿主内部处理，侧面板自加）。
                     .windowInsetsPadding(WindowInsets.systemBars)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
             ) {
                 if (req.title != null || req.headerContent != null) {
                     req.title?.let { panelTitle ->
@@ -810,24 +810,32 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
                         ) {
                             Text(
                                 text = panelTitle,
-                                style = Md3Theme.textStyles.title4,
+                                style = androidx.compose.material3.MaterialTheme
+                                    .typography.titleLarge,
                                 color = Md3Theme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            Text(
-                                text = "×",
-                                style = Md3Theme.textStyles.title3,
-                                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                            Box(
                                 modifier = Modifier
+                                    .size(48.dp)
                                     .clip(RoundedCornerShape(999.dp))
                                     .clickable(
                                         interactionSource = remember { MutableInteractionSource() },
                                         indication = null,
-                                    ) { state.requestDismiss(req.id) }
-                                    .padding(horizontal = 10.dp, vertical = 2.dp),
-                            )
+                                    ) { state.requestDismiss(req.id) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = rememberSymbolPainter(
+                                        Md3Icons.Symbol.Close1,
+                                    ),
+                                    contentDescription = null,
+                                    tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
                         }
                     }
                     req.headerContent?.let { header ->
@@ -867,7 +875,6 @@ private fun SheetRequestLocals(
         LocalSheetHost provides state,
         LocalSheetDismiss provides { state.requestDismiss(req.id) },
         LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
-        LocalSheetBackdrop provides req.backdrop,
         LocalOverlayBlurSuppression provides req.blurSuppression,
         LocalContentColor provides Md3Theme.colorScheme.onSurface,
         content = content,
@@ -876,7 +883,7 @@ private fun SheetRequestLocals(
 
 @Composable
 private fun SheetRequestContent(state: SheetHostState, req: SheetRequest) {
-    // GlassDialog 无 allowDismiss 参数：不可关闭时官方预测返回
+    // Md3Dialog 无 allowDismiss 参数：不可关闭时官方预测返回
     // 手势完成后若 show 保持 true，面板缩放/变暗进度不会复位。
     // 内容内后注册的 BackHandler 先于官方 NavigationBackHandler
     // 消费返回，只回调不关面板（旧宿主语义）；真机手势待验证。

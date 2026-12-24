@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import com.github.avbox.osc.ui.md3glass.GlassMotion
+import com.github.avbox.osc.ui.md3host.Md3Motion
 
 class PlayerPressState {
 
@@ -32,7 +32,7 @@ class PlayerPressState {
     }
 }
 
-// 官方 GlassMotion pressDown/pressUp 口径：按压目标缩放 0.99
+// 官方 Md3Motion pressDown/pressUp 口径：按压目标缩放 0.99
 // （与下方注释一致，旧 0.9 自创值退役）。
 const val PLAYER_PRESS_SCALE = 0.99f
 
@@ -85,14 +85,14 @@ fun Modifier.playerPressEffect(
 }
 
 /**
- * 播放按钮按压缩放：弹簧用 miuix-glass 官方 GlassMotion
+ * 播放按钮按压缩放：弹簧用 miuix-glass 官方 Md3Motion
  * pressDown（0.99/0.15s）/ pressUp（0.99/0.3s）。
  */
 @Composable
 private fun playerPressScaleValue(pressed: Boolean): Float {
     val scale = animateFloatAsState(
         targetValue = if (pressed) PLAYER_PRESS_SCALE else 1f,
-        animationSpec = if (pressed) GlassMotion.pressDown() else GlassMotion.pressUp(),
+        animationSpec = if (pressed) Md3Motion.pressDown() else Md3Motion.pressUp(),
         label = "playerPressScale",
     )
     return scale.value

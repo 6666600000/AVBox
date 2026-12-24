@@ -87,16 +87,16 @@ fun HistoryTab(
                 Box(modifier = Modifier.fillMaxSize())
             } else {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = WindowSize.rowColumns((maxWidth - 24.dp - navStart).value.toInt(), 3)
+                    val columns = WindowSize.rowColumns((maxWidth - 32.dp - navStart).value.toInt(), 3)
                     LazyVerticalGrid(
                         state = listState,
                         columns = GridCells.Fixed(columns),
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            start = 12.dp + navStart,
-                            end = 12.dp,
-                            top = 12.dp,
-                            bottom = 8.dp + navBottom,
+                            start = 16.dp + navStart,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = 16.dp + navBottom,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),

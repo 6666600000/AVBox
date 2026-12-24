@@ -55,6 +55,8 @@ import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.RowListSkeleton
+import com.github.avbox.osc.ui.md3.LoadingIndicator
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
@@ -78,19 +80,17 @@ import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
 import com.github.avbox.osc.ui.md3.Slider
 import com.github.avbox.osc.ui.md3.Surface
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassTextField
+import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.components.miuixGlassBar
+import com.github.avbox.osc.ui.components.tonalBar
 import com.github.avbox.osc.ui.player.PlayerDarkTheme
 import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
-import com.github.avbox.osc.ui.md3.squircleClip
 import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3glass.GlassIconButton
-import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
-import com.github.avbox.osc.ui.md3.squircleBackground
+import com.github.avbox.osc.ui.md3host.TonalIconButton
+import com.github.avbox.osc.ui.md3host.Md3TopAppBarDefaults
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
@@ -101,13 +101,7 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
             .background(background),
     ) {
         when (state.frame.pageState) {
-            PageState.LOADING -> LoadStateBox(
-                state = LoadState.Loading,
-                emptyText = "",
-                errorText = "",
-                retryText = "",
-                modifier = Modifier.fillMaxSize(),
-            )
+            PageState.LOADING -> RowListSkeleton(modifier = Modifier.fillMaxSize())
 
             PageState.EMPTY -> LoadStateBox(
                 state = LoadState.Empty,
@@ -180,10 +174,10 @@ private fun LivePasswordDialog(
         onDismissRequest = onDismiss,
     ) {
         val dismissThen = LocalSheetDismissThen.current
-        // 第四批统一：对话框玻璃面官方 GlassTextField
+        // 第四批统一：对话框玻璃面官方 TonalTextField
         // （state 版，同配置添加对话框）；掩码走官方
         // outputTransformation 等长圆点，真值不变。
-        GlassTextField(
+        TonalTextField(
             state = rememberHoistedTextFieldState(password) { password = it },
             modifier = Modifier.fillMaxWidth(),
             label = stringResource(Res.string.live_password_hint),
@@ -258,33 +252,28 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                // 官方默认 30dp 环（同全站 LoadStateBox）。
-                CircularProgressIndicator()
+                LoadingIndicator(contained = true)
             }
         }
         if (!state.player.snapshotVisible &&
             (state.player.playState == PlayState.PREPARING || state.player.playState == PlayState.BUFFERING)
         ) {
-            CircularProgressIndicator(
+            LoadingIndicator(
+                contained = true,
                 modifier = Modifier.align(Alignment.Center),
-                // 官方默认 30dp 环；视频画面上白配色保留。
-                colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                    foregroundColor = Color.White,
-                    backgroundColor = Color.White.copy(alpha = 0.2f),
-                ),
             )
         }
         if (state.player.resolutionVisible && state.player.resolutionText.isNotEmpty()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(12.dp)
-                    .miuixGlassBar(999.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true, sampleBackdrop = false),
+                    .padding(16.dp)
+                    .tonalBar(999.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true),
             ) {
                 Text(
                     text = state.player.resolutionText,
                     color = Color.White,
-                    style = Md3Theme.textStyles.footnote2,
+                    style = Md3Theme.textStyles.labelSmall,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
@@ -293,13 +282,13 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .miuixGlassBar(16.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true, sampleBackdrop = false),
+                    .tonalBar(16.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true),
             ) {
                 Text(
                     text = hint,
                     color = Color.White,
-                    style = Md3Theme.textStyles.body2,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    style = Md3Theme.textStyles.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
         }
@@ -318,9 +307,9 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
             IconButton(
                 onClick = actions.player.onExitFullscreen,
                 modifier = Modifier.align(Alignment.TopStart),
-                minWidth = 40.dp,
-                minHeight = 40.dp,
-                cornerRadius = 20.dp,
+                minWidth = 48.dp,
+                minHeight = 48.dp,
+                cornerRadius = 24.dp,
             ) {
                 Icon(
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
@@ -342,7 +331,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Schedule),
                     contentDescription = stringResource(Res.string.live_epg),
                     tint = Color.White,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             },
             onClick = actions.onEpgSheetOpen,
@@ -353,7 +342,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Settings),
                     contentDescription = stringResource(Res.string.live_settings),
                     tint = Color.White,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             },
             onClick = actions.onSettingsSheetOpen,
@@ -363,13 +352,13 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
 
 @Composable
 private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
-    // 官方 GlassIconButton 一体（玻璃面/描边/阴影/按压），
+    // 官方 TonalIconButton 一体（玻璃面/描边/阴影/按压），
     // 直径官方 ButtonSize 44dp、字形 28dp（example 玻璃
     // 顶栏钮同档）；视频之上 backdrop=null 不采样
     // SurfaceView，fill 走播放器深色面保白字可读。
-    GlassIconButton(
+    TonalIconButton(
         onClick = onClick,
-        size = GlassTopAppBarDefaults.ButtonSize,
+        size = Md3TopAppBarDefaults.ButtonSize,
         fill = rememberPlayerDarkColors().surfaceContainer,
     ) { icon() }
 }
@@ -385,14 +374,14 @@ private fun TimeshiftBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
             onClick = onTogglePlay,
-            minWidth = 40.dp,
-            minHeight = 40.dp,
-            cornerRadius = 20.dp,
+            minWidth = 48.dp,
+            minHeight = 48.dp,
+            cornerRadius = 24.dp,
         ) {
             Icon(
                 painter = rememberSymbolPainter(
@@ -417,7 +406,7 @@ private fun TimeshiftBar(
         Text(
             text = LiveEpgParser.durationToString(timeshift.position) + " / " + LiveEpgParser.durationToString(timeshift.duration),
             color = Color.White,
-            style = Md3Theme.textStyles.footnote2,
+            style = Md3Theme.textStyles.labelMedium,
             modifier = Modifier.padding(start = 8.dp),
         )
     }
@@ -430,65 +419,64 @@ private fun ChannelInfoSection(
     overlay: LiveOverlayUi,
 ) {
     if (info.name.isEmpty()) return
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .squircleClip(8.dp)
-                    .background(Md3Theme.colorScheme.primaryContainer),
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Md3Theme.colorScheme.secondaryContainer),
             ) {
                 Text(
                     text = info.num.toString(),
-                    style = Md3Theme.textStyles.footnote2,
-                    fontWeight = FontWeight.Normal,
-                    color = Md3Theme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = Md3Theme.textStyles.labelMedium,
+                    color = Md3Theme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = info.name,
-                style = Md3Theme.textStyles.title3,
+                style = Md3Theme.textStyles.titleLarge,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             if (timeshift.isBackState) {
-                Text(text = stringResource(Res.string.live_replaying), style = Md3Theme.textStyles.footnote2, color = Md3Theme.colorScheme.onTertiaryContainer)
+                Text(text = stringResource(Res.string.live_replaying), style = Md3Theme.textStyles.labelMedium, color = Md3Theme.colorScheme.onSurfaceVariantSummary)
             } else {
-                Text(text = stringResource(Res.string.live_on_air), style = Md3Theme.textStyles.footnote2, color = Md3Theme.colorScheme.primary)
+                Text(text = stringResource(Res.string.live_on_air), style = Md3Theme.textStyles.labelMedium, color = Md3Theme.colorScheme.primary)
             }
             if (info.sourceText.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = info.sourceText, style = Md3Theme.textStyles.footnote2, color = Md3Theme.colorScheme.onSurfaceContainerVariant)
+                Text(text = info.sourceText, style = Md3Theme.textStyles.labelMedium, color = Md3Theme.colorScheme.onSurfaceVariantSummary)
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = info.currentEpgTime + "  " + info.currentEpgTitle,
-            style = Md3Theme.textStyles.footnote1,
+            style = Md3Theme.textStyles.bodyMedium,
             color = Md3Theme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = info.nextEpgTime + "  " + info.nextEpgTitle,
-            style = Md3Theme.textStyles.footnote1,
-            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+            style = Md3Theme.textStyles.bodyMedium,
+            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (overlay.showTimeOn || overlay.showNetSpeedOn) {
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             val parts = ArrayList<String>()
             if (overlay.showTimeOn && overlay.timeText.isNotEmpty()) parts.add(overlay.timeText)
             if (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty()) parts.add(overlay.netSpeedText)
             Text(
                 text = parts.joinToString("  "),
-                style = Md3Theme.textStyles.footnote2,
-                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                style = Md3Theme.textStyles.labelMedium,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
             )
         }
     }
@@ -542,7 +530,7 @@ private fun ChannelListSection(
             Column {
                 SettingsCard(
                     position = position,
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
                     val channel = row.channel
                     if (channel == null) {
@@ -567,7 +555,7 @@ private fun ChannelListSection(
                         )
                     }
                 }
-                if (!nextSameGroup) Spacer(modifier = Modifier.height(12.dp))
+                if (!nextSameGroup) Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -593,22 +581,21 @@ private fun GroupHeaderRow(
                     tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(8.dp))
             }
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                 contentDescription = null,
                 tint = Md3Theme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(24.dp)
                     .rotate(if (expanded) 90f else 0f),
             )
         },
     ) {
         Text(
             text = group.groupName ?: "",
-            style = Md3Theme.textStyles.headline1,
-            fontWeight = FontWeight.Medium,
+            style = Md3Theme.textStyles.titleMediumEmphasized,
             color = Md3Theme.colorScheme.onBackground,
         )
     }
@@ -643,23 +630,34 @@ private fun ChannelRow(
                 },
             ),
         onClick = onSelect,
+        endActions = if (selected) {
+            {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
+                    contentDescription = stringResource(Res.string.live_now_playing),
+                    tint = Md3Theme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        } else {
+            null
+        },
         startAction = {
             Text(
                 text = channel.channelNum.toString(),
-                style = Md3Theme.textStyles.footnote2,
+                style = Md3Theme.textStyles.labelMedium,
                 color = if (selected) {
                     Md3Theme.colorScheme.onBackground
                 } else {
                     Md3Theme.colorScheme.onSurfaceContainerVariant
                 },
-                modifier = Modifier.width(36.dp),
+                modifier = Modifier.width(40.dp),
             )
         },
     ) {
         Text(
             text = channel.channelName ?: "",
-            style = Md3Theme.textStyles.body2,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            style = if (selected) Md3Theme.textStyles.bodyLargeEmphasized else Md3Theme.textStyles.bodyLarge,
             color = if (selected) {
                 Md3Theme.colorScheme.onBackground
             } else {
@@ -696,11 +694,12 @@ private fun EpgSheet(
         val dismissAnimated = LocalSheetDismiss.current
         val epgList = epg.epgList
         if (epgList.isEmpty()) {
-            Text(
-                text = stringResource(Res.string.live_epg_empty),
-                style = Md3Theme.textStyles.body2,
-                color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+            LoadStateBox(
+                state = LoadState.Empty,
+                emptyText = stringResource(Res.string.live_epg_empty),
+                errorText = "",
+                retryText = "",
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             )
             return@AVBoxBottomSheet
         }
@@ -713,8 +712,8 @@ private fun EpgSheet(
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             itemsIndexed(epgList) { index, item ->
-                // EPG 分组卡：段位拼一张官方 GlassCard 面
-                // （GlassCardDefaults 色 + 段位圆角），行本体
+                // EPG 分组卡：段位拼一张官方 TonalCard 面
+                // （TonalCardDefaults 色 + 段位圆角），行本体
                 // 官方 BasicComponent；文字列 = 宿主 12 + 行
                 // 内距 16 = 28。
                 val position = when {
@@ -741,41 +740,35 @@ private fun EpgSheet(
                     startAction = {
                         Text(
                             text = item.start + "-" + item.end,
-                            style = Md3Theme.textStyles.footnote1,
-                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                            style = Md3Theme.textStyles.bodySmall,
+                            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
                     },
                     endActions = {
                         when {
                             selected -> Text(
                                 text = stringResource(Res.string.live_replaying),
-                                style = Md3Theme.textStyles.footnote2,
+                                style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .squircleBackground(
-                                        Md3Theme.colorScheme.primaryContainer,
-                                        999.dp,
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                             isNow -> Text(
                                 text = stringResource(Res.string.live_now_playing),
-                                style = Md3Theme.textStyles.footnote2,
+                                style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .squircleBackground(
-                                        Md3Theme.colorScheme.primaryContainer,
-                                        999.dp,
-                                    )
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }
                     },
                 ) {
                     Text(
                         text = item.title.orEmpty(),
-                        style = Md3Theme.textStyles.body2,
+                        style = Md3Theme.textStyles.bodyMedium,
                         color = when {
                             selected -> Md3Theme.colorScheme.primary
                             isNow -> Md3Theme.colorScheme.onSurfaceContainer

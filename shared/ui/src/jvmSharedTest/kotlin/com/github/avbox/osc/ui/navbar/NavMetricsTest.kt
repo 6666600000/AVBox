@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
-import com.github.avbox.osc.ui.md3glass.GlassNavigationRailDefaults
+import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
+import com.github.avbox.osc.ui.md3host.Md3NavigationRailDefaults
 
 class NavMetricsTest {
 
@@ -27,12 +27,18 @@ class NavMetricsTest {
     }
 
     @Test
-    fun railReserveDp_expandedMatchesOfficialPanelGeometry() {
-        val official = GlassNavigationRailDefaults.Margin +
-            GlassNavigationRailDefaults.ExpandedWidth
-        assertEquals(official.value.toInt(), NavMetrics.railReserveDp(expanded = true))
-        // 收起胶囊压顶栏行，不预留起始宽度（负向断言）。
-        assertEquals(0, NavMetrics.railReserveDp(expanded = false))
+    fun railReserveDp_expandedMatchesWideRailGeometry() {
+        assertEquals(
+            Md3NavigationRailDefaults.ExpandedWidth.value.toInt(),
+            NavMetrics.railReserveDp(expanded = true),
+        )
+        // 收起为贴边 80 rail，内容预留 80（非旧顶部胶囊 0）。
+        assertEquals(
+            Md3NavigationRailDefaults.CollapsedWidth.value.toInt(),
+            NavMetrics.railReserveDp(expanded = false),
+        )
+        assertEquals(80, NavMetrics.railReserveDp(expanded = false))
+        assertEquals(240, NavMetrics.railReserveDp(expanded = true))
     }
 
     @Test
@@ -47,17 +53,13 @@ class NavMetricsTest {
     @Test
     fun barCrossDp_matchesOfficialNavigationBarHeight() {
         assertEquals(
-            GlassNavigationBarDefaults.Height.value.toInt(),
+            Md3NavigationBarDefaults.Height.value.toInt(),
             NavMetrics.BAR_CROSS_DP,
         )
-        assertEquals(
-            GlassNavigationRailDefaults.Margin.value.toInt(),
-            NavMetrics.MARGIN_DP,
-        )
-        // rc06 NavigationBarMinimumBottomPadding（internal，无公开
-        // Defaults 可对照）：横栏预留 = 栏高 64 + 底边距下限 24。
+        assertEquals(16, NavMetrics.MARGIN_DP)
+        // 横栏预留 = MD3 栏高 80 + 底边距下限 24。
         assertEquals(24, NavMetrics.BOTTOM_MARGIN_DP)
-        assertEquals(88, NavMetrics.FLOATING_OVERLAY_DP)
+        assertEquals(104, NavMetrics.FLOATING_OVERLAY_DP)
     }
 
     @Test

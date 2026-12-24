@@ -16,9 +16,9 @@ import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
-import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
-import com.github.avbox.osc.ui.md3glass.GlassPopupItem
-import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3.DropdownArrowEndAction
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassDropdownPreference
+import com.github.avbox.osc.ui.md3host.Md3DropdownPreference
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
@@ -42,27 +42,27 @@ fun AVBoxOptionMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 官方 GlassPopup（经 AnchoredMenu 根宿主）：60dp popup 材质、
+    // 官方 Md3MenuPopup（经 AnchoredMenu 根宿主）：60dp popup 材质、
     // Small 描边、无 mask、sizing 全官方（宽 200-288dp、
-    // maxHeight 416dp 超出滚动）。行用官方 GlassPopupItem
+    // maxHeight 416dp 超出滚动）。行用官方 Md3MenuItem
     // （项高 44dp、内边距 20/10dp、按压内缩 7dp/圆角 15dp、
     // 选中勾 16dp 常驻槽位、选中文字/勾 primary），无分隔线、
-    // 无实色行底（玻璃面透出），同官方 GlassDropdownPreference。
+    // 无实色行底（玻璃面透出），同官方 Md3DropdownPreference。
     AnchoredMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        sizing = GlassPopupSizing(),
+        sizing = Md3MenuSizing(),
     ) {
         Column(
             // 调用方 modifier 落到菜单面板（此前参数被忽略）；
             // 官方 sizing 宽度档在其后钳制。
             modifier = modifier.widthIn(
-                min = GlassPopupDefaults.MinWidth,
-                max = GlassPopupDefaults.MaxWidth,
+                min = Md3MenuDefaults.MinWidth,
+                max = Md3MenuDefaults.MaxWidth,
             ),
         ) {
             options.forEachIndexed { index, option ->
-                GlassPopupItem(
+                Md3MenuItem(
                     text = option,
                     selected = index == selectedIndex,
                     onClick = { onSelect(index) },
@@ -137,7 +137,7 @@ fun SettingsOptionMenuRow(
         iconTint = iconTint,
     )
     if (valueText == null || valueText == options.getOrNull(selectedIndex)) {
-        // 官方 GlassDropdownPreference：value + CallOutMenu
+        // 官方 Md3DropdownPreference：value + CallOutMenu
         // 上下箭头（DropdownArrowEndAction）、Role.DropdownList、
         // holdDownState 随弹窗挂载、禁用标题/摘要/value/箭头
         // 一并置灰、空选项自动禁用。弹窗走官方默认
@@ -148,12 +148,11 @@ fun SettingsOptionMenuRow(
         // 取页级录制层（同 AnchoredMenu 发起点捕获，弹窗不在
         // 录制层内，不自采样），无注入时官方不透明回退。
         // 徽章/前置图标经 startAction 原样保留。
-        GlassDropdownPreference(
+        Md3DropdownPreference(
             onSelectedIndexChange = onSelect,
             items = options,
             selectedIndex = selectedIndex,
             title = title,
-            backdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current,
             modifier = modifier,
             enabled = enabled,
             showValue = valueText != null,
@@ -162,14 +161,14 @@ fun SettingsOptionMenuRow(
         )
         return
     }
-    // 官方 GlassDropdownPreference 只能显示 items[selectedIndex]，
+    // 官方 Md3DropdownPreference 只能显示 items[selectedIndex]，
     // 无自定义 valueText 参数：当前值不在选项内（未知解码器/
     // 缩放档、DoH 索引越界显示「关闭」）时保留原值显示，
     // 行形态逐项同官方组件内部实现（BasicComponent +
     // value body2 右距 8dp + DropdownArrowEndAction
     // CallOutMenu、Role.DropdownList、holdDownState=expanded、
     // 禁用置灰、打开 ContextClick 触觉），弹窗走既有
-    // AnchoredMenu 官方 GlassPopup/GlassPopupItem 管线。
+    // AnchoredMenu 官方 Md3MenuPopup/Md3MenuItem 管线。
     var expanded by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
     val actionColor = if (enabled) {
@@ -198,7 +197,7 @@ fun SettingsOptionMenuRow(
                 // 只开不 toggle：菜单打开期间外点由官方
                 // PopupEntry 消费层拦截关闭，行点击若再 toggle
                 // 会与外点关闭双触发（关后立刻重开）。同官方
-                // GlassDropdownPreference 的实际可达语义。
+                // Md3DropdownPreference 的实际可达语义。
                 if (!expanded) {
                     expanded = true
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)

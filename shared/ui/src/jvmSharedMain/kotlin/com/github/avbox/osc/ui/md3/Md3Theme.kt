@@ -2,6 +2,7 @@ package com.github.avbox.osc.ui.md3
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -9,8 +10,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 
 /**
  * MD3 Expressive 混合版核心垫片（feat/md3ex）：以存量 Miuix 调用点
@@ -97,6 +96,28 @@ data class Md3Colors(
     val sliderKeyPoint: Color,
     val sliderKeyPointForeground: Color,
     val sliderBackground: Color,
+    // MD3 全规范角色读面（批 1）：tonal 五档/inverse/fixed，
+    // 供骨架/弹窗/页面批次直接读，不再吃基线默认色。
+    val surfaceContainerLowest: Color,
+    val surfaceContainerLow: Color,
+    val surfaceBright: Color,
+    val surfaceDim: Color,
+    val onSurfaceVariant: Color,
+    val inverseSurface: Color,
+    val inverseOnSurface: Color,
+    val inversePrimary: Color,
+    val primaryFixed: Color,
+    val primaryFixedDim: Color,
+    val onPrimaryFixed: Color,
+    val onPrimaryFixedVariant: Color,
+    val secondaryFixed: Color,
+    val secondaryFixedDim: Color,
+    val onSecondaryFixed: Color,
+    val onSecondaryFixedVariant: Color,
+    val tertiaryFixed: Color,
+    val tertiaryFixedDim: Color,
+    val onTertiaryFixed: Color,
+    val onTertiaryFixedVariant: Color,
 )
 
 private fun ColorScheme.toMd3Colors(): Md3Colors {
@@ -111,7 +132,7 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
         onError = onError,
         errorContainer = errorContainer,
         onErrorContainer = onErrorContainer,
-        disabledPrimary = primaryContainer,
+        disabledPrimary = disabledContainer,
         disabledOnPrimary = disabledContent,
         disabledPrimaryButton = disabledContainer,
         disabledOnPrimaryButton = disabledContent,
@@ -142,9 +163,9 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
         // 存量 onSurfaceSecondary = 主文字 80%（0xCC alpha）。
         onSurfaceSecondary = onSurface.copy(alpha = 0.8f),
         onSurfaceVariantSummary = onSurfaceVariant,
-        // 存量 onSurfaceVariantActions = 主文字 40%（0x66 alpha），
-        // 箭头/次级图标色。
-        onSurfaceVariantActions = onSurface.copy(alpha = 0.4f),
+        // 箭头/次级图标色 = onSurfaceVariant 角色色
+        // （旧主文字 40% alpha 对比不足，全规范批 1 改角色色）。
+        onSurfaceVariantActions = onSurfaceVariant,
         disabledOnSurface = disabledContent,
         surfaceContainer = surfaceContainer,
         onSurfaceContainer = onSurface,
@@ -159,52 +180,125 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
         sliderKeyPoint = primary.copy(alpha = 0.3f),
         sliderKeyPointForeground = primary,
         sliderBackground = surfaceContainerHighest,
+        surfaceContainerLowest = surfaceContainerLowest,
+        surfaceContainerLow = surfaceContainerLow,
+        surfaceBright = surfaceBright,
+        surfaceDim = surfaceDim,
+        onSurfaceVariant = onSurfaceVariant,
+        inverseSurface = inverseSurface,
+        inverseOnSurface = inverseOnSurface,
+        inversePrimary = inversePrimary,
+        primaryFixed = primaryFixed,
+        primaryFixedDim = primaryFixedDim,
+        onPrimaryFixed = onPrimaryFixed,
+        onPrimaryFixedVariant = onPrimaryFixedVariant,
+        secondaryFixed = secondaryFixed,
+        secondaryFixedDim = secondaryFixedDim,
+        onSecondaryFixed = onSecondaryFixed,
+        onSecondaryFixedVariant = onSecondaryFixedVariant,
+        tertiaryFixed = tertiaryFixed,
+        tertiaryFixedDim = tertiaryFixedDim,
+        onTertiaryFixed = onTertiaryFixed,
+        onTertiaryFixedVariant = onTertiaryFixedVariant,
     )
 }
 
 /**
- * 字阶读面：字段与存量 textStyles 一一对应（另含 main/paragraph/
- * subtitle 三个内部默认档）。字号沿用存量数值（main/button/
- * headline1 17、body1/headline2 16、body2/subtitle 14、footnote1 13、
- * footnote2 11、title1-4 40/24/20/18、section 22），加强版
- * display 大标题 40 Bold、分区标题 section 22 Bold，其余
- * 不动版式几何；字重不在字阶里写死（subtitle 除外），由调用点
- * fontWeight 决定，同存量口径。
+ * 字阶读面：单一真源是 MaterialTheme.typography（MD3 规范
+ * 15 档 + emphasized，含 lineHeight/letterSpacing/字重），
+ * 本类只做存量字段名映射 + 规范档直读字段，不另存数值：
+ * main/body1/paragraph=bodyLarge 16/24、body2=bodyMedium 14/20、
+ * button=labelLarge 14/20 Medium、footnote1=bodySmall 12/16、
+ * footnote2=labelSmall 11/16、headline1=titleMedium 16/24、
+ * headline2=titleSmall 14/20、subtitle=titleSmallEmphasized、
+ * title1=displaySmall 40/44 Bold（加强版保留）、
+ * section=titleLarge 22/28 Bold（分区标题加强版保留）、
+ * title2=headlineSmall 24/32、title3=titleLarge 22/28、
+ * title4=titleMediumEmphasized 16/24。
  */
 @Immutable
 data class Md3TextStyles(
-    val main: TextStyle = TextStyle(fontSize = 17.sp),
-    val paragraph: TextStyle = TextStyle(fontSize = 17.sp, lineHeight = 1.2f.em),
-    val body1: TextStyle = TextStyle(fontSize = 16.sp),
-    val body2: TextStyle = TextStyle(fontSize = 14.sp),
-    val button: TextStyle = TextStyle(fontSize = 17.sp),
-    val footnote1: TextStyle = TextStyle(fontSize = 13.sp),
-    val footnote2: TextStyle = TextStyle(fontSize = 11.sp),
-    val headline1: TextStyle = TextStyle(fontSize = 17.sp),
-    val headline2: TextStyle = TextStyle(fontSize = 16.sp),
-    val subtitle: TextStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-    val title1: TextStyle = TextStyle(
-        fontSize = 40.sp,
-        lineHeight = 44.sp,
-        fontWeight = FontWeight.Bold,
-    ),
+    val main: TextStyle,
+    val paragraph: TextStyle,
+    val body1: TextStyle,
+    val body2: TextStyle,
+    val button: TextStyle,
+    val footnote1: TextStyle,
+    val footnote2: TextStyle,
+    val headline1: TextStyle,
+    val headline2: TextStyle,
+    val subtitle: TextStyle,
+    val title1: TextStyle,
     /** 分区标题（加强版 22 Bold）：首页分区/详情选集/搜索历史等。 */
-    val section: TextStyle = TextStyle(
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        fontWeight = FontWeight.Bold,
-    ),
-    val title2: TextStyle = TextStyle(fontSize = 24.sp),
-    val title3: TextStyle = TextStyle(fontSize = 20.sp),
-    val title4: TextStyle = TextStyle(fontSize = 18.sp),
+    val section: TextStyle,
+    val title2: TextStyle,
+    val title3: TextStyle,
+    val title4: TextStyle,
+    // 规范档直读（后续批次新代码用这些名，不再用存量别名）。
+    val displayLarge: TextStyle,
+    val displayMedium: TextStyle,
+    val displaySmall: TextStyle,
+    val headlineLarge: TextStyle,
+    val headlineMedium: TextStyle,
+    val headlineSmall: TextStyle,
+    val titleLarge: TextStyle,
+    val titleMedium: TextStyle,
+    val titleSmall: TextStyle,
+    val bodyLarge: TextStyle,
+    val bodyMedium: TextStyle,
+    val bodySmall: TextStyle,
+    val labelLarge: TextStyle,
+    val labelMedium: TextStyle,
+    val labelSmall: TextStyle,
+    val titleMediumEmphasized: TextStyle,
+    val titleSmallEmphasized: TextStyle,
+    val bodyLargeEmphasized: TextStyle,
+    val bodyMediumEmphasized: TextStyle,
+    val labelLargeEmphasized: TextStyle,
 )
 
-private val Md3DefaultTextStyles = Md3TextStyles()
+private fun Typography.toMd3TextStyles(): Md3TextStyles = Md3TextStyles(
+    main = bodyLarge,
+    paragraph = bodyLarge,
+    body1 = bodyLarge,
+    body2 = bodyMedium,
+    button = labelLarge,
+    footnote1 = bodySmall,
+    footnote2 = labelSmall,
+    headline1 = titleMedium,
+    headline2 = titleSmall,
+    subtitle = titleSmallEmphasized,
+    title1 = displaySmall,
+    section = titleLarge.copy(fontWeight = FontWeight.Bold),
+    title2 = headlineSmall,
+    title3 = titleLarge,
+    title4 = titleMediumEmphasized,
+    displayLarge = displayLarge,
+    displayMedium = displayMedium,
+    displaySmall = displaySmall,
+    headlineLarge = headlineLarge,
+    headlineMedium = headlineMedium,
+    headlineSmall = headlineSmall,
+    titleLarge = titleLarge,
+    titleMedium = titleMedium,
+    titleSmall = titleSmall,
+    bodyLarge = bodyLarge,
+    bodyMedium = bodyMedium,
+    bodySmall = bodySmall,
+    labelLarge = labelLarge,
+    labelMedium = labelMedium,
+    labelSmall = labelSmall,
+    titleMediumEmphasized = titleMediumEmphasized,
+    titleSmallEmphasized = titleSmallEmphasized,
+    bodyLargeEmphasized = bodyLargeEmphasized,
+    bodyMediumEmphasized = bodyMediumEmphasized,
+    labelLargeEmphasized = labelLargeEmphasized,
+)
 
 /**
  * 主题读面，对位存量 `MiuixTheme.colorScheme` / `MiuixTheme.textStyles`。
- * 前提是上层已挂 Md3HybridTheme（MaterialTheme）；未挂时吃
- * material3 默认色板，不会崩但不是混合版色。
+ * 前提是上层已挂 Md3HybridTheme（MaterialExpressiveTheme）；未挂时吃
+ * material3 默认色板/字阶，不会崩但不是混合版色。
  */
 object Md3Theme {
     // ReadOnly 对位 MaterialTheme.colorScheme：只读 CompositionLocal
@@ -218,7 +312,7 @@ object Md3Theme {
     val textStyles: Md3TextStyles
         @Composable
         @ReadOnlyComposable
-        get() = Md3DefaultTextStyles
+        get() = MaterialTheme.typography.toMd3TextStyles()
 }
 
 /**

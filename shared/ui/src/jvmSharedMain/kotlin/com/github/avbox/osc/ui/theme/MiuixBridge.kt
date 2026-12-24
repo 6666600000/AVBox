@@ -4,12 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.util.ThemeMode
-import com.github.avbox.osc.ui.md3glass.ColorSchemeMode
-import com.github.avbox.osc.ui.md3glass.Colors
-import com.github.avbox.osc.ui.md3glass.ThemeController
-import com.github.avbox.osc.ui.md3glass.ThemePaletteStyle
-import com.github.avbox.osc.ui.md3glass.darkColorScheme as miuixDarkColorScheme
-import com.github.avbox.osc.ui.md3glass.lightColorScheme as miuixLightColorScheme
+import com.github.avbox.osc.ui.md3host.ColorSchemeMode
+import com.github.avbox.osc.ui.md3host.Colors
+import com.github.avbox.osc.ui.md3host.ThemeController
+import com.github.avbox.osc.ui.md3host.ThemePaletteStyle
+import com.github.avbox.osc.ui.md3host.darkColorScheme as miuixDarkColorScheme
+import com.github.avbox.osc.ui.md3host.lightColorScheme as miuixLightColorScheme
 
 /**
  * Miuix 全面接入（feat/miuix）：主题真源为 Miuix ThemeController，色板固定
@@ -62,10 +62,10 @@ private val HyperOsLightColors: Colors = miuixLightColorScheme(
     disabledSecondaryVariant = Color(0xFFF2F2F2),
     disabledOnSecondaryVariant = Color(0xFFB2B2B2),
     // 官方 TextField 底色角色：与卡内嵌灰同值。
-    secondaryContainer = Color(0xFFF2F2F2),
-    onSecondaryContainer = Color(0xFF666666),
-    secondaryContainerVariant = Color(0xFFF2F2F2),
-    onSecondaryContainerVariant = Color(0xFF666666),
+    secondaryContainer = Color(0xFFE6EFFF),
+    onSecondaryContainer = Color(0xFF003D99),
+    secondaryContainerVariant = Color(0xFFE6EFFF),
+    onSecondaryContainerVariant = Color(0xFF003D99),
     tertiaryContainer = Color(0xFFEEEEEE),
     onTertiaryContainer = Color(0xFF111111),
     tertiaryContainerVariant = Color(0xFFEEEEEE),
@@ -74,7 +74,7 @@ private val HyperOsLightColors: Colors = miuixLightColorScheme(
     onBackgroundVariant = Color(0xFF666666),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF111111),
-    surfaceVariant = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFF5F5F5),
     onSurfaceSecondary = Color(0xCC111111),
     onSurfaceVariantSummary = Color(0xFF666666),
     onSurfaceVariantActions = Color(0x66111111),
@@ -87,7 +87,7 @@ private val HyperOsLightColors: Colors = miuixLightColorScheme(
     onSurfaceContainerHigh = Color(0xFF666666),
     surfaceContainerHighest = Color(0xFFE0E0E0),
     onSurfaceContainerHighest = Color(0xFF111111),
-    outline = Color(0xFFDCDCDC),
+    outline = Color(0xFFB8B8B8),
     dividerLine = Color(0xFFEEEEEE),
     windowDimming = Color(0x4D000000),
     sliderKeyPoint = Color(0x4D0066FF),
@@ -122,10 +122,10 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
     disabledOnSecondary = Color(0xFF797979),
     disabledSecondaryVariant = Color(0xFF404040),
     disabledOnSecondaryVariant = Color(0xFF707170),
-    secondaryContainer = Color(0xFF2C2C2E),
-    onSecondaryContainer = Color(0xFF8A8A8A),
-    secondaryContainerVariant = Color(0xFF2C2C2E),
-    onSecondaryContainerVariant = Color(0xFF8A8A8A),
+    secondaryContainer = Color(0xFF1A2B4A),
+    onSecondaryContainer = Color(0xFF99C2FF),
+    secondaryContainerVariant = Color(0xFF1A2B4A),
+    onSecondaryContainerVariant = Color(0xFF99C2FF),
     tertiaryContainer = Color(0xFF2C2C2E),
     onTertiaryContainer = Color(0xFFF5F5F5),
     tertiaryContainerVariant = Color(0xFF2C2C2E),
@@ -146,7 +146,7 @@ private val HyperOsDarkColors: Colors = miuixDarkColorScheme(
     onSurfaceContainerHigh = Color(0xFF8A8A8A),
     surfaceContainerHighest = Color(0xFF3A3A3C),
     onSurfaceContainerHighest = Color(0xFFFFFFFF),
-    outline = Color(0xFF404040),
+    outline = Color(0xFF5A5A5C),
     dividerLine = Color(0xFF2C2C2E),
     windowDimming = Color(0x99000000),
     sliderKeyPoint = Color(0x4D4D94FF),
@@ -181,10 +181,10 @@ private val HyperOsDarkPureBlackColors: Colors = miuixDarkColorScheme(
     disabledOnSecondary = Color(0xFF797979),
     disabledSecondaryVariant = Color(0xFF121212),
     disabledOnSecondaryVariant = Color(0xFF707170),
-    secondaryContainer = Color(0xFF0B0B0B),
-    onSecondaryContainer = Color(0xFF8A8A8A),
-    secondaryContainerVariant = Color(0xFF0B0B0B),
-    onSecondaryContainerVariant = Color(0xFF8A8A8A),
+    secondaryContainer = Color(0xFF1A2B4A),
+    onSecondaryContainer = Color(0xFF99C2FF),
+    secondaryContainerVariant = Color(0xFF1A2B4A),
+    onSecondaryContainerVariant = Color(0xFF99C2FF),
     tertiaryContainer = Color(0xFF2C2C2E),
     onTertiaryContainer = Color(0xFFF5F5F5),
     tertiaryContainerVariant = Color(0xFF2C2C2E),

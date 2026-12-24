@@ -75,6 +75,9 @@ import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.homeHeroBackdropSupported
 import com.github.avbox.osc.ui.components.LoadStateBox
+import com.github.avbox.osc.ui.components.Md3Chip
+import com.github.avbox.osc.ui.components.PosterGridSkeleton
+import com.github.avbox.osc.ui.components.PosterRowSkeleton
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.SearchField
 import com.github.avbox.osc.ui.components.SearchSettingsSheet
@@ -87,7 +90,7 @@ import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
-import com.github.avbox.osc.ui.components.glassTopBarSurface
+import com.github.avbox.osc.ui.components.tonalTopBarSurface
 import com.github.avbox.osc.ui.components.heroSpotlightHeight
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
@@ -103,20 +106,19 @@ import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.HorizontalDivider
-import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
-import com.github.avbox.osc.ui.md3glass.GlassPopupItem
-import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
-import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
+import com.github.avbox.osc.ui.md3host.Md3TopAppBarDefaults
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
 import com.github.avbox.osc.ui.md3.SmallTitle
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.components.miuixGlassBar
+import com.github.avbox.osc.ui.components.tonalBar
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.toImageVector
-import com.github.avbox.osc.ui.md3.squircleClip
 
 private val HomeSourceCapsuleMaxWidth = 240.dp
 
@@ -127,8 +129,8 @@ private const val CapsuleLogoZoom = 1.0f
 private val HomeTopBarControlSpacing = 8.dp
 
 // 首页顶栏左右控件同高：左侧订阅源胶囊与右侧圆形钮共用官方
-// GlassTopAppBar 按钮高，避免胶囊与圆钮上下边错位。
-private val HomeTopBarControlHeight = GlassTopAppBarDefaults.ButtonSize
+// Md3TopAppBar 按钮高，避免胶囊与圆钮上下边错位。
+private val HomeTopBarControlHeight = Md3TopAppBarDefaults.ButtonSize
 
 @Composable
 fun HomePage(
@@ -203,7 +205,7 @@ fun HomePage(
         label = "homeBackdrop",
     )
 
-        // 复合顶栏走官方 GlassTopAppBar 紧凑单行：标题槽是
+        // 复合顶栏走官方 Md3TopAppBar 紧凑单行：标题槽是
         // String 承载不了订阅源胶囊，胶囊入官方 navigationIcon
         // 槽（TopAppBarLayout 全宽测量不截断）、More/搜索入
         // actions 槽，largeTitle 空串无标题；不入 bottomContent
@@ -227,17 +229,17 @@ fun HomePage(
                                 max = minOf(
                                     HomeSourceCapsuleMaxWidth,
                                     (maxWidth -
-                                        GlassTopAppBarDefaults.HorizontalPadding * 2 -
-                                        GlassTopAppBarDefaults.ButtonSize * 2 -
+                                        Md3TopAppBarDefaults.HorizontalPadding * 2 -
+                                        Md3TopAppBarDefaults.ButtonSize * 2 -
                                         8.dp - HomeTopBarControlSpacing)
                                         .coerceAtLeast(0.dp),
                                 ),
                             )
-                            // 源胶囊含 logo+文字无法换 GlassIconButton，
+                            // 源胶囊含 logo+文字无法换 TonalIconButton，
                             // 保留自组胶囊但与右侧圆钮共用同一高度和
-                            // 柔光玻璃面（glassTopBarSurface 采样顶栏
+                            // 柔光玻璃面（tonalTopBarSurface 采样顶栏
                             // backdrop），上下边严格对齐。
-                            .glassTopBarSurface(RoundedCornerShape(999.dp), Md3Theme.colorScheme.surfaceContainerHigh)
+                            .tonalTopBarSurface(RoundedCornerShape(999.dp), Md3Theme.colorScheme.surfaceContainerHigh)
                             .height(HomeTopBarControlHeight)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -247,14 +249,14 @@ fun HomePage(
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
                             }
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.onebox_icon) }
                         Box(
                             modifier = Modifier
-                                .size(26.dp)
-                                .squircleClip(8.dp)
+                                .size(24.dp)
+                                .clip(RoundedCornerShape(8.dp))
                                 .drawBehind {
                                     capsuleLogo?.let { drawable ->
                                         val w = size.width
@@ -269,11 +271,11 @@ fun HomePage(
                                     }
                                 },
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
-                            style = Md3Theme.textStyles.body2,
-                            color = Md3Theme.colorScheme.onSecondaryVariant,
+                            style = Md3Theme.textStyles.labelLarge,
+                            color = Md3Theme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
@@ -282,7 +284,7 @@ fun HomePage(
                 }
             },
             actions = {
-                // 两个官方 GlassIconButton 一体钮，直径与左侧
+                // 两个官方 TonalIconButton 一体钮，直径与左侧
                 // 订阅源胶囊同高；inheritTopBarMaterial=false
                 // 去顶栏 underlay 洗白、自身柔光玻璃直接采样
                 // hero 海报，与左胶囊同材质（其他页顶栏钮压
@@ -308,35 +310,35 @@ fun HomePage(
                                 showConfigMenu = true
                             },
                             size = HomeTopBarControlHeight,
-                            iconSize = 26.dp,
+                            iconSize = 24.dp,
                             inheritTopBarMaterial = false,
                         )
                         // 锚点对齐钮底末角、面板右缘对齐钮右缘：
-                        // 小弹窗在右钮正下方展开（官方 GlassPopup
+                        // 小弹窗在右钮正下方展开（官方 Md3MenuPopup
                         // 经 AnchoredMenu 根宿主，行用官方
-                        // GlassPopupItem，当前配置勾选）。
+                        // Md3MenuItem，当前配置勾选）。
                         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                             AnchoredMenu(
                                 expanded = showConfigMenu,
                                 onDismissRequest = { showConfigMenu = false },
-                                sizing = GlassPopupSizing(),
+                                sizing = Md3MenuSizing(),
                                 horizontalAlignment = Alignment.End,
                             ) {
                                 Column(
                                     // 固定宽 260dp（官方档 200-288 内）：长 URL 走
                                     // 副行截断不再撑满 288；双行名称+URL 副行
                                     // （官方 summary 14sp），配置管理分隔+图标区分。
-                                    modifier = Modifier.width(260.dp),
+                                    modifier = Modifier.width(280.dp),
                                 ) {
                                     if (subscribes.isEmpty()) {
-                                        GlassPopupItem(
+                                        Md3MenuItem(
                                             text = stringResource(Res.string.config_empty_subscribe),
                                             selected = false,
                                             onClick = { showConfigMenu = false },
                                         )
                                     }
                                     subscribes.forEachIndexed { index, item ->
-                                        GlassPopupItem(
+                                        Md3MenuItem(
                                             text = item.name.ifEmpty { item.url },
                                             summary = if (item.name.isNotEmpty()) item.url else null,
                                             selected = index == activeSubscribeIndex,
@@ -357,10 +359,9 @@ fun HomePage(
                                     // 添加/删除仍走整页：分隔线+齿轮图标+箭头
                                     // 与配置列表行区分，进配置管理整页。
                                     HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 7.75.dp),
-                                        thickness = 0.5.dp,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                     )
-                                    GlassPopupItem(
+                                    Md3MenuItem(
                                         text = stringResource(Res.string.settings_config_manage),
                                         icon = Md3Icons.Symbol.AppSettings.toImageVector(),
                                         showArrow = true,
@@ -393,12 +394,8 @@ fun HomePage(
                 )
             }
             when {
-                pageLoading -> LoadStateBox(
-                    state = LoadState.Loading,
-                    emptyText = "",
-                    errorText = "",
-                    retryText = "",
-                    modifier = Modifier.fillMaxSize(),
+                pageLoading -> PosterGridSkeleton(
+                    modifier = Modifier.fillMaxSize().padding(top = topPad),
                 )
                 sources.isEmpty() -> LoadStateBox(
                     state = LoadState.Empty,
@@ -481,16 +478,12 @@ fun HomePage(
                                 }
                             }
                             rec.state == HomePartitionState.Loading -> {
-                                // 官方无骨架屏：LoadStateBox 加载态，
-                                // 高度仍占 Hero 位防锚点漂移。
-                                LoadStateBox(
-                                    state = LoadState.Loading,
-                                    emptyText = "",
-                                    errorText = "",
-                                    retryText = "",
+                                // 海报骨架占 Hero 位防锚点漂移。
+                                PosterRowSkeleton(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(heroSpotlightHeight(screenHeightDp)),
+                                        .height(heroSpotlightHeight(screenHeightDp))
+                                        .padding(top = topPad),
                                 )
                             }
                             rec.state == HomePartitionState.Error -> {
@@ -605,10 +598,8 @@ fun HomePage(
                 hint = stringResource(Res.string.home_site_search_hint),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 12.dp)
-                    // 与搜索页统一官方 SearchBar InputField 规格：
-                    // 胶囊形（SearchField 内 CircleShape 等价 50%）、
-                    // 最小高度 SearchBarDefaults.InputFieldMinHeight(45dp)。
+                    .padding(bottom = 16.dp)
+                    // SearchBar 56 高（全规范批 5）。
                     .height(SearchBarDefaults.InputFieldMinHeight),
                 // 配置切换已收至顶栏右钮小弹窗，站点抽屉只管
                 // 配置内站点（搜索框尾部订阅下拉已删，与小弹窗
@@ -732,7 +723,7 @@ private fun PartitionSection(
                 .fillMaxWidth()
                 // 底距 8→12：「全部」胶囊阴影下扩预留，避免影尾
                 // 被下方海报卡盖切。
-                .padding(end = 16.dp, bottom = 12.dp),
+                .padding(end = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 分区标题 title4 18sp Bold onBackground，与分类
@@ -757,16 +748,9 @@ private fun PartitionSection(
         when (state) {
             HomePartitionState.Idle -> Unit
 
-            HomePartitionState.Loading -> LoadStateBox(
-                // 官方无骨架屏：LoadStateBox 加载态；高度按卡片
-                // 海报 2:3 预留，切换真实卡不大幅跳位。
-                state = LoadState.Loading,
-                emptyText = "",
-                errorText = "",
-                retryText = "",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(cardWidth * 1.5f),
+            HomePartitionState.Loading -> PosterRowSkeleton(
+                cardWidth = cardWidth,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             HomePartitionState.Empty -> LoadStateBox(
@@ -825,32 +809,23 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    // B 案：同分区去不透明底，压在色晕淡出段上（晕至此已浅）。
-    // 顶距 16→10、标题下距 8→2：给下方 LazyRow 纵向阴影
-    // 预留让位，胶囊视觉位置不变（10+2+12=16+8）。
-    Column(modifier = modifier.padding(top = 10.dp)) {
-        // 全部分类小标题保留官方 SmallTitle（subtitle 14sp 灰），
-        // insideMargin 左 28→16 与胶囊首项对齐。
+    Column(modifier = modifier.padding(top = 16.dp)) {
         SmallTitle(
             text = stringResource(Res.string.home_all_categories),
-            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 2.dp),
+            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
         )
         LazyRow(
-            // 纵向 contentPadding 12dp：LazyRow 视口裁切，分类
-            // 胶囊玻璃阴影（外扩约 21dp、可见段约 10dp）须在
-            // 视口内预留，否则上下影被行边缘切平。
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(sorts) { sort ->
-                // 分类胶囊接柔光玻璃（用户拍板）：同分区「全部」
-                // HomeCapsule 的 miuixGlassBar 采样色晕，不再
-                // MiuixChip 实色面；横内距 14dp 与原 small 档
-                // 几何一致（高约 30dp、body2）。
-                HomeCapsule(
-                    text = sort.name ?: "",
+                // FilterChip 32 统一（全规范批 5 G2）：与筛选/历史同原语。
+                Md3Chip(
+                    label = sort.name ?: "",
+                    selected = false,
+                    selectable = false,
+                    capsule = true,
                     onClick = { onOpenSort(sort) },
-                    horizontalPadding = 14.dp,
                 )
             }
         }
@@ -862,35 +837,14 @@ private fun HomeCapsule(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    fontWeight: FontWeight = FontWeight.Normal,
-    horizontalPadding: Dp = 10.dp,
 ) {
-    // 首页玻璃胶囊（分区「全部」/分类胶囊共用）：圆角
-    // 20dp 即真胶囊，miuixGlassBar 柔光玻璃采样色晕；
-    // 无尾箭头（M9）。
-    Row(
-        modifier = modifier
-            .miuixGlassBar(
-                cornerRadius = 20.dp,
-                fallbackColor = Md3Theme.colorScheme.secondaryVariant,
-                shadow = true,
-            )
-            .heightIn(min = 30.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(horizontal = horizontalPadding, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = text,
-            style = Md3Theme.textStyles.body2,
-            fontWeight = fontWeight,
-            color = Md3Theme.colorScheme.onSecondaryVariant,
-            maxLines = 1,
-        )
-    }
+    // 分区「全部」同 FilterChip 32 胶囊档，不再自组玻璃胶囊。
+    Md3Chip(
+        label = text,
+        selected = false,
+        selectable = false,
+        capsule = true,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }

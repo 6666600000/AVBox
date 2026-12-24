@@ -46,7 +46,7 @@ fun FilterSheet(
                     retryText = "",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = 16.dp),
                 )
             }
             sort.filters.forEach { filter ->
@@ -64,7 +64,7 @@ fun FilterSheet(
                 ) {
                     filter.values.orEmpty().forEach { (valueKey, valueName) ->
                         val selected = selection[filter.key.orEmpty()] == valueKey
-                        MiuixChip(
+                        Md3Chip(
                             label = valueName,
                             selected = selected,
                             onClick = {
@@ -83,7 +83,7 @@ fun FilterSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 24.dp),
+                    .padding(top = 16.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Button(

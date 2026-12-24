@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,7 +13,7 @@ import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.BasicComponent
-import com.github.avbox.osc.ui.md3glass.GlassCard
+import com.github.avbox.osc.ui.md3host.TonalCard
 import com.github.avbox.osc.ui.md3.SmallTitle
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -33,10 +34,8 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
-private val ReminderHours = 0..23
 
-private val HourMenuMaxHeight = 280.dp
-
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FollowReminderSheet(
     initialDays: Set<Int>,
@@ -46,16 +45,20 @@ fun FollowReminderSheet(
 ) {
     var selectedDays by rememberSaveable { mutableStateOf(initialDays) }
     var selectedHour by rememberSaveable { mutableStateOf(initialHour) }
-    var timeMenuOpen by rememberSaveable { mutableStateOf(false) }
+    var timePickerOpen by rememberSaveable { mutableStateOf(false) }
 
+    val chevronRotation by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (timePickerOpen) 90f else 0f,
+        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
+        label = "reminderChevron",
+    )
     val separator = stringResource(Res.string.follow_days_separator)
     val timeText = formatReminderTime(selectedHour)
-    val hourOptions = remember { ReminderHours.map { formatReminderTime(it) } }
     val dayLabels = WeekdayRes.map { stringResource(it) }
     val daysText = joinedDaysText(dayLabels, selectedDays, separator)
 
     // 高度内容自适应：不再固定 0.6 屏高，短内容收拢、
-    // 长内容由宿主滚动区封顶（官方 GlassBottomSheet 上限）。
+    // 长内容由宿主滚动区封顶（官方 Md3BottomSheet 上限）。
     // 容器色不覆写，走宿主官方画布/玻璃材质。
     AVBoxBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -64,10 +67,10 @@ fun FollowReminderSheet(
         val dismissAnimated = LocalSheetDismiss.current
         ReminderSectionTitle(titleRes = Res.string.follow_update_day)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(vertical = 16.dp),
         ) {
             WeekdayRes.forEachIndexed { index, nameRes ->
                 WeekdayChip(
@@ -90,16 +93,16 @@ fun FollowReminderSheet(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(vertical = 16.dp),
         ) {
-            // 玻璃抽屉内分组卡走官方 GlassCard 全默认档
+            // 玻璃抽屉内分组卡走官方 TonalCard 全默认档
             // （20dp 圆角、半透明填充；不透明回退时宿主经
-            // LocalGlassSheetOpaqueCards 给 surfaceContainer），
+            // LocalSheetOpaqueCards 给 surfaceContainer），
             // 不再普通 Card + 自压容器色。
-            GlassCard(
+            TonalCard(
                 modifier = Modifier.fillMaxWidth(),
                 showIndication = true,
-                onClick = { timeMenuOpen = true },
+                onClick = { timePickerOpen = !timePickerOpen },
             ) {
                 BasicComponent(
                     startAction = {
@@ -115,11 +118,11 @@ fun FollowReminderSheet(
                             contentDescription = null,
                             tint = Md3Theme.colorScheme.onSurfaceVariantActions,
                             modifier = Modifier
-                                .size(20.dp)
-                                .rotate(if (timeMenuOpen) 90f else 0f),
+                                .size(24.dp)
+                                .rotate(chevronRotation),
                         )
                     },
-                    onClick = { timeMenuOpen = true },
+                    onClick = { timePickerOpen = !timePickerOpen },
                 ) {
                     Text(
                         text = timeText,
@@ -129,25 +132,61 @@ fun FollowReminderSheet(
                     )
                 }
             }
-            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                AVBoxOptionMenu(
-                    expanded = timeMenuOpen,
-                    options = hourOptions,
-                    selectedIndex = selectedHour,
-                    onSelect = { index ->
-                        timeMenuOpen = false
-                        selectedHour = index
-                    },
-                    onDismissRequest = { timeMenuOpen = false },
-                    modifier = Modifier.heightIn(max = HourMenuMaxHeight),
-                )
+        }
+        // MD3 TimePicker（原生 material3，24 小时制）：
+        // 点时间行展开，确定才落草稿小时，取消收起不改。
+        androidx.compose.animation.AnimatedVisibility(
+            visible = timePickerOpen,
+            enter = androidx.compose.animation.expandVertically(
+                animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion
+                    .defaultSpatial(),
+            ) + androidx.compose.animation.fadeIn(
+                animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion
+                    .defaultEffects(),
+            ),
+            exit = androidx.compose.animation.shrinkVertically(
+                animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion
+                    .fastSpatial(),
+            ) + androidx.compose.animation.fadeOut(
+                animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion
+                    .fastEffects(),
+            ),
+        ) {
+            val timePickerState = androidx.compose.material3.rememberTimePickerState(
+                initialHour = selectedHour,
+                initialMinute = 0,
+                is24Hour = true,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                androidx.compose.material3.TimePicker(state = timePickerState)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    com.github.avbox.osc.ui.md3.TextButton(
+                        text = stringResource(Res.string.common_cancel),
+                        onClick = { timePickerOpen = false },
+                    )
+                    com.github.avbox.osc.ui.md3.TextButton(
+                        text = stringResource(Res.string.common_confirm),
+                        onClick = {
+                            selectedHour = timePickerState.hour
+                            timePickerOpen = false
+                        },
+                    )
+                }
             }
         }
 
-        GlassCard(
+        TonalCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp),
+                .padding(top = 16.dp),
         ) {
             BasicComponent(
                 startAction = {
@@ -185,7 +224,7 @@ fun FollowReminderSheet(
 @Composable
 private fun ReminderSectionTitle(titleRes: StringResource) {
     // 文字列对齐官方 28dp：宿主 insideMargin 12 + 标题
-    // 内距 16，与 GlassCard 内 BasicComponent 文字列同列。
+    // 内距 16，与 TonalCard 内 BasicComponent 文字列同列。
     SmallTitle(
         text = stringResource(titleRes),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

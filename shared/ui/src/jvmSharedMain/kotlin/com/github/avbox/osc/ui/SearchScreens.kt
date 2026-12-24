@@ -1,6 +1,15 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -58,13 +67,14 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.InputField
-import com.github.avbox.osc.ui.md3glass.NavigationRail
+import com.github.avbox.osc.ui.md3host.Md3Motion
+import com.github.avbox.osc.ui.md3host.NavigationRail
 import com.github.avbox.osc.ui.md3.SearchClearButton
 import com.github.avbox.osc.ui.md3.Surface
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
-import com.github.avbox.osc.ui.md3glass.GlassPopupItem
-import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -89,22 +99,22 @@ fun LayoutSwitchAction(
                 tint = Md3Theme.colorScheme.onSurface,
                             )
         }
-        // 布局菜单并入官方 GlassPopup 形态（同 OptionMenu）：
+        // 布局菜单并入官方 Md3MenuPopup 形态（同 OptionMenu）：
         // sizing 全官方（宽 200-288dp、SafeMargin 12dp、morph），
-        // 行用官方 GlassPopupItem（图标 + 选中勾/primary），
+        // 行用官方 Md3MenuItem（图标 + 选中勾/primary），
         // 不再自绘 Card 行/156dp 窄面板。
         AnchoredMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            sizing = GlassPopupSizing(),
+            sizing = Md3MenuSizing(),
         ) {
             Column(
                 modifier = Modifier.widthIn(
-                    min = GlassPopupDefaults.MinWidth,
-                    max = GlassPopupDefaults.MaxWidth,
+                    min = Md3MenuDefaults.MinWidth,
+                    max = Md3MenuDefaults.MaxWidth,
                 ),
             ) {
-                GlassPopupItem(
+                Md3MenuItem(
                     text = stringResource(Res.string.search_result_layout_horizontal),
                     icon = Md3Icons.Symbol.HorizontalSplit.toImageVector(),
                     selected = selected == SearchLayout.Horizontal,
@@ -113,7 +123,7 @@ fun LayoutSwitchAction(
                         onSelect(SearchLayout.Horizontal)
                     },
                 )
-                GlassPopupItem(
+                Md3MenuItem(
                     text = stringResource(Res.string.search_result_layout_vertical),
                     icon = Md3Icons.Symbol.VerticalSplit.toImageVector(),
                     selected = selected == SearchLayout.Vertical,
@@ -125,7 +135,7 @@ fun LayoutSwitchAction(
                 // 精准搜索收进顶栏菜单（勾选态即开关态），
                 // 结果区不再常驻开关行占高/抢眼；空结果时
                 // 同样可从此关掉。点击后关菜单看重筛结果。
-                GlassPopupItem(
+                Md3MenuItem(
                     text = stringResource(Res.string.search_exact),
                     icon = Md3Icons.Symbol.Filter.toImageVector(),
                     selected = exactMatch,
@@ -139,14 +149,11 @@ fun LayoutSwitchAction(
     }
 }
 
-// 官方 NavigationRail expanded 形态在竖版结果页的宽度：
-// 登记偏离（用户 2026-12-23 拍板案A）：官方 ExpandedWidth
-// 240dp（rc06 basic/NavigationRail.kt）为宽屏档，390dp 竖屏
-// 只剩约 150dp 内容区不可用，故保留 160dp，
-// 无图标行标签可用宽约 108dp（160-双侧 margin12-
-// 双侧 content padding14），14sp 下「初忆｜天堂4K」
-// 一类站点名可完整显示、不再截成「初忆｜…」。
-internal val SearchRailWidth = 160.dp
+// 搜索站点导航（全规范批 3）：compact 走 modal drawer，
+// medium+ 走 80dp navigation rail；160dp expanded rail
+// 登记偏离清零。选中容器 secondaryContainer，行带图标+计数。
+internal val SearchRailWidth = 80.dp
+internal val SearchDrawerWidth = 320.dp
 
 /**
  * 站点名重复前缀（四页优化图①）：订阅源站点名普遍为
@@ -190,9 +197,6 @@ fun RailResults(
     onCardClick: (Movie.Video) -> Unit,
     onCardLongClick: (Movie.Video) -> Unit,
 ) {
-    // 全部命中共享同一站点名前缀时 rail/结果卡标签去前缀
-    // （见 commonSitePrefix）；按全部 hits 算而非筛选后，
-    // 选站点/过滤时标签不跳变。
     val commonPrefix = remember(hits) {
         commonSitePrefix(hits.map { it.sourceName })
     }
@@ -204,14 +208,12 @@ fun RailResults(
                 result.videos.map { label to it }
             }
     }
-
     var siteQuery by rememberSaveable { mutableStateOf("") }
     val visibleSites = remember(hits, siteQuery, commonPrefix) {
         val keyword = siteQuery.trim()
         if (keyword.isEmpty()) {
             hits
         } else {
-            // 全名与去前缀短名都可过滤（用户按看到的短名搜）。
             hits.filter {
                 it.sourceName.contains(keyword, ignoreCase = true) ||
                     displaySiteName(it.sourceName, commonPrefix)
@@ -219,120 +221,331 @@ fun RailResults(
             }
         }
     }
-
     LaunchedEffect(selectedSource) {
         if (rows.isNotEmpty()) listState.scrollToItem(0)
     }
-
     val focusManager = LocalFocusManager.current
+    var drawerOpen by rememberSaveable { mutableStateOf(false) }
+    val selectedLabel = hits.firstOrNull { it.sourceKey == selectedSource }
+        ?.let { displaySiteName(it.sourceName, commonPrefix) }
+        ?: stringResource(Res.string.common_all)
+    val totalCount = hits.sumOf { it.videos.size }
 
-    Row(modifier = Modifier.fillMaxSize()) {
-        // 官方 NavigationRail expanded 宿主（rc06 源码
-        // basic/NavigationRail.kt）：内置分隔线与纵向滚动列；
-        // 行不用官方 NavigationRailItem——其 icon 为必填参数，
-        // 用户要求左栏图标全删，行按官方 expanded pill 几何
-        // （margin12/圆角16/content padding14、选中面
-        // surfaceContainerHigh）自组无图标左对齐行，登记偏离。
-        // 站点筛选进官方 header
-        // 槽（其后 HeaderSpacing 24dp、列 VerticalPadding
-        // 24dp 均官方默认）。defaultWindowInsetsPadding 关：
-        // 顶距已由顶栏宿主 topPad 承担，再叠状态栏 inset
-        // 会双重下沉。color 走 surface 画布（HyperOS 色板），
-        // 与结果区同底、靠官方分隔线分界。
-        NavigationRail(
-            modifier = Modifier
-                .padding(top = topPad)
-                .clearFocusOnDrag(focusManager),
-            expanded = true,
-            header = {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val compact = maxWidth < 600.dp
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (!compact) {
+                // medium+：80dp rail（图标+labelMedium+计数）。
+                NavigationRail(
+                    modifier = Modifier
+                        .padding(top = topPad)
+                        .clearFocusOnDrag(focusManager),
+                    expanded = false,
+                    color = Md3Theme.colorScheme.surfaceContainer,
+                    showDivider = false,
+                    defaultWindowInsetsPadding = false,
+                    minWidth = SearchRailWidth,
+                    expandedWidth = SearchRailWidth,
+                ) {
+                    SearchRailItem(
+                        name = stringResource(Res.string.common_all),
+                        count = totalCount,
+                        selected = selectedSource == null,
+                        onClick = { onSelectSource(null) },
+                    )
+                    visibleSites.forEach { result ->
+                        SearchRailItem(
+                            name = displaySiteName(result.sourceName, commonPrefix),
+                            count = result.videos.size,
+                            selected = selectedSource == result.sourceKey,
+                            onClick = { onSelectSource(result.sourceKey) },
+                        )
+                    }
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                if (compact) {
+                    // compact：站点选择 assist chip 开 modal drawer。
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    interactionSource = remember {
+                                        MutableInteractionSource()
+                                    },
+                                    indication = null,
+                                    onClick = { drawerOpen = true },
+                                ),
+                            color = Md3Theme.colorScheme.secondaryContainer,
+                            contentColor = Md3Theme.colorScheme.onSecondaryContainer,
+                            shape = RoundedCornerShape(999.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = 16.dp,
+                                    vertical = 8.dp,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    painter = rememberSymbolPainter(
+                                        Md3Icons.Symbol.Link,
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Text(
+                                    text = selectedLabel,
+                                    style = Md3Theme.textStyles.body2,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = rows.size.toString(),
+                                    style = Md3Theme.textStyles.body2,
+                                )
+                                Icon(
+                                    painter = rememberSymbolPainter(
+                                        Md3Icons.Symbol.ExpandMore2,
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                SearchResultsGrid(
+                    rows = rows,
+                    running = running,
+                    selectedSource = selectedSource,
+                    topPad = if (compact) 8.dp else topPad + 8.dp,
+                    listState = listState,
+                    onCardClick = onCardClick,
+                    onCardLongClick = onCardLongClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clearFocusOnDrag(focusManager),
+                )
+            }
+        }
+        // compact modal drawer：scrim 32% + 左贴边面板
+        // （surfaceContainerLow、末侧圆角 16、行 56 pill）。
+        AnimatedVisibility(
+            visible = compact && drawerOpen,
+            enter = fadeIn(animationSpec = Md3Motion.defaultEffects()),
+            exit = fadeOut(animationSpec = Md3Motion.fastEffects()),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f),
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { drawerOpen = false },
+                    ),
+            )
+        }
+        AnimatedVisibility(
+            visible = compact && drawerOpen,
+            enter = slideInHorizontally(
+                initialOffsetX = { -it },
+                animationSpec = Md3Motion.defaultSpatial(),
+            ),
+            exit = slideOutHorizontally(
+                targetOffsetX = { -it },
+                animationSpec = Md3Motion.fastSpatial(),
+            ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(minOf(SearchDrawerWidth, maxWidth - 56.dp))
+                    .fillMaxHeight()
+                    .clip(
+                        RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp),
+                    )
+                    .background(Md3Theme.colorScheme.surfaceContainerLow)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                    .padding(top = topPad + 16.dp, bottom = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 RailSiteFilterField(
                     query = siteQuery,
                     onQueryChange = { siteQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 16.dp),
                 )
-            },
-            color = Md3Theme.colorScheme.surface,
-            showDivider = true,
-            defaultWindowInsetsPadding = false,
-            minWidth = SearchRailWidth,
-            expandedWidth = SearchRailWidth,
+                Spacer(modifier = Modifier.height(16.dp))
+                SearchDrawerItem(
+                    name = stringResource(Res.string.common_all),
+                    count = totalCount,
+                    selected = selectedSource == null,
+                    onClick = {
+                        onSelectSource(null)
+                        drawerOpen = false
+                    },
+                )
+                visibleSites.forEach { result ->
+                    SearchDrawerItem(
+                        name = displaySiteName(result.sourceName, commonPrefix),
+                        count = result.videos.size,
+                        selected = selectedSource == result.sourceKey,
+                        onClick = {
+                            onSelectSource(result.sourceKey)
+                            drawerOpen = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchResultsGrid(
+    rows: List<Pair<String, Movie.Video>>,
+    running: Boolean,
+    selectedSource: String?,
+    topPad: Dp,
+    listState: LazyListState,
+    onCardClick: (Movie.Video) -> Unit,
+    onCardLongClick: (Movie.Video) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val columns = WindowSize.rowColumns((maxWidth - 32.dp).value.toInt(), 3)
+        val pageRows = remember(rows, columns) { rows.chunked(columns) }
+        val pageRowKeys = remember(pageRows) {
+            pageRows.uniqueLazyKeys { chunk ->
+                chunk.joinToString("|") { "${it.second.sourceKey.orEmpty()}:${it.second.id.orEmpty()}" }
+            }
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = topPad,
+                bottom = 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SearchRailItem(
-                name = stringResource(Res.string.common_all),
-                selected = selectedSource == null,
-                onClick = { onSelectSource(null) },
+            if (running) {
+                item(key = "rail_progress") {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                    )
+                }
+            }
+            itemsIndexed(
+                pageRows,
+                key = { index, _ -> pageRowKeys.getOrElse(index) { "__idx_$index" } },
+            ) { _, chunk ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    chunk.forEach { (siteName, video) ->
+                        SearchResultRow(
+                            video = video,
+                            siteName = siteName.takeIf { selectedSource == null },
+                            onClick = { onCardClick(video) },
+                            onLongClick = { onCardLongClick(video) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(columns - chunk.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            if (rows.isEmpty() && !running) {
+                item(key = "rail_empty") {
+                    LoadStateBox(
+                        state = LoadState.Empty,
+                        emptyText = stringResource(Res.string.search_site_empty),
+                        errorText = "",
+                        retryText = "",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchDrawerItem(
+    name: String,
+    count: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val contentColor = if (selected) {
+        Md3Theme.colorScheme.onSecondaryContainer
+    } else {
+        Md3Theme.colorScheme.onSurfaceVariantSummary
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .then(
+                if (selected) {
+                    Modifier.background(Md3Theme.colorScheme.secondaryContainer)
+                } else {
+                    Modifier
+                },
             )
-            visibleSites.forEach { result ->
-                SearchRailItem(
-                    name = displaySiteName(result.sourceName, commonPrefix),
-                    selected = selectedSource == result.sourceKey,
-                    onClick = { onSelectSource(result.sourceKey) },
-                )
-            }
-        }
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .clearFocusOnDrag(focusManager),
-        ) {
-            val columns = WindowSize.rowColumns((maxWidth - 24.dp).value.toInt(), 3)
-            val pageRows = remember(rows, columns) { rows.chunked(columns) }
-            val pageRowKeys = remember(pageRows) {
-                pageRows.uniqueLazyKeys { chunk ->
-                    chunk.joinToString("|") { "${it.second.sourceKey.orEmpty()}:${it.second.id.orEmpty()}" }
-                }
-            }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPad + 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                if (running) {
-                    item(key = "rail_progress") {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                        )
-                    }
-                }
-                itemsIndexed(
-                    pageRows,
-                    key = { index, _ -> pageRowKeys.getOrElse(index) { "__idx_$index" } },
-                ) { _, chunk ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        chunk.forEach { (siteName, video) ->
-                            SearchResultRow(
-                                video = video,
-                                siteName = siteName.takeIf { selectedSource == null },
-                                onClick = { onCardClick(video) },
-                                onLongClick = { onCardLongClick(video) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        repeat(columns - chunk.size) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-                if (rows.isEmpty() && !running) {
-                    item(key = "rail_empty") {
-                        LoadStateBox(
-                            state = LoadState.Empty,
-                            emptyText = stringResource(Res.string.search_site_empty),
-                            errorText = "",
-                            retryText = "",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 32.dp),
-                        )
-                    }
-                }
-            }
-        }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            painter = rememberSymbolPainter(Md3Icons.Symbol.Link),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(24.dp),
+        )
+        Text(
+            text = name,
+            style = Md3Theme.textStyles.labelLarge,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = count.toString(),
+            style = Md3Theme.textStyles.labelMedium,
+            color = contentColor,
+        )
     }
 }
 
@@ -370,45 +583,64 @@ fun SearchRailItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    count: Int? = null,
 ) {
-    // 无图标左对齐行（用户 2026-12-23 定：左栏图标全删）：
-    // 官方 NavigationRailItem icon 必填无法无图标，故行自组，
-    // 几何照 rc06 NavigationRailDefaults expanded pill
-    // （横 margin 12dp、圆角 16dp、content padding 14dp、
-    // 选中面 surfaceContainerHigh、字重 Medium）。字阶由
-    // 官方 expanded 标签 16sp 降 body2 14sp：删图标后标签
-    // 可用宽约 108dp，14sp 下常见站点名完整显示不截断，
-    // 行高约 49dp 仍达触控下限。label 超宽 ellipsis。
-    PressableCard(
-        onClick = onClick,
-        cornerRadius = 16.dp,
+    // 80 rail 行：指示器 64x32 压图标、labelMedium 标签、
+    // 计数小字；选中 secondaryContainer。
+    val contentColor = if (selected) {
+        Md3Theme.colorScheme.onSecondaryContainer
+    } else {
+        Md3Theme.colorScheme.onSurfaceVariantSummary
+    }
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .heightIn(min = 64.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
+                .width(64.dp)
+                .height(32.dp)
+                .clip(RoundedCornerShape(999.dp))
                 .then(
                     if (selected) {
-                        Modifier.background(
-                            Md3Theme.colorScheme.surfaceContainerHigh,
-                        )
+                        Modifier.background(Md3Theme.colorScheme.secondaryContainer)
                     } else {
                         Modifier
                     },
-                )
-                .padding(horizontal = 14.dp, vertical = 16.dp),
-            contentAlignment = Alignment.CenterStart,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Link),
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = name,
+            style = Md3Theme.textStyles.labelMedium,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        if (count != null) {
             Text(
-                text = name,
-                style = Md3Theme.textStyles.body2,
-                fontWeight = FontWeight.Medium,
-                color = Md3Theme.colorScheme.onSurfaceContainer,
+                text = count.toString(),
+                style = Md3Theme.textStyles.labelSmall,
+                color = contentColor,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -431,7 +663,7 @@ fun SearchResultRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(96.dp)
+                .height(104.dp)
                 .background(Md3Theme.colorScheme.surfaceContainer),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -443,20 +675,19 @@ fun SearchResultRow(
                 tmdbCacheOnly = true,
                 altName = video.en,
                 modifier = Modifier
-                    .width(68.dp)
+                    .width(72.dp)
                     .fillMaxHeight(),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
                     text = video.name ?: "",
-                    style = Md3Theme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
+                    style = Md3Theme.textStyles.titleMediumEmphasized,
                     color = Md3Theme.colorScheme.onSurfaceContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -465,7 +696,7 @@ fun SearchResultRow(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = video.note.orEmpty(),
-                        style = Md3Theme.textStyles.footnote2,
+                        style = Md3Theme.textStyles.bodySmall,
                         color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -477,7 +708,7 @@ fun SearchResultRow(
                     if (meta.isNotEmpty()) {
                         Text(
                             text = meta,
-                            style = Md3Theme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.bodySmall,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -490,7 +721,7 @@ fun SearchResultRow(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = siteName,
-                            style = Md3Theme.textStyles.footnote2,
+                            style = Md3Theme.textStyles.labelSmall,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -499,8 +730,8 @@ fun SearchResultRow(
                             modifier = Modifier
                                 .widthIn(max = 90.dp)
                                 .clip(CircleShape)
-                                .background(Md3Theme.colorScheme.secondaryVariant)
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .background(Md3Theme.colorScheme.surfaceContainerHigh)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
                 }

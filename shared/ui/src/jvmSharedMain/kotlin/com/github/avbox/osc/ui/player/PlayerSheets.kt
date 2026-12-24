@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Md3Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,21 +57,21 @@ import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.md3.TextField
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassDialogButton
-import com.github.avbox.osc.ui.md3glass.GlassDialogButtonRole
-import com.github.avbox.osc.ui.md3glass.DialogDefaults
+import com.github.avbox.osc.ui.md3host.Md3DialogButton
+import com.github.avbox.osc.ui.md3host.Md3DialogButtonRole
+import com.github.avbox.osc.ui.md3host.DialogDefaults
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3.SliderDefaults
 import com.github.avbox.osc.ui.md3.CheckboxLocation
-import com.github.avbox.osc.ui.md3.CheckboxPreference
+import com.github.avbox.osc.ui.md3.RadioPreference
 import com.github.avbox.osc.ui.md3.SliderPreference
 import com.github.avbox.osc.ui.md3.SwitchPreference
 
 // 弹窗面板：并入统一弹窗宿主（OverlayRequest CENTER/RIGHT，官方
-// GlassDialog 全默认形态）——largeScreen 不传（官方按窗口尺寸
+// Md3Dialog 全默认形态）——largeScreen 不传（官方按窗口尺寸
 // 判定：手机竖/横屏均为底部贴附档，大屏才居中）、maxWidth/
 // outsideMargin/containerColor/insideMargin 全官方默认，各面板
 // 内容不再自带 VS_30 横距/边缘纵距以免双叠；标题走官方 title
@@ -82,6 +84,12 @@ import com.github.avbox.osc.ui.md3.SwitchPreference
 // 勿删），不再自持第二套状态机；多面板同时打开按栈序叠放。
 // 键盘避让保留（imePadding + 官方 insets）。
 
+object PlayerPanelWidth {
+    val Compact = 360.dp
+    val Medium = 440.dp
+    val Wide = 560.dp
+}
+
 val LocalPlayerSheetDismiss = staticCompositionLocalOf<() -> Unit> { {} }
 
 val LocalPlayerSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) -> Unit> { { it() } }
@@ -91,7 +99,7 @@ fun PlayerDialog(
     onDismiss: () -> Unit,
     title: String? = null,
     // 长内容面板（弹幕/跳过设置）传 true：宿主内容区
-    // weight(fill=false) 封顶 + 纵滚。官方 GlassDialog
+    // weight(fill=false) 封顶 + 纵滚。官方 Md3Dialog
     // 小屏档无高度封顶、无自带滚动（DialogContentLayout
     // 仅大屏档 heightIn 2/3 窗高），横屏总高超屏时
     // 顶部行会被裁且无从滚动；自带定高/内滚的面板
@@ -100,13 +108,15 @@ fun PlayerDialog(
     // 横屏大面板靠右 opt-in：弹幕/跳过/字幕等设置类面板传
     // true；短单选/投屏等模态小面板保持官方对话框语义。
     rightInLandscape: Boolean = false,
+    // 面板宽档位（批 6 E10）：Compact 360 / Medium 440 / Wide 560。
+    panelWidth: Dp = PlayerPanelWidth.Medium,
     content: @Composable () -> Unit,
 ) {
     OverlayRequest(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         // S4：横屏大面板靠屏幕右侧（自创容器，官方无右侧
-        // 抽屉；行内官方组件），竖屏保持官方 GlassDialog。
+        // 抽屉；行内官方组件），竖屏保持官方 Md3Dialog。
         variant = if (rightInLandscape && screenOrientationLandscape()) {
             SheetVariant.RIGHT
         } else {
@@ -119,6 +129,7 @@ fun PlayerDialog(
         // 永不采样视频：不捕获页级 backdrop，官方不透明回退。
         solidContainer = true,
         themeWrapper = { panel -> PlayerDarkTheme { panel() } },
+        panelMaxWidth = panelWidth,
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         val sheetDismissThen = LocalSheetDismissThen.current
@@ -156,7 +167,7 @@ fun SheetPanel(
     // 超出部分由宿主约束钳制。
     PlayerDarkTheme {
         Column(
-            modifier = modifier.width(minOf(width, DialogDefaults.MaxWidth)),
+            modifier = modifier.widthIn(max = width),
             content = content,
         )
     }
@@ -184,8 +195,13 @@ fun SheetButton(
     // 窄格近方形显胖。故面板钮统一紧凑档：MinH36/
     // insideMargin 纵8/圆角12/字 footnote1 13sp/minWidth48；
     // 横内距全宽钮保留官方 16dp，窄钮调用方传 6dp。
+    // chip/segmented 形态（批 6 E5）：选中 secondaryContainer
+    // + 勾、未选中灰面，高 40 圆角 8 labelLarge 14。
     val colors = if (selected) {
-        ButtonDefaults.buttonColorsPrimary()
+        ButtonDefaults.buttonColors(
+            color = Md3Theme.colorScheme.secondaryContainer,
+            contentColor = Md3Theme.colorScheme.onSecondaryContainer,
+        )
     } else {
         ButtonDefaults.buttonColors()
     }
@@ -198,9 +214,9 @@ fun SheetButton(
         modifier = modifier
             .semantics { this.selected = selected },
         colors = colors,
-        cornerRadius = 12.dp,
+        cornerRadius = 8.dp,
         minWidth = 48.dp,
-        minHeight = 36.dp,
+        minHeight = 40.dp,
         insideMargin = PaddingValues(
             horizontal = if (contentPadding > 0.dp) contentPadding else 16.dp,
             vertical = 8.dp,
@@ -208,6 +224,7 @@ fun SheetButton(
         interactionSource = interactionSource,
     ) {
         val iconPainter = when {
+            selected -> rememberSymbolPainter(Md3Icons.Symbol.Check)
             iconSymbol != null -> rememberSymbolPainter(iconSymbol)
             iconRes != null -> painterResource(iconRes)
             else -> null
@@ -219,12 +236,12 @@ fun SheetButton(
                 tint = contentColor,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text = text,
             color = contentColor,
-            style = Md3Theme.textStyles.footnote1,
+            style = Md3Theme.textStyles.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -268,13 +285,13 @@ fun SheetSelectRow(
     // 形态），选中不再整行 primary 填充。无选中态的动作
     // 列表（弹幕/字幕搜索、投屏设备）selected=false，
     // 点击即执行。
-    CheckboxPreference(
+    // 单选 Radio（批 6 E6）：选中整行 secondaryContainer。
+    RadioPreference(
         title = title,
-        checked = selected,
-        onCheckedChange = { onClick() },
+        selected = selected,
+        onClick = onClick,
         modifier = modifier,
-        checkboxLocation = CheckboxLocation.End,
-        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 16.dp),
+        insideMargin = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
     )
 }
 
@@ -326,28 +343,28 @@ fun SheetTextAction(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
 ) {
-    // 官方 GlassDialogButton：普通动作 Normal（半透明 tonal
+    // 官方 Md3DialogButton：普通动作 Normal（半透明 tonal
     // 底 + onBackground 字）、主动作 Primary（primary 填充），
     // 颜色走组件 LocalContentColor。尺寸同 SheetButton 紧凑
     // 档（偏离登记见 SheetButton）：官方默认圆角16/最小高
     // 50dp/横距24dp，面板内「重置」「设为…」收至圆角12/
     // 最小高36/内距横16 纵8/字 footnote1 13sp，与同排
     // SheetButton 同高同档，不再单独胖一圈。
-    GlassDialogButton(
+    Md3DialogButton(
         onClick = onClick,
         modifier = modifier,
         role = if (primary) {
-            GlassDialogButtonRole.Primary
+            Md3DialogButtonRole.Primary
         } else {
-            GlassDialogButtonRole.Normal
+            Md3DialogButtonRole.Normal
         },
-        cornerRadius = 12.dp,
-        minHeight = 36.dp,
+        cornerRadius = 999.dp,
+        minHeight = 40.dp,
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = text,
-            style = Md3Theme.textStyles.footnote1,
+            style = Md3Theme.textStyles.labelLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -359,7 +376,7 @@ fun SheetActionRow(
     modifier: Modifier = Modifier,
     action: @Composable () -> Unit,
 ) {
-    // 标题已走 GlassDialog 官方 title 槽；带 action 的面板
+    // 标题已走 Md3Dialog 官方 title 槽；带 action 的面板
     // 只保留这一行右对齐动作（横距由官方 insideMargin 提供）。
     Box(
         modifier = modifier.fillMaxWidth(),
@@ -411,24 +428,24 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         // 横距由官方 insideMargin 24dp 提供，此处只留纵距。
         insideMargin = PaddingValues(
-            vertical = 4.dp,
+            vertical = 8.dp,
             horizontal = 0.dp,
         ),
         startAction = {
             Text(
                 text = label,
                 color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                style = Md3Theme.textStyles.footnote1,
+                style = Md3Theme.textStyles.labelLarge,
                 textAlign = TextAlign.End,
-                modifier = Modifier.width(64.dp),
+                modifier = Modifier.width(72.dp),
             )
         },
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 10.dp)
-                .heightIn(min = 36.dp),
+                .padding(start = 16.dp)
+                .heightIn(min = 40.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { content() }
     }
@@ -441,7 +458,7 @@ fun SheetChipRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { idx, label ->
             SheetButton(
                 text = label,
@@ -451,7 +468,7 @@ fun SheetChipRow(
                 // 窄钮横内距 6dp（紧凑档，偏离登记见
                 // SheetButton）：多钮均分行宽，官方横内距
                 // 16dp×2 挤截文字（弹幕速度钮实机截断）。
-                contentPadding = 6.dp,
+                contentPadding = 8.dp,
             )
         }
     }
@@ -465,15 +482,15 @@ fun SheetStepper(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SheetButton("-", onClick = onMinus, modifier = Modifier.width(48.dp), contentPadding = 6.dp)
+        SheetButton("-", onClick = onMinus, modifier = Modifier.width(48.dp), contentPadding = 8.dp)
         Text(
             text = valueText,
             color = Md3Theme.colorScheme.onSurface,
-            style = Md3Theme.textStyles.footnote1,
+            style = Md3Theme.textStyles.labelLarge,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f),
         )
-        SheetButton("+", onClick = onPlus, modifier = Modifier.width(48.dp), contentPadding = 6.dp)
+        SheetButton("+", onClick = onPlus, modifier = Modifier.width(48.dp), contentPadding = 8.dp)
     }
 }
 
@@ -494,11 +511,11 @@ fun SheetInput(
     TextField(
         state = rememberHoistedTextFieldState(value, onValueChange),
         modifier = modifier,
-        insideMargin = DpSize(12.dp, 8.dp),
-        cornerRadius = 12.dp,
+        insideMargin = DpSize(16.dp, 16.dp),
+        cornerRadius = 8.dp,
         label = hint,
         useLabelAsPlaceholder = true,
-        textStyle = Md3Theme.textStyles.footnote1
+        textStyle = Md3Theme.textStyles.bodyLarge
             .copy(color = Md3Theme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         onKeyboardAction = onSubmit?.let { submit ->
@@ -512,12 +529,6 @@ fun SheetInput(
 fun SheetLoading(modifier: Modifier = Modifier) {
     // 全站统一官方默认 30dp 环（不再随播放面板 VS 缩放）。
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
-            colors = com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
-                .progressIndicatorColors(
-                    foregroundColor = Md3Theme.colorScheme.primary,
-                    backgroundColor = Color.Transparent,
-                ),
-        )
+        com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
     }
 }

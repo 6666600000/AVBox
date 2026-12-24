@@ -36,6 +36,7 @@ import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
+import com.github.avbox.osc.ui.components.RowListSkeleton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
@@ -275,11 +276,10 @@ fun RecordsPage(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
-                colors = TabRowDefaults.tabRowColors(
-                    backgroundColor = Md3Theme.colorScheme.surfaceContainerHighest,
-                ),
-                cornerRadius = 17.5.dp,
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                // SegmentedButton 40 连接式：无轨道灰传参，选中
+                // secondaryContainer + 勾（原语默认）。
+                cornerRadius = 20.dp,
             )
         },
     ) { topPad, _ ->
@@ -329,7 +329,7 @@ fun RecordsPage(
                         OfficialPullToRefresh(
                             // isRefreshing 恒 false 同搜索页：绑 loading 锁滚动
                             // 且与覆盖层圆环重复，进度只留覆盖层一处。
-                            isRefreshing = false,
+                            isRefreshing = state.historyLoading && state.historyItems.isNotEmpty(),
                             onRefresh = actions.retryHistoryLoad,
                             enabled = !state.historyEdit,
                             modifier = Modifier.fillMaxSize(),
@@ -361,7 +361,7 @@ fun RecordsPage(
                             )
                         }
                         OfficialPullToRefresh(
-                            isRefreshing = false,
+                            isRefreshing = state.collectLoading && state.collectItems.isNotEmpty(),
                             onRefresh = actions.retryCollectLoad,
                             enabled = !state.collectEdit,
                             modifier = Modifier.fillMaxSize(),
@@ -382,6 +382,11 @@ fun RecordsPage(
             errorText = stringResource(Res.string.common_load_failed_network),
             retryText = stringResource(Res.string.common_retry),
             onRetry = if (isHistory) actions.retryHistoryLoad else actions.retryCollectLoad,
+            loadingContent = {
+                RowListSkeleton(
+                    modifier = Modifier.fillMaxSize().padding(top = topPad),
+                )
+            },
         )
     }
 

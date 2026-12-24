@@ -55,8 +55,8 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3glass.GlassCard
-import com.github.avbox.osc.ui.md3glass.GlassCardDefaults
+import com.github.avbox.osc.ui.md3host.TonalCard
+import com.github.avbox.osc.ui.md3host.TonalCardDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Checkbox
 import com.github.avbox.osc.ui.md3.SmallTitle
@@ -69,17 +69,18 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.SymbolWeights
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.SliderDefaults
-import com.github.avbox.osc.ui.md3.squircleSurface
 import com.github.avbox.osc.ui.md3.ArrowPreference
 import com.github.avbox.osc.ui.md3.CookieShape
 import com.github.avbox.osc.ui.md3.CheckboxLocation
 import com.github.avbox.osc.ui.md3.CheckboxPreference
+import com.github.avbox.osc.ui.md3.RadioButton
+import com.github.avbox.osc.ui.md3.RadioPreference
 import com.github.avbox.osc.ui.md3.SliderPreference
 import com.github.avbox.osc.ui.md3.SwitchPreference
-import com.github.avbox.osc.ui.md3glass.verticalScrollBar
-import com.github.avbox.osc.ui.md3glass.ExperimentalScrollBarApi
-import com.github.avbox.osc.ui.md3glass.overScrollVertical
-import com.github.avbox.osc.ui.md3glass.scrollEndHaptic
+import com.github.avbox.osc.ui.md3host.verticalScrollBar
+import com.github.avbox.osc.ui.md3host.ExperimentalScrollBarApi
+import com.github.avbox.osc.ui.md3host.overScrollVertical
+import com.github.avbox.osc.ui.md3host.scrollEndHaptic
 
 private val RowLeadingIconSize = 24.dp
 
@@ -134,18 +135,20 @@ enum class SettingsCardPosition {
  */
 private val LocalSettingsGroupState = staticCompositionLocalOf<Boolean> { false }
 
+// Expressive segmented list：外角大圆角、段间小圆角 4 +
+// 2dp 间隙连接形（非 middle 直角无间隙拼卡）。
 private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
     SettingsCardPosition.SINGLE -> RoundedCornerShape(CardDefaults.CornerRadius)
     SettingsCardPosition.FIRST -> RoundedCornerShape(
         topStart = CardDefaults.CornerRadius,
         topEnd = CardDefaults.CornerRadius,
-        bottomEnd = 0.dp,
-        bottomStart = 0.dp,
+        bottomEnd = 4.dp,
+        bottomStart = 4.dp,
     )
-    SettingsCardPosition.MIDDLE -> RoundedCornerShape(0.dp)
+    SettingsCardPosition.MIDDLE -> RoundedCornerShape(4.dp)
     SettingsCardPosition.LAST -> RoundedCornerShape(
-        topStart = 0.dp,
-        topEnd = 0.dp,
+        topStart = 4.dp,
+        topEnd = 4.dp,
         bottomEnd = CardDefaults.CornerRadius,
         bottomStart = CardDefaults.CornerRadius,
     )
@@ -157,7 +160,7 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     color: Color? = null,
     shape: Shape? = null,
-    // 玻璃抽屉内单卡走官方 GlassCard（20dp 半透明）；页面档 false。
+    // 玻璃抽屉内单卡走官方 TonalCard（20dp 半透明）；页面档 false。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -167,14 +170,14 @@ fun SettingsCard(
         // 分组段（官方 example groupedCardItems 形态）：首段只圆上
         // 两角、末段只圆下两角、中间直角、无行间隙无分隔线。position 不再被吞（订阅源逐行独立卡根因）。
         // glass 段位（懒列表分组拼卡在玻璃抽屉内）：面色/
-        // 圆角走官方 GlassCardDefaults，与单卡 GlassCard 同档。
+        // 圆角走官方 TonalCardDefaults，与单卡 TonalCard 同档。
         val container = color ?: if (glass) {
-            GlassCardDefaults.color()
+            TonalCardDefaults.color()
         } else {
             Md3Theme.colorScheme.surfaceContainer
         }
         if (shape == null && position != SettingsCardPosition.SINGLE) {
-            val r = if (glass) GlassCardDefaults.CornerRadius else CardDefaults.CornerRadius
+            val r = if (glass) TonalCardDefaults.CornerRadius else CardDefaults.CornerRadius
             // 官方 example CardSegment 接缝：非末段底边外延 2px
             // 同色，避免 0.5x 降采样 RenderNode 光栅化 AA 黑缝。
             val seamBleed = if (position != SettingsCardPosition.LAST && container.alpha == 1f) {
@@ -189,22 +192,29 @@ fun SettingsCard(
             } else {
                 Modifier
             }
+            val segmentShape = RoundedCornerShape(
+                topStart = if (position == SettingsCardPosition.FIRST) r else 4.dp,
+                topEnd = if (position == SettingsCardPosition.FIRST) r else 4.dp,
+                bottomEnd = if (position == SettingsCardPosition.LAST) r else 4.dp,
+                bottomStart = if (position == SettingsCardPosition.LAST) r else 4.dp,
+            )
             Column(
                 modifier = modifier
                     .fillMaxWidth()
-                    .then(seamBleed)
-                    .squircleSurface(
-                        color = container,
-                        topStart = if (position == SettingsCardPosition.FIRST) r else 0.dp,
-                        topEnd = if (position == SettingsCardPosition.FIRST) r else 0.dp,
-                        bottomEnd = if (position == SettingsCardPosition.LAST) r else 0.dp,
-                        bottomStart = if (position == SettingsCardPosition.LAST) r else 0.dp,
-                    ),
+                    .padding(
+                        bottom = if (position == SettingsCardPosition.LAST) {
+                            0.dp
+                        } else {
+                            2.dp
+                        },
+                    )
+                    .background(container, segmentShape)
+                    .clip(segmentShape),
             ) {
                 content()
             }
         } else if (shape == null && glass) {
-            GlassCard(
+            TonalCard(
                 modifier = modifier.fillMaxWidth(),
                 content = content,
             )
@@ -250,12 +260,12 @@ fun SettingsCard(
 fun SettingsGroup(
     title: String?,
     modifier: Modifier = Modifier,
-    // 官方 example 结构：分组自带卡外边距 12dp、页面不再包水平
-    // padding，SmallTitle 默认 (28,8) 自然落位（12+行内距 16=28
-    // 文字列）。抽屉内宿主 insideMargin 已给 12，传 0 避免叠加。
-    cardHorizontalPadding: androidx.compose.ui.unit.Dp = 12.dp,
+    // MD3 compact 边距 16dp：分组自带卡外边距 16、页面不再包水平
+    // padding，SmallTitle (16,8) 与卡左缘对齐。抽屉内宿主
+    // insideMargin 已给边距时传 0 避免叠加。
+    cardHorizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
     titleInsideMargin: PaddingValues? = null,
-    // 玻璃抽屉内分组走官方 GlassCard；页面档普通 Card。
+    // 玻璃抽屉内分组走官方 TonalCard；页面档普通 Card。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -269,7 +279,7 @@ fun SettingsGroup(
             }
         }
         if (glass) {
-            GlassCard(
+            TonalCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = cardHorizontalPadding),
@@ -515,13 +525,15 @@ private fun SettingsIconBadgeBox(
         modifier = Modifier
             .size(IconBadgeSize)
             .clip(badgeShape)
-            .background(containerColor ?: Md3Theme.colorScheme.primaryContainer),
+            // 全规范批 5：图标容器灰面（surfaceContainerHigh）+ 角色色字形，
+            // 不再滥用选中容器浅蓝；多形态（圆/方圆角 8/cookie）保留。
+            .background(containerColor ?: Md3Theme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painter,
             contentDescription = contentDescription,
-            tint = tint ?: Md3Theme.colorScheme.onPrimaryContainer,
+            tint = tint ?: Md3Theme.colorScheme.onSurfaceVariantSummary,
             modifier = Modifier.size(IconBadgeGlyphSize),
         )
     }
@@ -666,41 +678,41 @@ fun SettingsOptionRow(
     onLongClick: (() -> Unit)? = null,
 ) {
     if (onLongClick == null) {
-        // 选中统一 B 勾选行（用户拍板）：官方 CheckboxPreference
-        // 默认 CheckboxLocation.Start（勾选钮在标题前）、
-        // Role.Checkbox、整行点击；订阅源/选项抽屉/配置线路/
-        // 直播配置等全部单选行同此形态，标题不染 primary。
-        // 点击已选行同样回调 onClick（调用方决定关闭/无操作）。
-        if (trailing != null) {
-            CheckboxPreference(
-                title = title,
-                checked = selected,
-                onCheckedChange = { onClick() },
-                modifier = modifier,
-                endActions = { trailing() },
-                checkboxLocation = CheckboxLocation.Start,
-            )
-        } else {
-            CheckboxPreference(
-                title = title,
-                checked = selected,
-                onCheckedChange = { onClick() },
-                modifier = modifier,
-                checkboxLocation = CheckboxLocation.Start,
-            )
-        }
+        // 单选行 Radio 化（全规范批 4）：RadioButton +
+        // selected container（secondaryContainer），
+        // Role.RadioButton，整行单交互节点；订阅源/选项
+        // 抽屉/配置线路/直播配置等全部单选行同此形态。
+        RadioPreference(
+            title = title,
+            selected = selected,
+            onClick = onClick,
+            modifier = modifier
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .clip(RoundedCornerShape(16.dp)),
+            endActions = trailing?.let { trailingContent ->
+                { trailingContent() }
+            },
+        )
         return
     }
-    // 官方 CheckboxPreference 无长按参数：直播配置长按删除
-    // 行保留同几何回退（最小行高 56dp、InsideMargin 16dp、
-    // Role.Checkbox 语义与 Toggle 触觉同官方，勾选钮在前）。
+    // 长按变体（直播配置长按删除）：同 Radio 形态 +
+    // selected container，Role.RadioButton。
     val hapticFeedback = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .then(
+                if (selected) {
+                    Modifier.background(Md3Theme.colorScheme.secondaryContainer)
+                } else {
+                    Modifier
+                },
+            )
             .heightIn(min = 56.dp)
             .semantics {
-                role = Role.Checkbox
+                role = Role.RadioButton
                 this.selected = selected
             }
             .combinedClickable(
@@ -712,13 +724,12 @@ fun SettingsOptionRow(
                 },
                 onLongClick = onLongClick,
             )
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(
-            state = if (selected) ToggleableState.On else ToggleableState.Off,
+        RadioButton(
+            selected = selected,
             onClick = null,
-            modifier = Modifier.padding(end = 5.dp),
         )
         Text(
             text = title,
@@ -876,7 +887,7 @@ private fun TextFieldIcon(
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(6.dp)
+            .padding(8.dp)
             .size(TextFieldIconSize),
     )
 }

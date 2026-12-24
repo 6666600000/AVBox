@@ -41,7 +41,6 @@ import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.squircleClip
 import com.github.avbox.osc.ui.md3.BasicComponent
 
 @Composable
@@ -74,7 +73,7 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             cornerRadius = CardDefaults.CornerRadius,
             insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(
@@ -101,11 +100,10 @@ fun SearchIdleContent(
                 )
             }
             if (incognito) {
-                LoadStateBox(
-                    state = LoadState.Empty,
-                    emptyText = stringResource(Res.string.search_incognito),
-                    errorText = "",
-                    retryText = "",
+                Text(
+                    text = stringResource(Res.string.search_incognito),
+                    style = Md3Theme.textStyles.bodyMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -123,15 +121,14 @@ fun SearchIdleContent(
                     label = "searchHistory",
                 ) { list ->
                     if (list.isEmpty()) {
-                        LoadStateBox(
-                            state = LoadState.Empty,
-                            emptyText = stringResource(Res.string.search_history_empty),
-                            errorText = "",
-                            retryText = "",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                        )
+                        Text(
+                    text = stringResource(Res.string.search_history_empty),
+                    style = Md3Theme.textStyles.bodyMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                )
                     } else {
                         FlowRow(
                             modifier = Modifier
@@ -155,7 +152,7 @@ fun SearchIdleContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
             cornerRadius = CardDefaults.CornerRadius,
             insideMargin = PaddingValues(0.dp),
             colors = CardDefaults.defaultColors(
@@ -203,15 +200,14 @@ fun SearchIdleContent(
                         }
                     }
                 } else if (hotSearch.isEmpty()) {
-                    LoadStateBox(
-                        state = LoadState.Empty,
-                        emptyText = stringResource(Res.string.search_hot_empty),
-                        errorText = "",
-                        retryText = "",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    )
+                    Text(
+                    text = stringResource(Res.string.search_hot_empty),
+                    style = Md3Theme.textStyles.bodyMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                )
                 } else {
                     Column {
                         hotSearch.chunked(2).forEachIndexed { rowIdx, pair ->
@@ -226,20 +222,20 @@ fun SearchIdleContent(
                                         startAction = {
                                             Text(
                                                 text = rank.toString(),
-                                                style = Md3Theme.textStyles.body2,
+                                                style = Md3Theme.textStyles.labelMedium,
                                                 color = if (rank <= 3) {
                                                     Md3Theme.colorScheme.primary
                                                 } else {
                                                     Md3Theme.colorScheme.onSurfaceContainerVariant
                                                 },
-                                                modifier = Modifier.width(20.dp),
+                                                modifier = Modifier.width(24.dp),
                                             )
                                         },
                                         onClick = { onSearch(title) },
                                     ) {
                                         Text(
                                             text = title,
-                                            style = Md3Theme.textStyles.body2,
+                                            style = Md3Theme.textStyles.bodyLarge,
                                             color = Md3Theme.colorScheme.onSurfaceContainer,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,

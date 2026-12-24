@@ -29,32 +29,31 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import com.github.avbox.osc.ui.md3glass.Backdrop
-import com.github.avbox.osc.ui.md3glass.GlassMotion
-import com.github.avbox.osc.ui.md3glass.GlassPopup
-import com.github.avbox.osc.ui.md3glass.GlassPopupDefaults
-import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3host.Md3Motion
+import com.github.avbox.osc.ui.md3host.Md3MenuPopup
+import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 
 /**
- * 锚定菜单宿主：官方 miuix-glass [GlassPopup]（0.9.5-rc06）。
+ * 锚定菜单宿主：官方 miuix-glass [Md3MenuPopup]（0.9.5-rc06）。
  *
- * GlassPopup 必须挂在页面根 Box（官方文档：place it in the page's
+ * Md3MenuPopup 必须挂在页面根 Box（官方文档：place it in the page's
  * root BoxScope，避免被锚点容器裁剪），而存量调用点都在触发控件的
  * 小 Box 里。故本文件只在调用点留一个 1dp 锚点标记采集
  * boundsInWindow，把请求注册到根级 [SheetHostState] 的菜单栈
- * 宿主，由 SheetHost 在根 Box 按栈序渲染 GlassPopup（与底抽屉/
+ * 宿主，由 SheetHost 在根 Box 按栈序渲染 Md3MenuPopup（与底抽屉/
  * 对话框同宿主、菜单在其上层，抽屉内菜单亦然；菜单内再开
  * 菜单叠在父菜单之上、不顶替，关上层后下层仍在）。无 SheetHost 的上下文
- * （预览/独立窗口）退到全屏 Popup 窗口内渲染同一 GlassPopup，
+ * （预览/独立窗口）退到全屏 Popup 窗口内渲染同一 Md3MenuPopup，
  * backdrop 恒 null（跨窗口采样坐标不可靠，走官方不透明回退）。
  *
- * 形态全走官方默认值：popupViewGlass 60dp 材质（
- * [GlassPopupDefaults.material] 内含 dynamicGlassMaterial 染色
+ * 形态全走官方默认值：popupTonal 60dp 材质（
+ * [Md3MenuDefaults.material] 内含 tonalMaterial 染色
  * α0.72；该函数为 internal，只能经 Defaults 间接取）、Small
- * 描边、style 固定浅色低光（GlassDefaults.Style）、
+ * 描边、style 固定浅色低光（TonalDefaults.Style）、
  * maxHeight 416dp、SafeMargin 12dp、入/退场 morph 动画由
- * GlassPopup 自带（show=false 后保持组合至退场播完再注销）。
- * 官方 GlassPopup 无 mask，本宿主亦不垫 α0.4 mask。
+ * Md3MenuPopup 自带（show=false 后保持组合至退场播完再注销）。
+ * 官方 Md3MenuPopup 无 mask，本宿主亦不垫 α0.4 mask。
  *
  * 锚点语义：标记位于调用点 Box 的放置位置（顶始角，或调用方
  * align(BottomEnd) 的零尺寸盒即行底末角）。面板默认以
@@ -65,13 +64,13 @@ import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
  * 传 End 时面板右缘对齐锚点右缘（播放器倍速钮在底栏右侧，
  * 面板向左展开不越 SafeMargin）。
  *
- * [themeWrapper] 双包：注册位包住 GlassPopup 求值材质/
+ * [themeWrapper] 双包：注册位包住 Md3MenuPopup 求值材质/
  * 描边/底色，内容 lambda 内再包一层（根 popupHost 组合、
  * CompositionLocal 不随行）：播放器倍速菜单传 PlayerDarkTheme
  * 恒深色，不跟随浅色主题；普通菜单为 null 跟随应用主题。
  *
  * 圆角统一官方 CornerRadius 24dp，尺寸上限统一官方 sizing，
- * 底色统一官方 GlassPopupDefaults.containerColor()。
+ * 底色统一官方 Md3MenuDefaults.containerColor()。
  *
  * backdrop 在发起点捕获 [LocalSheetBackdrop]（页级录制，
  * 内容内玻璃面不读该通道防自采样；顶栏槽位发起回退
@@ -82,9 +81,9 @@ import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
 fun AnchoredMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
-    // sizing 全官方默认（minWidth 200dp 等 GlassPopupDefaults
+    // sizing 全官方默认（minWidth 200dp 等 Md3MenuDefaults
     // 档），不再自创 minWidth=0。
-    sizing: GlassPopupSizing = GlassPopupSizing(),
+    sizing: Md3MenuSizing = Md3MenuSizing(),
     // 锚点纵向偏移（全菜单统一 8dp）：官方 placement 弹窗顶=锚点顶、
     // 翻上时底=锚点底，零间隙会压住触发钮；下开菜单锚点下移 8dp
     // 留间隙，上开菜单（如倍速锚点在钮顶）传 -8.dp 对称留间隙。
@@ -95,19 +94,18 @@ fun AnchoredMenu(
 ) {
     val host = LocalSheetHost.current
     val anchorOffsetPx = with(LocalDensity.current) { anchorOffset.toPx() }
-    val backdrop = LocalSheetBackdrop.current ?: LocalGlassBackdrop.current
     val id = remember { Any() }
     var anchorBounds by remember { mutableStateOf(Rect.Zero) }
     // 曾经展开过才注册：设置页常驻的十余个未展开菜单不占宿主；
-    // 关闭后保持注册至退场动画播完（GlassPopup 无退场完成回调，
-    // 以官方 GlassMotion.popupMorph 弹簧播完为准，不再自创
+    // 关闭后保持注册至退场动画播完（Md3MenuPopup 无退场完成回调，
+    // 以官方 Md3Motion.popupMorph 弹簧播完为准，不再自创
     // 500ms 固定时长）。
     var registered by remember { mutableStateOf(false) }
     LaunchedEffect(expanded) {
         if (expanded) {
             registered = true
         } else if (registered) {
-            Animatable(1f).animateTo(0f, GlassMotion.popupMorph())
+            Animatable(1f).animateTo(0f, Md3Motion.popupMorph())
             registered = false
         }
     }
@@ -128,7 +126,6 @@ fun AnchoredMenu(
                     show = expanded,
                     onDismissRequest = onDismissRequest,
                     anchorBounds = bounds,
-                    backdrop = backdrop,
                     sizing = sizing,
                     horizontalAlignment = horizontalAlignment,
                     themeWrapper = themeWrapper,
@@ -155,13 +152,12 @@ fun AnchoredMenu(
             ),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
-                GlassMenuOverlay(
+                MenuOverlay(
                     request = MenuRequest(
                         id = id,
                         show = expanded,
                         onDismissRequest = onDismissRequest,
                         anchorBounds = anchorBounds.translate(0f, anchorOffsetPx),
-                        backdrop = null,
                         sizing = sizing,
                         horizontalAlignment = horizontalAlignment,
                         themeWrapper = themeWrapper,
@@ -188,39 +184,37 @@ class MenuRequest(
     val show: Boolean,
     val onDismissRequest: () -> Unit,
     val anchorBounds: Rect,
-    val backdrop: Backdrop?,
-    val sizing: GlassPopupSizing,
+    val sizing: Md3MenuSizing,
     val horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
 /**
- * 菜单渲染层：官方 [GlassPopup]（无 mask，同官方形态）。
+ * 菜单渲染层：官方 [Md3MenuPopup]（无 mask，同官方形态）。
  * 必须位于根 Box 内（BoxScope），且排在底抽屉/对话框宿主
- * 之后以保证菜单在上层。外点关闭由 GlassPopup 自带的全屏
+ * 之后以保证菜单在上层。外点关闭由 Md3MenuPopup 自带的全屏
  * dismiss 层承担。
  */
 @Composable
-fun BoxScope.GlassMenuOverlay(request: MenuRequest, backEnabled: Boolean = request.show) {
+fun BoxScope.MenuOverlay(request: MenuRequest, backEnabled: Boolean = request.show) {
     // 菜单在抽屉/对话框之上时返回先关菜单：本层后注册的
-    // BackHandler 先于宿主面板的返回处理消费（与 GlassPopup
+    // BackHandler 先于宿主面板的返回处理消费（与 Md3MenuPopup
     // 自带预测返回重复触发亦幂等，调用方只置 expanded=false）。
     // 菜单栈内只栈顶展开层启用（SheetHost 判定），底层不抢。
     PlatformBackHandler(enabled = backEnabled && request.show) { request.onDismissRequest() }
     val boxScope = this
     val popup: @Composable () -> Unit = {
         with(boxScope) {
-            GlassPopup(
+            Md3MenuPopup(
                 show = request.show,
                 onDismissRequest = request.onDismissRequest,
                 anchorBounds = request.anchorBounds,
-                backdrop = request.backdrop,
                 sizing = request.sizing,
-                visuals = GlassPopupDefaults.visuals(
-                    containerColor = GlassPopupDefaults.containerColor(),
+                visuals = Md3MenuDefaults.visuals(
+                    containerColor = Md3MenuDefaults.containerColor(),
                 ),
-                cornerRadius = GlassPopupDefaults.CornerRadius,
+                cornerRadius = Md3MenuDefaults.CornerRadius,
                 horizontalAlignment = request.horizontalAlignment,
                 // 内容 lambda 在根 popupHost 组合，注册位 wrapper
                 // 的 CompositionLocal 不随行（同 BottomSheet

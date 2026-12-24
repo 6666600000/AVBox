@@ -5,12 +5,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,47 +15,39 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
-import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.ripple
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField as M3OutlinedTextField
+import androidx.compose.material3.SearchBarDefaults as M3SearchBarDefaults
+import androidx.compose.material3.SegmentedButton as M3SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults as M3SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow as M3SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.TextField as M3TextField
+import androidx.compose.material3.TextFieldDefaults as M3TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,14 +58,78 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * TabRow / TabRowWithContour / SearchBar / InputField /
- * SearchClearButton / TextField 垫片。
- * 形态数值（混合版效果图）：分段高 44 全胶囊、选中浅容器
- * （primaryContainer）+ onPrimaryContainer 字；搜索栏高 56
- * 全胶囊。cornerRadius 参数保留签名面，分段有效半径取
- * max(传参, 高/2)，存量 17.5 的旧传参自动成胶囊。
+ * SegmentedButton / SearchBar / InputField / TextField 垫片
+ * （全规范批 2）：分段走原生 SingleChoiceSegmentedButtonRow
+ * （高 40、相邻共边 outline、无轨道、选中 secondaryContainer
+ * + 勾、labelLarge），搜索输入走原生 SearchBarDefaults.InputField
+ * （高 56、surfaceContainerHigh、bodyLarge），文本输入走原生
+ * filled TextField（+ outlined 变体），floating label/supporting/
+ * error/state layer 全原生。存量签名保留，几何参数
+ * （cornerRadius/itemSpacing/insideMargin 等）保留签名面，
+ * 规范值优先于旧传参。
  */
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SegmentedRow(
+    tabs: List<String>,
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier,
+    colors: TabRowColors,
+    height: Dp,
+    equalWidth: Boolean,
+    minWidth: Dp,
+    maxWidth: Dp,
+    interactionSource: MutableInteractionSource?,
+) {
+    val segmentedColors = M3SegmentedButtonDefaults.colors(
+        activeContainerColor = colors.selectedBackgroundColor,
+        activeContentColor = colors.selectedContentColor,
+        activeBorderColor = Md3Theme.colorScheme.outline,
+        inactiveContainerColor = colors.backgroundColor,
+        inactiveContentColor = colors.contentColor,
+        inactiveBorderColor = Md3Theme.colorScheme.outline,
+    )
+    M3SingleChoiceSegmentedButtonRow(modifier = modifier.height(height)) {
+        tabs.forEachIndexed { index, tab ->
+            M3SegmentedButton(
+                selected = index == selectedTabIndex,
+                onClick = { onTabSelected(index) },
+                shape = M3SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
+                modifier = if (equalWidth) {
+                    Modifier.weight(1f).widthIn(min = minWidth)
+                } else {
+                    Modifier.widthIn(min = minWidth, max = maxWidth)
+                },
+                colors = segmentedColors,
+                border = M3SegmentedButtonDefaults.borderStroke(
+                    color = Md3Theme.colorScheme.outline,
+                ),
+                interactionSource = interactionSource,
+                // 选中带勾（加强版保留）；原生 ActiveIcon 占位
+                // 防选中切换文字跳动。
+                icon = {
+                    M3SegmentedButtonDefaults.ActiveIcon()
+                },
+            ) {
+                Text(
+                    text = tab,
+                    style = Md3Theme.textStyles.labelLarge,
+                    color = if (index == selectedTabIndex) {
+                        colors.selectedContentColor
+                    } else {
+                        colors.contentColor
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** 可横滑分段（多项）：原生连接式分段 + 横向滚动。 */
 @Composable
 fun TabRow(
     tabs: List<String>,
@@ -88,42 +141,27 @@ fun TabRow(
     maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
     height: Dp = TabRowDefaults.TabRowHeight,
     cornerRadius: Dp = TabRowDefaults.TabRowCornerRadius,
-    itemSpacing: Dp = 9.dp,
+    itemSpacing: Dp = 0.dp,
     contentAlignment: Alignment = Alignment.Center,
     listState: LazyListState? = null,
     interactionSource: MutableInteractionSource? = null,
     indication: androidx.compose.foundation.Indication? = null,
 ) {
-    val radius = maxOf(cornerRadius, height / 2)
-    val state = listState ?: rememberLazyListState()
-    LazyRow(
-        state = state,
-        modifier = modifier
-            .height(height)
-            .clip(RoundedCornerShape(radius))
-            .background(colors.backgroundColor, RoundedCornerShape(radius))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        itemsIndexed(tabs) { index, tab ->
-            SegmentedTab(
-                text = tab,
-                selected = index == selectedTabIndex,
-                colors = colors,
-                contentAlignment = contentAlignment,
-                interactionSource = interactionSource,
-                indication = indication,
-                modifier = Modifier
-                    .widthIn(min = minWidth, max = maxWidth)
-                    .height(height - 8.dp),
-                onClick = { onTabSelected(index) },
-            )
-        }
-    }
+    SegmentedRow(
+        tabs = tabs,
+        selectedTabIndex = selectedTabIndex,
+        onTabSelected = onTabSelected,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        colors = colors,
+        height = height,
+        equalWidth = false,
+        minWidth = minWidth,
+        maxWidth = maxWidth,
+        interactionSource = interactionSource,
+    )
 }
 
-/** 带轨道的分段：等宽均分（记录/配置/搜索设置等少项分段）。 */
+/** 等宽均分分段（记录/配置/搜索设置等少项分段）。 */
 @Composable
 fun TabRowWithContour(
     tabs: List<String>,
@@ -135,117 +173,49 @@ fun TabRowWithContour(
     maxWidth: Dp = TabRowDefaults.TabRowWithContourMaxWidth,
     height: Dp = TabRowDefaults.TabRowWithContourHeight,
     cornerRadius: Dp = TabRowDefaults.TabRowWithContourCornerRadius,
-    itemSpacing: Dp = 5.dp,
+    itemSpacing: Dp = 0.dp,
     contentAlignment: Alignment = Alignment.Center,
     listState: LazyListState? = null,
     interactionSource: MutableInteractionSource? = null,
     indication: androidx.compose.foundation.Indication? = null,
 ) {
-    val radius = maxOf(cornerRadius, height / 2)
-    Row(
-        modifier = modifier
-            .height(height)
-            .clip(RoundedCornerShape(radius))
-            .background(colors.backgroundColor, RoundedCornerShape(radius))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(itemSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        tabs.forEachIndexed { index, tab ->
-            SegmentedTab(
-                text = tab,
-                selected = index == selectedTabIndex,
-                colors = colors,
-                contentAlignment = contentAlignment,
-                interactionSource = interactionSource,
-                indication = indication,
-                // 等宽均分是分段语义：maxWidth 只作签名面，
-                // 不截断均分宽度（否则宽容器下轨道右侧留空）。
-                modifier = Modifier
-                    .weight(1f)
-                    .widthIn(min = minWidth)
-                    .height(height - 8.dp),
-                onClick = { onTabSelected(index) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun SegmentedTab(
-    text: String,
-    selected: Boolean,
-    colors: TabRowColors,
-    contentAlignment: Alignment,
-    interactionSource: MutableInteractionSource?,
-    indication: androidx.compose.foundation.Indication?,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(
-                if (selected) colors.selectedBackgroundColor else Color.Transparent,
-                CircleShape,
-            )
-            .semantics { this.selected = selected }
-            .clickable(
-                interactionSource = source,
-                indication = indication ?: ripple(),
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(horizontal = 12.dp),
-        contentAlignment = contentAlignment,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // 加强版分段带勾：选中项前置对勾（MD3ex
-            // SegmentedButton 选中形态），未选中不占位。
-            if (selected) {
-                Icon(
-                    painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
-                    contentDescription = null,
-                    tint = colors.selectedContentColor,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-            }
-            Text(
-                text = text,
-                style = Md3Theme.textStyles.body2,
-                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                color = if (selected) colors.selectedContentColor else colors.contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    SegmentedRow(
+        tabs = tabs,
+        selectedTabIndex = selectedTabIndex,
+        onTabSelected = onTabSelected,
+        modifier = modifier,
+        colors = colors,
+        height = height,
+        equalWidth = true,
+        minWidth = minWidth,
+        maxWidth = maxWidth,
+        interactionSource = interactionSource,
+    )
 }
 
 object TabRowDefaults {
-    /** 分段高 44（效果图定版）。 */
-    val TabRowHeight = 44.dp
-    val TabRowWithContourHeight = 44.dp
-    val TabRowCornerRadius = 22.dp
-    val TabRowWithContourCornerRadius = 22.dp
+    /** MD3 SegmentedButton 高 40。 */
+    val TabRowHeight = 40.dp
+    val TabRowWithContourHeight = 40.dp
+    val TabRowCornerRadius = 20.dp
+    val TabRowWithContourCornerRadius = 20.dp
     val TabRowMinWidth = 76.dp
     val TabRowWithContourMinWidth = 62.dp
-    val TabRowMaxWidth = 98.dp
-    val TabRowWithContourMaxWidth = 84.dp
+    val TabRowMaxWidth = 160.dp
+    val TabRowWithContourMaxWidth = 160.dp
 
     /**
-     * MD3 分段色：轨道 surfaceContainerHigh、未选中次级字、
-     * 选中 primaryContainer 浅容器 + onPrimaryContainer 字
-     * （混合版唯一选中档）。
+     * MD3 分段色：未选中透明 + outline 共边、次级字；
+     * 选中 secondaryContainer + onSecondaryContainer + 勾。
+     * [backgroundColor] 为未选中容器（存量显式传轨道灰的
+     * 调用点过渡保留，页面批次清零）。
      */
     @Composable
     fun tabRowColors(
-        backgroundColor: Color = Md3Theme.colorScheme.surfaceContainerHigh,
+        backgroundColor: Color = Color.Transparent,
         contentColor: Color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-        selectedBackgroundColor: Color = Md3Theme.colorScheme.primaryContainer,
-        selectedContentColor: Color = Md3Theme.colorScheme.onPrimaryContainer,
+        selectedBackgroundColor: Color = Md3Theme.colorScheme.secondaryContainer,
+        selectedContentColor: Color = Md3Theme.colorScheme.onSecondaryContainer,
     ): TabRowColors = remember(
         backgroundColor,
         contentColor,
@@ -271,9 +241,9 @@ data class TabRowColors(
 
 /**
  * 搜索栏容器：inputField + 展开时 outsideEndAction（取消）+
- * 展开内容区。展开/收起由 InputField 焦点驱动 onExpandedChange，
- * 本容器只呈现 expanded 状态；系统返回收起由宿主处理
- * （存量 SearchField 注释口径）。
+ * 展开内容区（divider 分隔）。展开/收起由 InputField 焦点
+ * 驱动 onExpandedChange；系统返回收起由宿主处理。
+ * 全屏展开形变走原生 SearchBarState 的新接入在页面批次。
  */
 @Composable
 fun SearchBar(
@@ -285,6 +255,7 @@ fun SearchBar(
     outsideEndAction: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val motion = MaterialTheme.motionScheme
     Column(modifier = modifier.padding(horizontal = insideMargin.width)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -300,19 +271,29 @@ fun SearchBar(
         }
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+            enter = expandVertically(animationSpec = motion.defaultSpatialSpec()) +
+                fadeIn(animationSpec = motion.defaultEffectsSpec()),
+            exit = shrinkVertically(animationSpec = motion.defaultSpatialSpec()) +
+                fadeOut(animationSpec = motion.fastEffectsSpec()),
         ) {
-            Column(content = content)
+            Column {
+                M3HorizontalDivider(
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = Md3Theme.colorScheme.dividerLine,
+                )
+                Column(content = content)
+            }
         }
     }
 }
 
 /**
- * 搜索输入体：56 高全胶囊，默认 leading 搜索字形、
- * trailing 未自定义且有 query 时默认清除钮。
- * color 传 Transparent 时面色透出宿主（玻璃/卡面）。
+ * 搜索输入体：原生 SearchBarDefaults.InputField（高 56、
+ * 全胶囊、surfaceContainerHigh、bodyLarge 16、leading 24 图标）。
+ * [color] 传 Transparent 时容器透明透出宿主面；其余值作
+ * 容器色。trailing 未自定义且有 query 时默认清除钮（48 触控）。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InputField(
     query: String,
@@ -329,79 +310,54 @@ fun InputField(
     trailingIcon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
     val colors = Md3Theme.colorScheme
-    val resolvedStyle = (textStyle ?: Md3Theme.textStyles.body1).copy(
-        color = if (enabled) colors.onSurface else colors.disabledOnSurface,
-    )
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = SearchBarDefaults.InputFieldMinHeight)
-            .onFocusChanged { focusState ->
-                if (focusState.isFocused && !expanded) {
-                    onExpandedChange(true)
-                }
-            },
+    M3SearchBarDefaults.InputField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSearch = onSearch,
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+        modifier = modifier.fillMaxWidth(),
         enabled = enabled,
-        textStyle = resolvedStyle,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-        singleLine = true,
-        cursorBrush = SolidColor(colors.primary),
-        interactionSource = source,
-        decorationBox = { innerTextField ->
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(color, CircleShape)
-                    .heightIn(min = SearchBarDefaults.InputFieldMinHeight),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(modifier = Modifier.width(SearchBarDefaults.LeadingIconStartPadding))
-                if (leadingIcon != null) {
-                    leadingIcon()
-                } else {
-                    Icon(
-                        painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariantSummary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(SearchBarDefaults.LeadingIconEndPadding))
-                Box(modifier = Modifier.weight(1f)) {
-                    if (query.isEmpty() && label.isNotEmpty()) {
-                        Text(
-                            text = label,
-                            style = resolvedStyle,
-                            color = colors.onSurfaceVariantSummary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    innerTextField()
-                }
-                if (trailingIcon != null) {
-                    trailingIcon()
-                } else if (query.isNotEmpty()) {
-                    Spacer(modifier = Modifier.width(SearchBarDefaults.TrailingIconStartPadding))
-                    SearchClearButton(onClick = { onQueryChange("") })
-                    Spacer(modifier = Modifier.width(SearchBarDefaults.TrailingIconEndPadding))
-                } else {
-                    Spacer(modifier = Modifier.width(SearchBarDefaults.TrailingIconEndPadding))
-                }
+        placeholder = if (label.isNotEmpty()) {
+            {
+                Text(
+                    text = label,
+                    style = Md3Theme.textStyles.bodyLarge,
+                    color = colors.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+        } else {
+            null
         },
+        leadingIcon = leadingIcon ?: {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
+                contentDescription = null,
+                tint = colors.onSurfaceVariantSummary,
+                modifier = Modifier.size(24.dp),
+            )
+        },
+        trailingIcon = trailingIcon ?: if (query.isNotEmpty()) {
+            { SearchClearButton(onClick = { onQueryChange("") }) }
+        } else {
+            null
+        },
+        colors = M3SearchBarDefaults.inputFieldColors(
+            focusedContainerColor = color,
+            unfocusedContainerColor = color,
+            disabledContainerColor = color,
+        ),
+        interactionSource = interactionSource,
     )
 }
 
 object SearchBarDefaults {
-    val InsideMargin = DpSize(12.dp, 0.dp)
+    val InsideMargin = DpSize(16.dp, 0.dp)
 
-    /** 搜索栏高 56（效果图定版）。 */
+    /** 搜索栏高 56（MD3 SearchBar）。 */
     val InputFieldMinHeight = 56.dp
     val InputFieldFontSize = 16.sp
     val LeadingIconStartPadding = 16.dp
@@ -410,7 +366,7 @@ object SearchBarDefaults {
     val TrailingIconEndPadding = 16.dp
 }
 
-/** 清除钮：24dp 次级面圆底 + Close1 14dp（MD3 搜索清除形态）。 */
+/** 清除钮：48dp 触控 + 24dp 次级面圆底 + Close 16dp。 */
 @Composable
 fun SearchClearButton(
     onClick: () -> Unit,
@@ -429,17 +385,19 @@ fun SearchClearButton(
             painter = rememberSymbolPainter(Md3Icons.Symbol.Close1),
             contentDescription = contentDescription,
             tint = colors.onSurfaceVariantSummary,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(16.dp),
         )
     }
 }
 
 /**
- * 文本输入（state 版，存量主用）：MD3 filled 形态——
- * 次级面底、20 圆角、聚焦 2dp primary 边框、label 浮动小字
- * （useLabelAsPlaceholder 时只作占位）。insideMargin 为 DpSize
- * 横/纵内距。
+ * 文本输入（state 版，存量主用）：原生 MD3 filled TextField
+ * （高 56、surfaceContainerHigh、底部 indicator、floating
+ * label 动画、supporting/error 原生槽）。[useLabelAsPlaceholder]
+ * 时 label 作 placeholder。[cornerRadius]/[insideMargin] 保留
+ * 签名面，形态走规范 token。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextField(
     state: TextFieldState,
@@ -452,7 +410,7 @@ fun TextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     inputTransformation: InputTransformation? = null,
-    textStyle: TextStyle = Md3Theme.textStyles.main,
+    textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
@@ -464,47 +422,37 @@ fun TextField(
     outputTransformation: OutputTransformation? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    BasicTextField(
+    M3TextField(
         state = state,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle.copy(
-            color = if (enabled) {
-                Md3Theme.colorScheme.onSurface
-            } else {
-                Md3Theme.colorScheme.disabledOnSurface
-            },
-        ),
-        cursorBrush = cursorBrush,
+        textStyle = textStyle,
+        label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        placeholder = if (label.isNotEmpty() && useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        colors = filledColors(colors),
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
         onTextLayout = onTextLayout,
-        interactionSource = source,
+        interactionSource = interactionSource,
         inputTransformation = inputTransformation,
         outputTransformation = outputTransformation,
         scrollState = scrollState,
-        decorator = TextFieldDecorator { innerTextField ->
-            TextFieldChrome(
-                label = label,
-                isEmpty = state.text.isEmpty(),
-                focused = focused,
-                useLabelAsPlaceholder = useLabelAsPlaceholder,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
-                enabled = enabled,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                innerTextField = innerTextField,
-            )
-        },
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextField(
     value: TextFieldValue,
@@ -517,7 +465,7 @@ fun TextField(
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
-    textStyle: TextStyle = Md3Theme.textStyles.main,
+    textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -530,48 +478,37 @@ fun TextField(
     interactionSource: MutableInteractionSource? = null,
     cursorBrush: Brush = remember(colors.borderColor) { SolidColor(colors.borderColor) },
 ) {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    BasicTextField(
+    M3TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle.copy(
-            color = if (enabled) {
-                Md3Theme.colorScheme.onSurface
-            } else {
-                Md3Theme.colorScheme.disabledOnSurface
-            },
-        ),
+        textStyle = textStyle,
+        label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        placeholder = if (label.isNotEmpty() && useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        colors = filledColors(colors),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
-        onTextLayout = onTextLayout,
-        interactionSource = source,
-        cursorBrush = cursorBrush,
-        decorationBox = { innerTextField ->
-            TextFieldChrome(
-                label = label,
-                isEmpty = value.text.isEmpty(),
-                focused = focused,
-                useLabelAsPlaceholder = useLabelAsPlaceholder,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
-                enabled = enabled,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                innerTextField = innerTextField,
-            )
-        },
+        interactionSource = interactionSource,
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextField(
     value: String,
@@ -584,7 +521,7 @@ fun TextField(
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
-    textStyle: TextStyle = Md3Theme.textStyles.main,
+    textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leadingIcon: @Composable (() -> Unit)? = null,
@@ -597,113 +534,109 @@ fun TextField(
     interactionSource: MutableInteractionSource? = null,
     cursorBrush: Brush = SolidColor(colors.borderColor),
 ) {
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    BasicTextField(
+    M3TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle.copy(
-            color = if (enabled) {
-                Md3Theme.colorScheme.onSurface
-            } else {
-                Md3Theme.colorScheme.disabledOnSurface
-            },
-        ),
+        textStyle = textStyle,
+        label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        placeholder = if (label.isNotEmpty() && useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        colors = filledColors(colors),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         singleLine = singleLine,
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
-        onTextLayout = onTextLayout,
-        interactionSource = source,
-        cursorBrush = cursorBrush,
-        decorationBox = { innerTextField ->
-            TextFieldChrome(
-                label = label,
-                isEmpty = value.isEmpty(),
-                focused = focused,
-                useLabelAsPlaceholder = useLabelAsPlaceholder,
-                colors = colors,
-                cornerRadius = cornerRadius,
-                insideMargin = insideMargin,
-                enabled = enabled,
-                leadingIcon = leadingIcon,
-                trailingIcon = trailingIcon,
-                innerTextField = innerTextField,
-            )
-        },
+        interactionSource = interactionSource,
     )
 }
 
+/**
+ * Outlined TextField（全规范批 2 新增变体）：原生 outlined
+ * 形态（透明容器 + outline 边框 + floating label 切口）。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TextFieldChrome(
-    label: String,
-    isEmpty: Boolean,
-    focused: Boolean,
-    useLabelAsPlaceholder: Boolean,
-    colors: TextFieldColors,
-    cornerRadius: Dp,
-    insideMargin: DpSize,
-    enabled: Boolean,
-    leadingIcon: @Composable (() -> Unit)?,
-    trailingIcon: @Composable (() -> Unit)?,
-    innerTextField: @Composable () -> Unit,
+fun OutlinedTextField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    label: String = "",
+    useLabelAsPlaceholder: Boolean = false,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    supportingText: String? = null,
+    textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
+    scrollState: ScrollState = rememberScrollState(),
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
-    val showFloatingLabel = label.isNotEmpty() && !useLabelAsPlaceholder && (focused || !isEmpty)
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(colors.backgroundColor, shape)
-            .border(
-                width = 2.dp,
-                color = if (focused && enabled) colors.borderColor else Color.Transparent,
-                shape = shape,
-            )
-            .padding(horizontal = insideMargin.width, vertical = insideMargin.height),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (leadingIcon != null) {
-            leadingIcon()
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            if (showFloatingLabel) {
-                Text(
-                    text = label,
-                    style = Md3Theme.textStyles.footnote1,
-                    color = if (focused) colors.borderColor else colors.labelColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box {
-                if (isEmpty && label.isNotEmpty() && !showFloatingLabel) {
-                    Text(
-                        text = label,
-                        style = Md3Theme.textStyles.main,
-                        color = colors.labelColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                innerTextField()
-            }
-        }
-        if (trailingIcon != null) {
-            Spacer(modifier = Modifier.width(8.dp))
-            trailingIcon()
-        }
-    }
+    M3OutlinedTextField(
+        state = state,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        readOnly = readOnly,
+        isError = isError,
+        textStyle = textStyle,
+        label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        placeholder = if (label.isNotEmpty() && useLabelAsPlaceholder) {
+            { Text(text = label) }
+        } else {
+            null
+        },
+        supportingText = supportingText?.let { { Text(text = it) } },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        interactionSource = interactionSource,
+        inputTransformation = inputTransformation,
+        outputTransformation = outputTransformation,
+        scrollState = scrollState,
+    )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun filledColors(colors: TextFieldColors) = M3TextFieldDefaults.colors(
+    focusedContainerColor = colors.backgroundColor,
+    unfocusedContainerColor = colors.backgroundColor,
+    disabledContainerColor = colors.backgroundColor,
+    focusedIndicatorColor = colors.borderColor,
+    unfocusedIndicatorColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
+    focusedLabelColor = colors.borderColor,
+    unfocusedLabelColor = colors.labelColor,
+    cursorColor = colors.borderColor,
+)
+
 object TextFieldDefaults {
-    val CornerRadius = 20.dp
-    val InsideMargin = DpSize(16.dp, 16.dp)
+    /** MD3 filled 顶部圆角 extraSmall 4（形态走原生 shape token）。 */
+    val CornerRadius = 4.dp
+    val InsideMargin = DpSize(16.dp, 8.dp)
 
     @Composable
     fun textFieldColors(

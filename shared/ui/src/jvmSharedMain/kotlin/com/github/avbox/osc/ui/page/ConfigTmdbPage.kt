@@ -37,7 +37,7 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 
-private val SectionSpacing = 12.dp
+private val SectionSpacing = 16.dp
 
 private val CardContentPadding = 16.dp
 
@@ -54,8 +54,8 @@ fun ConfigTmdbScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .settingsPageScroll(listState, PaddingValues(top = 12.dp, bottom = 12.dp))
-            .padding(top = 12.dp, bottom = 12.dp),
+            .settingsPageScroll(listState, PaddingValues(top = 16.dp, bottom = 16.dp))
+            .padding(top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(SectionSpacing),
     ) {
         SettingsGroup(title = null) {
@@ -184,6 +184,7 @@ fun ConfigTmdbScreen(
                         onClick = actions.testImage,
                         loading = testing == TmdbTest.Image,
                         enabled = testing == TmdbTest.None,
+                        primary = false,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -236,25 +237,27 @@ private fun TmdbTestButton(
     loading: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
+    // 一 filled 一 tonal（全规范批 5 G20），不再双 primary 实心。
+    primary: Boolean = true,
 ) {
     Button(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        colors = ButtonDefaults.buttonColorsPrimary(),
+        colors = if (primary) {
+            ButtonDefaults.buttonColorsPrimary()
+        } else {
+            ButtonDefaults.buttonColors(
+                color = Md3Theme.colorScheme.secondaryContainer,
+                contentColor = Md3Theme.colorScheme.onSecondaryContainer,
+            )
+        },
     ) {
         if (loading) {
-            CircularProgressIndicator(
-                size = 16.dp,
-                strokeWidth = 2.dp,
-                colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                    foregroundColor = Md3Theme.colorScheme.onPrimary,
-                    backgroundColor = androidx.compose.ui.graphics.Color.Transparent,
-                ),
-            )
+            com.github.avbox.osc.ui.md3.LoadingIndicator()
             Spacer(Modifier.width(8.dp))
         }
-        Text(text = text, style = Md3Theme.textStyles.button)
+        Text(text = text, style = Md3Theme.textStyles.labelLarge)
     }
 }
 

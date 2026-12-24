@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import com.github.avbox.osc.ui.md3glass.GlassMotion
+import com.github.avbox.osc.ui.md3host.Md3Motion
 
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,
@@ -29,14 +29,14 @@ class DampedDragAnimation(
     private val enabled: () -> Boolean = { true },
 ) {
 
-    // 全官方 GlassMotion 导航档，不再自创 spring 参数：
+    // 全官方 Md3Motion 导航档，不再自创 spring 参数：
     // 拖拽跟随 navDragFollow、松手/切页指示器落位 navIndicator、
     // 按压进度进/退 pressDown/pressUp（navPressEnter/Exit 是
     // SpringSpec<Color>，只适用于直接动画填充色；此处动画的是
     // Float 进度再 lerp 颜色）。原 scaleX/scaleY
     // 按压缩放恒 1 空转已删。
-    private val dragFollowSpec: FiniteAnimationSpec<Float> = GlassMotion.navDragFollow()
-    private val indicatorSpec: FiniteAnimationSpec<Float> = GlassMotion.navIndicator()
+    private val dragFollowSpec: FiniteAnimationSpec<Float> = Md3Motion.navDragFollow()
+    private val indicatorSpec: FiniteAnimationSpec<Float> = Md3Motion.navIndicator()
 
     private val valueAnimation = Animatable(initialValue, visibilityThreshold)
     private val velocityAnimation = Animatable(0f, 5f)
@@ -77,7 +77,7 @@ class DampedDragAnimation(
     fun press() {
         velocityTracker.resetTracking()
         animationScope.launch {
-            pressProgressAnimation.animateTo(1f, GlassMotion.pressDown())
+            pressProgressAnimation.animateTo(1f, Md3Motion.pressDown())
         }
     }
 
@@ -90,7 +90,7 @@ class DampedDragAnimation(
                     .filter { abs(it - valueAnimation.targetValue) < threshold }
                     .first()
             }
-            launch { pressProgressAnimation.animateTo(0f, GlassMotion.pressUp()) }
+            launch { pressProgressAnimation.animateTo(0f, Md3Motion.pressUp()) }
         }
     }
 

@@ -13,10 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.rememberScrollState
-import com.github.avbox.osc.ui.md3glass.GlassCard
+import com.github.avbox.osc.ui.md3host.TonalCard
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3glass.GlassTextField
-import com.github.avbox.osc.ui.md3.squircleClip
+import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -51,6 +50,8 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Stable
 data class SettingsPageUi(
@@ -126,26 +127,15 @@ fun SettingsPage(
                 .fillMaxSize()
                 .settingsPageScroll(
                     listState,
-                    PaddingValues(top = topPad, bottom = navBottom + 12.dp),
+                    PaddingValues(top = topPad, bottom = navBottom + 16.dp),
                 )
-                .padding(start = navStart, bottom = navBottom + 12.dp),
-            // 组距官方 example 12dp（卡底距档）。
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = navStart, bottom = navBottom + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // 首距 12 由 Column spacedBy(12) 承担（Spacer 只补顶栏高）。
             Spacer(Modifier.height(topPad))
-
-            // HyperOS 原生色板：彩色图标底降饱和（浅底 + 中饱和字），深色为同色相暗版。
-            val blue = settingsIconColors(0xFFE8F0FE, 0xFF0A59F7, 0xFF1C2F4D, 0xFF6FA8FF)
-            val purple = settingsIconColors(0xFFF0EBFC, 0xFF7B61FF, 0xFF2E2752, 0xFFA893FF)
-            val green = settingsIconColors(0xFFE6F6EC, 0xFF1FA05A, 0xFF17382A, 0xFF4CC38A)
-            val orange = settingsIconColors(0xFFFDF2E2, 0xFFE8911E, 0xFF45301A, 0xFFF0A85C)
-            val pink = settingsIconColors(0xFFFCE9EE, 0xFFE05078, 0xFF452431, 0xFFF07FA0)
-            val cyan = settingsIconColors(0xFFE6F6FA, 0xFF1496B4, 0xFF173A45, 0xFF4FB3CC)
-            val indigo = settingsIconColors(0xFFECEBFC, 0xFF5B5BD6, 0xFF2A2C52, 0xFF9B9BE8)
-            val red = settingsIconColors(0xFFFDECEA, 0xFFD64541, 0xFF472625, 0xFFF08A80)
-            val amber = settingsIconColors(0xFFFBF2DC, 0xFFCE8A1E, 0xFF44351A, 0xFFE3B355)
-            val grey = settingsIconColors(0xFFEFF0F2, 0xFF5A6068, 0xFF2E3136, 0xFFA8ADB6)
+            // 设置图标灰面多形态（全规范批 5）：容器/字形走 SettingsGroup
+            // 默认灰面角色色，不再逐行彩色底。
 
             SettingsGroup(title = stringResource(Res.string.settings_group_subscription_appearance)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -153,8 +143,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_config_manage),
                         subtitle = stringResource(Res.string.settings_config_manage_subtitle),
                         icon = Md3Icons.Symbol.Link,
-                        iconContainerColor = blue.container,
-                        iconTint = blue.tint,
                         onClick = actions.openConfigManage,
                     )
                 }
@@ -163,8 +151,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_theme),
                         subtitle = stringResource(Res.string.settings_theme_subtitle),
                         icon = Md3Icons.Symbol.SystemPersonalization,
-                        iconContainerColor = purple.container,
-                        iconTint = purple.tint,
                         onClick = actions.openTheme,
                     )
                 }
@@ -176,8 +162,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_play_subtitle),
                         icon = Md3Icons.Symbol.ShortVideo,
-                        iconContainerColor = green.container,
-                        iconTint = green.tint,
                         onClick = actions.openPlaySettings,
                     )
                 }
@@ -192,8 +176,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_preference_title),
                         subtitle = stringResource(Res.string.settings_preference_subtitle),
                         icon = Md3Icons.Symbol.AppSettings,
-                        iconContainerColor = orange.container,
-                        iconTint = orange.tint,
                         onClick = actions.openPreference,
                     )
                 }
@@ -209,8 +191,6 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_tmdb_title),
                             subtitle = stringResource(Res.string.settings_tmdb_subtitle),
                             icon = Md3Icons.Symbol.Movie,
-                        iconContainerColor = pink.container,
-                        iconTint = pink.tint,
                             onClick = openTmdb,
                         )
                     }
@@ -221,8 +201,6 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_trakt_title),
                             subtitle = stringResource(Res.string.settings_trakt_subtitle),
                             icon = Md3Icons.Symbol.Schedule,
-                            iconContainerColor = red.container,
-                            iconTint = red.tint,
                             onClick = openTrakt,
                         )
                     }
@@ -236,8 +214,6 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_default_page),
                             subtitle = stringResource(Res.string.settings_default_page_subtitle),
                             icon = Md3Icons.Symbol.HomeScreen,
-                        iconContainerColor = cyan.container,
-                        iconTint = cyan.tint,
                             valueText = stringResource(
                                 if (ui.defaultLoadLive) Res.string.common_live else Res.string.common_vod,
                             ),
@@ -258,8 +234,6 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_danmu_title),
                             subtitle = stringResource(Res.string.settings_danmu_subtitle),
                             icon = Md3Icons.Symbol.Messages,
-                        iconContainerColor = green.container,
-                        iconTint = green.tint,
                             onClick = openDanmu,
                         )
                     }
@@ -275,8 +249,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_history_limit),
                         subtitle = stringResource(Res.string.settings_history_limit_subtitle),
                         icon = Md3Icons.Symbol.Recent,
-                        iconContainerColor = indigo.container,
-                        iconTint = indigo.tint,
                         valueText = ui.historyLimitLabel,
                         options = ui.historyLimitOptions,
                         selectedIndex = ui.historyNumIndex,
@@ -289,8 +261,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_clear_cache),
                         subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
                         icon = Md3Icons.Symbol.DeletedApps,
-                        iconContainerColor = red.container,
-                        iconTint = red.tint,
                         valueText = ui.cacheSizeText,
                         onClick = { showClearCacheDialog = true },
                     )
@@ -299,7 +269,7 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_clear_cache),
                             summary = stringResource(Res.string.settings_clear_cache_confirm_text),
                             confirmText = stringResource(Res.string.common_confirm),
-                            // 危险色确认钮：官方 GlassDialogButtonRole.Destructive。
+                            // 危险色确认钮：官方 Md3DialogButtonRole.Destructive。
                             confirmDestructive = true,
                             onConfirm = {
                                 showClearCacheDialog = false
@@ -318,8 +288,6 @@ fun SettingsPage(
                         title = "DOH",
                         subtitle = stringResource(Res.string.settings_doh_subtitle),
                         icon = Md3Icons.Symbol.Wlan,
-                        iconContainerColor = blue.container,
-                        iconTint = blue.tint,
                         valueText = ui.dohOptions.getOrNull(ui.dohIndex) ?: stringResource(Res.string.common_off),
                         options = ui.dohOptions,
                         selectedIndex = ui.dohIndex,
@@ -331,8 +299,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_about),
                         subtitle = stringResource(Res.string.settings_about_subtitle),
                         icon = Md3Icons.Symbol.NotesFill,
-                        iconContainerColor = grey.container,
-                        iconTint = grey.tint,
                         onClick = { aboutOpen = true },
                     )
                 }
@@ -343,8 +309,6 @@ fun SettingsPage(
                         subtitle = stringResource(Res.string.settings_check_update_subtitle),
                         valueText = PlaySettingsPort.versionText(),
                         icon = Md3Icons.Symbol.SystemUpdate,
-                        iconContainerColor = green.container,
-                        iconTint = green.tint,
                         onClick = { PlaySettingsPort.checkUpdate() },
                     )
                 }
@@ -356,8 +320,6 @@ fun SettingsPage(
                         title = stringResource(Res.string.settings_github),
                         subtitle = stringResource(Res.string.settings_github_subtitle),
                         icon = Res.drawable.ic_settings_github,
-                        iconContainerColor = purple.container,
-                        iconTint = purple.tint,
                         onClick = actions.openGithub,
                     )
                 }
@@ -368,8 +330,6 @@ fun SettingsPage(
                             title = stringResource(Res.string.settings_logs_title),
                             subtitle = stringResource(Res.string.settings_logs_subtitle),
                             icon = Md3Icons.Symbol.Log1,
-                        iconContainerColor = amber.container,
-                        iconTint = amber.tint,
                             onClick = openLogs,
                         )
                     }
@@ -413,12 +373,12 @@ private fun AboutPage(
                 .fillMaxSize()
                 .settingsPageScroll(
                     listState,
-                    PaddingValues(top = topPad, bottom = navBottom + 12.dp),
+                    PaddingValues(top = topPad, bottom = navBottom + 16.dp),
                 )
-                .padding(start = navStart, bottom = navBottom + 12.dp),
+                .padding(start = navStart, bottom = navBottom + 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(topPad + 12.dp))
+            Spacer(Modifier.height(topPad + 16.dp))
             // 真图标：与桌面图标同源（.icon/onebox_icon.png
             // 解码入 composeResources），88dp 盒 + 24dp
             // squircle 裁切同 example AboutPage logo 位；
@@ -428,14 +388,13 @@ private fun AboutPage(
                 contentDescription = null,
                 modifier = Modifier
                     .size(88.dp)
-                    .squircleClip(24.dp),
+                    .clip(RoundedCornerShape(28.dp)),
             )
             Text(
                 text = "OneBox",
-                modifier = Modifier.padding(top = 12.dp, bottom = 5.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
                 color = Md3Theme.colorScheme.onBackground,
-                fontWeight = FontWeight.Bold,
-                fontSize = 35.sp,
+                style = Md3Theme.textStyles.headlineLarge,
                 textAlign = TextAlign.Center,
             )
             if (versionName.isNotEmpty()) {
@@ -443,7 +402,7 @@ private fun AboutPage(
                     text = stringResource(Res.string.settings_about_version, versionName),
                     modifier = Modifier.fillMaxWidth(),
                     color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 14.sp,
+                    style = Md3Theme.textStyles.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -452,12 +411,12 @@ private fun AboutPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
-                style = Md3Theme.textStyles.body2,
+                style = Md3Theme.textStyles.bodyMedium,
                 color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            // 关于页卡走官方 GlassCard（example AboutPage 同款）。
+            // 关于页卡走官方 TonalCard（example AboutPage 同款）。
             SettingsGroup(title = null, glass = true) {
                 SettingsCard(SettingsCardPosition.SINGLE) {
                     SettingsRow(
@@ -468,38 +427,20 @@ private fun AboutPage(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            GlassCard(
+            Spacer(Modifier.height(16.dp))
+            TonalCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp),
                 insideMargin = PaddingValues(16.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.settings_about_disclaimer),
-                    style = Md3Theme.textStyles.body1,
+                    style = Md3Theme.textStyles.bodyLarge,
                     color = Md3Theme.colorScheme.onBackground,
                 )
             }
         }
-    }
-}
-
-private data class SettingsIconColors(val container: Color, val tint: Color)
-
-/** 方案 A 彩色图标底：浅色用淡底深字，深色用暗底亮字，随主题背景明度切换。 */
-@Composable
-private fun settingsIconColors(
-    lightContainer: Long,
-    lightTint: Long,
-    darkContainer: Long,
-    darkTint: Long,
-): SettingsIconColors {
-    val isDark = Md3Theme.colorScheme.background.luminance() < 0.5f
-    return if (isDark) {
-        SettingsIconColors(Color(darkContainer), Color(darkTint))
-    } else {
-        SettingsIconColors(Color(lightContainer), Color(lightTint))
     }
 }
 
@@ -517,9 +458,9 @@ fun TextEditDialog(
         onConfirm = { onConfirm(text.trim()) },
         onDismissRequest = onDismiss,
     ) {
-        // 对话框玻璃面用官方 GlassTextField（state 版，浮动标签），
+        // 对话框玻璃面用官方 TonalTextField（state 版，浮动标签），
         // 不用已弃用 String 版 TextField。
-        GlassTextField(
+        TonalTextField(
             state = rememberHoistedTextFieldState(text) { text = it },
             modifier = Modifier.fillMaxWidth(),
             lineLimits = TextFieldLineLimits.SingleLine,

@@ -61,7 +61,7 @@ class LogVarAdminActivity : ComponentActivity() {
         setContent {
             DanmuThemeHost {
                 // 纯文本标题迁官方 largeTitle（同日志页/设置子页）：
-                // GlassTopAppBar expandable 大标题，滚动折叠
+                // Md3TopAppBar expandable 大标题，滚动折叠
                 // title3；不再自组 title3 小标题行。WebView 顶距
                 // 随 topPad（展开栏高），不压栏。
                 AppTopBarScaffold(

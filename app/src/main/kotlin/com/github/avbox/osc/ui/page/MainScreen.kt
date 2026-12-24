@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import com.github.avbox.osc.ui.md3glass.Scaffold
+import com.github.avbox.osc.ui.md3host.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -56,7 +57,6 @@ import com.github.avbox.osc.ui.LivePlayActivity
 import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalNavRailChrome
-import com.github.avbox.osc.ui.components.LocalSheetBackdrop
 import com.github.avbox.osc.ui.components.NavRailChrome
 import com.github.avbox.osc.ui.components.LocalSheetHost
 import com.github.avbox.osc.ui.components.LocalOverlayBlurSuppression
@@ -64,7 +64,7 @@ import com.github.avbox.osc.ui.components.OverlayBlurSuppressionState
 import com.github.avbox.osc.ui.components.SheetHost
 import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
-import com.github.avbox.osc.ui.navbar.GlassNavRailOverlay
+import com.github.avbox.osc.ui.navbar.NavRailOverlay
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
 import com.github.avbox.osc.ui.platform.AppSnackbar
@@ -73,13 +73,11 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3glass.GlassIconButton
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBar
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
-import com.github.avbox.osc.ui.md3glass.GlassNavigationItem
-import com.github.avbox.osc.ui.md3glass.rememberGlassNavigationRailState
-import com.github.avbox.osc.ui.md3glass.layerBackdrop
-import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
+import com.github.avbox.osc.ui.md3host.TonalIconButton
+import com.github.avbox.osc.ui.md3host.Md3NavigationBar
+import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
+import com.github.avbox.osc.ui.md3host.NavigationItem
+import com.github.avbox.osc.ui.md3host.rememberMd3NavigationRailState
 import com.github.avbox.osc.ui.md3.Md3Theme
 import kotlinx.coroutines.launch
 import com.github.avbox.osc.ui.md3.VariableSymbol
@@ -127,7 +125,7 @@ fun MainScreen() {
 
 @Composable
 private fun BootErrorDialog(msg: String) {
-    // 官方槽位版：GlassDialog title/summary + GlassDialogButton
+    // 官方槽位版：Md3Dialog title/summary + Md3DialogButton
     // （确认 primary），按钮固定 footer 不随长错误信息滚动。
     AVBoxAlertDialog(
         title = stringResource(Res.string.config_load_failed),
@@ -223,41 +221,28 @@ private fun MainContent(bootErrorMsg: String?) {
     val selectTab: (Int) -> Unit = { index ->
         scope.launch {
             if (navAnimationEnabled) {
-                pagerState.animateScrollToPage(index)
+                pagerState.animateScrollToPage(
+                    index,
+                    animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
+                )
             } else {
                 pagerState.scrollToPage(index)
             }
         }
     }
-    // 玻璃常开；仅系统不支持模糊（Android 12 以下）时回退实色导航。
-    val blurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    // 宿主录制（miuix 官方接线）：pager 内容被 layerBackdrop 录制，
-    // 悬浮导航栏在录制层之外采样得到真实模糊。miuix layerBackdrop
-    // 录制范围是整个 pager；
-    // backgroundColor 被捕获后不再更新，以底色为 key 重建，
-    // 避免主题切换后录制层仍涂旧色（OneDown 同款教训）。
-    // 不向 pager 注入 LocalGlassBackdrop：内容内的玻璃面维持
-    // 不透明回退、不自采样；各页顶栏由 AppTopBarScaffold 自行录制。
-    // pager backdrop 经 LocalSheetBackdrop 注入，供弹窗/菜单
-    // 请求发起点捕获交 SheetHost 采样（各页 AppTopBarScaffold
-    // 会以其页级录制覆盖；无顶栏脚手架的页回退到此 pager 录制）。
-    // 系统不支持模糊时 pager 未录制，注入 null 走不透明回退。
-    val glassBackdropBgColor = Md3Theme.colorScheme.surface
-    val glassBackdrop = key(glassBackdropBgColor) {
-        rememberLayerBackdrop(backgroundColor = glassBackdropBgColor)
-    }
+    val surfaceColor = Md3Theme.colorScheme.surface
     val layoutDirection = LocalLayoutDirection.current
 
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
-    // 宽屏竖轨官方 GlassNavigationRail：窗宽 >= 1200dp 展开
+    // 宽屏竖轨官方 Md3NavigationRail：窗宽 >= 1200dp 展开
     // 面板、以下收起为顶部胶囊（example
     // shouldExpandNavigationRail 同款；跨阈值时回到该默认，
     // 阈值内用户手动展开/收起保留）。
     val windowWidthDp = LocalConfiguration.current.screenWidthDp
     val railExpandedDefault = NavMetrics.railExpandedForWidth(windowWidthDp)
-    val railState = rememberGlassNavigationRailState(
+    val railState = rememberMd3NavigationRailState(
         initialExpanded = railExpandedDefault,
     )
     LaunchedEffect(railExpandedDefault) {
@@ -270,7 +255,7 @@ private fun MainContent(bootErrorMsg: String?) {
     // 避免，本地页架构不支持，见汇报取舍）。
     val railReserve by animateDpAsState(
         targetValue = NavMetrics.railReserveDp(railState.expanded).dp,
-        animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
         label = "railReserve",
     )
     val pageContentPadding: PaddingValues = when {
@@ -286,14 +271,14 @@ private fun MainContent(bootErrorMsg: String?) {
     }
     val entryLabels = visibleEntries.map { stringResource(it.labelRes) }
     val searchActionLabel = stringResource(Res.string.common_search)
-    // GlassNavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
+    // NavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
     val entryIconVectors = remember {
         NavEntry.entries.associateWith { entry -> entry.icon.toImageVector() }
     }
     val searchIconVector = remember { Md3Icons.Symbol.Search.toImageVector() }
     val navItems = remember(visibleEntries, entryLabels) {
         visibleEntries.mapIndexed { index, entry ->
-            GlassNavigationItem(icon = entryIconVectors.getValue(entry), label = entryLabels[index])
+            NavigationItem(icon = entryIconVectors.getValue(entry), label = entryLabels[index])
         }
     }
     val openLive: () -> Unit = remember(context) {
@@ -318,18 +303,13 @@ private fun MainContent(bootErrorMsg: String?) {
         // 竖轨收起胶囊压顶栏时标题让位（example AppContent
         // primaryTitleAlpha/centerObstructionStart 同款）；
         // 横栏模式恒不透明/无避让。
+        // Wide rail 贴边占宽由 pageContentPadding 预留，
+        // 不再压顶栏中心：标题恒不透明、无避让。
         LocalNavRailChrome provides NavRailChrome(
-            titleAlpha = { if (railMode) railState.progress else 1f },
-            centerObstructionStart = {
-                if (railMode && !railState.expanded && railState.collapsedWidth > 0.dp) {
-                    railState.collapsedStart
-                } else {
-                    Dp.Unspecified
-                }
-            },
+            titleAlpha = { 1f },
+            centerObstructionStart = { Dp.Unspecified },
         ),
         LocalSheetHost provides sheetHost,
-        LocalSheetBackdrop provides if (blurSupported) glassBackdrop else null,
         LocalOverlayBlurSuppression provides overlayBlurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -341,17 +321,7 @@ private fun MainContent(bootErrorMsg: String?) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(
-                                if (blurSupported) {
-                                    Modifier.layerBackdrop(glassBackdrop)
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            // 同 EdgeToEdgeTopBar：当前画布色画进录制层
-                            // 内部，深→浅切换时不依赖录制层捕获的旧
-                            // backgroundColor，避免整页底残留纯黑。
-                            .background(glassBackdropBgColor),
+                            .background(surfaceColor),
                     ) {
                         HorizontalPager(
                             state = pagerState,
@@ -368,6 +338,23 @@ private fun MainContent(bootErrorMsg: String?) {
                                     Lifecycle.State.STARTED
                                 }
                             )
+                            // Fade-through 顶层转场：页偏移驱动
+                            // alpha/缩放（出场淡出微缩、入场淡入放大），
+                            // 手势滑页与程序切换同口径。
+                            val pageOffset = (
+                                (pagerState.currentPage - page) +
+                                    pagerState.currentPageOffsetFraction
+                                ).let { kotlin.math.abs(it).coerceIn(0f, 1f) }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer {
+                                        alpha = 1f - pageOffset
+                                        val scale = 0.92f + 0.08f * (1f - pageOffset)
+                                        scaleX = scale
+                                        scaleY = scale
+                                    },
+                            ) {
                             CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                                 when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
@@ -376,60 +363,58 @@ private fun MainContent(bootErrorMsg: String?) {
                                     AppTab.SETTINGS -> SettingsPageHost(contentPadding = pageContentPadding)
                                 }
                             }
+                            }
                         }
                     }
                 }
                 // 导航直接用官方组件（尺寸/动画/指示器/拖拽/
-                // 语义全官方默认）：横栏 GlassNavigationBar，
+                // 语义全官方默认）：横栏 Md3NavigationBar，
                 // 直播在胶囊内与其他 tab 同列，搜索走
                 // trailingAction 独立玻璃钮，左右 24dp；宽屏
-                // 竖轨 GlassNavigationRail（展开面板/收起顶部
+                // 竖轨 Md3NavigationRail（展开面板/收起顶部
                 // 胶囊），直播同列入轨，搜索独立钮右下锚定。
                 // 偏好设置导航栏自定义开关过滤 visibleEntries
                 // 两形态共用。无模糊时 backdrop=null 官方不透明回退。
                 if (!railMode) {
                     // Snackbar 避让悬浮导航占位（官方 bottomBar 槽语义）。
                     AppSnackbar.BottomAvoidance(NavMetrics.FLOATING_OVERLAY_DP.dp)
-                    GlassNavigationBar(
+                    Md3NavigationBar(
                         items = navItems,
                         selectedIndex = selectedEntryIndex,
                         onSelect = selectEntry,
-                        backdrop = if (blurSupported) glassBackdrop else null,
-                        // 官方 GlassNavigationBar example 口径：左右各留 24dp。
+                        // 官方 Md3NavigationBar example 口径：左右各留 24dp。
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(horizontal = 24.dp)
                             .fillMaxWidth(),
                         trailingAction = {
-                            // 官方 GlassNavigationBar example 口径：
+                            // 官方 Md3NavigationBar example 口径：
                             // trailing 独立钮直径 = 栏高
-                            // GlassNavigationBarDefaults.Height（64dp），
-                            // 与胶囊同高。不传 size 时 GlassIconButton
-                            // 默认 GlassTopAppBarDefaults.ButtonSize
+                            // Md3NavigationBarDefaults.Height（64dp），
+                            // 与胶囊同高。不传 size 时 TonalIconButton
+                            // 默认 Md3TopAppBarDefaults.ButtonSize
                             // 44dp，比胶囊矮一截（截图问题根因）。
-                            GlassIconButton(
+                            TonalIconButton(
                                 onClick = openSearch,
-                                backdrop = if (blurSupported) glassBackdrop else null,
-                                size = GlassNavigationBarDefaults.Height,
+                                size = 56.dp,
                             ) {
                                 Icon(
                                     imageVector = searchIconVector,
                                     contentDescription = searchActionLabel,
                                     // 与栏内条目图标同尺寸
-                                    // （GlassNavigationBarDefaults.IconSize）。
+                                    // （Md3NavigationBarDefaults.IconSize）。
                                     modifier = Modifier.size(
-                                        GlassNavigationBarDefaults.IconSize,
+                                        Md3NavigationBarDefaults.IconSize,
                                     ),
                                 )
                             }
                         },
                     )
                 } else {
-                    GlassNavRailOverlay(
+                    NavRailOverlay(
                         items = navItems,
                         selectedIndex = selectedEntryIndex,
                         onSelect = selectEntry,
-                        backdrop = if (blurSupported) glassBackdrop else null,
                         state = railState,
                         searchIcon = searchIconVector,
                         searchContentDescription = searchActionLabel,

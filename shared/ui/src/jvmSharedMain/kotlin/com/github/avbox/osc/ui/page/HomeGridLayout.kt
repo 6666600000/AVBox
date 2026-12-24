@@ -49,7 +49,7 @@ import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.components.FilterSheet
-import com.github.avbox.osc.ui.components.MiuixChip
+import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
@@ -72,6 +72,7 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.LoadStateActionButton
+import com.github.avbox.osc.ui.components.PosterGridSkeleton
 
 private val HomeTabWheelStep = 64.dp
 
@@ -79,7 +80,7 @@ private val HomeFilterChipSpacing = 8.dp
 
 private val HomeFilterChipFitSlack = 2.dp
 
-// 官方 Button InsideMargin 水平档（MiuixChip 本体），等宽判定按此算。
+// 官方 Button InsideMargin 水平档（Md3Chip 本体），等宽判定按此算。
 private val HomeFilterChipPadding = 16.dp
 
 private val HomeFilterChipEqualWidthMaxWidth = 600.dp
@@ -159,7 +160,7 @@ fun HomeGridLayout(
             val videoKeys = remember(partitionVideos) { partitionVideos.uniqueLazyKeys { it.id.orEmpty() } }
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val gridColumns = WindowSize.gridColumns(
-                availableWidthDp = (maxWidth - 24.dp - navStart).value.toInt(),
+                availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
                 minColumns = 3,
             )
             OfficialPullToRefresh(
@@ -176,8 +177,8 @@ fun HomeGridLayout(
                 overscrollEffect = null,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 12.dp + navStart,
-                    end = 12.dp,
+                    start = 16.dp + navStart,
+                    end = 16.dp,
                     top = HomeGridContentTopPadding,
                     bottom = 88.dp + contentPadding.calculateBottomPadding(),
                 ),
@@ -216,25 +217,19 @@ fun HomeGridLayout(
                         }
                     } else {
                         item(key = "loading_$tabId", span = { GridItemSpan(maxLineSpan) }) {
-                            // 官方无骨架屏：LoadStateBox 加载态整行占位。
-                            LoadStateBox(
-                                state = LoadState.Loading,
-                                emptyText = "",
-                                errorText = "",
-                                retryText = "",
-                                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                            PosterGridSkeleton(
+                                modifier = Modifier.fillMaxWidth(),
+                                columns = gridColumns,
+                                horizontalPadding = 0.dp,
                             )
                         }
                     }
 
                     HomePartitionState.Idle, HomePartitionState.Loading -> item(key = "loading_$tabId", span = { GridItemSpan(maxLineSpan) }) {
-                            // 官方无骨架屏：LoadStateBox 加载态整行占位。
-                            LoadStateBox(
-                                state = LoadState.Loading,
-                                emptyText = "",
-                                errorText = "",
-                                retryText = "",
-                                modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                            PosterGridSkeleton(
+                                modifier = Modifier.fillMaxWidth(),
+                                columns = gridColumns,
+                                horizontalPadding = 0.dp,
                             )
                         }
 
@@ -286,7 +281,7 @@ fun HomeGridLayout(
                                     text = stringResource(
                     if (tabPartition.hasMore) Res.string.common_loading_more else Res.string.common_no_more,
                 ),
-                                    style = Md3Theme.textStyles.footnote2,
+                                    style = Md3Theme.textStyles.labelSmall,
                                     color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                                 )
                             }
@@ -355,7 +350,7 @@ private fun HomeSortTabRow(
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(TabRowDefaults.TabRowHeight + 6.dp),
+                .height(TabRowDefaults.TabRowHeight + 8.dp),
         )
         return
     }
@@ -367,7 +362,7 @@ private fun HomeSortTabRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = startInset, top = 6.dp),
+            .padding(start = startInset, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TabRow(
@@ -376,7 +371,7 @@ private fun HomeSortTabRow(
             onTabSelected = { index -> onSelect(sorts[index].id.orEmpty()) },
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 12.dp)
+                .padding(start = 16.dp)
                 .horizontalWheelScroll(tabListState)
                 .mouseDragScroll(tabListState),
             listState = tabListState,
@@ -387,9 +382,9 @@ private fun HomeSortTabRow(
         if (showFilter) {
             IconButton(
                 onClick = onFilter,
-                minWidth = 40.dp,
-                minHeight = 40.dp,
-                cornerRadius = 20.dp,
+                minWidth = 48.dp,
+                minHeight = 48.dp,
+                cornerRadius = 24.dp,
             ) {
                 Icon(
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Filter),
@@ -398,7 +393,7 @@ private fun HomeSortTabRow(
                                     )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
     }
 }
 
@@ -421,7 +416,7 @@ private fun HomeFilterChipsRow(sort: MovieSort.SortData, onPick: (Map<String, St
     val filter = sort.filters.firstOrNull() ?: return
     val entries = remember(filter) { filter.values.orEmpty().entries.toList() }
     val selectedKey = sort.filterSelect[filter.key]
-    // chip 文字走官方 button 字阶（MiuixChip 本体），测宽同阶。
+    // chip 文字走官方 button 字阶（Md3Chip 本体），测宽同阶。
     val style = Md3Theme.textStyles.button
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -490,9 +485,9 @@ private fun HomeFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 与筛选/Weekday/历史同一套（见 MiuixChip）：官方 Button
+    // 与筛选/Weekday/历史同一套（见 Md3Chip）：官方 Button
     // 本体，选中 buttonColorsPrimary、未选中 buttonColors 默认。
-    MiuixChip(
+    Md3Chip(
         label = text,
         selected = selected,
         onClick = onClick,

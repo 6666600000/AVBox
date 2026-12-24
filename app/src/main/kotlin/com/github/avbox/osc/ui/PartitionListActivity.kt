@@ -41,6 +41,7 @@ import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.ui.components.FilterSheet
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
+import com.github.avbox.osc.ui.components.PosterGridSkeleton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -199,18 +200,22 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
             PlatformToast.show(msg)
         }
     }
-    val searchVideos by produceState<List<Movie.Video>?>(null, videosJson) {
+    // 搜索模式三态：null=解析中（骨架）、Error=解析失败（错误+重试）、
+    // 空列表=空态。重试靠 parseAttempt 递增重跑 produceState。
+    var parseAttempt by remember { mutableStateOf(0) }
+    val searchResult by produceState<Result<List<Movie.Video>>?>(null, videosJson, parseAttempt) {
         val json = videosJson ?: run {
-            value = emptyList()
+            value = Result.success(emptyList())
             return@produceState
         }
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val type = object : TypeToken<List<Movie.Video>>() {}.type
                 Gson().fromJson<List<Movie.Video>>(json, type) ?: emptyList()
-            }.getOrDefault(emptyList())
+            }
         }
     }
+    val searchVideos = searchResult?.getOrNull()
 
     AppTopBarScaffold(
         containerColor = Md3Theme.colorScheme.surface,
@@ -228,7 +233,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
             )
         },
         navigationIcon = {
@@ -250,11 +255,15 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         },
     ) { topPad, _ ->
         when {
-            mode == PartitionListActivity.MODE_SEARCH && searchVideos == null -> LoadStateBox(
-                state = LoadState.Loading,
+            mode == PartitionListActivity.MODE_SEARCH && searchResult == null ->
+                PosterGridSkeleton(modifier = Modifier.fillMaxSize().padding(top = topPad))
+
+            mode == PartitionListActivity.MODE_SEARCH && searchResult?.isFailure == true -> LoadStateBox(
+                state = LoadState.Error(),
                 emptyText = "",
-                errorText = "",
-                retryText = "",
+                errorText = stringResource(Res.string.common_load_failed_network),
+                retryText = stringResource(Res.string.common_retry),
+                onRetry = { parseAttempt++ },
                 modifier = Modifier.fillMaxSize(),
             )
 
@@ -279,13 +288,8 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 )
             }
 
-            ui.state == PartitionListViewModel.State.Loading -> LoadStateBox(
-                state = LoadState.Loading,
-                emptyText = "",
-                errorText = "",
-                retryText = "",
-                modifier = Modifier.fillMaxSize(),
-                            )
+            ui.state == PartitionListViewModel.State.Loading ->
+                PosterGridSkeleton(modifier = Modifier.fillMaxSize().padding(top = topPad))
 
             ui.state == PartitionListViewModel.State.Error -> LoadStateBox(
                 state = LoadState.Error(),
@@ -352,9 +356,9 @@ private fun BarActionBox(
     tint: Color = Md3Theme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
-    // 全站玻璃顶栏钮统一入口（官方 GlassIconButton 一体
+    // 全站玻璃顶栏钮统一入口（官方 TonalIconButton 一体
     // 44dp、面色 surfaceContainerHigh），不再 IconButton
-    // 40dp + glassTopBarSurface 自组拼装。
+    // 40dp + tonalTopBarSurface 自组拼装。
     TopBarActionBox(
         icon = icon,
         contentDescription = contentDescription,
@@ -375,7 +379,7 @@ private fun VideoGrid(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val gridColumns = WindowSize.gridColumns(
-        availableWidthDp = (maxWidth - 24.dp).value.toInt(),
+        availableWidthDp = (maxWidth - 32.dp).value.toInt(),
         minColumns = 3,
     )
     val gridState = rememberLazyGridState()
@@ -386,7 +390,7 @@ private fun VideoGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns),
         state = gridState,
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topPadding + 12.dp, bottom = 12.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),

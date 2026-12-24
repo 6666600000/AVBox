@@ -1,16 +1,17 @@
 package com.github.avbox.osc.ui.md3
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.triStateToggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator as M3CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator as M3LinearProgressIndicator
+import androidx.compose.material3.CheckboxDefaults as M3CheckboxDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator as M3CircularWavyProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator as M3ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator as M3LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator as M3LoadingIndicator
+import androidx.compose.material3.RadioButton as M3RadioButton
+import androidx.compose.material3.RadioButtonDefaults as M3RadioButtonDefaults
+import androidx.compose.material3.TriStateCheckbox as M3TriStateCheckbox
 import androidx.compose.material3.Slider as M3Slider
 import androidx.compose.material3.SliderDefaults as M3SliderDefaults
 import androidx.compose.material3.Switch as M3Switch
@@ -23,16 +24,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -59,6 +56,21 @@ fun Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
+        // MD3 thumb icon：开 check / 关 close，16dp。
+        thumbContent = {
+            Icon(
+                painter = rememberSymbolPainter(
+                    if (checked) Md3Icons.Symbol.Ok else Md3Icons.Symbol.Close1,
+                ),
+                contentDescription = null,
+                tint = if (checked) {
+                    colors.checkedTrackColor
+                } else {
+                    colors.uncheckedTrackColor
+                },
+                modifier = Modifier.size(M3SwitchDefaults.IconSize),
+            )
+        },
         enabled = enabled,
         colors = M3SwitchDefaults.colors(
             checkedThumbColor = colors.checkedThumbColor,
@@ -89,11 +101,11 @@ object SwitchDefaults {
     fun switchColors(
         checkedThumbColor: Color = Md3Theme.colorScheme.onPrimary,
         uncheckedThumbColor: Color = Md3Theme.colorScheme.outline,
-        disabledCheckedThumbColor: Color = Md3Theme.colorScheme.disabledOnPrimary,
+        disabledCheckedThumbColor: Color = Md3Theme.colorScheme.disabledOnSecondary,
         disabledUncheckedThumbColor: Color = Md3Theme.colorScheme.disabledOnSecondary,
         checkedTrackColor: Color = Md3Theme.colorScheme.primary,
         uncheckedTrackColor: Color = Md3Theme.colorScheme.surfaceContainerHighest,
-        disabledCheckedTrackColor: Color = Md3Theme.colorScheme.disabledPrimary,
+        disabledCheckedTrackColor: Color = Md3Theme.colorScheme.disabledSecondary,
         disabledUncheckedTrackColor: Color = Md3Theme.colorScheme.disabledSecondary,
     ): SwitchColors = remember(
         checkedThumbColor,
@@ -130,6 +142,12 @@ data class SwitchColors(
     val disabledUncheckedTrackColor: Color,
 )
 
+/**
+ * Checkbox：原生 TriStateCheckbox（视觉盒 18dp/圆角 2、
+ * 触控 48dp、state layer 40dp、勾选动画走 Expressive
+ * motion）。onClick 为空时只呈现（行级点击由宿主承担，
+ * 不挂第二交互节点）。
+ */
 @Composable
 fun Checkbox(
     state: ToggleableState,
@@ -138,69 +156,78 @@ fun Checkbox(
     colors: CheckboxColors = CheckboxDefaults.checkboxColors(),
     enabled: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(6.dp)
-    val checked = state == ToggleableState.On
-    val indeterminate = state == ToggleableState.Indeterminate
-    val backgroundColor = when {
-        checked || indeterminate -> if (enabled) {
-            colors.checkedBackgroundColor
-        } else {
-            colors.disabledCheckedBackgroundColor
-        }
-        else -> Color.Transparent
-    }
-    val borderColor = when {
-        checked || indeterminate -> backgroundColor
-        enabled -> colors.uncheckedBackgroundColor
-        else -> colors.disabledUncheckedBackgroundColor
-    }
-    val foregroundColor = when {
-        checked || indeterminate -> if (enabled) {
-            colors.checkedForegroundColor
-        } else {
-            colors.disabledCheckedForegroundColor
-        }
-        else -> Color.Transparent
-    }
-    val toggleModifier = if (onClick != null) {
-        Modifier.triStateToggleable(
-            state = state,
-            enabled = enabled,
-            role = Role.Checkbox,
-            onClick = onClick,
-        )
-    } else {
-        Modifier
-    }
-    Box(
-        modifier = modifier
-            .size(24.dp)
-            .clip(shape)
-            .background(backgroundColor, shape)
-            .border(width = 2.dp, color = borderColor, shape = shape)
-            .then(toggleModifier),
-        contentAlignment = Alignment.Center,
+    M3TriStateCheckbox(
+        state = state,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = M3CheckboxDefaults.colors(
+            checkedColor = colors.checkedBackgroundColor,
+            uncheckedColor = colors.uncheckedBackgroundColor,
+            checkmarkColor = colors.checkedForegroundColor,
+            disabledCheckedColor = colors.disabledCheckedBackgroundColor,
+            disabledUncheckedColor = colors.disabledUncheckedBackgroundColor,
+            disabledIndeterminateColor = colors.disabledCheckedBackgroundColor,
+        ),
+    )
+}
+
+/**
+ * RadioButton（全规范批 2 新增原语）：原生 material3
+ * （20dp 圆/触控 48dp/state layer），单选列表与
+ * OptionMenu 批次接入，替代误用的 Checkbox。
+ */
+@Composable
+fun RadioButton(
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    colors: RadioButtonColors = RadioButtonDefaults.radioButtonColors(),
+) {
+    M3RadioButton(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = M3RadioButtonDefaults.colors(
+            selectedColor = colors.selectedColor,
+            unselectedColor = colors.unselectedColor,
+            disabledSelectedColor = colors.disabledSelectedColor,
+            disabledUnselectedColor = colors.disabledUnselectedColor,
+        ),
+    )
+}
+
+object RadioButtonDefaults {
+    @Composable
+    fun radioButtonColors(
+        selectedColor: Color = Md3Theme.colorScheme.primary,
+        unselectedColor: Color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+        disabledSelectedColor: Color = Md3Theme.colorScheme.disabledOnSecondary,
+        disabledUnselectedColor: Color = Md3Theme.colorScheme.disabledOnSecondary,
+    ): RadioButtonColors = remember(
+        selectedColor,
+        unselectedColor,
+        disabledSelectedColor,
+        disabledUnselectedColor,
     ) {
-        if (checked) {
-            Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
-                contentDescription = null,
-                tint = foregroundColor,
-                modifier = Modifier.size(16.dp),
-            )
-        } else if (indeterminate) {
-            Canvas(modifier = Modifier.size(12.dp)) {
-                drawLine(
-                    color = foregroundColor,
-                    start = Offset(0f, size.height / 2f),
-                    end = Offset(size.width, size.height / 2f),
-                    strokeWidth = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                )
-            }
-        }
+        RadioButtonColors(
+            selectedColor = selectedColor,
+            unselectedColor = unselectedColor,
+            disabledSelectedColor = disabledSelectedColor,
+            disabledUnselectedColor = disabledUnselectedColor,
+        )
     }
 }
+
+@Immutable
+data class RadioButtonColors(
+    val selectedColor: Color,
+    val unselectedColor: Color,
+    val disabledSelectedColor: Color,
+    val disabledUnselectedColor: Color,
+)
 
 object CheckboxDefaults {
     /**
@@ -216,7 +243,7 @@ object CheckboxDefaults {
         disabledUncheckedForegroundColor: Color = Md3Theme.colorScheme.disabledOnPrimary,
         checkedBackgroundColor: Color = Md3Theme.colorScheme.primary,
         uncheckedBackgroundColor: Color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-        disabledCheckedBackgroundColor: Color = Md3Theme.colorScheme.disabledPrimary,
+        disabledCheckedBackgroundColor: Color = Md3Theme.colorScheme.disabledSecondary,
         disabledUncheckedBackgroundColor: Color = Md3Theme.colorScheme.disabledSecondary,
     ): CheckboxColors = remember(
         checkedForegroundColor,
@@ -293,7 +320,7 @@ fun Slider(
         M3Slider(
             value = value,
             onValueChange = onValueChange,
-            modifier = modifier.height(height),
+            modifier = modifier.height(maxOf(height, SliderDefaults.MinHeight)),
             enabled = enabled,
             valueRange = valueRange,
             steps = steps,
@@ -322,7 +349,8 @@ fun Slider(
 }
 
 object SliderDefaults {
-    val MinHeight = 28.dp
+    /** MD3 Slider 触控高 48（粗轨+竖拇指原生 Expressive 形态）。 */
+    val MinHeight = 48.dp
     val KeyPointRadius = 3.855.dp
 
     enum class SliderHapticEffect {
@@ -379,6 +407,7 @@ data class SliderColors(
     val keyPointForegroundColor: Color,
 )
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LinearProgressIndicator(
     progress: () -> Float,
@@ -386,17 +415,19 @@ fun LinearProgressIndicator(
     colors: ProgressIndicatorColors = ProgressIndicatorDefaults.progressIndicatorColors(),
     height: Dp = ProgressIndicatorDefaults.DefaultLinearProgressIndicatorHeight,
 ) {
-    M3LinearProgressIndicator(
+    // 全规范默认波浪轨（原生 LinearWavyProgressIndicator：
+    // 相位动画/端点 flatten/track gap 均原生）。
+    M3LinearWavyProgressIndicator(
         progress = progress,
         modifier = modifier
             .fillMaxWidth()
             .height(height),
         color = colors.foregroundColor,
         trackColor = colors.backgroundColor,
-        strokeCap = StrokeCap.Round,
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LinearProgressIndicator(
     modifier: Modifier = Modifier,
@@ -412,17 +443,17 @@ fun LinearProgressIndicator(
             height = height,
         )
     } else {
-        M3LinearProgressIndicator(
+        M3LinearWavyProgressIndicator(
             modifier = modifier
                 .fillMaxWidth()
                 .height(height),
             color = colors.foregroundColor,
             trackColor = colors.backgroundColor,
-            strokeCap = StrokeCap.Round,
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CircularProgressIndicator(
     progress: () -> Float,
@@ -431,16 +462,15 @@ fun CircularProgressIndicator(
     strokeWidth: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorStrokeWidth,
     size: Dp = ProgressIndicatorDefaults.DefaultCircularProgressIndicatorSize,
 ) {
-    M3CircularProgressIndicator(
+    M3CircularWavyProgressIndicator(
         progress = progress,
         modifier = modifier.size(size),
         color = colors.foregroundColor,
-        strokeWidth = strokeWidth,
         trackColor = colors.backgroundColor,
-        strokeCap = StrokeCap.Round,
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CircularProgressIndicator(
     modifier: Modifier = Modifier,
@@ -458,20 +488,20 @@ fun CircularProgressIndicator(
             size = size,
         )
     } else {
-        M3CircularProgressIndicator(
+        // 不确定态默认原生 LoadingIndicator（shape morphing），
+        // 不再用圆环；size 参数作容器尺寸。
+        M3LoadingIndicator(
             modifier = modifier.size(size),
             color = colors.foregroundColor,
-            strokeWidth = strokeWidth,
-            trackColor = colors.backgroundColor,
-            strokeCap = StrokeCap.Round,
         )
     }
 }
 
 object ProgressIndicatorDefaults {
-    val DefaultLinearProgressIndicatorHeight = 4.dp
+    /** 波浪轨高（含振幅）：轨 4dp + 振幅上下。 */
+    val DefaultLinearProgressIndicatorHeight = 10.dp
     val DefaultCircularProgressIndicatorStrokeWidth = 4.dp
-    val DefaultCircularProgressIndicatorSize = 30.dp
+    val DefaultCircularProgressIndicatorSize = 48.dp
     val DefaultInfiniteProgressIndicatorStrokeWidth = 2.dp
     val DefaultInfiniteProgressIndicatorOrbitingDotSize = 2.dp
     val DefaultInfiniteProgressIndicatorSize = 20.dp
@@ -496,3 +526,47 @@ data class ProgressIndicatorColors(
     val disabledForegroundColor: Color,
     val backgroundColor: Color,
 )
+
+/**
+ * LoadingIndicator（全规范批 2 新增原语）：原生 shape-morphing
+ * 加载指示，[contained] 为带容器档（下拉刷新/空态接入）。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun LoadingIndicator(
+    modifier: Modifier = Modifier,
+    color: Color = Md3Theme.colorScheme.primary,
+    contained: Boolean = false,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+) {
+    if (contained) {
+        M3ContainedLoadingIndicator(
+            modifier = modifier,
+            containerColor = containerColor,
+            indicatorColor = color,
+        )
+    } else {
+        M3LoadingIndicator(modifier = modifier, color = color)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun LoadingIndicator(
+    progress: () -> Float,
+    modifier: Modifier = Modifier,
+    color: Color = Md3Theme.colorScheme.primary,
+    contained: Boolean = false,
+    containerColor: Color = Md3Theme.colorScheme.primaryContainer,
+) {
+    if (contained) {
+        M3ContainedLoadingIndicator(
+            progress = progress,
+            modifier = modifier,
+            containerColor = containerColor,
+            indicatorColor = color,
+        )
+    } else {
+        M3LoadingIndicator(progress = progress, modifier = modifier, color = color)
+    }
+}

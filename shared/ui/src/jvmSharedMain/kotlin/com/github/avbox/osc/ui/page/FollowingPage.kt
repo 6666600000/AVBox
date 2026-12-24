@@ -38,6 +38,7 @@ import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
+import com.github.avbox.osc.ui.components.RowListSkeleton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.WeekdayChip
 import com.github.avbox.osc.ui.components.WeekdayRes
@@ -155,7 +156,7 @@ fun FollowingPage(
                 }
             }
         },
-        // 星期条钉顶栏下（官方 bottomContent，example GlassPage
+        // 星期条钉顶栏下（官方 bottomContent，example tonal page
         // 次行同款 padding top6/bottom12；navStart 已由
         // topBarStartInset 承担，行内只留页边距 12）。
         bottomContent = {
@@ -208,7 +209,7 @@ fun FollowingPage(
                 )
 
                 else -> BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = WindowSize.rowColumns((maxWidth - 24.dp - navStart).value.toInt(), 3)
+                    val columns = WindowSize.rowColumns((maxWidth - 32.dp - navStart).value.toInt(), 3)
                     val itemKeys = remember(visible) { visible.uniqueLazyKeys { it.follow.id.toString() } }
                     val body: @Composable () -> Unit = {
                         LazyVerticalGrid(
@@ -216,10 +217,10 @@ fun FollowingPage(
                             columns = GridCells.Fixed(columns),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
-                                start = 12.dp + navStart,
-                                end = 12.dp,
-                                top = 4.dp,
-                                bottom = 8.dp + navBottom,
+                                start = 16.dp + navStart,
+                                end = 16.dp,
+                                top = 8.dp,
+                                bottom = 16.dp + navBottom,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -260,7 +261,7 @@ fun FollowingPage(
                     // isRefreshing 恒 false 同搜索页：绑 loading 锁
                     // 滚动且与覆盖层圆环重复，进度只留覆盖层一处。
                     OfficialPullToRefresh(
-                        isRefreshing = false,
+                        isRefreshing = loading && items.isNotEmpty(),
                         onRefresh = onRefresh,
                         enabled = !editMode,
                         modifier = Modifier.fillMaxSize(),
@@ -280,6 +281,7 @@ fun FollowingPage(
             errorText = stringResource(Res.string.common_load_failed_network),
             retryText = stringResource(Res.string.common_retry),
             onRetry = onRetryLoad,
+            loadingContent = { RowListSkeleton(modifier = Modifier.fillMaxSize()) },
         )
     }
 
@@ -330,10 +332,10 @@ private fun WeekdayFilterBar(
     val counts = remember(items) { FollowListRules.dayCounts(items) }
     val labels = WeekdayRes.map { stringResource(it) }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
     ) {
         WeekdayChip(
             label = stringResource(Res.string.following_week),

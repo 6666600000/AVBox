@@ -231,6 +231,9 @@ object Md3Icons {
                 close()
             }
         }
+        val Check = VariableSymbol("Check") {
+            stroke { polyline(5f, 12.5f, 10f, 17.5f, 19f, 6.5f) }
+        }
         val ChevronBackward = VariableSymbol("ChevronBackward") {
             stroke { polyline(15f, 5f, 8f, 12f, 15f, 19f) }
         }

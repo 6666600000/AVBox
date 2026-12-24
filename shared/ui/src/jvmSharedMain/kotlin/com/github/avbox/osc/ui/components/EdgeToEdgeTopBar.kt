@@ -32,18 +32,16 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3glass.MiuixScrollBehavior
-import com.github.avbox.osc.ui.md3glass.Scaffold
-import com.github.avbox.osc.ui.md3glass.rememberTopAppBarState
-import com.github.avbox.osc.ui.md3glass.layerBackdrop
-import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
-import com.github.avbox.osc.ui.md3glass.GlassIconButton
-import com.github.avbox.osc.ui.md3glass.GlassTopAppBar
-import com.github.avbox.osc.ui.md3glass.GlassTopAppBarDefaults
+import com.github.avbox.osc.ui.md3host.Md3ScrollBehavior
+import com.github.avbox.osc.ui.md3host.Scaffold
+import com.github.avbox.osc.ui.md3host.rememberTopAppBarState
+import com.github.avbox.osc.ui.md3host.TonalIconButton
+import com.github.avbox.osc.ui.md3host.Md3TopAppBar
+import com.github.avbox.osc.ui.md3host.Md3TopAppBarDefaults
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3glass.GlassDefaults
-import com.github.avbox.osc.ui.md3glass.GlassEdgeStrokes
-import com.github.avbox.osc.ui.md3glass.GlassMaterials
+import com.github.avbox.osc.ui.md3host.TonalDefaults
+import com.github.avbox.osc.ui.md3host.EdgeStrokes
+import com.github.avbox.osc.ui.md3host.TonalMaterials
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
@@ -52,15 +50,15 @@ import com.github.avbox.osc.ui.md3.rememberSymbolPainter
  * rememberLayerBackdrop 录制内容，顶栏控件在录制层之外经
  * [LocalGlassBackdrop] 采样，得到真实模糊；内容本身不注入
  * [LocalGlassBackdrop]，内容内的玻璃面维持不透明回退、不自
- * 采样（见 GlassTopBar）。内容子树另注入
+ * 采样（见 TonalTopBar）。内容子树另注入
  * [LocalSheetBackdrop] 供弹窗/菜单请求发起点捕获同一录制层，
  * 交根级 SheetHost 采样（宿主位在注入子树外）。玻璃常开，
  * 始终录制并注入。backgroundColor 被
  * rememberLayerBackdrop 捕获后不再更新，故以 containerColor
  * 为 key 重建（OneDown 主题切换同款教训）。
  *
- * 顶栏本体一律官方 GlassTopAppBar（rc06
- * miuix-glass/GlassTopAppBar.kt），不再自组复合行：
+ * 顶栏本体一律官方 Md3TopAppBar（rc06
+ * miuix-glass/Md3TopAppBar.kt），不再自组复合行：
  * [collapseEnabled] 时 expandable 大标题（title1 展开、滚动
  * 折叠 title3 居中，subtitle/progressiveBlur 渐进带/按钮
  * 材质与浮起/标题模糊过渡全官方）；关闭时 expandable=false
@@ -69,7 +67,7 @@ import com.github.avbox.osc.ui.md3.rememberSymbolPainter
  * 订阅源胶囊）入 navigationIcon 槽（官方
  * TopAppBarLayout 对该槽全宽测量、不截断，宽度上限由调用方
  * 按 actions 占位自限），次行内容入 [bottomContent]（官方
- * 钉在栏行之下，example GlassPage TabRow/IconPage 搜索框
+ * 钉在栏行之下，example tonal page TabRow/IconPage 搜索框
  * 同款）；标题槽是 String，承载不了复合控件，不再为此自创
  * titleContent 行。[largeTitle] 传空串即无标题复合栏（首页）。
  * 搜索框不入顶栏任何槽位：官方 SearchBar 自带
@@ -81,7 +79,7 @@ import com.github.avbox.osc.ui.md3.rememberSymbolPainter
  * displayCutout/navigationBars 横向 + [topBarStartInset]
  * （宽屏竖轨预留），defaultWindowInsetsPadding=false 防官方
  * 内部横向 inset 重复；玻璃控件横向内缩官方
- * GlassTopAppBarDefaults.HorizontalPadding（12dp），标题
+ * Md3TopAppBarDefaults.HorizontalPadding（12dp），标题
  * TitlePadding 26dp。宽屏竖轨收起胶囊压栏时标题让位经
  * [LocalNavRailChrome]（titleAlpha/centerObstructionStart，
  * example AppContent 同款）。[topBandEnabled]=false 时关
@@ -92,11 +90,11 @@ import com.github.avbox.osc.ui.md3.rememberSymbolPainter
  */
 @Composable
 fun AppTopBarScaffold(
-    // 官方 GlassTopAppBar title/largeTitle 同源：展开大标题与
+    // 官方 Md3TopAppBar title/largeTitle 同源：展开大标题与
     // 折叠/紧凑标题同文案；空串 = 无标题复合栏（首页胶囊入
     // navigationIcon 槽）。
     largeTitle: String = "",
-    // 官方 GlassTopAppBar subtitle（大标题下副标题，如设置页
+    // 官方 Md3TopAppBar subtitle（大标题下副标题，如设置页
     // 版本号，example SettingsPage 同款；不再自创头卡承载）。
     largeSubtitle: String = "",
     modifier: Modifier = Modifier,
@@ -104,7 +102,7 @@ fun AppTopBarScaffold(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     // 官方 bottomContent：钉在栏行之下的次行（TabRow/搜索框
-    // 形态，example GlassPage/IconPage 同款）；记录/配置分段、
+    // 形态，example tonal page/IconPage 同款）；记录/配置分段、
     // 追更星期条走此槽（M10），不自创等价行。注意
     // topBarStartInset 已作用于整个顶栏含 bottomContent，
     // 次行内横距只留页边距、勿重复加 navStart。
@@ -116,7 +114,7 @@ fun AppTopBarScaffold(
 ) {
     val topAppBarState = rememberTopAppBarState()
     val scrollBehavior = if (collapseEnabled) {
-        MiuixScrollBehavior(state = topAppBarState)
+        Md3ScrollBehavior(state = topAppBarState)
     } else {
         null
     }
@@ -124,9 +122,6 @@ fun AppTopBarScaffold(
         SideEffect {
             if (topAppBarState.heightOffset != 0f) topAppBarState.heightOffset = 0f
         }
-    }
-    val backdrop = key(containerColor) {
-        rememberLayerBackdrop(backgroundColor = containerColor)
     }
     Scaffold(
         modifier = if (scrollBehavior != null) {
@@ -136,10 +131,10 @@ fun AppTopBarScaffold(
         },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = containerColor,
-        // popupHost 走官方默认 MiuixPopupHost：官方
-        // GlassDropdownPreference（renderInRootScaffold=false）
+        // popupHost 走官方默认 Md3PopupHost：官方
+        // Md3DropdownPreference（renderInRootScaffold=false）
         // 的 PopupLayout 挂本页 Scaffold 渲染；SheetHost
-        // 抽屉/对话框/AnchoredMenu 管线不变（其 Glass* 以
+        // 抽屉/对话框/AnchoredMenu 管线不变（其 Md3* 以
         // renderInRootScaffold=true 注册根宿主，
         // 不经此处）。此前 popupHost={} 会使官方下拉弹窗
         // 注册后永不渲染。
@@ -148,11 +143,9 @@ fun AppTopBarScaffold(
         // （含 pager 预载页）逐个挂槽会多宿主抢同一队列。
         snackbarHost = {},
         topBar = {
-            CompositionLocalProvider(
-                LocalGlassBackdrop provides backdrop,
-            ) {
+            run {
                 val railChrome = LocalNavRailChrome.current
-                GlassTopAppBar(
+                Md3TopAppBar(
                     title = largeTitle,
                     largeTitle = largeTitle,
                     subtitle = largeSubtitle,
@@ -167,11 +160,10 @@ fun AppTopBarScaffold(
                         .padding(start = topBarStartInset),
                     expandable = collapseEnabled,
                     progressiveBlur = topBandEnabled,
-                    backdrop = backdrop,
                     scrollBehavior = scrollBehavior,
                     bandBrush = remember(containerColor, topBandEnabled) {
                         if (topBandEnabled) {
-                            GlassTopAppBarDefaults.bandBrush(containerColor)
+                            Md3TopAppBarDefaults.bandBrush(containerColor)
                         } else {
                             SolidColor(Color.Transparent)
                         }
@@ -190,32 +182,21 @@ fun AppTopBarScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(backdrop)
-                    // 画布色必须画进录制层内部：layerBackdrop 的
-                    // backgroundColor 是录制层底色，主题切换时若只靠
-                    // 它/Scaffold 底色，录制层可能继续呈现旧主题的
-                    // 黑底（深→浅后卡片白、页面底纯黑）。background
-                    // 放在 layerBackdrop 之后即位于录制内容内，随
-                    // containerColor 重组即时重绘当前画布色。
                     .background(containerColor),
             ) {
-                CompositionLocalProvider(
-                    LocalSheetBackdrop provides backdrop,
-                ) {
-                    content(
-                        padding.calculateTopPadding(),
-                        padding.calculateBottomPadding(),
-                    )
-                }
+                content(
+                    padding.calculateTopPadding(),
+                    padding.calculateBottomPadding(),
+                )
             }
         }
     }
 }
 
 /**
- * 全站玻璃顶栏钮统一入口：官方 GlassIconButton 一体（玻璃面、
+ * 全站玻璃顶栏钮统一入口：官方 TonalIconButton 一体（玻璃面、
  * 描边、阴影、按压全官方），直径显式取官方
- * [GlassTopAppBarDefaults.ButtonSize]（44dp），字形 28dp
+ * [Md3TopAppBarDefaults.ButtonSize]（44dp），字形 28dp
  * （example 玻璃顶栏钮同档）；返回钮字形按 example
  * BackNavigationIcon 玻璃档换 ChevronBackward（调用方传
  * Back 时在此统一映射，RTL 镜像），不再用非玻璃档 Back。
@@ -234,22 +215,22 @@ fun TopBarActionBox(
     tint: Color = Md3Theme.colorScheme.onSurface,
     fallbackColor: Color = Md3Theme.colorScheme.surfaceContainerHigh,
     enabled: Boolean = true,
-    size: Dp = GlassTopAppBarDefaults.ButtonSize,
+    size: Dp = Md3TopAppBarDefaults.ButtonSize,
     iconSize: Dp = 28.dp,
-    // 透传官方 GlassIconButton 同名参数：默认继承顶栏材质
+    // 透传官方 TonalIconButton 同名参数：默认继承顶栏材质
     // （含 underlay 遮罩，压纯色画布无碍）；压海报的首页
     // 两钮传 false，去 underlay 洗白、用按钮自身柔光玻璃
     // 直接采样 backdrop，与左胶囊同材质。
     inheritTopBarMaterial: Boolean = true,
     // 恒深画布（详情沉浸页返回钮）强制官方深色档材质/描边/
-    // style，同 glassTopBarSurface forceDark 口径；同时不继承
+    // style，同 tonalTopBarSurface forceDark 口径；同时不继承
     // 顶栏 underlay，避免浅档遮罩洗白。
     forceDark: Boolean = false,
 ) {
     val isBack = icon.name == Md3Icons.Symbol.Back.name
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     if (forceDark) {
-        GlassIconButton(
+        TonalIconButton(
             onClick = { if (enabled) onClick() },
             modifier = modifier
                 .alpha(if (enabled) 1f else 0.4f)
@@ -261,10 +242,9 @@ fun TopBarActionBox(
                     },
                 ),
             inheritTopBarMaterial = false,
-            style = GlassDefaults.style(true),
-            material = GlassMaterials.PuredThinGlassDark,
-            stroke = GlassEdgeStrokes.SmallDark,
-            backdrop = LocalGlassBackdrop.current,
+            style = TonalDefaults.style(true),
+            material = TonalMaterials.TonalDark,
+            stroke = EdgeStrokes.SmallDark,
             size = size,
             fill = fallbackColor,
         ) {
@@ -282,7 +262,7 @@ fun TopBarActionBox(
             )
         }
     } else {
-        GlassIconButton(
+        TonalIconButton(
             onClick = { if (enabled) onClick() },
             modifier = modifier
                 .alpha(if (enabled) 1f else 0.4f)
@@ -294,7 +274,6 @@ fun TopBarActionBox(
                     },
                 ),
             inheritTopBarMaterial = inheritTopBarMaterial,
-            backdrop = LocalGlassBackdrop.current,
             size = size,
             fill = fallbackColor,
         ) {

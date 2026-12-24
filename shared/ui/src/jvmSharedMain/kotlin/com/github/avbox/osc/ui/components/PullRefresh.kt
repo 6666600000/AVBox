@@ -17,12 +17,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.github.avbox.osc.ui.md3.CircularProgressIndicator
-import com.github.avbox.osc.ui.md3glass.PullToRefresh
-import com.github.avbox.osc.ui.md3glass.PullToRefreshDefaults
-import com.github.avbox.osc.ui.md3glass.PullToRefreshState
-import com.github.avbox.osc.ui.md3glass.RefreshState
-import com.github.avbox.osc.ui.md3glass.rememberPullToRefreshState
+import com.github.avbox.osc.ui.md3.LoadingIndicator
+import com.github.avbox.osc.ui.md3host.PullToRefresh
+import com.github.avbox.osc.ui.md3host.PullToRefreshDefaults
+import com.github.avbox.osc.ui.md3host.PullToRefreshState
+import com.github.avbox.osc.ui.md3host.RefreshState
+import com.github.avbox.osc.ui.md3host.rememberPullToRefreshState
 import kotlin.math.roundToInt
 
 /**
@@ -100,7 +100,7 @@ private fun ClampedPullContent(
         0f
     } else {
         val basePx = with(density) {
-            (PullToRefreshDefaults.circleSize + 36.dp).toPx()
+            (PullToRefreshDefaults.circleSize + 16.dp).toPx()
         }
         val stretchExtraPx = state.dragOffset - windowHeightPx / 24f
         if (stretchExtraPx <= 0f) {
@@ -126,7 +126,7 @@ private fun ClampedPullContent(
                     .padding(top = contentPadding.calculateTopPadding() + 8.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                CircularProgressIndicator()
+                LoadingIndicator(contained = true)
             }
         }
     }

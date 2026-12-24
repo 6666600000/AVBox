@@ -11,9 +11,13 @@ fun PlayerSelectDialog(
     dialogState: SelectDialogState,
     onDismiss: () -> Unit,
 ) {
-    PlayerDialog(onDismiss = onDismiss, title = dialogState.tip) {
+    PlayerDialog(
+        onDismiss = onDismiss,
+        title = dialogState.tip,
+        panelWidth = PlayerPanelWidth.Compact,
+    ) {
         val dismiss = LocalPlayerSheetDismiss.current
-        SheetPanel(width = playerDim(PlayerDims.VS_480)) {
+        SheetPanel(width = PlayerPanelWidth.Compact) {
             // 标题走官方 title 槽；横距/边缘纵距由官方
             // insideMargin 24dp 提供，不再自带 VS_30。
             // M2：选项换官方 CheckboxPreference 单选行

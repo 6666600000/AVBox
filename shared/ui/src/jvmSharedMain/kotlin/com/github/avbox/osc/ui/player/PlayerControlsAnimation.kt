@@ -22,9 +22,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.md3glass.GlassMotion
+import com.github.avbox.osc.ui.md3host.Md3Motion
 
-// 播放器控件显隐动效：Miuix 官方 GlassMotion folme 预设
+// 播放器控件显隐动效：Miuix 官方 Md3Motion folme 预设
 // （入场 popupEnter 空间档、退场 dialogExit、alpha 走
 // fadeIn/fadeOut 效果档），不再用 120ms tween + M3 easing。
 // OSD 即时出现（exitMs=0 的调用方语义）由 PlayerFadeVisibility
@@ -51,12 +51,12 @@ fun PlayerSlideVisibility(
     }
     val offsetY by animateIntAsState(
         targetValue = if (visible) 0 else hiddenOffsetPx,
-        animationSpec = if (visible) GlassMotion.popupEnter() else GlassMotion.dialogExit(),
+        animationSpec = if (visible) Md3Motion.popupEnter() else Md3Motion.dialogExit(),
         label = "playerSlideOffset",
     )
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = if (visible) GlassMotion.fadeIn() else GlassMotion.fadeOut(),
+        animationSpec = if (visible) Md3Motion.fadeIn() else Md3Motion.fadeOut(),
         label = "playerSlideAlpha",
     )
     val settledHidden = !visible && alpha == 0f && offsetY == hiddenOffsetPx
@@ -81,24 +81,24 @@ fun playerHintSlidePx(): Int =
 
 fun playerHintEnter(slidePx: Int): EnterTransition =
     slideInVertically(
-        animationSpec = GlassMotion.popupEnter(),
+        animationSpec = Md3Motion.popupEnter(),
         initialOffsetY = { -slidePx },
-    ) + fadeIn(animationSpec = GlassMotion.fadeIn())
+    ) + fadeIn(animationSpec = Md3Motion.fadeIn())
 
 fun playerHintExit(): ExitTransition =
-    fadeOut(animationSpec = GlassMotion.fadeOut())
+    fadeOut(animationSpec = Md3Motion.fadeOut())
 
 @Composable
 fun playerSideAlpha(visible: Boolean): Float = animateFloatAsState(
     targetValue = if (visible) 1f else 0f,
-    animationSpec = if (visible) GlassMotion.fadeIn() else GlassMotion.fadeOut(),
+    animationSpec = if (visible) Md3Motion.fadeIn() else Md3Motion.fadeOut(),
     label = "playerSideAlpha",
 ).value
 
 @Composable
 fun playerSideScale(visible: Boolean): Float = animateFloatAsState(
     targetValue = if (visible) 1f else PLAYER_SIDE_SCALE,
-    animationSpec = GlassMotion.popupEnter(),
+    animationSpec = Md3Motion.popupEnter(),
     label = "playerSideScale",
 ).value
 
@@ -130,11 +130,11 @@ fun PlayerFadeVisibility(
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = GlassMotion.fadeIn()),
+        enter = fadeIn(animationSpec = Md3Motion.fadeIn()),
         exit = if (instantExit) {
             ExitTransition.None
         } else {
-            fadeOut(animationSpec = GlassMotion.fadeOut())
+            fadeOut(animationSpec = Md3Motion.fadeOut())
         },
     ) {
         content()

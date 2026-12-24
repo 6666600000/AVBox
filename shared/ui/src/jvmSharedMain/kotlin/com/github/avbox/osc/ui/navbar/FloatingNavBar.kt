@@ -13,15 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3glass.Backdrop
-import com.github.avbox.osc.ui.md3glass.GlassIconButton
-import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
-import com.github.avbox.osc.ui.md3glass.GlassNavigationItem
-import com.github.avbox.osc.ui.md3glass.GlassNavigationRail
-import com.github.avbox.osc.ui.md3glass.GlassNavigationRailState
+import com.github.avbox.osc.ui.md3host.TonalIconButton
+import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
+import com.github.avbox.osc.ui.md3host.NavigationItem
+import com.github.avbox.osc.ui.md3host.Md3NavigationRail
+import com.github.avbox.osc.ui.md3host.Md3NavigationRailState
 
 /**
- * 宽屏竖轨宿主：官方 [GlassNavigationRail] 本体（展开面板 /
+ * 宽屏竖轨宿主：官方 [Md3NavigationRail] 本体（展开面板 /
  * 收起顶部胶囊的 morph、拖拽指示器、Role.Tab + selected
  * 语义、body1 标签随系统字号缩放并按实测标签宽收口胶囊，
  * 全官方默认，不自组行/指示器）。直播与其他条目同列
@@ -31,8 +30,8 @@ import com.github.avbox.osc.ui.md3glass.GlassNavigationRailState
  * 搜索不进 rail 条目：官方 rail 无独立动作槽，
  * secondaryItems 只在展开时显示、收起即消失，故搜索走
  * 独立玻璃钮（直径同横栏 trailing 钮
- * [GlassNavigationBarDefaults.Height]、图标同栏内条目
- * [GlassNavigationBarDefaults.IconSize]），锚右下角，
+ * [Md3NavigationBarDefaults.Height]、图标同栏内条目
+ * [Md3NavigationBarDefaults.IconSize]），锚右下角，
  * 展开/收起两态恒可见、恒独立于胶囊/面板。
  *
  * rail 是覆盖层：填满宿主、内部按官方
@@ -42,12 +41,11 @@ import com.github.avbox.osc.ui.md3glass.GlassNavigationRailState
  * 内容层，传 null（系统不支持模糊）走官方不透明回退。
  */
 @Composable
-fun GlassNavRailOverlay(
-    items: List<GlassNavigationItem>,
+fun NavRailOverlay(
+    items: List<NavigationItem>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: Backdrop?,
-    state: GlassNavigationRailState,
+    state: Md3NavigationRailState,
     searchIcon: ImageVector,
     searchContentDescription: String,
     onSearchClick: () -> Unit,
@@ -56,28 +54,26 @@ fun GlassNavRailOverlay(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        GlassNavigationRail(
+        Md3NavigationRail(
             items = items,
             selectedIndex = selectedIndex,
             onSelect = onSelect,
-            backdrop = backdrop,
             state = state,
             expandContentDescription = expandContentDescription,
             collapseContentDescription = collapseContentDescription,
         )
-        GlassIconButton(
+        TonalIconButton(
             onClick = onSearchClick,
-            backdrop = backdrop,
-            size = GlassNavigationBarDefaults.Height,
+            size = 56.dp,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(end = 24.dp, bottom = NavMetrics.MARGIN_DP.dp),
+                .padding(end = 16.dp, bottom = NavMetrics.MARGIN_DP.dp),
         ) {
             Icon(
                 imageVector = searchIcon,
                 contentDescription = searchContentDescription,
-                modifier = Modifier.size(GlassNavigationBarDefaults.IconSize),
+                modifier = Modifier.size(Md3NavigationBarDefaults.IconSize),
             )
         }
     }

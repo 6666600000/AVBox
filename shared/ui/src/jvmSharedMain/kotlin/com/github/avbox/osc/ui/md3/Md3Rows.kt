@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
@@ -58,7 +57,14 @@ fun BasicComponent(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
 ) {
+    // MD3 ListItem 一/二/三行最小高 56/72/88。
+    val minHeight = when {
+        bottomAction != null -> 88.dp
+        summary != null -> 72.dp
+        else -> 56.dp
+    }
     BasicComponent(
+        minHeight = minHeight,
         modifier = modifier,
         startAction = startAction,
         endActions = endActions,
@@ -74,15 +80,14 @@ fun BasicComponent(
         if (title != null) {
             Text(
                 text = title,
-                style = Md3Theme.textStyles.headline1,
-                fontWeight = FontWeight.Medium,
+                style = Md3Theme.textStyles.bodyLarge,
                 color = titleColor.color(enabled),
             )
         }
         if (summary != null) {
             Text(
                 text = summary,
-                style = Md3Theme.textStyles.body2,
+                style = Md3Theme.textStyles.bodyMedium,
                 color = summaryColor.color(enabled),
             )
         }
@@ -102,6 +107,7 @@ fun BasicComponent(
     holdDownState: Boolean = false,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
+    minHeight: Dp = 56.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -127,7 +133,7 @@ fun BasicComponent(
         modifier = modifier
             .then(clickModifier)
             .then(holdModifier)
-            .heightIn(min = 56.dp)
+            .heightIn(min = minHeight)
             .padding(insideMargin),
     ) {
         Row(
@@ -136,13 +142,13 @@ fun BasicComponent(
         ) {
             if (startAction != null) {
                 startAction()
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(16.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 content()
             }
             if (endActions != null) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     endActions()
                 }
@@ -156,7 +162,8 @@ fun BasicComponent(
 }
 
 object BasicComponentDefaults {
-    val InsideMargin = PaddingValues(16.dp)
+    /** MD3 ListItem 横内距 16、纵内距 8（一/二/三行 56/72/88）。 */
+    val InsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
     @Composable
     fun titleColor(
@@ -225,7 +232,7 @@ fun ArrowPreference(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                 contentDescription = null,
                 tint = arrowColors.color(enabled),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(24.dp),
             )
         },
         bottomAction = bottomAction,
@@ -238,7 +245,7 @@ fun ArrowPreference(
 object ArrowPreferenceDefaults {
     @Composable
     fun endActionColors(): EndActionColors {
-        val color = Md3Theme.colorScheme.onSurfaceVariantActions
+        val color = Md3Theme.colorScheme.onSurfaceVariantSummary
         val disabledColor = Md3Theme.colorScheme.disabledOnSecondaryVariant
         return remember(color, disabledColor) {
             EndActionColors(color = color, disabledColor = disabledColor)
@@ -294,9 +301,11 @@ fun SwitchPreference(
                     endActions()
                 }
             }
+            // 单交互节点：整行承担点击/语义，开关只呈现，
+            // 不再双 ripple/双语义（全规范 B10）。
             Switch(
                 checked = checked,
-                onCheckedChange = currentOnCheckedChange,
+                onCheckedChange = null,
                 enabled = enabled,
                 colors = switchColors,
             )
@@ -345,9 +354,10 @@ fun CheckboxPreference(
         null
     }
     val checkbox: @Composable () -> Unit = {
+        // 单交互节点：整行承担点击/语义，盒只呈现（B10）。
         Checkbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,
-            onClick = toggle,
+            onClick = null,
             enabled = enabled,
             colors = checkboxColors,
         )
@@ -367,7 +377,7 @@ fun CheckboxPreference(
                     }
                     if (startAction != null) {
                         if (checkboxLocation == CheckboxLocation.Start) {
-                            Spacer(modifier = Modifier.width(5.dp))
+                            Spacer(modifier = Modifier.width(16.dp))
                         }
                         Box(
                             modifier = Modifier
@@ -447,7 +457,7 @@ fun SliderPreference(
                 if (valueText != null) {
                     Text(
                         text = valueText,
-                        style = Md3Theme.textStyles.body2,
+                        style = Md3Theme.textStyles.bodyMedium,
                         color = summaryColor.color(enabled),
                     )
                 }
@@ -484,6 +494,59 @@ fun SliderPreference(
             )
         },
         onClick = onClick,
+        holdDownState = holdDownState,
+        enabled = enabled,
+    )
+}
+
+/**
+ * 单选行（全规范批 2 新增原语）：RadioButton + 选中容器
+ * （secondaryContainer），单交互节点；OptionMenu/配置管理
+ * 等单选列表批次接入，替代误用的 CheckboxPreference。
+ */
+@Composable
+fun RadioPreference(
+    title: String,
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
+    summary: String? = null,
+    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
+    startAction: @Composable (() -> Unit)? = null,
+    endActions: @Composable (RowScope.() -> Unit)? = null,
+    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    holdDownState: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val container = if (selected) {
+        Md3Theme.colorScheme.secondaryContainer
+    } else {
+        Color.Transparent
+    }
+    BasicComponent(
+        modifier = modifier.background(container),
+        insideMargin = insideMargin,
+        title = title,
+        titleColor = titleColor,
+        summary = summary,
+        summaryColor = summaryColor,
+        startAction = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(
+                    selected = selected,
+                    onClick = null,
+                    enabled = enabled,
+                )
+                if (startAction != null) {
+                    Spacer(modifier = Modifier.width(16.dp))
+                    startAction()
+                }
+            }
+        },
+        endActions = endActions,
+        onClick = onClick,
+        role = Role.RadioButton,
         holdDownState = holdDownState,
         enabled = enabled,
     )

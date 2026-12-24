@@ -52,7 +52,7 @@ private fun rememberSearchViewModel(initialQuery: String): SearchViewModel {
 
 /**
  * 搜索页结构（Miuix rc06 官方形态）：顶栏只剩官方
- * GlassTopAppBar 紧凑行（返回钮 +「搜索」title3 居中），
+ * Md3TopAppBar 紧凑行（返回钮 +「搜索」title3 居中），
  * SearchBar 移出顶栏槽、位于内容区顶部；展开态空闲页
  * （历史/热搜/建议）由 SearchBar 自身 content 槽承接
  * （example SearchBarSection 同款），收起态空闲/结果在其
@@ -150,7 +150,7 @@ fun SearchScreen(
         collapseEnabled = false,
         largeTitle = stringResource(Res.string.common_search),
         navigationIcon = {
-            // 全站玻璃顶栏钮统一入口（官方 GlassIconButton
+            // 全站玻璃顶栏钮统一入口（官方 TonalIconButton
             // 一体 44dp、面色 surfaceContainerHigh）。返回钮
             // 恒离开页面，展开态亦然；清词回空闲是「取消」。
             TopBarActionBox(

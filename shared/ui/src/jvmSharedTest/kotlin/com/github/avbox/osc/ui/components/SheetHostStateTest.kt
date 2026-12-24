@@ -2,7 +2,7 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 弹窗栈宿主状态机语义锁：官方 GlassBottomSheet/GlassDialog 只
+ * 弹窗栈宿主状态机语义锁：官方 Md3BottomSheet/Md3Dialog 只
  * 提供 show/onDismissFinished，栈序与关闭回调时机由
  * SheetHostState 决定（同官方 dialogStates 列表：后开叠上、
  * 嵌套不顶替父层）。
@@ -247,8 +247,7 @@ class SheetHostStateTest {
         show = true,
         onDismissRequest = {},
         anchorBounds = Rect.Zero,
-        backdrop = null,
-        sizing = GlassPopupSizing(),
+        sizing = Md3MenuSizing(),
         content = {},
     )
 

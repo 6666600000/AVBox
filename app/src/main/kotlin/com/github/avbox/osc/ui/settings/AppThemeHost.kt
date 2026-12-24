@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.ui.platform.LocalSnackbarScope
 import com.github.avbox.osc.ui.theme.AVBoxTheme
-import com.github.avbox.osc.ui.md3glass.Scaffold
+import com.github.avbox.osc.ui.md3host.Scaffold
 
 @Composable
 internal fun AppThemeHost(
@@ -27,7 +27,7 @@ internal fun AppThemeHost(
         manageStatusBarIcons = manageStatusBarIcons,
     ) {
         // 官方根 Scaffold 接法（example + Scaffold 源码）：
-        // popupHost 走默认 MiuixPopupHost，承接全站
+        // popupHost 走默认 Md3PopupHost，承接全站
         // renderInRootScaffold=true 的抽屉/对话框/菜单/下拉
         // （dialogStates/popupStates 列表渲染，菜单恒在
         // 对话框之上）；此前 popupHost 置空迫使 SheetHost

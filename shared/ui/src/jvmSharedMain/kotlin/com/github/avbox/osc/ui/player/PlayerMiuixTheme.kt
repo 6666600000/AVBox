@@ -3,7 +3,7 @@ package com.github.avbox.osc.ui.player
 import androidx.compose.runtime.Composable
 import com.github.avbox.osc.ui.theme.ConstantDarkTheme
 import com.github.avbox.osc.ui.theme.rememberConstantDarkColors
-import com.github.avbox.osc.ui.md3glass.Colors
+import com.github.avbox.osc.ui.md3host.Colors
 
 /**
  * 播放弹窗恒深色主题（feat/miuix）：实现收口到 ui.theme 的
@@ -14,9 +14,11 @@ import com.github.avbox.osc.ui.md3glass.Colors
  * 不做真模糊，OverlayBlurSuppression 机制原样保留。
  */
 @Composable
-fun rememberPlayerDarkColors(): Colors = rememberConstantDarkColors()
+// 播放器恒深固定面板 #1C1C1E/瓦片 #2C2C2E：纯黑档不穿透（批 6 E1）。
+fun rememberPlayerDarkColors(): Colors =
+    rememberConstantDarkColors(forceNonPureBlack = true)
 
 @Composable
 fun PlayerDarkTheme(content: @Composable () -> Unit) {
-    ConstantDarkTheme(content)
+    ConstantDarkTheme(forceNonPureBlack = true, content = content)
 }

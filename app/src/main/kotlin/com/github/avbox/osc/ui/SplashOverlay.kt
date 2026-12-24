@@ -6,6 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -53,15 +57,16 @@ fun SplashOverlay() {
     // 用户强制反色（App 深浅与系统相反）时系统 splash 底色无法
     // 跟随 App 偏好（XML 主题读不到设置），靠这段淡入衔接，
     // 不在首帧硬切、也不整段停留在系统色。
-    val systemBackground = if (systemDark) Color(0xFF000000) else Color(0xFFF7F7F7)
-    val appBackground = if (dark) Color(0xFF000000) else Color(0xFFF7F7F7)
+    val systemBackground = if (systemDark) Color(0xFF0C0C0C) else Color(0xFFFFFFFF)
+    val appBackground = if (dark) Color(0xFF0C0C0C) else Color(0xFFFFFFFF)
     // HyperOS 主蓝（同 XML hyperos_primary）：浅 #0A59F7 / 深 #2E7CF6。
-    val primary = if (dark) Color(0xFF2E7CF6) else Color(0xFF0A59F7)
+    // 混合配色主色（批 6 F2）：浅 #0066FF / 深 #4D94FF。
+    val primary = if (dark) Color(0xFF4D94FF) else Color(0xFF0066FF)
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         splashShownInProcess = true
-        progress.animateTo(1f, tween(durationMillis = 2600, easing = LinearEasing))
+        progress.animateTo(1f, tween(durationMillis = 1800, easing = androidx.compose.animation.core.FastOutSlowInEasing))
         visible = false
     }
     val t = progress.value
@@ -72,12 +77,16 @@ fun SplashOverlay() {
             .fillMaxSize()
             .alpha(fadeOut)
             .background(background)
+            .semantics {
+                role = Role.Button
+                contentDescription = "Skip splash"
+            }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) {
                 scope.launch {
-                    progress.animateTo(1f, tween(durationMillis = 180, easing = LinearEasing))
+                    progress.animateTo(1f, tween(durationMillis = 180, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                     visible = false
                 }
             },

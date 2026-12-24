@@ -4,43 +4,34 @@ import com.github.avbox.osc.ui.WindowWidthClass
 
 object NavMetrics {
 
-    /** 竖轨边距：官方 GlassNavigationRailDefaults.Margin（12dp），右下搜索钮同档。 */
-    const val MARGIN_DP = 12
+    /** 悬浮搜索钮边距（MD3 FAB 边距 16dp）。 */
+    const val MARGIN_DP = 16
 
     /**
-     * 横栏底边距下限：锁定版 rc06
-     * miuix-ui internal/NavigationBarInsets.kt
-     * NavigationBarMinimumBottomPadding = 24dp，官方
-     * GlassNavigationBar 内部自带该下边距（与系统
-     * navigationBars inset 取大）。预留只算下限档，
-     * 系统 inset 更大时由 pageContentPadding 另加。
+     * 横栏底边距下限 24dp（与系统 navigationBars inset
+     * 取大，Md3NavigationBar 内部承接）；预留只算下限档。
      */
     const val BOTTOM_MARGIN_DP = 24
 
-    /** 底栏高：GlassNavigationBarDefaults.Height（加强版 64dp）。 */
-    const val BAR_CROSS_DP = 64
+    /** 底栏高：MD3 navigation bar 80dp。 */
+    const val BAR_CROSS_DP = 80
 
     const val FLOATING_OVERLAY_DP = BAR_CROSS_DP + BOTTOM_MARGIN_DP
 
-    /** 玻璃导航栏 backdrop 采样带在栏体之外的余量。 */
+    /** 导航采样带余量（tonal 化后仅预留口径保留）。 */
     const val GLASS_BACKDROP_BAND_MARGIN_DP = 64
 
     const val BAND_EXTENT_DP = FLOATING_OVERLAY_DP + GLASS_BACKDROP_BAND_MARGIN_DP
 
     /**
-     * 官方 GlassNavigationRail 展开阈值：example
-     * shouldExpandNavigationRail（窗宽 >= 1200dp 展开面板，
-     * 以下收起为顶部胶囊）。
+     * Wide rail 展开阈值：窗宽 >= 1200dp 默认展开
+     * （expanded 档），以下收起 80 rail，可手动 toggle。
      */
     const val RAIL_EXPAND_MIN_WIDTH_DP = 1200
 
-    /**
-     * 展开面板占用的起始预留：官方
-     * GlassNavigationRailDefaults.Margin（12dp）+
-     * ExpandedWidth（250dp），同 example overlayStart 口径。
-     * 收起胶囊悬在顶栏行内，不预留起始宽度。
-     */
-    const val RAIL_EXPANDED_RESERVE_DP = 262
+    /** Wide rail 收起宽 80 / 展开宽 240（贴边，无浮动边距）。 */
+    const val RAIL_COLLAPSED_DP = 80
+    const val RAIL_EXPANDED_RESERVE_DP = 240
 
     fun axisFor(widthClass: WindowWidthClass): NavAxis =
         if (widthClass == WindowWidthClass.Compact) NavAxis.Horizontal else NavAxis.Vertical
@@ -48,8 +39,9 @@ object NavMetrics {
     fun railExpandedForWidth(windowWidthDp: Int): Boolean =
         windowWidthDp >= RAIL_EXPAND_MIN_WIDTH_DP
 
+    /** 内容起始预留 = 当前 rail 宽（收起 80 / 展开 240）。 */
     fun railReserveDp(expanded: Boolean): Int =
-        if (expanded) RAIL_EXPANDED_RESERVE_DP else 0
+        if (expanded) RAIL_EXPANDED_RESERVE_DP else RAIL_COLLAPSED_DP
 
     /** 底部预留：横栏悬浮预留栏高+边距，竖轨不占底部。 */
     fun bottomReserveDp(axis: NavAxis): Int =

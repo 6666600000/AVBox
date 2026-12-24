@@ -69,8 +69,8 @@ fun PreferenceSettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 12.dp))
-                .padding(bottom = 12.dp),
+                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .padding(bottom = 16.dp),
         ) {
             Spacer(Modifier.height(topPad + 12.dp))
 
