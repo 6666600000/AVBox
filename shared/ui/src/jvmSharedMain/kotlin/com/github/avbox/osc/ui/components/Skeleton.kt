@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -49,11 +50,16 @@ private fun skeletonAlpha(): Float {
 }
 
 @Composable
-private fun SkeletonBlock(modifier: Modifier, cornerRadius: androidx.compose.ui.unit.Dp = 12.dp) {
+private fun SkeletonBlock(
+    modifier: Modifier,
+    cornerRadius: androidx.compose.ui.unit.Dp = 12.dp,
+    color: androidx.compose.ui.graphics.Color =
+        Md3Theme.colorScheme.surfaceContainerHigh,
+) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(Md3Theme.colorScheme.surfaceContainerHigh),
+            .background(color),
     )
 }
 
@@ -80,15 +86,21 @@ fun PosterGridSkeleton(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(2f / 3f),
-                            cornerRadius = 28.dp,
+                            cornerRadius = 16.dp,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        SkeletonBlock(
-                            modifier = Modifier
-                                .fillMaxWidth(0.8f)
-                                .height(14.dp),
-                            cornerRadius = 4.dp,
-                        )
+                        // ⑪ 卡名条居中 60%（真卡名居中同构）。
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            SkeletonBlock(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.6f)
+                                    .height(14.dp),
+                                cornerRadius = 4.dp,
+                            )
+                        }
                     }
                 }
             }
@@ -100,7 +112,7 @@ fun PosterGridSkeleton(
 @Composable
 fun PosterRowSkeleton(
     modifier: Modifier = Modifier,
-    cardWidth: androidx.compose.ui.unit.Dp = 110.dp,
+    cardWidth: androidx.compose.ui.unit.Dp = 106.dp,
     horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
 ) {
     Row(
@@ -116,15 +128,20 @@ fun PosterRowSkeleton(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(2f / 3f),
-                    cornerRadius = 28.dp,
+                    cornerRadius = 16.dp,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                SkeletonBlock(
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(14.dp),
-                    cornerRadius = 4.dp,
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SkeletonBlock(
+                        modifier = Modifier
+                            .fillMaxWidth(0.6f)
+                            .height(14.dp),
+                        cornerRadius = 4.dp,
+                    )
+                }
             }
         }
     }
@@ -178,5 +195,91 @@ fun RowListSkeleton(
                 }
             }
         }
+    }
+}
+
+/**
+ * Hero 骨架（⑪ 精致化）：单块圆角 28 同槽 + 左下 caption
+ * 条（标题/简介/状态 pill），与真 hero 同构不跳位；呼吸
+ * alpha 同其他骨架。横距/槽高由调用方承接。
+ */
+@Composable
+fun HeroSkeleton(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .alpha(skeletonAlpha())
+            .semantics { contentDescription = "Loading" }
+            .clip(RoundedCornerShape(28.dp))
+            .background(Md3Theme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, end = 84.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SkeletonBlock(
+                modifier = Modifier
+                    .fillMaxWidth(0.45f)
+                    .height(20.dp),
+                cornerRadius = 6.dp,
+                color = Md3Theme.colorScheme.surfaceContainerHighest,
+            )
+            SkeletonBlock(
+                modifier = Modifier
+                    .fillMaxWidth(0.7f)
+                    .height(12.dp),
+                cornerRadius = 4.dp,
+                color = Md3Theme.colorScheme.surfaceContainerHighest,
+            )
+            SkeletonBlock(
+                modifier = Modifier
+                    .width(72.dp)
+                    .height(26.dp),
+                cornerRadius = 13.dp,
+                color = Md3Theme.colorScheme.surfaceContainerHighest,
+            )
+        }
+    }
+}
+
+/**
+ * 首页整页骨架（⑪）：hero 单块同槽 + 分类 chip 条 +
+ * 分区间距 24 + 横滑分区占位，与真页同构（原 3 列网格
+ * 与真页跳位）。搜索栏恒真实渲染不在骨架内。
+ */
+@Composable
+fun HomePageSkeleton(
+    heroHeight: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        HeroSkeleton(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(heroHeight)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier
+                .alpha(skeletonAlpha())
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            repeat(4) {
+                SkeletonBlock(
+                    modifier = Modifier
+                        .width(76.dp)
+                        .height(32.dp),
+                    cornerRadius = 16.dp,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        PosterRowSkeleton(
+            cardWidth = 106.dp,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }

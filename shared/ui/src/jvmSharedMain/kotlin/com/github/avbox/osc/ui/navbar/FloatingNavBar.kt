@@ -1,16 +1,13 @@
 package com.github.avbox.osc.ui.navbar
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,7 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3host.TonalIconButton
@@ -118,12 +116,13 @@ fun NavRailOverlay(
  * 悬浮底栏 D 案（用户 2026-12-24 选定）：导航胶囊 +
  * 独立搜索圆钮。胶囊高 64 全圆角、左距 16、底距 16
  * （另加 navigationBars 手势条 inset，横向避 displayCutout），
- * tonal 实色 surfaceContainer + level3 阴影（elevation 6），
- * 无玻璃。仅选中项显示标签，选中 pill 高 48
- * secondaryContainer 滑动；未选实心图标靠颜色区分
+ * tonal 实色 surfaceContainer、无阴影无玻璃（去阴影后
+ * ⑩ 加 1dp 描边分界：浅 #E8E8EA 档/深 containerHigh）。B 档（用户 2026-12-24 选定）：四槽图标 20 上、
+ * 标签 11 下全显，选中 pill 高 52（上下内缩 6）包住
+ * 图标+标签滑动；未选实心图标靠颜色区分
  * （onSurfaceVariant / 选中 onSecondaryContainer）。
- * 槽位等宽固定，切换时 pill 滑动、标签横向展开/收起，
- * 图标随之平滑移位不跳位。搜索圆钮 56 主色实心、右距
+ * 槽位等宽固定，切换时 pill 滑动、内容不移位。
+ * 搜索圆钮 64 与胶囊同高、主色实心、右距
  * 16、与胶囊间距 12、中心与胶囊对齐，点击走调用方
  * 既有搜索导航动作。内容底部留白由调用方按
  * [NavMetrics.CONTENT_BOTTOM_RESERVE_DP]（96）统一预留。
@@ -155,9 +154,19 @@ fun FloatingNavBar(
             modifier = Modifier
                 .weight(1f)
                 .height(NavMetrics.BAR_CROSS_DP.dp)
-                .shadow(elevation = 6.dp, shape = CircleShape, clip = false)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .border(
+                    width = 1.dp,
+                    color = if (
+                        MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                    ) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                    shape = CircleShape,
+                ),
         ) {
             val itemCount = items.size.coerceAtLeast(1)
             // 内距 8、槽间距 4（Floating Toolbar 参数），槽等宽固定。
@@ -170,9 +179,9 @@ fun FloatingNavBar(
             )
             Box(
                 modifier = Modifier
-                    .offset(x = pillOffset, y = 8.dp)
+                    .offset(x = pillOffset, y = 6.dp)
                     .width(slotWidth)
-                    .height(48.dp)
+                    .height(52.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             )
@@ -208,7 +217,7 @@ fun FloatingNavBar(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             if (item.badge != null) {
                                 BadgedBox(
                                     badge = {
@@ -226,9 +235,7 @@ fun FloatingNavBar(
                                         imageVector = item.icon,
                                         contentDescription = null,
                                         tint = itemColor,
-                                        modifier = Modifier.size(
-                                            Md3NavigationBarDefaults.IconSize,
-                                        ),
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             } else {
@@ -236,35 +243,25 @@ fun FloatingNavBar(
                                     imageVector = item.icon,
                                     contentDescription = null,
                                     tint = itemColor,
-                                    modifier = Modifier.size(
-                                        Md3NavigationBarDefaults.IconSize,
-                                    ),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
-                            AnimatedVisibility(
-                                visible = selected && item.label != null,
-                                enter = expandHorizontally(
-                                    animationSpec = Md3Motion.defaultSpatial(),
-                                ) + fadeIn(
-                                    animationSpec = Md3Motion.fastEffects(),
-                                ),
-                                exit = shrinkHorizontally(
-                                    animationSpec = Md3Motion.defaultSpatial(),
-                                ) + fadeOut(
-                                    animationSpec = Md3Motion.fastEffects(),
-                                ),
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = item.label.orEmpty(),
-                                        style = MaterialTheme.typography.labelLarge
-                                            .copy(fontWeight = FontWeight.SemiBold),
-                                        color = itemColor,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                            if (item.label != null) {
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = item.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        lineHeight = 14.sp,
+                                        fontWeight = if (selected) {
+                                            FontWeight.SemiBold
+                                        } else {
+                                            FontWeight.Normal
+                                        },
+                                    ),
+                                    color = itemColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -278,7 +275,6 @@ fun FloatingNavBar(
             fill = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .size(NavMetrics.SEARCH_BUTTON_DP.dp)
-                .shadow(elevation = 6.dp, shape = CircleShape, clip = false),
         ) {
             Icon(
                 imageVector = searchIcon,

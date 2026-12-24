@@ -8,6 +8,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 
@@ -229,8 +230,12 @@ data class Md3TextStyles(
     val headline2: TextStyle,
     val subtitle: TextStyle,
     val title1: TextStyle,
-    /** 分区标题（加强版 22 Bold）：首页分区/详情选集/搜索历史等。 */
+    /** 分区标题（加强版 22 Bold）：详情选集/记录 hero 等存量。 */
     val section: TextStyle,
+    /** 精致化分区标题 20 SemiBold/26（登记偏离字阶，2026-12-24
+     * 首页精致化⑦）：首页分区/分区页标题/搜索分组共用，
+     * 不再与 hero 28 抢层级；详情 section 不动。 */
+    val sectionRefined: TextStyle,
     val title2: TextStyle,
     val title3: TextStyle,
     val title4: TextStyle,
@@ -270,6 +275,11 @@ private fun Typography.toMd3TextStyles(): Md3TextStyles = Md3TextStyles(
     subtitle = titleSmallEmphasized,
     title1 = displaySmall,
     section = titleLarge.copy(fontWeight = FontWeight.Bold),
+    sectionRefined = titleLarge.copy(
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.SemiBold,
+    ),
     title2 = headlineSmall,
     title3 = titleLarge,
     title4 = titleMediumEmphasized,

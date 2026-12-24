@@ -13,8 +13,8 @@ object NavMetrics {
     /** 悬浮导航胶囊高：MD3ex Floating Toolbar 64dp（D 案）。 */
     const val BAR_CROSS_DP = 64
 
-    /** 独立搜索圆钮直径（FAB 式 56dp）与胶囊间距 12dp。 */
-    const val SEARCH_BUTTON_DP = 56
+    /** 独立搜索圆钮直径与胶囊同高 64dp（B 案），与胶囊间距 12dp。 */
+    const val SEARCH_BUTTON_DP = 64
     const val SEARCH_GAP_DP = 12
 
     /** 悬浮层占位 = 胶囊高 + 底距（不含系统 inset）。 */

@@ -51,12 +51,13 @@ class NavMetricsTest {
 
     @Test
     fun barCrossDp_matchesFloatingToolbarD() {
-        // D 案：胶囊高 64（Floating Toolbar）、底距 16、
-        // 搜索圆钮 56、间距 12；内容底部留白合计 96。
+        // D 案 B 档：胶囊高 64（Floating Toolbar）、底距 16、
+        // 搜索圆钮同高 64、间距 12；内容底部留白合计 96。
         assertEquals(64, NavMetrics.BAR_CROSS_DP)
         assertEquals(16, NavMetrics.MARGIN_DP)
         assertEquals(16, NavMetrics.BOTTOM_MARGIN_DP)
-        assertEquals(56, NavMetrics.SEARCH_BUTTON_DP)
+        assertEquals(64, NavMetrics.SEARCH_BUTTON_DP)
+        assertEquals(NavMetrics.BAR_CROSS_DP, NavMetrics.SEARCH_BUTTON_DP)
         assertEquals(12, NavMetrics.SEARCH_GAP_DP)
         assertEquals(80, NavMetrics.FLOATING_OVERLAY_DP)
         assertEquals(96, NavMetrics.CONTENT_BOTTOM_RESERVE_DP)

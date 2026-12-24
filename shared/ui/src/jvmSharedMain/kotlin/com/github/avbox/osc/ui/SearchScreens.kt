@@ -66,6 +66,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.InputField
+import com.github.avbox.osc.ui.md3.SearchBarDefaults
 import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3host.NavigationRail
 import com.github.avbox.osc.ui.md3.SearchClearButton
@@ -90,13 +91,14 @@ fun LayoutSwitchAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        // 官方 IconButton 默认 40x40（恢复，不再缩 30dp）。
+        // 官方 IconButton 钮面 40x40、触控 48（A48 栏高恰满），图标 22。
         IconButton(onClick = { expanded = true }) {
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.More),
                 contentDescription = stringResource(Res.string.search_settings),
                 tint = Md3Theme.colorScheme.onSurface,
-                            )
+                modifier = Modifier.size(22.dp),
+            )
         }
         // 布局菜单并入官方 Md3MenuPopup 形态（同 OptionMenu）：
         // sizing 全官方（宽 200-288dp、SafeMargin 12dp、morph），
@@ -332,7 +334,7 @@ fun RailResults(
                             selectedLabel,
                             rows.size,
                         ),
-                        style = Md3Theme.textStyles.titleLarge,
+                        style = Md3Theme.textStyles.sectionRefined,
                         color = Md3Theme.colorScheme.onSurface,
                         modifier = Modifier.padding(
                             start = 16.dp, end = 16.dp, top = topPad + 12.dp,
@@ -602,8 +604,9 @@ private fun RailSiteFilterField(
     var fieldFocused by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    // 官方 InputField（同主搜索框 SearchField 接线）：45dp
-    // 最小高/胶囊/底色/内边距全官方默认，不再自组
+    // 官方 InputField（同主搜索框 SearchField 接线）：栏高
+    // A48 同真源 exact height 钳制（原生内部 min 56），
+    // 胶囊/底色/内边距官方默认，不再自组
     // Surface+BasicTextField 胶囊；expanded 承接官方
     // tap-to-expand 聚焦流程，提交清焦点（存量语义）。
     InputField(
@@ -614,6 +617,7 @@ private fun RailSiteFilterField(
         onExpandedChange = { expanded = it },
         label = stringResource(Res.string.search_site_filter_hint),
         modifier = modifier
+            .height(SearchBarDefaults.InputFieldMinHeight)
             .onFocusChanged { fieldFocused = it.isFocused },
         // leading/trailing 不传自定义：官方默认搜索图标 +
         // 默认清除钮（start16/end8、trailing 8/16 内距与 tint 全官方）。

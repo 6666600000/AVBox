@@ -36,12 +36,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import com.github.avbox.osc.ui.RatingBadge
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.util.TmdbImages
@@ -157,9 +157,11 @@ fun HeroSpotlight(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
+                            // ⑤ scrim 0.55→黑 80%：亮海报下
+                            // caption 白字更稳，上半更透。
                             Brush.verticalGradient(
-                                0.45f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.72f),
+                                0.55f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.80f),
                             ),
                         ),
                 )
@@ -185,7 +187,7 @@ fun HeroSpotlight(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 88.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 84.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
@@ -206,15 +208,9 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     var logoPath by remember(video.name, video.year, video.en) {
         mutableStateOf(tmdbCache?.tmdbCachedLogo(video.name, video.year, video.en))
     }
-    var tmdbRating by remember(video.name, video.year, video.en) {
-        mutableStateOf(tmdbCache?.tmdbCachedRating(video.name, video.year, video.en) ?: 0.0)
-    }
     LaunchedEffect(video.name, video.year, video.en) {
         if (logoPath == null) {
             logoPath = tmdbCache?.tmdbResolveLogo(video.name, video.year, video.en) ?: ""
-        }
-        if (tmdbRating <= 0.0) {
-            tmdbRating = tmdbCache?.tmdbResolveRating(video.name, video.year, video.en) ?: 0.0
         }
     }
     val logo = logoPath
@@ -245,56 +241,68 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
             overflow = TextOverflow.Ellipsis,
         )
     }
-    val noteRating = ratingBadgeText(video.note)?.takeIf { it != video.note?.trim() }
-    val fallback = when {
-        video.note?.trim()?.let { note ->
-            note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结")) // i18n: keep(源备注更新状态提取)
-        } == true -> video.note?.trim().orEmpty()
-        video.year > 0 -> video.year.toString()
-        else -> null
+    // C 案：简介一行 + 更新状态 pill/元信息行，评分不再显示。
+    // 字段有啥显啥、空整项隐藏（首页接口 des/type/area 可能为空）。
+    val description = remember(video.des) {
+        video.des.orEmpty()
+            .replace(Regex("<[^>]+>"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
     }
-    if (tmdbRating > 0.0 || !noteRating.isNullOrBlank()) {
+    if (description.isNotEmpty()) {
+        Text(
+            text = description,
+            style = Md3Theme.textStyles.bodyMedium.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+            ),
+            color = Color.White.copy(alpha = 0.75f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+    val updateStatus = video.note?.trim()?.takeIf { note ->
+        note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结")) // i18n: keep(源备注更新状态提取)
+    }
+    val meta = listOfNotNull(
+        video.year.takeIf { it > 0 }?.toString(),
+        video.type?.trim()?.takeIf { it.isNotEmpty() },
+        video.area?.trim()?.takeIf { it.isNotEmpty() },
+    ).joinToString(" · ")
+    if (!updateStatus.isNullOrEmpty() || meta.isNotEmpty()) {
         Row(
             modifier = Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (video.year > 0) {
+            if (!updateStatus.isNullOrEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .height(26.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Md3Theme.colorScheme.primary)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = updateStatus,
+                        style = Md3Theme.textStyles.bodySmall.copy(fontWeight = FontWeight.Bold),
+                        color = Md3Theme.colorScheme.onPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
+            if (meta.isNotEmpty()) {
                 Text(
-                    text = video.year.toString(),
-                    style = Md3Theme.textStyles.bodyMedium,
+                    text = meta,
+                    style = Md3Theme.textStyles.bodySmall,
                     color = Color.White.copy(alpha = 0.78f),
                     maxLines = 1,
-                )
-            }
-            if (tmdbRating > 0.0) {
-                RatingBadge(
-                    label = "TMDB",
-                    badgeColor = Color(0xFF01B4E4),
-                    value = String.format(java.util.Locale.US, "%.1f", tmdbRating),
-                    // 评分行压 hero 底部种子色晕（浅色为浅色晕），
-                    // 白字不可读，改 onSurface（深色下即白）。
-                    color = Color.White,
-                )
-            }
-            if (!noteRating.isNullOrBlank()) {
-                RatingBadge(
-                    label = "豆", // i18n: keep(豆瓣评分徽标)
-                    badgeColor = Color(0xFF00B51D),
-                    value = noteRating,
-                    color = Color.White,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-    } else if (!fallback.isNullOrBlank()) {
-        Text(
-            text = fallback,
-            style = Md3Theme.textStyles.bodyMedium,
-            color = Color.White.copy(alpha = 0.78f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
-        )
     }
 }
 
@@ -318,7 +326,9 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                         if (active) {
                             Md3Theme.colorScheme.onSurface
                         } else {
-                            Md3Theme.colorScheme.outline
+                            // ⑥ 非活动点次级灰 30%，不与活动点抢。
+                            Md3Theme.colorScheme.onSurfaceVariant
+                                .copy(alpha = 0.30f)
                         },
                     ),
             )

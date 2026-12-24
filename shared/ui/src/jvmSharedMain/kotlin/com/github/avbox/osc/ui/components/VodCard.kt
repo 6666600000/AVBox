@@ -1,17 +1,20 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -19,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.CardDefaults
 
 enum class VodCardStyle { Overlay, Stacked }
 
@@ -30,9 +32,9 @@ fun VodCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: VodCardStyle = VodCardStyle.Overlay,
-    // 海报卡圆角统一 28（CardDefaults.CornerRadius），
-    // 173 交替 28/14 已全站收回。
-    cornerRadius: Dp = CardDefaults.CornerRadius,
+    // 海报卡圆角统一 16（A 案，用户 2026-12-24 选定），
+    // 全站同组件单真源，调用点不再显式传角。
+    cornerRadius: Dp = 16.dp,
 ) {
     if (style == VodCardStyle.Stacked) {
         Column(modifier = modifier) {
@@ -41,8 +43,13 @@ fun VodCard(
                 onLongClick = onLongClick,
                 cornerRadius = cornerRadius,
             ) {
-                Box(modifier = Modifier.aspectRatio(2f / 3f)) {
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(2f / 3f)
+                        .border(1.dp, Md3Theme.colorScheme.dividerLine, RoundedCornerShape(cornerRadius)),
+                ) {
                     VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
+                    VodStatusPill(video.note, Modifier.align(Alignment.BottomStart).padding(8.dp))
                 }
             }
             Text(
@@ -67,7 +74,11 @@ fun VodCard(
         modifier = modifier,
         cornerRadius = cornerRadius,
     ) {
-        Box(modifier = Modifier.aspectRatio(2f / 3f)) {
+        Box(
+            modifier = Modifier
+                .aspectRatio(2f / 3f)
+                .border(1.dp, Md3Theme.colorScheme.dividerLine, RoundedCornerShape(cornerRadius)),
+        ) {
             VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
             Box(
                 modifier = Modifier
@@ -79,6 +90,7 @@ fun VodCard(
                         )
                     ),
             )
+            VodStatusPill(video.note, Modifier.align(Alignment.TopStart).padding(8.dp))
             Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
                 Text(
                     text = video.name ?: "",
@@ -128,4 +140,35 @@ fun isRatingNote(note: String?): Boolean {
     if (scoreText.isEmpty()) return false
     if (scoreText.toFloatOrNull() != null) return true
     return ratingBadgeText(scoreText) != scoreText
+}
+
+/** 更新状态提取：与 hero 同口径（≤12 字含集/期/完结），评分 note 不显。 */
+fun vodUpdateStatus(note: String?): String? {
+    val text = note?.trim().orEmpty()
+    if (text.isEmpty() || isRatingNote(text)) return null
+    return text.takeIf {
+        it.length <= 12 && (it.contains("集") || it.contains("期") || it.contains("完结")) // i18n: keep(源备注更新状态提取)
+    }
+}
+
+@Composable
+private fun VodStatusPill(note: String?, modifier: Modifier = Modifier) {
+    val status = vodUpdateStatus(note) ?: return
+    // ⑨ 精致化：高 22、内距 8/0、黑 48%（与 hero pill
+    // 26 同语言收口），距边 8 由调用方承接。
+    Box(
+        modifier = modifier
+            .height(22.dp)
+            .background(Color.Black.copy(alpha = 0.48f), RoundedCornerShape(999.dp))
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = status,
+            style = Md3Theme.textStyles.labelSmall,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }

@@ -1,11 +1,19 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.SearchField
 import com.github.avbox.osc.ui.components.SearchSettingsSheet
-import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.page.jumpToSearch
@@ -35,7 +42,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 
 private const val SuggestDebounceMs = 120L
 
@@ -52,12 +64,11 @@ private fun rememberSearchViewModel(initialQuery: String): SearchViewModel {
 }
 
 /**
- * 搜索页结构（Miuix rc06 官方形态）：顶栏只剩官方
- * Md3TopAppBar 紧凑行（返回钮 +「搜索」title3 居中），
- * SearchBar 移出顶栏槽、位于内容区顶部；展开态空闲页
- * （历史/热搜/建议）由 SearchBar 自身 content 槽承接
- * （example SearchBarSection 同款），收起态空闲/结果在其
- * 下方呈现。返回/取消分工：顶栏返回钮与收起态系统返回
+ * 搜索页结构：返回箭头进 SearchBar leading 替代放大镜
+ * （B 案），搜索栏全宽，不设独占顶栏行/独立返回圆钮；空闲页
+ * （历史/热搜/建议）与结果都在栏下主体单副本呈现，
+ * 展开态只多「取消」钮——展开槽/主体双副本会在切换
+ * 动画期双绘重影，故不用 SearchBar content 槽。返回/取消分工：返回钮与收起态系统返回
  * 离开页面（[onClose]）；展开态系统返回由官方 SearchBar
  * NavigationBackHandler 截获，同「取消」清词回空闲；
  * 「取消」只清词回空闲、不离开页面。提交收起展开态但
@@ -138,7 +149,7 @@ fun SearchScreen(
 
     fun cancelSearch() {
         // 官方 example 取消：清词 + 收起；本页另回空闲页并收键盘，
-        // 不离开页面（离开走顶栏返回钮/收起态系统返回）。
+        // 不离开页面（离开走返回钮/收起态系统返回）。
         collapseJob?.cancel()
         searchExpanded = false
         cancelledToIdle = true
@@ -149,68 +160,96 @@ fun SearchScreen(
         hideIme(activity)
     }
 
-    AppTopBarScaffold(
-        collapseEnabled = false,
-        largeTitle = "",
-        navigationIcon = {
-            // 全站玻璃顶栏钮统一入口（官方 TonalIconButton
-            // 一体 44dp、面色 surfaceContainerHigh）。返回钮
-            // 恒离开页面，展开态亦然；清词回空闲是「取消」。
-            TopBarActionBox(
-                icon = Md3Icons.Symbol.Back,
-                contentDescription = stringResource(Res.string.common_back),
-                onClick = { onClose() },
+    // 返回箭头进栏 leading（B 案）：不再走 AppTopBarScaffold
+    // 独占顶栏行（52+4dp 空行），状态栏/横向 inset 与
+    // 画布色在此自理（口径同 AppTopBarScaffold）。
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Md3Theme.colorScheme.surface)
+            .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
+            .windowInsetsPadding(
+                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
             )
-        },
-    ) { topPad, _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topPad)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = { focusManager.clearFocus() })
-                },
-        ) {
-            SearchField(
-                query = query,
-                onQueryChange = { query = it },
-                onSearch = { submit(query) },
-                modifier = Modifier.fillMaxWidth(),
-                trailing = {
-                    // 精准搜索/布局切换收进搜索框 trailing ⋮
-                    // 菜单（勾选态即开关态），结果区不常驻开关
-                    // 行；切换本地即时重筛已到结果（VM 留原始
-                    // 结果），不重搜站点。
-                    LayoutSwitchAction(
-                        selected = resultLayout,
-                        onSelect = vm::setResultLayout,
-                        exactMatch = exactMatch,
-                        onExactMatchChange = { value ->
-                            // 重筛后原选站点可能无结果，
-                            // 回「全部」避免空列表悬空。
-                            selectedSource = null
-                            vm.setExactMatch(value)
-                        },
+            .windowInsetsPadding(
+                WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal),
+            )
+            // edge-to-edge 下 adjustResize 不缩窗，键盘
+            // 高度靠 ime inset 动画同步收缩内容区，
+            // 列表底部不被键盘盖住、顶行芯片不位移。
+            .imePadding()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            },
+    ) {
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
+            onSearch = { submit(query) },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            // B 案：返回箭头进 leading 替代放大镜，48 触控、
+            // 图标 22（A48 栏高）；恒离开页面，展开态亦然，清词回空闲
+            // 是右端「取消」。栏全宽（393 机型 361dp）。
+            leadingIcon = {
+                IconButton(onClick = { onClose() }) {
+                    Icon(
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
+                        contentDescription = stringResource(Res.string.common_back),
+                        tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(22.dp),
                     )
-                },
-                expanded = searchExpanded,
-                onExpandedChange = { next ->
-                    // 展开态系统返回经官方 SearchBar
-                    // NavigationBackHandler 到达此处，同取消
-                    // 语义（清词回空闲）；收起态系统返回不经
-                    // 此处，由 Activity 离开页面。
-                    if (next) {
-                        collapseJob?.cancel()
-                        searchExpanded = true
-                    } else {
-                        cancelSearch()
-                    }
-                },
-                onCancel = { cancelSearch() },
-            ) {
-                // 展开内容：历史/热搜/建议空闲页由 SearchBar
-                // content 槽承接（官方 AnimatedVisibility
-                // 展开/收起），不再在顶栏下方主体区冒充。
+                }
+            },
+            trailing = {
+                // 精准搜索/布局切换收进搜索框 trailing ⋮
+                // 菜单（勾选态即开关态），结果区不常驻开关
+                // 行；切换本地即时重筛已到结果（VM 留原始
+                // 结果），不重搜站点。
+                LayoutSwitchAction(
+                    selected = resultLayout,
+                    onSelect = vm::setResultLayout,
+                    exactMatch = exactMatch,
+                    onExactMatchChange = { value ->
+                        // 重筛后原选站点可能无结果，
+                        // 回「全部」避免空列表悬空。
+                        selectedSource = null
+                        vm.setExactMatch(value)
+                    },
+                )
+            },
+            expanded = searchExpanded,
+            onExpandedChange = { next ->
+                // 展开态系统返回经官方 SearchBar
+                // NavigationBackHandler 到达此处，同取消
+                // 语义（清词回空闲）；收起态系统返回不经
+                // 此处，由 Activity 离开页面。
+                if (next) {
+                    collapseJob?.cancel()
+                    searchExpanded = true
+                } else {
+                    cancelSearch()
+                }
+            },
+            onCancel = { cancelSearch() },
+            // 空闲页只在栏下主体常驻单副本：展开槽再放
+            // 一份会在展开/收起动画期与主体双绘重影、
+            // 芯片行错位跳动（键盘弹起/收起同帧触发）。
+            showExpandedContent = false,
+            // 横距由栏外 padding 统一 16dp，栏内不再叠加。
+            insideMargin = DpSize(0.dp, 0.dp),
+        )
+        // 主体单副本：展开/取消后/尚无结果显示空闲页
+        // （历史/热搜/建议），收起且已提交显示结果
+        // （下拉刷新重搜已提交词）。无站点空态优先于
+        // 空闲页：已提交但无源可搜时明示原因。
+        val showNoSite = !searchExpanded && !cancelledToIdle && sitesEmpty &&
+            searchedTitle.isNotEmpty() && results.isEmpty() && !running
+        val showIdle = searchExpanded || cancelledToIdle ||
+            (results.isEmpty() && !running)
+        Box(modifier = Modifier.weight(1f)) {
+            if (showNoSite) {
+                SearchEmptyBox(text = stringResource(Res.string.search_no_site))
+            } else if (showIdle) {
                 SearchIdleContent(
                     history = history,
                     hotSearch = hotSearch,
@@ -235,104 +274,82 @@ fun SearchScreen(
                     onClearHistory = { vm.clearSearchHistory() },
                     onRemoveHistory = { word -> vm.removeSearchHistory(word) },
                 )
-            }
-            if (!searchExpanded) {
-                // 收起态主体：取消后/尚无结果显示空闲页，
-                // 已提交显示结果（下拉刷新重搜已提交词）。
-                // 无站点空态优先于空闲页：已提交但无源可搜时
-                // 明示原因（旧结构该分支被 showIdle 吞掉不可达）。
-                val showNoSite = !cancelledToIdle && sitesEmpty &&
-                    searchedTitle.isNotEmpty() && results.isEmpty() && !running
-                val showIdle = cancelledToIdle || (results.isEmpty() && !running)
-                Box(modifier = Modifier.weight(1f)) {
-                    if (showNoSite) {
-                        SearchEmptyBox(text = stringResource(Res.string.search_no_site))
-                    } else if (showIdle) {
-                        SearchIdleContent(
-                            history = history,
+            } else {
+                // isRefreshing 恒 false：官方 PullToRefresh 在
+                // Refreshing 态 onPreScroll 全量消费滚动（rc06
+                // PullToRefresh.kt），绑 running 会让多站搜索
+                // 全程结果/左栏都滑不动；搜索进度只留结果区
+                // 线性进度条一处，不再与刷新头圆环+「正在
+                // 刷新…」重复。下拉手势仍可重搜，搜索中
+                // 拉下不重复提交。
+                Column(modifier = Modifier.fillMaxSize()) {
+                    SearchOptionChipRow(
+                        exactMatch = exactMatch,
+                        onExactMatchChange = { value ->
+                            selectedSource = null
+                            vm.setExactMatch(value)
+                        },
+                        resultLayout = resultLayout,
+                        onSelectLayout = vm::setResultLayout,
+                        sitesSelected = searchSources.pickedKeys.size,
+                        sitesTotal = searchSources.sources.size,
+                        onOpenSites = { showSitesSheet = true },
+                    )
+                    OfficialPullToRefresh(
+                        isRefreshing = false,
+                        onRefresh = { if (!running) submit(searchedTitle) },
+                        enabled = searchedTitle.isNotBlank(),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            // B 案：返回箭头进 leading 替代放大镜，48 触控、
+            // 图标 24；恒离开页面，展开态亦然，清词回空闲
+            // 是右端「取消」。栏全宽（393 机型 361dp）。
+            leadingIcon = {
+                IconButton(onClick = { onClose() }) {
+                    Icon(
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
+                        contentDescription = stringResource(Res.string.common_back),
+                        tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+                    ) {
+                        SearchResultsSection(
+                            tmdbCache = vm,
+                            results = results,
+                            running = running,
+                            selectedSource = selectedSource,
+                            onSelectSource = {
+                                focusManager.clearFocus()
+                                selectedSource = it
+                            },
+                            resultLayout = resultLayout,
+                            listState = resultListState,
+                            searchedTitle = searchedTitle,
+                            exactMatch = exactMatch,
                             hotSearch = hotSearch,
-                            suggest = suggest,
-                            query = query,
-                            incognito = incognito,
-                            exactMatch = exactMatch,
-                            onExactMatchChange = { value ->
+                            onDisableExact = {
                                 selectedSource = null
-                                vm.setExactMatch(value)
+                                vm.setExactMatch(false)
                             },
-                            resultLayout = resultLayout,
-                            onSelectLayout = vm::setResultLayout,
-                            sitesSelected = searchSources.pickedKeys.size,
-                            sitesTotal = searchSources.sources.size,
-                            onOpenSites = { showSitesSheet = true },
-                            onSearch = { submit(it) },
-                            onClearHistory = { vm.clearSearchHistory() },
-                            onRemoveHistory = { word -> vm.removeSearchHistory(word) },
-                        )
-                    } else {
-                        // isRefreshing 恒 false：官方 PullToRefresh 在
-                        // Refreshing 态 onPreScroll 全量消费滚动（rc06
-                        // PullToRefresh.kt），绑 running 会让多站搜索
-                        // 全程结果/左栏都滑不动；搜索进度只留结果区
-                        // 线性进度条一处，不再与刷新头圆环+「正在
-                        // 刷新…」重复。下拉手势仍可重搜，搜索中
-                        // 拉下不重复提交。
-                        Column(modifier = Modifier.fillMaxSize()) {
-                        SearchOptionChipRow(
-                            exactMatch = exactMatch,
-                            onExactMatchChange = { value ->
-                                selectedSource = null
-                                vm.setExactMatch(value)
+                            onSearchWord = { submit(it) },
+                            // 结果区已在 SearchBar 下方，
+                            // 顶距只剩组件自带 8dp，不再
+                            // 叠顶栏 topPad。
+                            topPad = 0.dp,
+                            onCardClick = {
+                                focusManager.clearFocus()
+                                context.openVodCardOrDetail(it)
                             },
-                            resultLayout = resultLayout,
-                            onSelectLayout = vm::setResultLayout,
-                            sitesSelected = searchSources.pickedKeys.size,
-                            sitesTotal = searchSources.sources.size,
-                            onOpenSites = { showSitesSheet = true },
+                            onCardLongClick = { vodMenu.show(it) },
+                            onOpenAll = { videos, name ->
+                                PartitionListActivity.startForSearch(
+                                    context,
+                                    videos,
+                                    name,
+                                )
+                            },
                         )
-                        OfficialPullToRefresh(
-                            isRefreshing = false,
-                            onRefresh = { if (!running) submit(searchedTitle) },
-                            enabled = searchedTitle.isNotBlank(),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            SearchResultsSection(
-                                tmdbCache = vm,
-                                results = results,
-                                running = running,
-                                selectedSource = selectedSource,
-                                onSelectSource = {
-                                    focusManager.clearFocus()
-                                    selectedSource = it
-                                },
-                                resultLayout = resultLayout,
-                                listState = resultListState,
-                                searchedTitle = searchedTitle,
-                                exactMatch = exactMatch,
-                                hotSearch = hotSearch,
-                                onDisableExact = {
-                                    selectedSource = null
-                                    vm.setExactMatch(false)
-                                },
-                                onSearchWord = { submit(it) },
-                                // 结果区已在 SearchBar 下方，
-                                // 顶距只剩组件自带 8dp，不再
-                                // 叠顶栏 topPad。
-                                topPad = 0.dp,
-                                onCardClick = {
-                                    focusManager.clearFocus()
-                                    context.openVodCardOrDetail(it)
-                                },
-                                onCardLongClick = { vodMenu.show(it) },
-                                onOpenAll = { videos, name ->
-                                    PartitionListActivity.startForSearch(
-                                        context,
-                                        videos,
-                                        name,
-                                    )
-                                },
-                            )
-                        }
-                        }
                     }
                 }
             }

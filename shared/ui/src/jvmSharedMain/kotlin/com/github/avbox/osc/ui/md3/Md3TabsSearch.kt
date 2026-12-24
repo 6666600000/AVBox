@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.sp
  * （全规范批 2）：分段走原生 SingleChoiceSegmentedButtonRow
  * （高 40、相邻共边 outline、无轨道、选中 secondaryContainer
  * + 勾、labelLarge），搜索输入走原生 SearchBarDefaults.InputField
- * （高 56、surfaceContainerHigh、bodyLarge），文本输入走原生
+ * （栏高 A48 真源钳制、surfaceContainerHigh、bodyLarge），文本输入走原生
  * filled TextField（+ outlined 变体），floating label/supporting/
  * error/state layer 全原生。存量签名保留，几何参数
  * （cornerRadius/itemSpacing/insideMargin 等）保留签名面，
@@ -253,6 +253,10 @@ fun SearchBar(
     insideMargin: DpSize = SearchBarDefaults.InsideMargin,
     expanded: Boolean = false,
     outsideEndAction: @Composable (() -> Unit)? = null,
+    // false 时展开只显 outsideEndAction、不挂展开内容区：
+    // 内容由宿主在栏下常驻单副本承接，避免展开槽与主体
+    // 各一份同内容在切换动画期双绘重影（搜索页）。
+    showExpandedContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -270,7 +274,7 @@ fun SearchBar(
             }
         }
         AnimatedVisibility(
-            visible = expanded,
+            visible = expanded && showExpandedContent,
             enter = expandVertically(animationSpec = motion.defaultSpatialSpec()) +
                 fadeIn(animationSpec = motion.defaultEffectsSpec()),
             exit = shrinkVertically(animationSpec = motion.defaultSpatialSpec()) +
@@ -288,8 +292,10 @@ fun SearchBar(
 }
 
 /**
- * 搜索输入体：原生 SearchBarDefaults.InputField（高 56、
- * 全胶囊、surfaceContainerHigh、bodyLarge 16、leading 24 图标）。
+ * 搜索输入体：原生 SearchBarDefaults.InputField（栏高
+ * A48 登记偏离 MD3 56，见 SearchBarDefaults 真源；
+ * 全胶囊、surfaceContainer（① 与首页栏同档）、占位 15、
+ * leading 22 图标）。
  * [color] 传 Transparent 时容器透明透出宿主面；其余值作
  * 容器色。trailing 未自定义且有 query 时默认清除钮（48 触控）。
  */
@@ -305,7 +311,7 @@ fun InputField(
     label: String = "",
     enabled: Boolean = true,
     textStyle: TextStyle? = null,
-    color: Color = Md3Theme.colorScheme.surfaceContainerHigh,
+    color: Color = Md3Theme.colorScheme.surfaceContainer,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -323,7 +329,7 @@ fun InputField(
             {
                 Text(
                     text = label,
-                    style = Md3Theme.textStyles.bodyLarge,
+                    style = Md3Theme.textStyles.bodyLarge.copy(fontSize = 15.sp),
                     color = colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -337,7 +343,7 @@ fun InputField(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
                 contentDescription = null,
                 tint = colors.onSurfaceVariantSummary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(22.dp),
             )
         },
         trailingIcon = trailingIcon ?: if (query.isNotEmpty()) {
@@ -357,8 +363,14 @@ fun InputField(
 object SearchBarDefaults {
     val InsideMargin = DpSize(16.dp, 0.dp)
 
-    /** 搜索栏高 56（MD3 SearchBar）。 */
-    val InputFieldMinHeight = 56.dp
+    /**
+     * 搜索栏高真源 A48（2026-12-24 用户选定，登记偏离
+     * MD3 SearchBar 56）：首页入口/搜索页/站点抽屉同高。
+     * 钮面 40、图标 22、触控 48 恰满栏高。原生 InputField
+     * 内部 min 56，调用方须 exact height 本值钳制（内部
+     * heightIn min 被外层 max 约束收至 48），只改 min 无效。
+     */
+    val InputFieldMinHeight = 48.dp
     val InputFieldFontSize = 16.sp
     val LeadingIconStartPadding = 16.dp
     val LeadingIconEndPadding = 8.dp

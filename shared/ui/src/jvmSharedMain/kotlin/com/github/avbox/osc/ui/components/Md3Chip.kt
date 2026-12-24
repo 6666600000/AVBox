@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip as M3AssistChip
+import androidx.compose.material3.AssistChipDefaults as M3AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip as M3FilterChip
 import androidx.compose.material3.FilterChipDefaults as M3FilterChipDefaults
@@ -124,11 +125,24 @@ fun Md3Chip(
             )
         }
         onClick != null && onLongClick == null -> {
+            // ③⑫ 精致化：container 面 + 次级灰字、去描边
+            // （登记偏离 MD3 assist 透明+outline 形态），
+            // 灰面与搜索栏/底栏统一 container 一档。
             M3AssistChip(
                 onClick = onClick,
-                label = { ChipLabel(label) },
+                label = {
+                    ChipLabel(
+                        label,
+                        color = Md3Theme.colorScheme.onSurfaceVariant,
+                    )
+                },
                 modifier = modifier,
                 shape = shape,
+                colors = M3AssistChipDefaults.assistChipColors(
+                    containerColor = Md3Theme.colorScheme.surfaceContainer,
+                    labelColor = Md3Theme.colorScheme.onSurfaceVariant,
+                ),
+                border = null,
                 contentPadding = contentPadding,
             )
         }
@@ -136,7 +150,8 @@ fun Md3Chip(
             val container = when {
                 selected && selectable -> Md3Theme.colorScheme.secondaryContainer
                 onClick == null -> Md3Theme.colorScheme.surfaceContainerHigh
-                else -> Color.Transparent
+                // 历史词等可点无选中 chip 同 ③：container 面。
+                else -> Md3Theme.colorScheme.surfaceContainer
             }
             val content = if (selected && selectable) {
                 Md3Theme.colorScheme.onSecondaryContainer

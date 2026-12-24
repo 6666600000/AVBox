@@ -227,7 +227,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         bottomContent = {
             Text(
                 text = title,
-                style = Md3Theme.textStyles.section,
+                style = Md3Theme.textStyles.sectionRefined,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -401,7 +401,6 @@ private fun VideoGrid(
                 onClick = { onCardClick(video) },
                 onLongClick = { onCardLongClick(video) },
                 style = VodCardStyle.Stacked,
-                cornerRadius = 28.dp,
             )
         }
         if (enableLoadMore) {

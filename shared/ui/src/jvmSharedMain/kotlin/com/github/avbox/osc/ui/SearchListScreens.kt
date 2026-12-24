@@ -111,7 +111,7 @@ fun SearchListResults(
             }
         }
         itemsIndexed(shown, key = { index, _ -> shownKeys.getOrElse(index) { "__idx_$index" } }) { index, result ->
-            Column(modifier = Modifier.padding(top = 16.dp)) {
+            Column(modifier = Modifier.padding(top = 24.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -124,7 +124,7 @@ fun SearchListResults(
                             displaySiteName(result.sourceName, commonPrefix),
                             result.videos.size,
                         ),
-                        style = Md3Theme.textStyles.titleLarge,
+                        style = Md3Theme.textStyles.sectionRefined,
                         color = Md3Theme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
@@ -152,9 +152,8 @@ fun SearchListResults(
                             video = video,
                             onClick = { onCardClick(video) },
                             onLongClick = { onCardLongClick(video) },
-                            modifier = Modifier.width(110.dp),
+                            modifier = Modifier.width(106.dp),
                             style = VodCardStyle.Stacked,
-                            cornerRadius = 28.dp,
                         )
                     }
                 }
