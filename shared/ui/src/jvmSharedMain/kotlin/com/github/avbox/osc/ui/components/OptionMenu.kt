@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.Icon
@@ -41,21 +43,29 @@ fun AVBoxOptionMenu(
     onSelect: (Int) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    // 锚点对齐/纵偏移透传（设置27条⑯）：设置下拉回退路径
+    // 传 End/0 与 Md3DropdownPreference 同锚（行右缘对齐、
+    // 面板顶=行底+4）；默认 Start/8 保详情等存量调用不变。
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    anchorOffset: Dp = 8.dp,
 ) {
-    // 官方 Md3MenuPopup（经 AnchoredMenu 根宿主）：60dp popup 材质、
-    // Small 描边、无 mask、sizing 全官方（宽 200-288dp、
-    // maxHeight 416dp 超出滚动）。行用官方 Md3MenuItem
-    // （项高 44dp、内边距 20/10dp、按压内缩 7dp/圆角 15dp、
-    // 选中勾 16dp 常驻槽位、选中文字/勾 primary），无分隔线、
-    // 无实色行底（玻璃面透出），同官方 Md3DropdownPreference。
+    // Md3MenuPopup（经 AnchoredMenu 根宿主）：tonal 实色容器、
+    // 无 mask、sizing Md3MenuDefaults（宽 224-280dp、
+    // maxHeight 416dp 超出滚动、SafeMargin 12、圆角 16）。
+    // 行用 Md3MenuItem（项高 48dp、横内距 12/纵 8、按压
+    // 内缩 4dp/圆角 12dp、选中勾 18dp 常驻槽+勾后距 8、
+    // 选中底 secondaryContainer），无分隔线，
+    // 同 Md3DropdownPreference 弹窗。
     AnchoredMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         sizing = Md3MenuSizing(),
+        anchorOffset = anchorOffset,
+        horizontalAlignment = horizontalAlignment,
     ) {
         Column(
-            // 调用方 modifier 落到菜单面板（此前参数被忽略）；
-            // 官方 sizing 宽度档在其后钳制。
+            // 调用方 modifier 落到菜单面板；sizing 宽度档
+            // （224-280dp）在其后钳制。
             modifier = modifier.widthIn(
                 min = Md3MenuDefaults.MinWidth,
                 max = Md3MenuDefaults.MaxWidth,
@@ -82,10 +92,11 @@ fun AVBoxOptionMenuAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
-        // 官方 IconButton：40dp 触控面 + 默认 24dp 图标
-        // （旧自绘 22dp 图标 + 4dp padding = 30dp 触控面退役）。
+        // IconButton：40dp 触控面 + 24dp 图标。
         IconButton(
             onClick = { expanded = true },
+            // 空选项置灰禁用（⑭），不打开空菜单。
+            enabled = options.isNotEmpty(),
             cornerRadius = 20.dp,
             minWidth = 40.dp,
             minHeight = 40.dp,
@@ -93,11 +104,15 @@ fun AVBoxOptionMenuAction(
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.More),
                 contentDescription = contentDescription,
-                tint = Md3Theme.colorScheme.onSurface,
+                tint = if (options.isNotEmpty()) {
+                    Md3Theme.colorScheme.onSurface
+                } else {
+                    Md3Theme.colorScheme.disabledOnSecondaryVariant
+                },
             )
         }
-        // 锚点标记对齐图标底末角：面板在图标下方展开、右缘与
-        // 图标右缘对齐（官方 placement 夹紧），不覆盖图标。
+        // 锚点标记对齐图标底末角：面板在图标下方 4dp 展开、
+        // 右缘与图标右缘对齐（End，⑯），不覆盖图标。
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
             AVBoxOptionMenu(
                 expanded = expanded,
@@ -108,6 +123,8 @@ fun AVBoxOptionMenuAction(
                     onSelect(index)
                 },
                 onDismissRequest = { expanded = false },
+                horizontalAlignment = Alignment.End,
+                anchorOffset = 0.dp,
             )
         }
     }
@@ -132,22 +149,18 @@ fun SettingsOptionMenuRow(
         icon = icon,
         leadingIcon = leadingIcon,
         title = title,
-        enabled = enabled,
+        // 空选项徽章/前置图标一并置灰（⑭）。
+        enabled = enabled && options.isNotEmpty(),
         iconContainerColor = iconContainerColor,
         iconTint = iconTint,
     )
     if (valueText == null || valueText == options.getOrNull(selectedIndex)) {
-        // 官方 Md3DropdownPreference：value + CallOutMenu
-        // 上下箭头（DropdownArrowEndAction）、Role.DropdownList、
-        // holdDownState 随弹窗挂载、禁用标题/摘要/value/箭头
-        // 一并置灰、空选项自动禁用。弹窗走官方默认
-        // renderInRootScaffold=true 注册根 Scaffold
-        // popupStates（排在 dialogStates 之后，抽屉内下拉亦
-        // 在抽屉之上；官方 PopupEntry 消费层挡外点穿透，
-        // 行本身在弹窗打开期间不可再点，不双触发）；backdrop
-        // 取页级录制层（同 AnchoredMenu 发起点捕获，弹窗不在
-        // 录制层内，不自采样），无注入时官方不透明回退。
-        // 徽章/前置图标经 startAction 原样保留。
+        // Md3DropdownPreference：value + UnfoldMore 上下箭头、
+        // Role.DropdownList、禁用/空选项标题/摘要/value/箭头
+        // 一并置灰，行几何同 BasicComponent（56/64、x72，①）。
+        // 弹窗经根 overlay 栈注册（排 dialog 之后，抽屉内下拉
+        // 亦在抽屉之上），外点消费层挡穿透，打开期间行不可
+        // 再点不双触发。徽章/前置图标经 startAction 原样保留。
         Md3DropdownPreference(
             onSelectedIndexChange = onSelect,
             items = options,
@@ -161,17 +174,22 @@ fun SettingsOptionMenuRow(
         )
         return
     }
-    // 官方 Md3DropdownPreference 只能显示 items[selectedIndex]，
+    // Md3DropdownPreference 只能显示 items[selectedIndex]，
     // 无自定义 valueText 参数：当前值不在选项内（未知解码器/
     // 缩放档、DoH 索引越界显示「关闭」）时保留原值显示，
-    // 行形态逐项同官方组件内部实现（BasicComponent +
-    // value body2 右距 8dp + DropdownArrowEndAction
-    // CallOutMenu、Role.DropdownList、holdDownState=expanded、
-    // 禁用置灰、打开 ContextClick 触觉），弹窗走既有
-    // AnchoredMenu 官方 Md3MenuPopup/Md3MenuItem 管线。
+    // 行形态同官方路径（BasicComponent 56/64、x72 +
+    // value bodyMedium 右距箭头 8dp + DropdownArrowEndAction
+    // UnfoldMore 20dp、Role.DropdownList、holdDownState、
+    // 禁用/空选项置灰、打开 ContextClick 触觉），弹窗走
+    // AnchoredMenu Md3MenuPopup/Md3MenuItem 管线且同锚（⑯）。
     var expanded by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
-    val actionColor = if (enabled) {
+    // 未知值显原值（⑭）：valueText 原样显示不回落选项；
+    // 空选项整行置灰禁用（同 Md3DropdownPreference rowEnabled），
+    // 不打开空菜单。行几何走 BasicComponent 与官方路径同高
+    // （无摘要 56/有摘要 64、标题 x72，①）。
+    val rowEnabled = enabled && options.isNotEmpty()
+    val actionColor = if (rowEnabled) {
         Md3Theme.colorScheme.onSurfaceVariantActions
     } else {
         Md3Theme.colorScheme.disabledOnSecondaryVariant
@@ -186,9 +204,12 @@ fun SettingsOptionMenuRow(
                     Text(
                         text = valueText,
                         modifier = Modifier.padding(end = 8.dp),
-                        fontSize = Md3Theme.textStyles.body2.fontSize,
+                        // 同官方路径值区 bodyMedium 单行省略（①）。
+                        style = Md3Theme.textStyles.body2,
                         color = actionColor,
                         textAlign = TextAlign.End,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     DropdownArrowEndAction(actionColor = actionColor)
                 }
@@ -205,7 +226,7 @@ fun SettingsOptionMenuRow(
             },
             role = Role.DropdownList,
             holdDownState = expanded,
-            enabled = enabled,
+            enabled = rowEnabled,
         )
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
             AVBoxOptionMenu(
@@ -217,6 +238,10 @@ fun SettingsOptionMenuRow(
                     onSelect(index)
                 },
                 onDismissRequest = { expanded = false },
+                // 两路径同锚（⑯）：面板右缘对行右缘、顶=行底+4，
+                // 同 Md3DropdownPreference（anchor=整行、End）。
+                horizontalAlignment = Alignment.End,
+                anchorOffset = 0.dp,
             )
         }
     }

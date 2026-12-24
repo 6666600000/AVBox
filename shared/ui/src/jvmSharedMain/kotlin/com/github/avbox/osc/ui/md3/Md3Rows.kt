@@ -100,7 +100,7 @@ fun BasicComponent(
                     lineHeight = 18.sp,
                 ),
                 color = summaryColor.color(enabled),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

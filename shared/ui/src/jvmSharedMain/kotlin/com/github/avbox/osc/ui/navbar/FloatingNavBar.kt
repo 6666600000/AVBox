@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -119,7 +118,9 @@ fun NavRailOverlay(
  * （描边沿弧边读成灰影，用户 2026-12-24 下令去净，
  * 分界只靠面色差）。B 档（用户 2026-12-24 选定）：四槽图标 20 上、
  * 标签 11 下全显，选中 pill 高 52（上下内缩 6）包住
- * 图标+标签滑动；未选实心图标靠颜色区分
+ * 图标+标签滑动；槽位点击区同高 52 同形，
+ * ripple 裁在 pill 内，按压不露上下灰带（用户
+ * 2026-12-25 下令先改）；未选实心图标靠颜色区分
  * （onSurfaceVariant / 选中 onSecondaryContainer）。
  * 槽位等宽固定，切换时 pill 滑动、内容不移位。
  * 搜索圆钮 64 与胶囊同高、主色实心、右距
@@ -191,7 +192,8 @@ fun FloatingNavBar(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .align(Alignment.CenterVertically)
+                            .height(52.dp)
                             .clip(CircleShape)
                             .clickable(
                                 interactionSource = interaction,

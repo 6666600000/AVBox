@@ -182,6 +182,7 @@ object Md3Icons {
         val DeletedApps = VariableSymbol("DeletedApps", SymbolCategory.Content) { Icons.Rounded.Filled.DeleteSweep }
         val Edit = VariableSymbol("Edit") { Icons.Rounded.Filled.Edit }
         val Error1 = VariableSymbol("Error1") { Icons.Rounded.Filled.Error }
+        val ExpandMore = VariableSymbol("ExpandMore") { Icons.Rounded.Filled.KeyboardArrowDown }
         val ExpandMore2 = VariableSymbol("ExpandMore2") { Icons.Rounded.Filled.KeyboardDoubleArrowDown }
         val Favorites = VariableSymbol("Favorites", SymbolCategory.Content) { Icons.Rounded.Filled.Favorite }
         val FavoritesFill = VariableSymbol("FavoritesFill", SymbolCategory.Content) { Icons.Rounded.Filled.Favorite }

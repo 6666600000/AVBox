@@ -1,9 +1,7 @@
 package com.github.avbox.osc.ui.md3host
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,10 +48,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,19 +65,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import io.github.hlcaptain.symbols.material.Icons
+import io.github.hlcaptain.symbols.material.rounded.vectors.Check
+import io.github.hlcaptain.symbols.material.rounded.vectors.ChevronRight
+import io.github.hlcaptain.symbols.material.rounded.vectors.UnfoldMore
 import kotlin.math.roundToInt
 
-/** 弹窗尺寸（数值对位 rc06 Md3MenuSizing）。 */
+/** 弹窗尺寸（MD3 menu：宽 224-280、高上限 416、安全边 12、
+ * 底部预留 96 躲悬浮底栏）。 */
 data class Md3MenuSizing(
     val minWidth: Dp = Md3MenuDefaults.MinWidth,
     val maxWidth: Dp = Md3MenuDefaults.MaxWidth,
     val maxHeight: Dp = Md3MenuDefaults.MaxHeight,
     val safeMargin: Dp = Md3MenuDefaults.SafeMargin,
+    // 底部预留（悬浮底栏高 64 + 底距 16 + 安全边）：下方
+    // 空间判定扣除此量，靠下行菜单翻上不压底栏。
+    val bottomSafeMargin: Dp = Md3MenuDefaults.BottomSafeMargin,
 )
 
-/** 弹窗视觉（对位 rc06 Md3MenuVisuals；容器 tonal 实色）。 */
+/** 弹窗视觉（容器 tonal 实色 surfaceContainer）。 */
 class Md3MenuVisuals(
     val style: TonalStyle = TonalDefaults.Style,
     val alpha: Float = 1f,
@@ -91,14 +97,15 @@ class Md3MenuVisuals(
     val containerColor: Color = Color.Unspecified,
 )
 
-/** 弹窗默认（数值逐项对位 rc06 Md3MenuDefaults，容器 tonal 实色）。 */
+/** 弹窗默认（MD3 menu 数值，容器 tonal 实色）。 */
 object Md3MenuDefaults {
-    // MD3 menu：宽 112-280、圆角 16、item 高 48、
+    // MD3 menu：宽 224-280、圆角 16、item 高 48、
     // 横距 12、图标间距 12、选中容器 secondaryContainer。
-    val MinWidth: Dp = 112.dp
+    val MinWidth: Dp = 224.dp
     val MaxWidth: Dp = 280.dp
     val MaxHeight: Dp = 416.dp
     val SafeMargin: Dp = 12.dp
+    val BottomSafeMargin: Dp = 96.dp
     val ContentPaddingVertical: Dp = 8.dp
     val CornerRadius: Dp = 16.dp
     val DropdownCornerRadius: Dp = 16.dp
@@ -107,18 +114,21 @@ object Md3MenuDefaults {
     val ItemPaddingVertical: Dp = 8.dp
     val ItemIconSize: Dp = 24.dp
     val ItemIconGap: Dp = 12.dp
-    val ItemTickSize: Dp = 24.dp
-    val ItemArrowSize: Dp = 24.dp
+    // 勾槽收窄（设置27条⑰）：槽/字形 18、勾后距 8，
+    // 菜单文字左缘 4+8+18+8=38（旧 44）；图标项距仍 12。
+    val ItemTickSize: Dp = 18.dp
+    val ItemTickGap: Dp = 8.dp
+    val ItemArrowSize: Dp = 20.dp
     val ItemPressInset: Dp = 4.dp
     val ItemPressRadius: Dp = 12.dp
 
     @Composable
     @ReadOnlyComposable
-    fun containerColor(): Color = MaterialTheme.colorScheme.surfaceContainerLow
+    fun containerColor(): Color = MaterialTheme.colorScheme.surfaceContainer
 
     @Composable
     fun material(): TonalMaterial =
-        tonalMaterial(MaterialTheme.colorScheme.surfaceContainerLow)
+        tonalMaterial(MaterialTheme.colorScheme.surfaceContainer)
 
     @Composable
     @ReadOnlyComposable
@@ -132,7 +142,7 @@ object Md3MenuDefaults {
     fun visuals(
         style: TonalStyle = TonalDefaults.style(isDarkTheme()),
         alpha: Float = 1f,
-        stroke: EdgeStroke? = stroke(),
+        stroke: EdgeStroke? = null,
         shadow: TonalShadow? = TonalShadows.Regular,
         material: TonalMaterial? = material(),
         containerColor: Color = containerColor(),
@@ -160,7 +170,7 @@ object Md3MenuDefaults {
 }
 
 /**
- * 锚定弹窗垫片：签名对位 rc06 `Md3MenuPopup`（BoxScope 接收者），
+ * 锚定弹窗垫片：签名对位存量 `Md3MenuPopup` 调用（BoxScope 接收者），
  * 语义对位 material3 DropdownMenu——锚点下方展开、下方放不下
  * 且上方更宽敞时翻上、安全边距钳制、全屏外点消费关闭、
  * 内容超高纵滚、tonal 实色容器。返回键由宿主承接
@@ -215,9 +225,23 @@ fun BoxScope.Md3MenuPopup(
             val anchorRight = anchorBounds.right - boxPosition.x
             val anchorTop = anchorBounds.top - boxPosition.y
             val anchorBottom = anchorBounds.bottom - boxPosition.y
-            val spaceBelow = boxHeightPx - anchorBottom - safeMarginPx
+            val bottomSafePx = with(density) { sizing.bottomSafeMargin.toPx() }
+            val spaceBelow = boxHeightPx - anchorBottom - bottomSafePx
             val spaceAbove = anchorTop - safeMarginPx
-            val placeBelow = spaceBelow >= maxHeightPx || spaceBelow >= spaceAbove
+            // 按实高翻（设置27条⑯）：已测得面板实高时以实高
+            // 判定下方是否放得下（3 项小菜单不再按 maxHeight
+            // 416 误翻上）；首开未测时保守按 maxHeight，首帧
+            // 隐藏（见 measuredShow），测得后同帧重排再显。
+            var panelWidthPx by remember { mutableStateOf(0f) }
+            var panelHeightPx by remember { mutableStateOf(0f) }
+            var measuredShow by remember { mutableStateOf<Boolean?>(null) }
+            val effectiveHeightPx = if (panelHeightPx > 0f) {
+                minOf(panelHeightPx, maxHeightPx)
+            } else {
+                maxHeightPx
+            }
+            val placeBelow = spaceBelow >= effectiveHeightPx ||
+                spaceBelow >= spaceAbove
             val availableHeight = if (placeBelow) spaceBelow else spaceAbove
             val panelMaxHeight = with(density) {
                 minOf(maxHeightPx, availableHeight.coerceAtLeast(0f)).toDp()
@@ -228,8 +252,6 @@ fun BoxScope.Md3MenuPopup(
                     ?.takeIf { it != Color.Unspecified }
                 ?: MaterialTheme.colorScheme.surfaceContainer
             val shape = RoundedCornerShape(cornerRadius)
-            var panelWidthPx by remember { mutableStateOf(0f) }
-            var panelHeightPx by remember { mutableStateOf(0f) }
             val targetX = when (horizontalAlignment) {
                 Alignment.End -> anchorRight - panelWidthPx
                 Alignment.CenterHorizontally ->
@@ -257,6 +279,7 @@ fun BoxScope.Md3MenuPopup(
                     .onGloballyPositioned {
                         panelWidthPx = it.size.width.toFloat()
                         panelHeightPx = it.size.height.toFloat()
+                        measuredShow = show
                     }
                     .widthIn(min = sizing.minWidth, max = sizing.maxWidth)
                     .heightIn(max = panelMaxHeight)
@@ -264,7 +287,15 @@ fun BoxScope.Md3MenuPopup(
                         val scale = 0.92f + 0.08f * progress
                         scaleX = scale
                         scaleY = scale
-                        alpha = (progress * visuals.alpha).coerceIn(0f, 1f)
+                        // 首帧藏（⑯）：本次展开尚未测得实尺寸前
+                        // alpha=0，避免宽高为 0/旧值时在锚点角
+                        // 闪一帧错位面板；退场（show=false）不藏。
+                        val measured = !show || measuredShow == true
+                        alpha = if (measured) {
+                            (progress * visuals.alpha).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
                         transformOrigin = TransformOrigin(
                             originX,
                             if (placeBelow) 0f else 1f,
@@ -283,17 +314,6 @@ fun BoxScope.Md3MenuPopup(
                     )
                     .clip(shape)
                     .background(containerColor)
-                    .then(
-                        if (visuals.stroke != null) {
-                            Modifier.border(
-                                visuals.stroke.width,
-                                visuals.stroke.color,
-                                shape,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
                     .pointerInput(Unit) {
                         detectTapGestures { /* 面板本体消费 */ }
                     }
@@ -311,7 +331,7 @@ fun BoxScope.Md3MenuPopup(
 }
 
 /**
- * 弹窗菜单项垫片：签名对位 rc06 `Md3MenuItem`，
+ * 弹窗菜单项垫片：签名对位存量 `Md3MenuItem` 调用，
  * material3 DropdownMenuItem 语义（Role 语义、选中勾、
  * 按压色、禁用置灰、summary 副行、箭头槽）。
  */
@@ -375,22 +395,15 @@ fun Md3MenuItem(
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
-                Canvas(modifier = Modifier.size(Md3MenuDefaults.ItemTickSize)) {
-                    val strokeWidth = size.minDimension * 0.14f
-                    val path = Path().apply {
-                        moveTo(size.width * 0.18f, size.height * 0.52f)
-                        lineTo(size.width * 0.42f, size.height * 0.76f)
-                        lineTo(size.width * 0.84f, size.height * 0.26f)
-                    }
-                    drawPath(
-                        path = path,
-                        color = resolvedContentColor,
-                        style = Stroke(width = strokeWidth),
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Rounded.Filled.Check,
+                    contentDescription = null,
+                    tint = resolvedContentColor,
+                    modifier = Modifier.size(Md3MenuDefaults.ItemTickSize),
+                )
             }
         }
-        Spacer(modifier = Modifier.width(Md3MenuDefaults.ItemIconGap))
+        Spacer(modifier = Modifier.width(Md3MenuDefaults.ItemTickGap))
         if (icon != null) {
             Icon(
                 imageVector = icon,
@@ -403,7 +416,7 @@ fun Md3MenuItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.labelLarge,
                 color = resolvedContentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -423,37 +436,32 @@ fun Md3MenuItem(
             }
         }
         if (showArrow) {
-            Canvas(
+            Icon(
+                imageVector = Icons.Rounded.Filled.ChevronRight,
+                contentDescription = null,
+                // 次级灰收敛（⑳⑥）：箭头同摘要 onSurfaceVariant，
+                // 不再主色 60% alpha 另起一档灰；禁用同档 38%。
+                tint = if (enabled) summaryColor else summaryColor.copy(alpha = 0.38f),
                 modifier = Modifier
                     .size(Md3MenuDefaults.ItemArrowSize)
                     .graphicsLayer { rotationZ = arrowRotation },
-            ) {
-                val strokeWidth = size.minDimension * 0.09f
-                val path = Path().apply {
-                    moveTo(size.width * 0.42f, size.height * 0.32f)
-                    lineTo(size.width * 0.62f, size.height * 0.5f)
-                    lineTo(size.width * 0.42f, size.height * 0.68f)
-                }
-                drawPath(
-                    path = path,
-                    color = resolvedContentColor.copy(alpha = 0.6f),
-                    style = Stroke(width = strokeWidth),
-                )
-            }
+            )
         }
     }
 }
 
-/** 基础行配色（对位 rc06 BasicComponentColors）。 */
+/** 基础行配色（标题/摘要色）。 */
 class BasicComponentColors(
     val titleColor: Color,
     val summaryColor: Color,
 )
 
-/** 基础行默认（对位 rc06 BasicComponentDefaults，tonal 取色）。 */
+/** 基础行默认（insideMargin 16/8 同 md3 BasicComponent）。 */
 object BasicComponentDefaults {
+    // 同 md3 BasicComponent InsideMargin（16,8）：下拉行与
+    // 普通设置行同几何（设置27条①，旧纵 12 使行高 +8）。
     val InsideMargin: PaddingValues =
-        PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+        PaddingValues(horizontal = 16.dp, vertical = 8.dp)
 
     @Composable
     @ReadOnlyComposable
@@ -471,8 +479,11 @@ object BasicComponentDefaults {
 }
 
 /**
- * 下拉选择行垫片：签名对位 rc06 `Md3DropdownPreference`。
- * 行形态：标题/摘要 + 当前值 + 上下箭头，Role.DropdownList；
+ * 下拉选择行垫片：签名对位存量 `Md3DropdownPreference` 调用。
+ * 行形态同 md3 BasicComponent 几何（最小高无摘要 56/
+ * 有摘要 64、insideMargin 16/8、start/end 间距 16、标题
+ * bodyLarge Medium、摘要 13/18 最多 2 行、徽章行标题 x72）：
+ * 标题/摘要 + 当前值（值→箭头 8）+ 上下箭头，Role.DropdownList；
  * 点击在根 popup 栈注册锚定菜单（排 dialog 栈之后，抽屉内
  * 下拉亦在抽屉之上），外点消费层挡穿透；打开期间行不可
  * 再点（只开不 toggle）；空选项自动禁用；选中回调并关闭。
@@ -494,10 +505,9 @@ fun Md3DropdownPreference(
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: @Composable (() -> Unit)? = null,
     insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
-    sizing: Md3MenuSizing = Md3MenuSizing(
-        maxWidth = 280.dp,
-        maxHeight = 480.dp,
-    ),
+    // 与 AnchoredMenu 回退路径同 sizing（宽 224-280、
+    // 高上限 416），两路径菜单尺寸一致（⑯，旧 480 独一份）。
+    sizing: Md3MenuSizing = Md3MenuSizing(),
     visuals: Md3MenuVisuals = Md3MenuDefaults.visuals(),
     onExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
@@ -516,12 +526,14 @@ fun Md3DropdownPreference(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                // 同 BasicComponent 最小高：无摘要 56/有摘要 64（①）。
+                .heightIn(min = if (summary != null) 64.dp else 56.dp)
                 .onGloballyPositioned { anchorBounds = it.boundsInWindow() }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(),
                     enabled = rowEnabled,
-                    onClick = { expandedState.value = !expandedState.value },
+                    onClick = { expandedState.value = true },
                 )
                 .semantics { role = Role.DropdownList }
                 .padding(insideMargin),
@@ -529,13 +541,19 @@ fun Md3DropdownPreference(
         ) {
             if (startAction != null) {
                 startAction()
-                Spacer(modifier = Modifier.width(12.dp))
+                // 同 BasicComponent start 间距 16：徽章行标题
+                // 左缘 16+40+16=72 与普通行对列（①，旧 12 为 68）。
+                Spacer(modifier = Modifier.width(16.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (enabled) {
+                    // 同 BasicComponent 标题 bodyLarge Medium（①）。
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    // 空选项亦置灰（⑭）：色档读 rowEnabled 非 enabled。
+                    color = if (rowEnabled) {
                         titleColor.titleColor
                     } else {
                         titleColor.titleColor.copy(alpha = 0.38f)
@@ -546,8 +564,12 @@ fun Md3DropdownPreference(
                 if (summary != null) {
                     Text(
                         text = summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (enabled) {
+                        // 同 BasicComponent 摘要 13/18、最多 2 行（①②）。
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                        ),
+                        color = if (rowEnabled) {
                             summaryColor.summaryColor
                         } else {
                             summaryColor.summaryColor.copy(alpha = 0.38f)
@@ -557,11 +579,14 @@ fun Md3DropdownPreference(
                     )
                 }
             }
+            // 同 BasicComponent end 间距 16（正文→值区），
+            // 值→箭头 8 同回退行（①，旧 0/4）。
+            Spacer(modifier = Modifier.width(16.dp))
             if (showValue && valueText.isNotEmpty()) {
                 Text(
                     text = valueText,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (enabled) {
+                    color = if (rowEnabled) {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
@@ -569,27 +594,19 @@ fun Md3DropdownPreference(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(8.dp))
             }
-            // 上下箭头（Canvas 自绘，不引图标库）。
-            Canvas(modifier = Modifier.size(18.dp)) {
-                val color = titleColor.titleColor.copy(
-                    alpha = if (enabled) 0.6f else 0.3f,
-                )
-                val strokeWidth = size.minDimension * 0.11f
-                val up = Path().apply {
-                    moveTo(size.width * 0.3f, size.height * 0.42f)
-                    lineTo(size.width * 0.5f, size.height * 0.26f)
-                    lineTo(size.width * 0.7f, size.height * 0.42f)
-                }
-                val down = Path().apply {
-                    moveTo(size.width * 0.3f, size.height * 0.58f)
-                    lineTo(size.width * 0.5f, size.height * 0.74f)
-                    lineTo(size.width * 0.7f, size.height * 0.58f)
-                }
-                drawPath(up, color, style = Stroke(width = strokeWidth))
-                drawPath(down, color, style = Stroke(width = strokeWidth))
-            }
+            // 上下箭头：Material Symbols 库 UnfoldMore 实心 20dp。
+            Icon(
+                imageVector = Icons.Rounded.Filled.UnfoldMore,
+                contentDescription = null,
+                // 次级灰收敛（⑳⑥）：箭头同值区 onSurfaceVariant，
+                // 禁用/空选项 38%（旧标题色 60%/30% 两档灰）。
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                    alpha = if (rowEnabled) 1f else 0.38f,
+                ),
+                modifier = Modifier.size(20.dp),
+            )
         }
         bottomAction?.invoke()
     }

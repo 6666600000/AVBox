@@ -16,6 +16,9 @@ import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -100,7 +103,9 @@ fun AppTopBarScaffold(
     modifier: Modifier = Modifier,
     containerColor: Color = Md3Theme.colorScheme.surface,
     navigationIcon: (@Composable () -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    // null = 无 actions（与 navigationIcon 同为 null 时顶栏
+    // 展开态省 64dp 空栏行，见 Md3TopAppBar.hasBarContent）。
+    actions: (@Composable RowScope.() -> Unit)? = null,
     // 官方 bottomContent：钉在栏行之下的次行（TabRow/搜索框
     // 形态，example tonal page/IconPage 同款）；记录/配置分段、
     // 追更星期条走此槽（M10），不自创等价行。注意
@@ -177,8 +182,9 @@ fun AppTopBarScaffold(
                     titleAlpha = railChrome.titleAlpha,
                     centerObstructionStart = railChrome.centerObstructionStart(),
                     defaultWindowInsetsPadding = false,
+                    hasBarContent = navigationIcon != null || actions != null,
                     navigationIcon = { navigationIcon?.invoke() },
-                    actions = actions,
+                    actions = { actions?.invoke(this) },
                     bottomContent = bottomContent,
                 )
             }
@@ -197,6 +203,23 @@ fun AppTopBarScaffold(
             }
         }
     }
+}
+
+/**
+ * 固定展开高 topPad：Spacer 型滚动页（设置主页/子页）首距
+ * 用展开态栏高恒定，不随折叠实时收缩的 topPad 双重计入
+ * （栏体收缩 + Spacer 收缩致内容与栏底脱节留空白带）。
+ * 取历次 topPad 最大值即展开高（首帧大标题未测高时偏小，
+ * 测高后自动补齐）；容器 padding 型页（记录/配置）不走
+ * 此助手，仍用实时 topPad 随栏收缩扩容。
+ */
+@Composable
+fun rememberExpandedTopPad(topPad: Dp): Dp {
+    var expanded by remember { mutableStateOf(0.dp) }
+    if (topPad > expanded) {
+        SideEffect { expanded = topPad }
+    }
+    return maxOf(expanded, topPad)
 }
 
 /**

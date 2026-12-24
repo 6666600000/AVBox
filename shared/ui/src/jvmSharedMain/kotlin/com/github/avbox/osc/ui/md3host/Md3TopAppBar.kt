@@ -112,6 +112,10 @@ fun Md3TopAppBar(
     // 折叠标题左对齐起点（设置精致化⑩，与大标题左 16 同线，
     // 不再居中跳位）；有返回钮时宿主传 16+钮宽+8。
     titleStartInset: Dp = 16.dp,
+    // 栏行是否有内容（返回钮/actions）：无内容且 expandable
+    // 时展开态不占 64dp 空栏行，大标题贴状态栏下；折叠后
+    // 栏行恢复 64dp 承小标题。
+    hasBarContent: Boolean = true,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
@@ -138,6 +142,7 @@ fun Md3TopAppBar(
         backgroundAlpha = backgroundAlpha,
         centerObstructionStart = centerObstructionStart,
         titleStartInset = titleStartInset,
+        hasBarContent = hasBarContent,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
@@ -171,6 +176,10 @@ fun Md3TopAppBar(
     backgroundAlpha: Float = 1f,
     centerObstructionStart: Dp = Dp.Unspecified,
     titleStartInset: Dp = 16.dp,
+    // 栏行是否有内容（返回钮/actions）：无内容且 expandable
+    // 时展开态不占 64dp 空栏行，大标题贴状态栏下；折叠后
+    // 栏行恢复 64dp 承小标题。
+    hasBarContent: Boolean = true,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
@@ -202,6 +211,7 @@ fun Md3TopAppBar(
         backgroundAlpha = backgroundAlpha,
         centerObstructionStart = centerObstructionStart,
         titleStartInset = titleStartInset,
+        hasBarContent = hasBarContent,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
@@ -231,6 +241,7 @@ private fun Md3TopAppBarImpl(
     backgroundAlpha: Float,
     centerObstructionStart: Dp,
     titleStartInset: Dp,
+    hasBarContent: Boolean,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     bottomContent: @Composable () -> Unit,
@@ -325,10 +336,18 @@ private fun Md3TopAppBarImpl(
                 LocalContentColor provides MaterialTheme.colorScheme.onSurface,
             ) {
                 // 紧凑栏行：左 navigationIcon、居中小标题、右 actions。
+                // 无栏内容展开态省 64dp 空行：栏高随折叠进度
+                // 0→64 恢复，小标题在折叠后段淡入承接。
+                val barRowHeight = if (expandable && !hasBarContent) {
+                    Md3TopAppBarDefaults.BarHeight * collapsedFraction
+                } else {
+                    Md3TopAppBarDefaults.BarHeight
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(Md3TopAppBarDefaults.BarHeight),
+                        .height(barRowHeight)
+                        .clipToBounds(),
                 ) {
                     Row(
                         modifier = Modifier
@@ -352,8 +371,12 @@ private fun Md3TopAppBarImpl(
                                 end = 16.dp,
                             )
                             .graphicsLayer {
-                                this.alpha =
-                                    (collapsedFraction * titleAlpha()).coerceIn(0f, 1f)
+                                // 小标题折叠后段（f>=0.7）才淡入，
+                                // 与大标题淡出错开，杜绝双标题叠影。
+                                this.alpha = (
+                                    ((collapsedFraction - 0.7f) / 0.3f)
+                                        .coerceIn(0f, 1f) * titleAlpha()
+                                    ).coerceIn(0f, 1f)
                             },
                         contentAlignment = Alignment.CenterStart,
                     ) {
@@ -399,13 +422,18 @@ private fun Md3TopAppBarImpl(
                                 .padding(
                                     start = 16.dp,
                                     end = 16.dp,
-                                    top = 4.dp,
+                                    // 无栏内容省空行后大标题贴
+                                    // 状态栏下 12；有栏行时栏下 4。
+                                    top = if (hasBarContent) 4.dp else 12.dp,
                                     bottom = 12.dp,
                                 )
                                 .graphicsLayer {
+                                    // 全程上移 -H*f 且 f<=0.5 淡至
+                                    // 零：裁剪窗内不留字形下半残字。
                                     translationY =
-                                        -largeTitleHeightPx * collapsedFraction * 0.5f
-                                    this.alpha = (1f - collapsedFraction).coerceIn(0f, 1f)
+                                        -largeTitleHeightPx * collapsedFraction
+                                    this.alpha =
+                                        (1f - collapsedFraction * 2f).coerceIn(0f, 1f)
                                 },
                         ) {
                             Text(

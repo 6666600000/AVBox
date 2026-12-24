@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -277,13 +278,17 @@ internal fun WideRailItem(
             }
         }
     } else {
+        // 点击区满 64 高（含标签），ripple 只裁在
+        // 64x32 指示器内，不露指示器外灰层（与底栏
+        // pill 同口径，用户 2026-12-25）。
+        val interaction = remember { MutableInteractionSource() }
         Column(
             modifier = modifier
                 .fillMaxWidth()
                 .height(64.dp)
                 .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(),
+                    interactionSource = interaction,
+                    indication = null,
                     onClick = onClick,
                 )
                 .semantics {
@@ -299,7 +304,8 @@ internal fun WideRailItem(
                     .width(NavigationRailDefaults.IndicatorWidth)
                     .height(NavigationRailDefaults.IndicatorHeight)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (selected) indicatorColor else Color.Transparent),
+                    .background(if (selected) indicatorColor else Color.Transparent)
+                    .indication(interaction, ripple()),
                 contentAlignment = Alignment.Center,
             ) {
                 RailItemIcon(item, itemColor)

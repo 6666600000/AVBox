@@ -131,20 +131,20 @@
     <string name="home_all_categories">全部分类</string>
 
     <string name="search_settings">搜索设置</string>
-    <string name="search_no_site">未选择搜索站点，点上方「搜索站点」勾选</string>
+    <string name="search_no_site">未选择搜索范围，点上方「范围」勾选</string>
     <string name="search_history">搜索历史</string>
     <string name="search_history_clear">清空搜索历史</string>
     <string name="search_history_empty">暂无搜索历史</string>
     <string name="search_incognito">无痕模式：不显示搜索记录</string>
-    <string name="search_layout_group">横版分组</string>
-    <string name="search_layout_sites">竖版站点</string>
+    <string name="search_layout_group">分组</string>
+    <string name="search_layout_sites">列表</string>
     <string name="search_progress_done">已搜 %1$d/%2$d 个站点 · 共 %3$d 条</string>
-    <string name="search_progress_running">正在搜索… 已搜 %1$d/%2$d 个站点</string>
+    <string name="search_progress_running">已搜 %1$d/%2$d · %3$d 条</string>
     <string name="search_no_result_title">没有找到结果</string>
     <string name="search_no_result_hint">换个关键词，或关闭精准搜索再试</string>
     <string name="search_exact_disable">关闭精准搜索</string>
     <string name="search_hot_recommend">热门推荐</string>
-    <string name="search_select_site">选择站点</string>
+    <string name="search_select_site">结果筛选</string>
     <string name="search_select_site_sub">%1$d 个站点 · 已搜 %2$d 个</string>
     <string name="search_site_disable_hint">站点越多搜索越久，可在配置管理里停用</string>
     <string name="search_group_count">%1$s · %2$d 条</string>
@@ -360,14 +360,16 @@
     <string name="theme_initial_color">初始颜色</string>
     <string name="theme_current_color">当前颜色</string>
 
-    <string name="search_result_layout_horizontal">卡片视图</string>
-    <string name="search_result_layout_vertical">列表视图</string>
+    <string name="search_result_layout_horizontal">分组</string>
+    <string name="search_result_layout_vertical">列表</string>
+    <string name="search_exact_short">精准</string>
+    <string name="search_scope_short">范围</string>
     <string name="search_exact">精准搜索</string>
     <string name="search_exact_summary">只显示与搜索词同名的结果</string>
-    <string name="search_sites">搜索站点</string>
+    <string name="search_sites">搜索范围</string>
     <string name="search_sites_none_hint">未选择站点，将搜不到结果</string>
     <string name="search_sites_selected_hint">已选 %1$d/%2$d</string>
-    <string name="search_sites_selected_all_hint">已选 %1$d/%2$d，全选即搜索全部站点</string>
+    <string name="search_sites_selected_all_hint">已选 %1$d/%2$d</string>
     <string name="search_sites_group_selected">%1$s · 已选 %2$d/%3$d</string>
     <string name="search_sites_empty">暂无可用站点</string>
     <string name="search_sites_filter_empty">无匹配站点</string>
@@ -453,6 +455,10 @@
     <string name="theme_mode_light">浅色</string>
     <string name="theme_mode_dark">深色</string>
     <string name="theme_pure_black">纯黑模式</string>
+    <string name="theme_pure_black_subtitle">仅深色生效</string>
+    <string name="settings_danmu_group_display">显示参数</string>
+    <string name="common_show">显示</string>
+    <string name="common_hide">隐藏</string>
     <string name="theme_palette_style">配色风格</string>
     <string name="theme_seed_red">红色</string>
     <string name="theme_seed_orange">橙色</string>

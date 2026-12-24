@@ -89,7 +89,7 @@ fun SearchSettingsSheet(
                 )
                 Text(
                     text = stringResource(Res.string.search_sites),
-                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                    style = Md3Theme.textStyles.titleLarge,
                     color = Md3Theme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
@@ -132,11 +132,6 @@ fun SearchSettingsSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = stringResource(Res.string.search_sites),
-                        style = Md3Theme.textStyles.titleMediumEmphasized,
-                        color = Md3Theme.colorScheme.onSurface,
-                    )
-                    Text(
                         text = if (draftSelected.isEmpty()) {
                             stringResource(Res.string.search_sites_none_hint)
                         } else {
@@ -148,15 +143,25 @@ fun SearchSettingsSheet(
                         },
                         style = Md3Theme.textStyles.bodyMedium,
                         color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 4.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                TextButton(
-                    text = stringResource(Res.string.common_select_all),
+                Md3Chip(
+                    label = stringResource(Res.string.common_select_all),
+                    selected = false,
+                    selectable = false,
+                    capsule = true,
+                    compact = true,
                     onClick = { draftSelected = allKeys },
                 )
-                TextButton(
-                    text = stringResource(Res.string.common_invert_selection),
+                Spacer(Modifier.width(8.dp))
+                Md3Chip(
+                    label = stringResource(Res.string.common_invert_selection),
+                    selected = false,
+                    selectable = false,
+                    capsule = true,
+                    compact = true,
                     onClick = { draftSelected = allKeys - draftSelected },
                 )
             }
@@ -179,7 +184,7 @@ fun SearchSettingsSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 56.dp)
+                                .heightIn(min = 48.dp)
                                 .toggleable(
                                     value = checked,
                                     role = Role.Checkbox,
@@ -195,7 +200,7 @@ fun SearchSettingsSheet(
                         ) {
                             Text(
                                 text = source.name?.takeIf { it.isNotEmpty() } ?: key,
-                                style = Md3Theme.textStyles.bodyLarge,
+                                style = Md3Theme.textStyles.bodyMedium,
                                 color = Md3Theme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -209,6 +214,7 @@ fun SearchSettingsSheet(
                                     androidx.compose.ui.state.ToggleableState.Off
                                 },
                                 onClick = null,
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                         if (index != sources.lastIndex) {

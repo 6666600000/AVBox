@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -38,10 +39,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -75,9 +82,10 @@ import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.TabRowDefaults
 import com.github.avbox.osc.ui.md3.TabRowWithContour
 import com.github.avbox.osc.ui.md3.Text
+import androidx.compose.material3.TextField as M3TextField
+import androidx.compose.material3.TextFieldDefaults as M3TextFieldDefaults
 import com.github.avbox.osc.ui.md3host.VerticalScrollBar
 import com.github.avbox.osc.ui.md3host.rememberScrollBarAdapter
-import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3host.ExperimentalScrollBarApi
 import com.github.avbox.osc.ui.md3host.overScrollVertical
 import com.github.avbox.osc.ui.md3host.scrollEndHaptic
@@ -106,6 +114,7 @@ fun ConfigManageScreen(
     val mode = if (showLive || rawMode != ConfigMode.Live) rawMode else ConfigMode.Vod
     var addDialogOpen by remember { mutableStateOf(false) }
     var repoSheetOpen by remember { mutableStateOf(false) }
+    var deleteConfirmOpen by remember { mutableStateOf(false) }
 
     val isVod = mode == ConfigMode.Vod
     val isTmdb = mode == ConfigMode.Tmdb
@@ -121,6 +130,11 @@ fun ConfigManageScreen(
                 if (isVod) Res.string.config_empty_subscribe else Res.string.config_empty_live_source,
             ),
             emptyIcon = Md3Icons.Symbol.NoContent,
+            // 空态主按钮（设置27条㉒）：primary 添加入口，
+            // 不只靠顶栏图标。
+            emptyActionText = stringResource(
+                if (isVod) Res.string.config_add_subscribe else Res.string.config_add_live_source,
+            ),
         )
 
         else -> null
@@ -199,11 +213,8 @@ fun ConfigManageScreen(
                             icon = Md3Icons.Symbol.Delete,
                             contentDescription = stringResource(Res.string.common_delete),
                             enabled = state.selected.isNotEmpty(),
-                            onClick = {
-                                actions.deleteSelected(
-                                    if (isVod) SubscribeMode.Vod else SubscribeMode.Live,
-                                )
-                            },
+                            // 删除先确认（设置27条㉒），不直删。
+                            onClick = { deleteConfirmOpen = true },
                         )
                     }
                 } else {
@@ -302,19 +313,10 @@ fun ConfigManageScreen(
                         }
                     }
                 } else {
-                    val ordered = remember(
-                        configItems,
-                        state.activeUrl,
-                        state.liveActiveUrl,
-                        state.liveFollow,
-                        vodMode,
-                    ) {
-                        configItems.sortedByDescending {
-                            val url = parseSubscribe(it).url
-                            if (vodMode) url == state.activeUrl
-                            else !state.liveFollow && url == state.liveActiveUrl
-                        }
-                    }
+                    // 不跳位（设置27条㉒）：保持订阅原序，切换
+                    // 在用不再把行重排到首位；在用靠整行选中底
+                    // + Radio 表达。
+                    val ordered = configItems
                     val orderedKeys = remember(ordered) { ordered.uniqueLazyKeys { "${m.name}#$it" } }
                     val listState = rememberLazyListState()
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -356,7 +358,7 @@ fun ConfigManageScreen(
                                         .padding(horizontal = 16.dp)
                                         .animateItem(
                                             fadeInSpec = motionEffectsSpec(),
-                                            placementSpec = motionSpatialSpec(),
+                                            placementSpec = null,
                                             fadeOutSpec = motionEffectsSpec(),
                                         ),
                                 )
@@ -386,7 +388,7 @@ fun ConfigManageScreen(
                                     .padding(horizontal = 16.dp)
                                     .animateItem(
                                         fadeInSpec = motionEffectsSpec(),
-                                        placementSpec = motionSpatialSpec(),
+                                        placementSpec = null,
                                         fadeOutSpec = motionEffectsSpec(),
                                     ),
                                 item = item,
@@ -395,21 +397,18 @@ fun ConfigManageScreen(
                                 manageMode = state.manageMode,
                                 selected = value in state.selected,
                                 onClick = {
-                                    if (state.manageMode) {
-                                        actions.toggleSelected(value)
-                                    } else {
-                                        actions.requestSwitch(item, vodMode)
+                                    // 单交互节点（㉒）：整行承接原
+                                    // Radio 语义——管理多选切换；
+                                    // 直播在用行再点回跟随点播源；
+                                    // 其余切换在用。
+                                    when {
+                                        state.manageMode -> actions.toggleSelected(value)
+                                        !vodMode && inUse -> actions.followLiveNow()
+                                        else -> actions.requestSwitch(item, vodMode)
                                     }
                                 },
                                 onLongClick = {
                                     actions.longPressSelect(value)
-                                },
-                                onCheckedChange = { checked ->
-                                    if (checked) {
-                                        actions.requestSwitch(item, vodMode)
-                                    } else if (!vodMode) {
-                                        actions.followLiveNow()
-                                    }
                                 },
                             )
                         }
@@ -432,6 +431,7 @@ fun ConfigManageScreen(
             errorText = stringResource(Res.string.common_load_failed_network),
             retryText = stringResource(Res.string.common_retry),
             onRetry = actions.retryLoad,
+            onEmptyAction = { addDialogOpen = true },
         )
     }
 
@@ -459,6 +459,28 @@ fun ConfigManageScreen(
                 addDialogOpen = false
             },
             onPickFile = actions.pickLocalFile,
+        )
+    }
+
+    if (deleteConfirmOpen) {
+        // 删除确认（设置27条㉒）：摘要列选中名称（数据本身，
+        // 无新文案），确认走危险色。
+        val selectedNames = state.selected.map { parseSubscribe(it).name }
+        AVBoxAlertDialog(
+            title = stringResource(Res.string.common_delete_selected),
+            summary = selectedNames.take(3).joinToString("、") +
+                if (selectedNames.size > 3) "…" else "",
+            confirmText = stringResource(Res.string.common_delete),
+            confirmDestructive = true,
+            onConfirm = {
+                deleteConfirmOpen = false
+                actions.deleteSelected(
+                    if (isVod) SubscribeMode.Vod else SubscribeMode.Live,
+                )
+            },
+            dismissText = stringResource(Res.string.common_cancel),
+            onDismiss = { deleteConfirmOpen = false },
+            onDismissRequest = { deleteConfirmOpen = false },
         )
     }
 
@@ -586,16 +608,29 @@ private fun SubscribeCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onCheckedChange: (Boolean) -> Unit,
 ) {
-    // 拼卡段（SettingsCard 组外分段：首/末圆角、中间直角、
-    // 接缝外延）；点击/长按落在行上，同 BasicComponent 行几何
-    // （最小行高 56、InsideMargin 16）。
-    SettingsCard(position = position, modifier = modifier) {
+    // 整行选中底（设置27条㉒）：管理多选选中 / 非管理在用
+    // 整段 secondaryContainer（同 SettingsOptionRow 选中档），
+    // 不只靠勾选钮。拼卡段首/末圆角、接缝外延同 SettingsCard。
+    val highlighted = if (manageMode) selected else active
+    val scheme = Md3Theme.colorScheme
+    val disabledTagText = stringResource(Res.string.config_source_disabled_tag)
+    SettingsCard(
+        position = position,
+        modifier = modifier,
+        color = if (highlighted) scheme.secondaryContainer else null,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
+                .heightIn(min = 72.dp)
+                // 单交互节点（㉒）：整行一个 Radio/Checkbox
+                // 语义节点，勾选钮纯呈现（onClick=null）。
+                .semantics(mergeDescendants = true) {
+                    role = if (manageMode) Role.Checkbox else Role.RadioButton
+                    this.selected = highlighted
+                    if (disabled) stateDescription = disabledTagText
+                }
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -605,7 +640,15 @@ private fun SubscribeCard(
                     Text(
                         text = item.name,
                         style = Md3Theme.textStyles.titleMediumEmphasized,
-                        color = Md3Theme.colorScheme.onSurfaceContainer,
+                        // 禁用对比（㉒）：禁用行降到次级文字档
+                        // （onSurfaceVariant，仍达可读对比），
+                        // 不用 38% disabled 档糊成一片；禁用
+                        // 识别另有 errorContainer 标签。
+                        color = when {
+                            disabled -> scheme.onSurfaceVariantSummary
+                            highlighted -> scheme.onSecondaryContainer
+                            else -> scheme.onSurfaceContainer
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -619,25 +662,28 @@ private fun SubscribeCard(
                 Text(
                     text = item.url,
                     style = Md3Theme.textStyles.bodyMedium,
-                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                    color = if (highlighted && !disabled) {
+                        scheme.onSecondaryContainer
+                    } else {
+                        scheme.onSurfaceContainerVariant
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.width(16.dp))
-            // 在用=Radio 单选、管理多选=Checkbox（全规范批 5 G22）；（用户拍板）：在用订阅与管理多选
-            // 同为官方 Checkbox 勾选钮，不再用 Switch 表示在用；
-            // 点勾选钮与点行同义（管理=多选切换，非管理=切换
-            // 在用/直播取消跟随回点播源）。
+            // 在用=Radio 单选、管理多选=Checkbox，纯呈现；
+            // 点击/长按全在整行（见上单交互节点）。
             if (manageMode) {
                 Checkbox(
                     state = if (selected) ToggleableState.On else ToggleableState.Off,
-                    onClick = onClick,
+                    onClick = null,
                 )
             } else {
                 RadioButton(
                     selected = active,
-                    onClick = { onCheckedChange(!active) },
+                    onClick = null,
+                    enabled = !disabled || active,
                 )
             }
         }
@@ -656,6 +702,26 @@ private fun DisabledSourceTag() {
     )
 }
 
+/**
+ * 订阅链接校验（设置27条⑮）：scheme:// 非空（http/https/
+ * clan/content/file 等本地源形态一并放行）或绝对路径；
+ * 空白/控制字符/无 scheme 的裸文本判无效。宿主 commitAdd
+ * 原无校验，保存前在此拦截。
+ */
+private fun isValidSubscribeUrl(raw: String): Boolean {
+    val url = raw.trim()
+    if (url.isEmpty() || url.any { it.isWhitespace() || it.isISOControl() }) return false
+    if (url.startsWith("/")) return url.length > 1
+    val scheme = url.substringBefore("://", missingDelimiterValue = "")
+    if (scheme.isEmpty() || !scheme.first().isLetter() ||
+        !scheme.all { it.isLetterOrDigit() || it == '+' || it == '-' || it == '.' }
+    ) {
+        return false
+    }
+    val rest = url.substringAfter("://")
+    return rest.isNotEmpty() && !rest.startsWith("/")
+}
+
 @Composable
 private fun AddSubscribeDialog(
     title: String,
@@ -666,24 +732,23 @@ private fun AddSubscribeDialog(
     onSave: (String, String) -> Unit,
     onPickFile: (onPicked: (name: String, api: String) -> Unit) -> Unit,
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var url by remember { mutableStateOf(initialUrl) }
-    val urlHint: (@Composable () -> Unit)? = if (urlSupportingText.isEmpty()) {
-        null
+    var name by remember(initialName, initialUrl) { mutableStateOf(initialName) }
+    var url by remember(initialName, initialUrl) { mutableStateOf(initialUrl) }
+    val urlValid = isValidSubscribeUrl(url)
+    val urlError = if (url.isNotBlank() && !urlValid) {
+        stringResource(Res.string.thunder_error_invalid_url)
     } else {
-        {
-            Text(
-                text = urlSupportingText,
-                style = Md3Theme.textStyles.bodySmall,
-                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
+        null
     }
+    // 取消 + 保存 footer 在 AVBoxAlertDialog 固定 footer 槽，
+    // 位于内容滚动区之外（设置27条⑮），长内容/键盘下不消失。
     AVBoxAlertDialog(
         title = title,
         confirmText = stringResource(Res.string.common_save),
         onConfirm = { onSave(name.trim(), url.trim()) },
-        confirmEnabled = url.isNotBlank(),
+        confirmEnabled = urlValid,
+        dismissText = stringResource(Res.string.common_cancel),
+        onDismiss = onDismiss,
         onDismissRequest = onDismiss,
     ) {
         // 官方 title 槽为纯 String，文件选择图标移入 content
@@ -713,23 +778,97 @@ private fun AddSubscribeDialog(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            // 对话框玻璃面官方 TonalTextField（state 版浮动标签）。
-            TonalTextField(
-                state = rememberHoistedTextFieldState(name) { name = it },
-                modifier = Modifier.fillMaxWidth(),
-                lineLimits = TextFieldLineLimits.SingleLine,
+            ConfigTextField(
                 label = stringResource(Res.string.config_field_name),
+                value = name,
+                onValueChange = { name = it },
             )
             Spacer(Modifier.height(12.dp))
-            TonalTextField(
-                state = rememberHoistedTextFieldState(url) { url = it },
-                modifier = Modifier.fillMaxWidth(),
-                lineLimits = TextFieldLineLimits.SingleLine,
+            ConfigTextField(
                 label = stringResource(Res.string.config_field_url),
+                value = url,
+                onValueChange = { url = it },
+                errorText = urlError,
+                supportingText = urlSupportingText.ifEmpty { null },
+                uriKeyboard = true,
             )
-            urlHint?.let { hint ->
-                Box(modifier = Modifier.padding(start = 16.dp, top = 4.dp)) { hint() }
-            }
         }
     }
+}
+
+/**
+ * 配置编辑输入框（设置27条⑲⑳）：对话框面为 background
+ * （浅白/深黑），输入面取 surfaceContainer 与之分层（页面
+ * 卡上则为白面，见 ConfigTmdbPage），全角圆角 16；清除
+ * 48dp 触控带无障碍名；链接走 Uri 键盘；错误原生 isError。
+ * TonalTextField 垫片无 isError/shape 参数，故本地实现。
+ */
+@Composable
+private fun ConfigTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    errorText: String? = null,
+    supportingText: String? = null,
+    uriKeyboard: Boolean = false,
+) {
+    val scheme = Md3Theme.colorScheme
+    val supporting = errorText ?: supportingText
+    M3TextField(
+        state = rememberHoistedTextFieldState(value, onValueChange),
+        modifier = Modifier.fillMaxWidth(),
+        isError = errorText != null,
+        label = { Text(text = label) },
+        supportingText = supporting?.let { text ->
+            { Text(text = text, style = Md3Theme.textStyles.bodySmall) }
+        },
+        shape = RoundedCornerShape(16.dp),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (uriKeyboard) KeyboardType.Uri else KeyboardType.Text,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Done,
+        ),
+        trailingIcon = if (value.isNotEmpty()) {
+            {
+                IconButton(
+                    onClick = { onValueChange("") },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Close1),
+                        contentDescription = stringResource(Res.string.common_clear),
+                        tint = scheme.onSurfaceVariantSummary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        colors = M3TextFieldDefaults.colors(
+            focusedContainerColor = scheme.surfaceContainer,
+            unfocusedContainerColor = scheme.surfaceContainer,
+            disabledContainerColor = scheme.surfaceContainerHigh,
+            errorContainerColor = scheme.surfaceContainer,
+            focusedIndicatorColor = scheme.primary,
+            unfocusedIndicatorColor = scheme.outline,
+            disabledIndicatorColor = scheme.outline.copy(alpha = 0.38f),
+            errorIndicatorColor = scheme.error,
+            focusedLabelColor = scheme.primary,
+            unfocusedLabelColor = scheme.onSurfaceVariantSummary,
+            disabledLabelColor = scheme.disabledOnSecondaryVariant,
+            errorLabelColor = scheme.error,
+            cursorColor = scheme.primary,
+            errorCursorColor = scheme.error,
+            focusedTextColor = scheme.onSurface,
+            unfocusedTextColor = scheme.onSurface,
+            disabledTextColor = scheme.onSurface.copy(alpha = 0.38f),
+            errorTextColor = scheme.onSurface,
+            focusedSupportingTextColor = scheme.onSurfaceVariantSummary,
+            unfocusedSupportingTextColor = scheme.onSurfaceVariantSummary,
+            disabledSupportingTextColor = scheme.disabledOnSecondaryVariant,
+            errorSupportingTextColor = scheme.error,
+        ),
+    )
 }

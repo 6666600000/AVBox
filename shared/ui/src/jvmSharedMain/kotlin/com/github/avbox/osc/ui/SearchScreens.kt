@@ -63,6 +63,7 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.github.avbox.osc.ui.md3.HorizontalDivider
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.InputField
@@ -80,14 +81,11 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3.CardDefaults
 
 @Composable
 fun LayoutSwitchAction(
     selected: SearchLayout,
     onSelect: (SearchLayout) -> Unit,
-    exactMatch: Boolean,
-    onExactMatchChange: (Boolean) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -133,18 +131,6 @@ fun LayoutSwitchAction(
                         onSelect(SearchLayout.Vertical)
                     },
                 )
-                // 精准搜索收进顶栏菜单（勾选态即开关态），
-                // 结果区不再常驻开关行占高/抢眼；空结果时
-                // 同样可从此关掉。点击后关菜单看重筛结果。
-                Md3MenuItem(
-                    text = stringResource(Res.string.search_exact),
-                    icon = Md3Icons.Symbol.Filter.toImageVector(),
-                    selected = exactMatch,
-                    onClick = {
-                        expanded = false
-                        onExactMatchChange(!exactMatch)
-                    },
-                )
             }
         }
     }
@@ -184,6 +170,18 @@ internal fun displaySiteName(name: String, commonPrefix: String?): String {
     val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
     if (sep <= 0 || name.substring(0, sep).trim() != commonPrefix) return name
     return name.substring(sep + 1).trim().ifEmpty { name }
+}
+
+/** 结果卡站点短名（精致化⑦）：「🎆 | 花火 | APP」→「花火」、
+ * 「初忆 | 4KMP」→「4KMP」；无分隔保留全名。仅卡上 pill
+ * 展示，抽屉/分组仍用 displaySiteName 保可区分。 */
+internal fun shortSiteName(name: String): String {
+    val parts = name.split('|', '｜', '丨').map { it.trim() }.filter { it.isNotEmpty() }
+    return when {
+        parts.size >= 3 -> parts[1]
+        parts.size == 2 -> parts[1]
+        else -> name
+    }
 }
 
 
@@ -277,7 +275,7 @@ fun RailResults(
                     ) {
                         Surface(
                             modifier = Modifier
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = 40.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .clickable(
                                     interactionSource = remember {
@@ -303,25 +301,26 @@ fun RailResults(
                                         Md3Icons.Symbol.Link,
                                     ),
                                     contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                                 Text(
                                     text = selectedLabel,
-                                    style = Md3Theme.textStyles.body2,
+                                    style = Md3Theme.textStyles.labelLarge,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     text = rows.size.toString(),
-                                    style = Md3Theme.textStyles.body2,
+                                    style = Md3Theme.textStyles.labelLarge,
+                                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                                 )
                                 Icon(
                                     painter = rememberSymbolPainter(
-                                        Md3Icons.Symbol.ExpandMore2,
+                                        Md3Icons.Symbol.ExpandMore,
                                     ),
                                     contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(20.dp),
                                 )
                             }
                         }
@@ -345,7 +344,7 @@ fun RailResults(
                     rows = rows,
                     running = running,
                     selectedSource = selectedSource,
-                    topPad = if (compact) 8.dp else topPad + 8.dp,
+                    topPad = if (compact) 12.dp else topPad + 8.dp,
                     listState = listState,
                     onCardClick = onCardClick,
                     onCardLongClick = onCardLongClick,
@@ -406,19 +405,7 @@ fun RailResults(
                     text = stringResource(Res.string.search_select_site),
                     style = Md3Theme.textStyles.titleLarge,
                     color = Md3Theme.colorScheme.onSurface,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp),
-                )
-                Text(
-                    text = stringResource(
-                        Res.string.search_select_site_sub,
-                        totalSites,
-                        doneSites,
-                    ),
-                    style = Md3Theme.textStyles.labelMedium,
-                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(
-                        start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp,
-                    ),
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
                 )
                 RailSiteFilterField(
                     query = siteQuery,
@@ -437,7 +424,7 @@ fun RailResults(
                         drawerOpen = false
                     },
                 )
-                visibleSites.forEach { result ->
+                visibleSites.forEachIndexed { index, result ->
                     SearchDrawerItem(
                         name = displaySiteName(result.sourceName, commonPrefix),
                         count = result.videos.size,
@@ -447,6 +434,12 @@ fun RailResults(
                             drawerOpen = false
                         },
                     )
+                    if (index != visibleSites.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 28.dp),
+                            color = Md3Theme.colorScheme.dividerLine,
+                        )
+                    }
                 }
                 Text(
                     text = stringResource(
@@ -545,7 +538,7 @@ private fun SearchDrawerItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(999.dp))
             .then(
@@ -564,12 +557,6 @@ private fun SearchDrawerItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(
-            painter = rememberSymbolPainter(Md3Icons.Symbol.Link),
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(24.dp),
-        )
         Text(
             text = name,
             style = Md3Theme.textStyles.labelLarge,
@@ -580,17 +567,11 @@ private fun SearchDrawerItem(
         )
         Text(
             text = count.toString(),
-            style = Md3Theme.textStyles.labelMedium,
-            color = contentColor,
+            style = Md3Theme.textStyles.labelMedium.copy(
+                fontFeatureSettings = "tnum",
+            ),
+            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
         )
-        if (selected) {
-            Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp),
-            )
-        }
     }
 }
 
@@ -704,14 +685,15 @@ fun SearchResultRow(
     PressableCard(
         onClick = onClick,
         onLongClick = onLongClick,
-        cornerRadius = CardDefaults.CornerRadius,
+        cornerRadius = 16.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(104.dp)
-                .background(Md3Theme.colorScheme.surfaceContainer),
+                .background(Md3Theme.colorScheme.surfaceContainer)
+                .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             VodPoster(
@@ -722,15 +704,16 @@ fun SearchResultRow(
                 tmdbCacheOnly = true,
                 altName = video.en,
                 modifier = Modifier
-                    .width(72.dp)
-                    .fillMaxHeight(),
+                    .width(64.dp)
+                    .height(88.dp)
+                    .clip(RoundedCornerShape(12.dp)),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.Center,
+                    .padding(start = 12.dp, end = 4.dp),
+                verticalArrangement = Arrangement.Top,
             ) {
                 Text(
                     text = video.name ?: "",
@@ -739,16 +722,16 @@ fun SearchResultRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!video.note.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = video.note.orEmpty(),
-                        style = Md3Theme.textStyles.bodySmall,
-                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Spacer(modifier = Modifier.height(4.dp))
+                // 基线槽恒定（⑧）：note 空也占一行高。
+                Text(
+                    text = video.note.orEmpty(),
+                    style = Md3Theme.textStyles.bodySmall,
+                    color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.height(16.dp),
+                )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val meta = searchMetaText(video)
@@ -767,7 +750,7 @@ fun SearchResultRow(
                     if (siteName != null) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = siteName,
+                            text = shortSiteName(siteName),
                             style = Md3Theme.textStyles.labelSmall,
                             color = Md3Theme.colorScheme.onSurfaceContainerVariant,
                             maxLines = 1,
@@ -775,9 +758,9 @@ fun SearchResultRow(
                             // 站点标签胶囊形灰底（四页优化图①），
                             // 同历史 chip 胶囊口径。
                             modifier = Modifier
-                                .widthIn(max = 90.dp)
+                                .widthIn(max = 72.dp)
                                 .clip(CircleShape)
-                                .background(Md3Theme.colorScheme.surfaceContainerHigh)
+                                .background(Md3Theme.colorScheme.surface)
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }

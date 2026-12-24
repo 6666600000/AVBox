@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -89,36 +91,41 @@ fun SearchResultsSection(
     val totalVideos = hits.sumOf { it.videos.size }
     Column(modifier = Modifier.fillMaxSize()) {
         if (searchedTitle.isNotEmpty() && totalSites > 0) {
-            LinearProgressIndicator(
-                progress = {
-                    if (totalSites == 0) 0f
-                    else doneSites.toFloat() / totalSites.toFloat()
-                },
+            // 精致化④：进度条与计数并一行，计数只此一处。
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            )
-            Text(
-                text = if (running) {
-                    stringResource(
-                        Res.string.search_progress_running,
-                        doneSites,
-                        totalSites,
-                    )
-                } else {
-                    stringResource(
-                        Res.string.search_progress_done,
-                        doneSites,
-                        totalSites,
-                        totalVideos,
-                    )
-                },
-                style = Md3Theme.textStyles.labelMedium,
-                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                modifier = Modifier.padding(
-                    start = 16.dp, end = 16.dp, top = 8.dp,
-                ),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LinearProgressIndicator(
+                    progress = {
+                        if (totalSites == 0) 0f
+                        else doneSites.toFloat() / totalSites.toFloat()
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = if (running) {
+                        stringResource(
+                            Res.string.search_progress_running,
+                            doneSites,
+                            totalSites,
+                            totalVideos,
+                        )
+                    } else {
+                        stringResource(
+                            Res.string.search_progress_done,
+                            doneSites,
+                            totalSites,
+                            totalVideos,
+                        )
+                    },
+                    style = Md3Theme.textStyles.labelMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
         }
         if (hits.isEmpty() && !running) {
             Column(modifier = Modifier.fillMaxSize()) {

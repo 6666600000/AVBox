@@ -137,14 +137,14 @@
     <string name="search_history_empty">No search history</string>
     <string name="search_incognito">Incognito: search history hidden</string>
     <string name="search_layout_group">Grouped</string>
-    <string name="search_layout_sites">By site</string>
+    <string name="search_layout_sites">List</string>
     <string name="search_progress_done">Searched %1$d/%2$d sites · %3$d results</string>
-    <string name="search_progress_running">Searching… %1$d/%2$d sites done</string>
+    <string name="search_progress_running">%1$d/%2$d searched · %3$d results</string>
     <string name="search_no_result_title">No results found</string>
     <string name="search_no_result_hint">Try another keyword, or turn off exact search</string>
     <string name="search_exact_disable">Turn off exact search</string>
     <string name="search_hot_recommend">Trending</string>
-    <string name="search_select_site">Select site</string>
+    <string name="search_select_site">Filter results</string>
     <string name="search_select_site_sub">%1$d sites · %2$d searched</string>
     <string name="search_site_disable_hint">More sites take longer; disable some in config management</string>
     <string name="search_group_count">%1$s · %2$d</string>
@@ -360,11 +360,13 @@
     <string name="theme_initial_color">Initial color</string>
     <string name="theme_current_color">Current color</string>
 
-    <string name="search_result_layout_horizontal">Card view</string>
-    <string name="search_result_layout_vertical">List view</string>
+    <string name="search_result_layout_horizontal">Grouped</string>
+    <string name="search_result_layout_vertical">List</string>
+    <string name="search_exact_short">Exact</string>
+    <string name="search_scope_short">Scope</string>
     <string name="search_exact">Exact search</string>
     <string name="search_exact_summary">Only show results with the exact title</string>
-    <string name="search_sites">Search sites</string>
+    <string name="search_sites">Search scope</string>
     <string name="search_sites_none_hint">No sites selected — searches will return nothing</string>
     <string name="search_sites_selected_hint">Selected %1$d/%2$d</string>
     <string name="search_sites_selected_all_hint">Selected %1$d/%2$d — select all to search every site</string>
@@ -453,6 +455,10 @@
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
     <string name="theme_pure_black">Pure black</string>
+    <string name="theme_pure_black_subtitle">Only applies in dark mode</string>
+    <string name="settings_danmu_group_display">Display parameters</string>
+    <string name="common_show">Show</string>
+    <string name="common_hide">Hide</string>
     <string name="theme_palette_style">Color Style</string>
     <string name="theme_seed_red">Red</string>
     <string name="theme_seed_orange">Orange</string>

@@ -2,8 +2,8 @@ package com.github.avbox.osc.ui.page
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -25,6 +26,7 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -34,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.rememberExpandedTopPad
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -50,7 +54,11 @@ import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.settingsPageScroll
+import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
+import com.github.avbox.osc.ui.platform.PlatformNavigator
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.shared.ui.resources.*
@@ -96,6 +104,16 @@ data class SettingsPageActions(
     val clearCache: (onCleared: () -> Unit) -> Unit,
 )
 
+/** 版本号统一 vX（设置27条㉔）：裸版本号（1.4.173）与
+ * 已带 v 前缀的输入都归一，杜绝 vv/无 v 混排。字符串
+ * 资源格式（版本 v%1$s / OneBox · v%1$s）传裸版，
+ * 直显处传 v 版。 */
+private fun bareVersion(raw: String): String =
+    raw.trim().removePrefix("v").removePrefix("V")
+
+private fun vVersion(raw: String): String =
+    bareVersion(raw).takeIf { it.isNotEmpty() }?.let { "v$it" } ?: ""
+
 @Composable
 fun SettingsPage(
     ui: SettingsPageUi,
@@ -108,6 +126,22 @@ fun SettingsPage(
     val openLogs = actions.openLogs
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     val cacheClearedText = stringResource(Res.string.toast_cache_cleared)
+    // 检查更新进行态（㉔）：状态不在本层（PlaySettingsPort
+    // 无回调），本地 remember 防连点——点击后禁用 2s，
+    // 主设置/关于页共用同一状态不互绕。
+    var updateChecking by remember { mutableStateOf(false) }
+    LaunchedEffect(updateChecking) {
+        if (updateChecking) {
+            delay(2000)
+            updateChecking = false
+        }
+    }
+    val onCheckUpdate: () -> Unit = {
+        if (!updateChecking) {
+            updateChecking = true
+            PlaySettingsPort.checkUpdate()
+        }
+    }
 
     val listState = rememberScrollState()
 
@@ -120,8 +154,6 @@ fun SettingsPage(
             navStart = navStart,
             navBottom = navBottom,
             onNavigateBack = { aboutOpen = false },
-            onOpenGithub = actions.openGithub,
-            onOpenLogs = openLogs,
         )
         return
     }
@@ -138,7 +170,7 @@ fun SettingsPage(
                 } else {
                     Res.string.settings_status_not_loaded
                 },
-                ui.versionName,
+                bareVersion(ui.versionName),
             )
         } else {
             ""
@@ -152,10 +184,11 @@ fun SettingsPage(
                     PaddingValues(top = topPad, bottom = navBottom + 16.dp),
                 )
                 .padding(start = navStart, bottom = navBottom + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // 首距 12 由 Column spacedBy(12) 承担（Spacer 只补顶栏高）。
-            Spacer(Modifier.height(topPad))
+            // 间距（设置27条④）：首距 16（顶栏高+16 到磁贴）、
+            // 组间 16（组前 Spacer 8 + 组标题顶 8）、页脚前 16；
+            // 显式 Spacer 承担，不再 spacedBy 叠标题顶距成 24。
+            Spacer(Modifier.height(rememberExpandedTopPad(topPad) + 16.dp))
             // 常用四项 2×2 磁贴 A88 横排彩色图标，与下方分组去重；
             // 15 入口全保留。弹幕入口缺席时偏好设置补位磁贴，
             // 列表侧同步去重，不丢入口不重复。
@@ -264,6 +297,7 @@ fun SettingsPage(
                 }
             }
             if (contentRows.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
                 SettingsGroup(title = stringResource(Res.string.settings_group_playback_content)) {
                     contentRows.forEachIndexed { index, row ->
                         SettingsCard(settingsCardPosition(index, contentRows.size), dividerInset = 72.dp) { row() }
@@ -305,11 +339,15 @@ fun SettingsPage(
                 }
                 add {
                     var showClearCacheDialog by rememberSaveable { mutableStateOf(false) }
+                    // 清缓存进行态（㉔）：确认后整行禁用至
+                    // onCleared 回调，防重复打开/重复清理。
+                    var clearingCache by remember { mutableStateOf(false) }
                     SettingsRow(
                         title = stringResource(Res.string.settings_clear_cache),
                         subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
                         icon = Md3Icons.Symbol.DeletedApps,
                         valueText = ui.cacheSizeText,
+                        enabled = !clearingCache,
                         onClick = { showClearCacheDialog = true },
                     )
                     if (showClearCacheDialog) {
@@ -320,7 +358,9 @@ fun SettingsPage(
                             confirmDestructive = true,
                             onConfirm = {
                                 showClearCacheDialog = false
+                                clearingCache = true
                                 actions.clearCache {
+                                    clearingCache = false
                                     PlatformToast.show(cacheClearedText, true)
                                 }
                             },
@@ -342,29 +382,33 @@ fun SettingsPage(
                         onSelect = actions.setDohIndex,
                     )
                 }
+                // 无摘要行行高统一 64（㉔）：与有摘要行同高，
+                // 不再 56/64 混排（modifier heightIn 钳最小高）。
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_about),
+                        modifier = Modifier.heightIn(min = 64.dp),
                         icon = Md3Icons.Symbol.NotesFill,
-                        valueText = if (ui.versionName.isNotEmpty()) {
-                            "v${ui.versionName}"
-                        } else {
-                            null
-                        },
+                        valueText = vVersion(ui.versionName).ifEmpty { null },
                         onClick = { aboutOpen = true },
                     )
                 }
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_check_update),
-                        valueText = PlaySettingsPort.versionText(),
+                        modifier = Modifier.heightIn(min = 64.dp),
+                        // 版本统一 vX（㉔）：versionText 为裸版本号。
+                        valueText = vVersion(PlaySettingsPort.versionText())
+                            .ifEmpty { null },
                         icon = Md3Icons.Symbol.SystemUpdate,
-                        onClick = { PlaySettingsPort.checkUpdate() },
+                        enabled = !updateChecking,
+                        onClick = onCheckUpdate,
                     )
                 }
                 add {
                     SettingsRow(
                         title = stringResource(Res.string.settings_github),
+                        modifier = Modifier.heightIn(min = 64.dp),
                         icon = Res.drawable.ic_settings_github,
                         onClick = actions.openGithub,
                     )
@@ -373,23 +417,26 @@ fun SettingsPage(
                     add {
                         SettingsRow(
                             title = stringResource(Res.string.settings_logs_title),
+                            modifier = Modifier.heightIn(min = 64.dp),
                             icon = Md3Icons.Symbol.Log1,
                             onClick = openLogs,
                         )
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
             SettingsGroup(title = stringResource(Res.string.settings_group_other)) {
                 otherRows.forEachIndexed { index, row ->
                     SettingsCard(settingsCardPosition(index, otherRows.size), dividerInset = 72.dp) { row() }
                 }
             }
+            Spacer(Modifier.height(16.dp))
 
             // 页脚一行小字（设置精致化⑨：删状态摘要卡，版本/
             // 配置/缓存/Trakt 状态各归其行，不再四处重复）。
             Text(
                 text = if (ui.versionName.isNotEmpty()) {
-                    "OneBox v${ui.versionName}"
+                    "OneBox ${vVersion(ui.versionName)}"
                 } else {
                     "OneBox"
                 },
@@ -414,9 +461,13 @@ private fun settingsCardPosition(index: Int, count: Int): SettingsCardPosition =
 
 /**
  * 快捷磁贴 A88（2026-12-24 用户选定）：高 88 横排，徽章
- * 44 彩色 12% 底 + 彩色实心图标在左，标题+副标题（真值）
- * 在右；四磁贴同灰面（配置假选中蓝底+对勾退役，精致化②），
- * 按下态主色描边+内缩，整块可点。
+ * 40 彩色 16% 底（字形压暗提对比，㉓）+ 彩色实心图标在左，
+ * 标题+副标题（真值）在右；横内距 12、徽章距 8，360dp 宽
+ * 下文字列约 86dp（≥84，㉓，旧 16/44/12 仅约 70）；
+ * 四磁贴同灰面（配置假选中蓝底+对勾退役，精致化②），
+ * 按下态 surfaceContainerHigh + ripple（蓝框退役），整块可点；
+ * 纯黑档卡面抬 surfaceContainerHigh、按下再抬 Highest（③）；
+ * 禁用整块置灰（㉓）。
  */
 @Composable
 private fun SettingsTile(
@@ -424,6 +475,7 @@ private fun SettingsTile(
     subtitle: String,
     icon: VariableSymbol,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -433,30 +485,48 @@ private fun SettingsTile(
         modifier = modifier
             .height(88.dp)
             .graphicsLayer {
-                val scale = if (pressed) 0.98f else 1f
+                val scale = if (pressed) 0.99f else 1f
                 scaleX = scale
                 scaleY = scale
             }
             .clip(shape)
-            .background(Md3Theme.colorScheme.surfaceContainer)
-            .then(
-                if (pressed) {
-                    Modifier.border(2.dp, Md3Theme.colorScheme.primary, shape)
-                } else {
-                    Modifier
+            .background(
+                when {
+                    // 纯黑抬档（③）：常态 High、按下 Highest。
+                    Md3Theme.colorScheme.surfaceContainer ==
+                        Color.Black ->
+                        if (pressed && enabled) {
+                            Md3Theme.colorScheme.surfaceContainerHighest
+                        } else {
+                            Md3Theme.colorScheme.surfaceContainerHigh
+                        }
+                    pressed && enabled ->
+                        Md3Theme.colorScheme.surfaceContainerHigh
+                    else -> Md3Theme.colorScheme.surfaceContainer
                 },
             )
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .clickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                enabled = enabled,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingsIconBadge(icon, title, badgeSize = 44.dp, glyphSize = 24.dp)
-        Spacer(Modifier.size(12.dp))
+        SettingsIconBadge(
+            icon, title, badgeSize = 40.dp, glyphSize = 22.dp, enabled = enabled,
+        )
+        Spacer(Modifier.size(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = Md3Theme.textStyles.titleMediumEmphasized,
-                color = Md3Theme.colorScheme.onSurface,
+                color = if (enabled) {
+                    Md3Theme.colorScheme.onSurface
+                } else {
+                    Md3Theme.colorScheme.disabledOnSecondaryVariant
+                },
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
@@ -467,7 +537,11 @@ private fun SettingsTile(
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                 ),
-                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                color = if (enabled) {
+                    Md3Theme.colorScheme.onSurfaceVariantSummary
+                } else {
+                    Md3Theme.colorScheme.disabledOnSecondaryVariant
+                },
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
@@ -476,12 +550,12 @@ private fun SettingsTile(
 }
 
 /**
- * 关于整页（官方 example AboutPage 规格）：图标盒 88dp/圆角
- * 24、应用名 35sp Bold（上距 12/下距 5）、版本 14sp
- * onSurfaceVariantSummary 居中，其下分组卡（源仓库行）与
- * 说明卡，卡外边距 12、卡距 12、尾距 12。官方背景特效/
- * 滚动折叠图标动画依赖其 BgEffect 与整页路由，本站无对应
- * 宿主，不复刻（见汇报）。
+ * 关于整页：图标盒 88dp/圆角 28、应用名 headlineLarge
+ * （上距 16/下距 4）、版本 bodyMedium
+ * onSurfaceVariantSummary 居中（版本 vX 统一，㉔），其下
+ * 说明卡与「更多」分组卡，卡外边距 16、首距 16、组间 16
+ * （说明卡→组标题 Spacer 8+标题顶 8，④），无摘要行高
+ * 统一 64（㉔）。
  */
 @Composable
 private fun AboutPage(
@@ -489,8 +563,6 @@ private fun AboutPage(
     navStart: androidx.compose.ui.unit.Dp,
     navBottom: androidx.compose.ui.unit.Dp,
     onNavigateBack: () -> Unit,
-    onOpenGithub: () -> Unit,
-    onOpenLogs: (() -> Unit)? = null,
 ) {
     val listState = rememberScrollState()
     AppTopBarScaffold(
@@ -514,7 +586,7 @@ private fun AboutPage(
                 .padding(start = navStart, bottom = navBottom + 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(topPad + 16.dp))
+            Spacer(Modifier.height(rememberExpandedTopPad(topPad) + 16.dp))
             // 真图标：与桌面图标同源（.icon/onebox_icon.png
             // 解码入 composeResources），88dp 盒 + 24dp
             // squircle 裁切同 example AboutPage logo 位；
@@ -535,7 +607,10 @@ private fun AboutPage(
             )
             if (versionName.isNotEmpty()) {
                 Text(
-                    text = stringResource(Res.string.settings_about_version, versionName),
+                    text = stringResource(
+                        Res.string.settings_about_version,
+                        bareVersion(versionName),
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                     color = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     style = Md3Theme.textStyles.bodyMedium,
@@ -552,69 +627,71 @@ private fun AboutPage(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(24.dp))
-            // 免责卡 MD3 化：次级信息降一档——surfaceContainerLow
-            // 低层级面（与上方 GitHub 分组卡拉开层级）、正文
-            // bodyMedium/onSurfaceVariant、出处段 bodySmall，
-            // 段间距 12；不再 bodyLarge/onBackground 与主内容同级。
+            // 免责卡对比（设置27条㉕）：卡面抬到 surfaceContainer
+            // （同分组卡档，纯黑抬 High 防与画布同色），正文
+            // 首段 onSurface、其余 onSurfaceVariant，不再
+            // Low 面 + summary 灰双低对比；出处 URL 可点
+            // （primary + 下划线，48dp 触控行）。
             TonalCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 insideMargin = PaddingValues(16.dp),
                 colors = com.github.avbox.osc.ui.md3host.TonalCardDefaults.colors(
-                    color = Md3Theme.colorScheme.surfaceContainerLow,
-                    contentColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    color = if (
+                        Md3Theme.colorScheme.surfaceContainer ==
+                        Color.Black
+                    ) {
+                        Md3Theme.colorScheme.surfaceContainerHigh
+                    } else {
+                        Md3Theme.colorScheme.surfaceContainer
+                    },
+                    contentColor = Md3Theme.colorScheme.onSurfaceVariant,
                 ),
             ) {
                 val paragraphs = stringResource(Res.string.settings_about_disclaimer)
                     .split("\n\n")
                 paragraphs.forEachIndexed { index, paragraph ->
                     if (index > 0) Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = paragraph,
-                        style = if (index == 0) {
-                            Md3Theme.textStyles.bodyMedium
+                    paragraph.split("\n").forEach { line ->
+                        if (line.startsWith("http://") || line.startsWith("https://")) {
+                            Text(
+                                text = line,
+                                style = Md3Theme.textStyles.bodySmall.copy(
+                                    textDecoration = TextDecoration.Underline,
+                                ),
+                                color = Md3Theme.colorScheme.primary,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable(role = Role.Button) {
+                                        PlatformNavigator.openUrl(line)
+                                    }
+                                    .padding(vertical = 12.dp),
+                            )
                         } else {
-                            Md3Theme.textStyles.bodySmall
-                        },
-                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    )
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            // B 深化「更多」组：GitHub/检查更新/日志与主设置
-            // 同行形态（入口与主设置重复属关于页惯例）。
-            val aboutRows = buildList<@Composable () -> Unit> {
-                add {
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_github),
-                        icon = Res.drawable.ic_settings_github,
-                        onClick = onOpenGithub,
-                    )
-                }
-                add {
-                    SettingsRow(
-                        title = stringResource(Res.string.settings_check_update),
-                        valueText = PlaySettingsPort.versionText(),
-                        icon = Md3Icons.Symbol.SystemUpdate,
-                        onClick = { PlaySettingsPort.checkUpdate() },
-                    )
-                }
-                if (onOpenLogs != null) {
-                    add {
-                        SettingsRow(
-                            title = stringResource(Res.string.settings_logs_title),
-                            icon = Md3Icons.Symbol.Log1,
-                            onClick = onOpenLogs,
-                        )
+                            Text(
+                                text = line,
+                                style = if (index == 0) {
+                                    Md3Theme.textStyles.bodyMedium
+                                } else {
+                                    Md3Theme.textStyles.bodySmall
+                                },
+                                color = if (index == 0) {
+                                    Md3Theme.colorScheme.onSurface
+                                } else {
+                                    Md3Theme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
                     }
                 }
             }
-            SettingsGroup(title = stringResource(Res.string.settings_about_more)) {
-                aboutRows.forEachIndexed { index, row ->
-                    SettingsCard(settingsCardPosition(index, aboutRows.size), dividerInset = 72.dp) { row() }
-                }
-            }
+            // GitHub/检查更新/日志去重（设置27条㉕）：三入口
+            // 主设置「其他」组已有，关于页不再重复整组；
+            // 出处链接由上方免责卡 URL 可点承接。updateChecking/
+            // onCheckUpdate/onOpenGithub/onOpenLogs 参数保留
+            // 调用点兼容，不再在本页消费。
         }
     }
 }

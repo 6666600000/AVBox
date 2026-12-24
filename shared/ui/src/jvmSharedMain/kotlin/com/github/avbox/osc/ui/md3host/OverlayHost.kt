@@ -83,6 +83,15 @@ internal class OverlayEntry(
     var onDismissFinished by mutableStateOf<(() -> Unit)?>(null)
     var content by mutableStateOf<@Composable () -> Unit>({})
     var pendingOpen by mutableStateOf(false)
+
+    // 注册点是否已卸载：退场播完只回调、不摘除（entry 常驻，
+    // 二次打开仍在宿主栈内）；仅注册点卸载后才允许摘除，
+    // 否则同行二次点开 expanded=true 但宿主无条目、永不弹。
+    var detached by mutableStateOf(false)
+
+    // 退场动画已播完（AnimatedVisibility 内容已卸载）：
+    // 注册点后卸载时据此立即摘除，不等下一次退场。
+    var exitFinished by mutableStateOf(true)
 }
 
 internal val LocalOverlayHost = staticCompositionLocalOf<OverlayHostState?> { null }
@@ -152,15 +161,23 @@ internal fun RegisterOverlay(
         entry.dimAlpha = dimAlpha
         entry.onDismissFinished = latestFinished
         entry.content = latestContent
+        // 重注册兜底：条目若被宿主摘除而注册点仍在，下一次
+        // 重组即加回，不靠滚出屏/进出页面重组恢复。
+        if (entries.none { it === entry }) entries.add(entry)
     }
     DisposableEffect(entry) {
+        entry.detached = false
         if (entries.none { it === entry }) entries.add(entry)
         onDispose {
-            // 注册点先卸载（外部移除）：置 show=false 播退场，
+            // 注册点卸载（外部移除）：置 show=false 播退场，
             // 宿主在退场完成后摘除条目并回调 onDismissFinished；
-            // 内容 lambda 保留最后一份供退场渲染。
+            // 内容 lambda 保留最后一份供退场渲染。已退场完毕
+            // （exitFinished）则立即摘除，不留常驻条目。
+            entry.detached = true
             if (entry.showState.value) {
                 entry.showState.value = false
+            } else if (entry.exitFinished) {
+                entries.remove(entry)
             }
         }
     }
@@ -252,6 +269,7 @@ private fun OverlayEntryContent(
     LaunchedEffect(entry.showState.value) {
         val newTarget = entry.showState.value
         if (newTarget) {
+            entry.exitFinished = false
             if (!visibleState.isIdle && !lastTarget) {
                 // 退场未播完又打开：等退场结束再入场，避免半途翻转卡死。
                 entry.pendingOpen = true
@@ -357,8 +375,14 @@ private fun OverlayEntryContent(
             DisposableEffect(entry) {
                 onDispose {
                     if (!entry.showState.value && !entry.pendingOpen) {
+                        entry.exitFinished = true
                         entry.onDismissFinished?.invoke()
-                        onRemove()
+                        // entry 常驻：注册点仍在时不摘除，二次
+                        // 打开直接复用（dialog/sheet/popup 三栈
+                        // 同口径）；仅注册点已卸载才摘除。
+                        if (entry.detached) {
+                            onRemove()
+                        }
                     }
                 }
             }

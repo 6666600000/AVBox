@@ -19,6 +19,13 @@ class SearchSiteNameTest {
     }
 
     @Test
+    fun shortNameForResultCardPill() {
+        assertEquals("花火", shortSiteName("🎆 | 花火 | APP"))
+        assertEquals("4KMP", shortSiteName("初忆 | 4KMP"))
+        assertEquals("4KMP", shortSiteName("4KMP"))
+    }
+
+    @Test
     fun keepsFullNameWhenPrefixesDiffer() {
         // 混合订阅保留全名，避免同名站点无法区分。
         val prefix = commonSitePrefix(listOf("初忆 | 4KMP", "某某 | 4KMP"))

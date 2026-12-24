@@ -96,7 +96,7 @@ fun Md3Chip(
                 modifier = modifier,
                 shape = shape,
                 colors = M3FilterChipDefaults.filterChipColors(
-                    containerColor = Color.Transparent,
+                    containerColor = Md3Theme.colorScheme.surfaceContainer,
                     labelColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     iconColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
                     selectedContainerColor = Md3Theme.colorScheme.secondaryContainer,
@@ -106,7 +106,7 @@ fun Md3Chip(
                 border = M3FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = selected,
-                    borderColor = Md3Theme.colorScheme.outline,
+                    borderColor = Color.Transparent,
                     selectedBorderColor = Color.Transparent,
                 ),
                 contentPadding = contentPadding,

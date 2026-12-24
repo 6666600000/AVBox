@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,16 +9,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -106,6 +115,7 @@ private fun TraktSettingsContent(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberScrollState()
+    var disconnectConfirmOpen by remember { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -134,53 +144,63 @@ private fun TraktSettingsContent(
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    // 设备码说明只在未连接时展示；已连接改展示同步结果计数。
-                    if (!state.connected) {
+                    // 状态槽预留高（设置27条㉑）：说明/同步结果/
+                    // 错误共用一槽、错误替换说明，状态变化不顶
+                    // 按钮布局。未连说明约 3 行预留 60，已连结果
+                    // 约 2 行预留 40；已连未同步以副标题占槽。
+                    val statusIsError = state.error != TraktConnectError.None
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = if (state.connected) 40.dp else 60.dp),
+                    ) {
                         Text(
-                            text = stringResource(if (state.configured) Res.string.trakt_onekey_hint else Res.string.trakt_not_configured),
+                            text = when {
+                                statusIsError -> stringResource(
+                                    when (state.error) {
+                                        TraktConnectError.Expired -> Res.string.trakt_error_expired
+                                        TraktConnectError.Denied -> Res.string.trakt_error_denied
+                                        else -> Res.string.trakt_error_failed
+                                    },
+                                )
+                                !state.connected -> stringResource(
+                                    if (state.configured) {
+                                        Res.string.trakt_onekey_hint
+                                    } else {
+                                        Res.string.trakt_not_configured
+                                    },
+                                )
+                                state.syncMatched >= 0 -> stringResource(
+                                    Res.string.trakt_sync_result,
+                                    state.syncMatched,
+                                    state.syncUnmatched,
+                                )
+                                else -> stringResource(Res.string.settings_trakt_subtitle)
+                            },
                             style = Md3Theme.textStyles.bodyMedium,
-                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                        )
-                    } else if (state.syncMatched >= 0) {
-                        Text(
-                            text = stringResource(
-                                Res.string.trakt_sync_result,
-                                state.syncMatched,
-                                state.syncUnmatched,
-                            ),
-                            style = Md3Theme.textStyles.bodyMedium,
-                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                        )
-                    }
-                    if (state.error != TraktConnectError.None) {
-                        Text(
-                            text = stringResource(
-                                when (state.error) {
-                                    TraktConnectError.Expired -> Res.string.trakt_error_expired
-                                    TraktConnectError.Denied -> Res.string.trakt_error_denied
-                                    else -> Res.string.trakt_error_failed
-                                },
-                            ),
-                            style = Md3Theme.textStyles.bodyMedium,
-                            color = Md3Theme.colorScheme.error,
+                            color = if (statusIsError) {
+                                Md3Theme.colorScheme.error
+                            } else {
+                                Md3Theme.colorScheme.onSurfaceContainerVariant
+                            },
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     if (state.connected) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
+                            TraktPrimaryButton(
+                                text = stringResource(
+                                    if (state.syncing) Res.string.trakt_syncing else Res.string.trakt_sync_now,
+                                ),
                                 onClick = actions.syncNow,
+                                loading = state.syncing,
                                 enabled = !state.syncing,
                                 modifier = Modifier.weight(1f),
-                                colors = ButtonDefaults.buttonColorsPrimary(),
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (state.syncing) Res.string.trakt_syncing else Res.string.trakt_sync_now,
-                                    ),
-                                )
-                            }
+                            )
                             Button(
-                                onClick = actions.disconnect,
+                                // 断开先确认（设置27条㉑），不直断。
+                                onClick = { disconnectConfirmOpen = true },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(),
                             ) {
@@ -188,22 +208,22 @@ private fun TraktSettingsContent(
                             }
                         }
                     } else {
-                        Button(
+                        TraktPrimaryButton(
+                            text = stringResource(
+                                if (state.connecting) Res.string.trakt_connecting else Res.string.trakt_connect,
+                            ),
                             onClick = actions.connect,
+                            loading = state.connecting,
                             enabled = state.configured && !state.connecting,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColorsPrimary(),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (state.connecting) Res.string.trakt_connecting else Res.string.trakt_connect,
-                                ),
-                            )
-                        }
+                        )
                     }
                 }
             }
         }
+        // 未连接不展示整组灰开关占屏（设置27条⑤）：同步组
+        // 仅已连接时出现，未连只留状态卡 + 下方说明。
+        if (state.connected) {
         SettingsGroup(title = stringResource(Res.string.trakt_group_sync)) {
             SettingsCard(SettingsCardPosition.FIRST) {
                 SettingsSwitchRow(
@@ -242,6 +262,7 @@ private fun TraktSettingsContent(
                 )
             }
         }
+        }
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(Res.string.trakt_schedule_note),
@@ -252,7 +273,60 @@ private fun TraktSettingsContent(
         if (state.connecting || state.userCode.isNotEmpty()) {
             TraktDeviceCodeSheet(state = state, actions = actions)
         }
+        if (disconnectConfirmOpen) {
+            AVBoxAlertDialog(
+                title = stringResource(Res.string.trakt_disconnect),
+                // 无现成断开说明文案（不改 strings），不硬凑摘要。
+                confirmText = stringResource(Res.string.trakt_disconnect),
+                confirmDestructive = true,
+                onConfirm = {
+                    disconnectConfirmOpen = false
+                    actions.disconnect()
+                },
+                dismissText = stringResource(Res.string.common_cancel),
+                onDismiss = { disconnectConfirmOpen = false },
+                onDismissRequest = { disconnectConfirmOpen = false },
+            )
+        }
+    }
+}
 
+/**
+ * Trakt 主钮（设置27条㉑）：运行中保持 primary 不变灰 +
+ * 18dp spinner；未配置禁用仍走正常禁用灰。
+ */
+@Composable
+private fun TraktPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = Md3Theme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        colors = if (loading) {
+            ButtonDefaults.buttonColors(
+                color = scheme.primary,
+                disabledColor = scheme.primary,
+                contentColor = scheme.onPrimary,
+                disabledContentColor = scheme.onPrimary,
+            )
+        } else {
+            ButtonDefaults.buttonColorsPrimary()
+        },
+    ) {
+        if (loading) {
+            com.github.avbox.osc.ui.md3.LoadingIndicator(
+                modifier = Modifier.size(18.dp),
+                color = scheme.onPrimary,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text, style = Md3Theme.textStyles.labelLarge)
     }
 }
 

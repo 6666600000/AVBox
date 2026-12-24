@@ -378,7 +378,7 @@ object SearchBarDefaults {
     val TrailingIconEndPadding = 16.dp
 }
 
-/** 清除钮：48dp 触控 + 24dp 次级面圆底 + Close 16dp。 */
+/** 清除钮：48dp 触控 + 无面 Close 18dp（精致化⑬）。 */
 @Composable
 fun SearchClearButton(
     onClick: () -> Unit,
@@ -390,14 +390,14 @@ fun SearchClearButton(
         onClick = onClick,
         contentDescription = contentDescription,
         modifier = modifier,
-        containerColor = colors.surfaceContainerHighest,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentColor = colors.onSurfaceVariantSummary,
     ) {
         Icon(
             painter = rememberSymbolPainter(Md3Icons.Symbol.Close1),
             contentDescription = contentDescription,
             tint = colors.onSurfaceVariantSummary,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
         )
     }
 }

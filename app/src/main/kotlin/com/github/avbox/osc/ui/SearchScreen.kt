@@ -208,13 +208,6 @@ fun SearchScreen(
                 LayoutSwitchAction(
                     selected = resultLayout,
                     onSelect = vm::setResultLayout,
-                    exactMatch = exactMatch,
-                    onExactMatchChange = { value ->
-                        // 重筛后原选站点可能无结果，
-                        // 回「全部」避免空列表悬空。
-                        selectedSource = null
-                        vm.setExactMatch(value)
-                    },
                 )
             },
             expanded = searchExpanded,

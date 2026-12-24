@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -64,6 +65,8 @@ import com.github.avbox.osc.ui.md3.Checkbox
 import com.github.avbox.osc.ui.md3.SmallTitle
 import com.github.avbox.osc.ui.md3.Surface
 import com.github.avbox.osc.ui.md3.Switch
+import com.github.avbox.osc.ui.md3.SwitchColors
+import com.github.avbox.osc.ui.md3.SwitchDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextField
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -85,14 +88,14 @@ import com.github.avbox.osc.ui.md3host.scrollEndHaptic
 
 private val RowLeadingIconSize = 24.dp
 
-// 官方 example ArrowSection 前置图标 Box padding(end=8.dp)，
-// BasicComponent 布局另加 start 间隔 8dp，合计图标→标题 16dp；
-// 此处只补前一半，旧 16dp 会叠成 24dp 使标题列右偏。
+// 前置图标 24dp + 本距 8dp + BasicComponent start 间隔
+// 16dp，标题左缘 16+24+8+16=64dp（徽章行 72dp，见①）。
 private val RowLeadingIconGap = 8.dp
 
 // 徽章（设置精致化③④+彩色，2026-12-24）：统一盒 40dp
 // 圆角 12、字形 22dp（GitHub 满幅字形内缩 19dp），容器为
-// 图标色 12% 底；哈希三形态（圆/方/cookie）退役。
+// 图标色 16% 底（浅色字形先压暗 18% 提对比，设置27条㉓）；
+// 哈希三形态（圆/方/cookie）退役。磁贴盒 40/字形 22 同档。
 private val IconBadgeSize = 40.dp
 
 private val IconBadgeGlyphSize = 22.dp
@@ -177,8 +180,8 @@ enum class SettingsCardPosition {
 }
 
 /**
- * Miuix 官方分组卡形态（example groupedCardItems）：一组一张
- * 官方 Card 包多行，行间无分隔线、无拼卡接缝。调用点仍按行
+ * 分组卡形态：一组一张 Card 包多行，组内非首行顶 inset
+ * divider（dividerLine token）、无拼卡接缝。调用点仍按行
  * 传 position：SettingsGroup 渲染单张 Card 并提供
  * [LocalSettingsGroupState]，组内 SettingsCard 只作行段；
  * 组外独立 SettingsCard（如 FollowVodCard）自带一张 Card，
@@ -205,6 +208,20 @@ private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
     )
 }
 
+/** 卡面色（设置27条③）：surfaceContainer；纯黑档该 token
+ * 与画布同为 #000000，抬一档 surfaceContainerHigh
+ * （#0B0B0B）使卡面可辨，divider outlineVariant
+ * （#1A1A1A）在其上仍可见。显式 color 调用点不经此。 */
+@Composable
+internal fun settingsCardColor(): Color {
+    val scheme = Md3Theme.colorScheme
+    return if (scheme.surfaceContainer == Color.Black) {
+        scheme.surfaceContainerHigh
+    } else {
+        scheme.surfaceContainer
+    }
+}
+
 @Composable
 fun SettingsCard(
     position: SettingsCardPosition,
@@ -228,7 +245,7 @@ fun SettingsCard(
         val container = color ?: if (glass) {
             TonalCardDefaults.color()
         } else {
-            Md3Theme.colorScheme.surfaceContainer
+            settingsCardColor()
         }
         if (shape == null && position != SettingsCardPosition.SINGLE) {
             val r = if (glass) TonalCardDefaults.CornerRadius else CardDefaults.CornerRadius
@@ -292,8 +309,10 @@ fun SettingsCard(
         return
     }
     // 组内行段：单张组 Card 已提供卡面/圆角；非首行顶 inset
-    // divider 1dp（设置精致化⑬，浅 #DEDEDE/深 #3A3A3C，
-    // 自标题左缘起）；显式 color 的行段自绘底色并按段位裁角。
+    // divider 1dp（设置精致化⑬，自标题左缘起），色走
+    // dividerLine token（= outlineVariant：浅 #EEEEEE/
+    // 深 #2C2C2E/纯黑 #1A1A1A，设置27条③，硬编码退役）；
+    // 显式 color 的行段自绘底色并按段位裁角。
     val segmentShape = shape ?: shapeFor(position)
     Column(
         modifier = modifier
@@ -314,13 +333,7 @@ fun SettingsCard(
                     .fillMaxWidth()
                     .padding(start = dividerInset, end = 16.dp)
                     .height(1.dp)
-                    .background(
-                        if (Md3Theme.colorScheme.surface.luminance() < 0.5f) {
-                            Color(0xFF3A3A3C)
-                        } else {
-                            Color(0xFFDEDEDE)
-                        },
-                    ),
+                    .background(Md3Theme.colorScheme.dividerLine),
             )
         }
         content()
@@ -343,12 +356,20 @@ fun SettingsGroup(
     
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let {
-            // 组上距 24（页 spacedBy 16 + 标题顶 8）、题卡距 8
-            // （设置精致化⑦）。
+            // 标题对列（设置27条④）：标题左缘随卡外边距
+            // cardHorizontalPadding 与卡左缘对齐（抽屉内 0 边距
+            // 时不再独偏 16）；标题顶 8+宿主组距 8=组间 16
+            // （设置页口径）、题卡距 8。标题灰收敛摘要档
+            // onSurfaceVariantSummary（㉖）。
             SmallTitle(
                 text = it,
+                textColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
                 insideMargin = titleInsideMargin
-                    ?: PaddingValues(start = 16.dp, top = 8.dp, bottom = 8.dp),
+                    ?: PaddingValues(
+                        start = cardHorizontalPadding,
+                        top = 8.dp,
+                        bottom = 8.dp,
+                    ),
             )
         }
         if (glass) {
@@ -368,7 +389,7 @@ fun SettingsGroup(
                     .padding(horizontal = cardHorizontalPadding),
                 cornerRadius = CardDefaults.CornerRadius,
                 colors = CardDefaults.defaultColors(
-                    color = Md3Theme.colorScheme.surfaceContainer,
+                    color = settingsCardColor(),
                 ),
             ) {
                 CompositionLocalProvider(LocalSettingsGroupState provides true) {
@@ -395,9 +416,14 @@ internal fun RowStartAction(
         Row(verticalAlignment = Alignment.CenterVertically) {
             leadingIcon?.let { RowLeadingIcon(it, enabled) }
             if (icon != null) {
-                SettingsIconBadge(icon, title, iconContainerColor, iconTint)
+                SettingsIconBadge(
+                    icon, title, iconContainerColor, iconTint, enabled = enabled,
+                )
             } else if (drawableIcon != null) {
-                SettingsIconBadge(drawableIcon, title, iconContainerColor, iconTint)
+                SettingsIconBadge(
+                    drawableIcon, title, iconContainerColor, iconTint,
+                    enabled = enabled,
+                )
             }
         }
     }
@@ -461,8 +487,9 @@ fun SettingsRow(
 
 /**
  * 设置行标题/摘要（仅官方组件无对应参数的回退行使用，如
- * SwitchPreference 摘要无限行、只读开关）：同官方
- * BasicComponent title/summary 渲染（headline1 Medium/body2、
+ * SwitchPreference 摘要限行、只读开关）：同
+ * BasicComponent title/summary 渲染（bodyLarge Medium 单行/
+ * 摘要 13/18 最多 2 行（设置27条②）、
  * onBackground/onSurfaceVariantSummary、disabled 色）。
  * 常规行直接走官方 Arrow/Switch/Slider/Checkbox
  * Preference，标题/摘要/箭头/Role/holdDownState/禁用置灰
@@ -473,12 +500,14 @@ private fun SettingsRowText(
     title: String,
     subtitle: String?,
     enabled: Boolean,
-    subtitleMaxLines: Int = Int.MAX_VALUE,
+    subtitleMaxLines: Int = 2,
 ) {
     Text(
         text = title,
-        style = Md3Theme.textStyles.headline1,
+        style = Md3Theme.textStyles.bodyLarge,
         fontWeight = FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         color = if (enabled) {
             Md3Theme.colorScheme.onBackground
         } else {
@@ -514,8 +543,8 @@ private fun SettingsRowImpl(
     onClick: (() -> Unit)?,
 ) {
     if (onClick != null) {
-        // 官方 ArrowPreference：Next Light 箭头、value 区右距
-        // 箭头 8dp、禁用时标题/摘要/value/箭头一并置灰；
+        // ArrowPreference：ChevronForward 20dp outline 色、
+        // value 区右距箭头 8dp、禁用标题/摘要/value/箭头置灰；
         // 徽章/前置图标经 startAction 原样保留。
         if (valueText != null) {
             ArrowPreference(
@@ -538,8 +567,8 @@ private fun SettingsRowImpl(
             )
         }
     } else {
-        // 无点击的信息行：官方 ArrowPreference 恒显箭头，不适用；
-        // 走官方 BasicComponent title/summary 形态、无箭头。
+        // 无点击的信息行：ArrowPreference 恒显箭头，不适用；
+        // 走 BasicComponent title/summary 形态、无箭头。
         BasicComponent(
             modifier = modifier,
             title = title,
@@ -563,16 +592,26 @@ fun SettingsIconBadge(
     tint: Color? = null,
     badgeSize: Dp = IconBadgeSize,
     glyphSize: Dp = IconBadgeGlyphSize,
+    enabled: Boolean = true,
 ) {
     val dark = Md3Theme.colorScheme.surface.luminance() < 0.5f
-    val iconColor = tint ?: SettingsIconPalette.colorFor(icon.name, dark)
+    // 对比压暗（㉓）：调色板色浅色档向黑压 18%（橙/琥珀等
+    // 浅色字形在 16% 同色底上对比不足）；显式 tint 不动。
+    val iconColor = tint ?: SettingsIconPalette.colorFor(icon.name, dark).let {
+        if (dark) it else lerp(it, Color.Black, 0.18f)
+    }
     SettingsIconBadgeBox(
         // 徽章图标全站实心（字重轴已失效，Max 仅保留签名），
         // 不再各字形默认字重混排（线性/实心观感不一）。
         rememberSymbolPainter(icon, weight = SymbolWeights.Max),
         contentDescription,
-        containerColor ?: iconColor.copy(alpha = 0.12f),
-        iconColor,
+        // 禁用置灰（㉓）：字形/容器同 disabled 档，不留彩色。
+        if (enabled) {
+            containerColor ?: iconColor.copy(alpha = 0.16f)
+        } else {
+            Md3Theme.colorScheme.onSurface.copy(alpha = 0.08f)
+        },
+        if (enabled) iconColor else Md3Theme.colorScheme.disabledOnSecondaryVariant,
         badgeSize,
         glyphSize,
     )
@@ -588,14 +627,19 @@ fun SettingsIconBadge(
     tint: Color? = null,
     badgeSize: Dp = IconBadgeSize,
     glyphSize: Dp = 19.dp,
+    enabled: Boolean = true,
 ) {
     val dark = Md3Theme.colorScheme.surface.luminance() < 0.5f
     val iconColor = tint ?: SettingsIconPalette.githubColor(dark)
     SettingsIconBadgeBox(
         painterResource(icon),
         contentDescription,
-        containerColor ?: iconColor.copy(alpha = 0.12f),
-        iconColor,
+        if (enabled) {
+            containerColor ?: iconColor.copy(alpha = 0.16f)
+        } else {
+            Md3Theme.colorScheme.onSurface.copy(alpha = 0.08f)
+        },
+        if (enabled) iconColor else Md3Theme.colorScheme.disabledOnSecondaryVariant,
         badgeSize,
         glyphSize,
     )
@@ -670,6 +714,21 @@ fun SettingsSliderRow(
     )
 }
 
+/** 设置开关配色（设置27条㉖）：关态轨道由
+ * surfaceContainerHighest 向 outline 压 40% 加深
+ * （浅 #E8E8E8→约 #D4D4D4、深 #3A3A3C→约 #474749），
+ * 在卡面（浅 #F5F5F5/深 #1C1C1E）上可辨；开态/禁用
+ * 仍 SwitchDefaults 默认档。SwitchPreference 与回退
+ * SettingsSwitch 共用，两路径同色。 */
+@Composable
+private fun settingsSwitchColors(): SwitchColors = SwitchDefaults.switchColors(
+    uncheckedTrackColor = lerp(
+        Md3Theme.colorScheme.surfaceContainerHighest,
+        Md3Theme.colorScheme.outline,
+        0.4f,
+    ),
+)
+
 @Composable
 fun SettingsSwitch(
     checked: Boolean,
@@ -681,6 +740,7 @@ fun SettingsSwitch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
+        colors = settingsSwitchColors(),
         enabled = enabled,
     )
 }
@@ -692,12 +752,14 @@ fun SettingsSwitchRow(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    subtitleMaxLines: Int = Int.MAX_VALUE,
+    subtitleMaxLines: Int = 2,
     valueText: String? = null,
     enabled: Boolean = true,
     leadingIcon: VariableSymbol? = null,
 ) {
-    if (onCheckedChange != null && subtitleMaxLines == Int.MAX_VALUE) {
+    // 摘要统一最多 2 行（②）：限 2 行及以上走 SwitchPreference
+    // （BasicComponent 摘要 2 行）；限 1 行（长 URL）走回退。
+    if (onCheckedChange != null && subtitleMaxLines >= 2) {
         // 官方 SwitchPreference：Role.Switch、整行点击切换、
         // value 区右距开关 8dp、禁用标题/摘要/开关一并置灰。
         if (valueText != null) {
@@ -709,6 +771,7 @@ fun SettingsSwitchRow(
                 summary = subtitle,
                 startAction = RowStartAction(null, leadingIcon, title, enabled),
                 endActions = { RowValue(text = valueText, enabled = enabled) },
+                switchColors = settingsSwitchColors(),
                 enabled = enabled,
             )
         } else {
@@ -719,6 +782,7 @@ fun SettingsSwitchRow(
                 modifier = modifier,
                 summary = subtitle,
                 startAction = RowStartAction(null, leadingIcon, title, enabled),
+                switchColors = settingsSwitchColors(),
                 enabled = enabled,
             )
         }
@@ -730,6 +794,9 @@ fun SettingsSwitchRow(
     // 开关不可点不置灰），避免长摘要撑高整行。
     BasicComponent(
         modifier = modifier,
+        // 回退同高（①）：无摘要 56/有摘要 64，同标题版
+        // BasicComponent（内容版默认恒 56 会矮 8）。
+        minHeight = if (subtitle != null) 64.dp else 56.dp,
         startAction = RowStartAction(null, leadingIcon, title, enabled),
         endActions = {
             if (valueText != null) {
@@ -877,14 +944,11 @@ fun SettingsTextFieldRow(
     var focused by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, focused)
     Column(modifier = modifier.fillMaxWidth()) {
-        // 官方 Miuix TextField(state) 一体：label 浮动标签
-        // （useLabelAsPlaceholder=false，example TextFieldSection
-        // "With title" 同款）；掩码走官方 outputTransformation
-        // （同长圆点替换，选区/光标映射不变），显隐切换即
-        // 摘挂 transformation，不再自复刻 TextField chrome
-        // （旧 Surface+边框+浮动标签手绘退役）。清除/显隐钮
-        // 并列官方 trailingIcon 槽；圆角/InsideMargin/聚焦
-        // 边框全官方默认。提示语无官方槽位，落 supporting
+        // md3 TextField(state) 一体：label 浮动标签；掩码走
+        // outputTransformation（同长圆点替换，选区/光标映射
+        // 不变），显隐切换即摘挂 transformation，不再自复刻
+        // TextField chrome。清除/显隐钮并列 trailingIcon 槽。
+        // 提示语无槽位，落 supporting
         // text（见下）。
         TextField(
             state = rememberHoistedTextFieldState(value, onValueChange),
@@ -935,7 +999,7 @@ fun SettingsTextFieldRow(
                 null
             },
         )
-        // supporting text：错误优先于提示（官方无此槽位，字阶/色
+        // supporting text：错误优先于提示（无此槽位，字阶/色
         // 取 body2 + error/onSurfaceVariantSummary 同摘要档）。
         val supporting = errorText ?: placeholder
         if (supporting != null) {
@@ -948,13 +1012,15 @@ fun SettingsTextFieldRow(
                     Md3Theme.colorScheme.onSurfaceVariantSummary
                 },
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
 // 掩码 outputTransformation：等长圆点替换显示文本，
-// 真值/选区/光标位置映射不变（官方 TextField 掩码接法）。
+// 真值/选区/光标位置映射不变（TextField 掩码接法）。
 private val MaskOutputTransformation =
     androidx.compose.foundation.text.input.OutputTransformation {
         if (length > 0) replace(0, length, "\u2022".repeat(length))

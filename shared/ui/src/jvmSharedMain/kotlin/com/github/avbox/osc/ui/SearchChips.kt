@@ -1,21 +1,19 @@
 package com.github.avbox.osc.ui
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.Res
-import com.github.avbox.shared.ui.resources.search_exact
 import com.github.avbox.shared.ui.resources.search_layout_group
 import com.github.avbox.shared.ui.resources.search_layout_sites
-import com.github.avbox.shared.ui.resources.search_sites
+import com.github.avbox.shared.ui.resources.search_exact_short
+import com.github.avbox.shared.ui.resources.search_scope_short
 import com.github.avbox.shared.ui.resources.search_sites_selected_hint
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.components.Md3Chip
@@ -52,6 +50,7 @@ internal fun Md3FilterChip(
     label: String,
     modifier: Modifier = Modifier,
     capsule: Boolean = false,
+    compact: Boolean = false,
 ) {
     // 几何由 Md3Chip 官方 Button 默认规格恒定一档；capsule
     // 仅搜索结果站点筛选传 true（胶囊用户拍板保留），详情
@@ -62,6 +61,7 @@ internal fun Md3FilterChip(
         onClick = onClick,
         modifier = modifier,
         capsule = capsule,
+        compact = compact,
     )
 }
 
@@ -76,11 +76,10 @@ internal fun MiuixFilterChip(
 ) = Md3FilterChip(selected, onClick, label, modifier, capsule)
 
 /**
- * A 深化选项行：精准搜索/横版分组/竖版站点外露为
- * FilterChip 胶囊带勾（不再只藏搜索框 ⋮ 菜单，菜单保留
- * 同步勾选态）。空闲/输入/结果三态同行同位。行首
- * 「搜索站点 已选n/n」入口 chip（2026-12-24 自首页迁入，
- * 行首保可见不被横滚遮）
+ * 选项行：范围 n/n｜精准｜分组｜列表短名一屏全显
+ * （精致化①②⑪，不横滚）；精准只在此行，⋮ 菜单只留
+ * 布局单选（③）。空闲/输入/结果三态同行同位。行首
+ * 「范围」入口 chip 点开搜索范围 sheet。
  * 点开站点抽屉，未选中档（非筛选语义）。
  */
 @Composable
@@ -97,13 +96,12 @@ fun SearchOptionChipRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Md3Chip(
-            label = stringResource(Res.string.search_sites) + " " +
+            label = stringResource(Res.string.search_scope_short) + " " +
                 stringResource(
                     Res.string.search_sites_selected_hint,
                     sitesSelected,
@@ -113,24 +111,28 @@ fun SearchOptionChipRow(
             selectable = false,
             onClick = onOpenSites,
             capsule = true,
+            compact = true,
         )
         Md3FilterChip(
             selected = exactMatch,
             onClick = { onExactMatchChange(!exactMatch) },
-            label = stringResource(Res.string.search_exact),
+            label = stringResource(Res.string.search_exact_short),
             capsule = true,
+            compact = true,
         )
         Md3FilterChip(
             selected = resultLayout == SearchLayout.Horizontal,
             onClick = { onSelectLayout(SearchLayout.Horizontal) },
             label = stringResource(Res.string.search_layout_group),
             capsule = true,
+            compact = true,
         )
         Md3FilterChip(
             selected = resultLayout == SearchLayout.Vertical,
             onClick = { onSelectLayout(SearchLayout.Vertical) },
             label = stringResource(Res.string.search_layout_sites),
             capsule = true,
+            compact = true,
         )
     }
 }
