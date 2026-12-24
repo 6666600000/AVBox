@@ -112,7 +112,7 @@ fun Md3Chip(
                 leadingIcon = if (selected) {
                     {
                         Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Ok, defaultSize = 18.dp),
                             contentDescription = null,
                             tint = Md3Theme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(18.dp),
@@ -180,7 +180,7 @@ fun Md3Chip(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (selected && selectable) {
                         Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Ok, defaultSize = 18.dp),
                             contentDescription = null,
                             tint = content,
                             modifier = Modifier.size(18.dp),

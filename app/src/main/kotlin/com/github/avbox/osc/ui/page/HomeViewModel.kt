@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.github.avbox.osc.R
 import com.github.avbox.osc.boot.AppBootstrap
 import com.github.avbox.osc.api.ApiConfig
-import com.github.avbox.osc.api.SearchSourcesState
 import com.github.avbox.osc.api.SortAdjuster
 import com.github.avbox.osc.api.TmdbPoster
 import com.github.avbox.osc.bean.AbsSortXml
@@ -20,7 +19,6 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.AppContextHolder
 import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.util.HistoryHelper
-import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.LanguageManager
@@ -48,11 +46,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.github.avbox.osc.data.AppGraph
-import com.github.avbox.osc.data.settings.HomeSettingsStore
-import com.github.avbox.osc.data.settings.SearchSettingsStore
 import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.ui.components.toVodInfo
-import com.github.avbox.osc.ui.settings.SearchSettingsUi
 import com.github.avbox.osc.ui.settings.UiSettingsUi
 import com.github.avbox.osc.ui.settings.toUi
 import kotlinx.coroutines.withContext
@@ -86,25 +81,10 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private val _currentSource = MutableStateFlow<SourceBean?>(null)
-    val searchSources = SearchSourcesState.state
-
-    val searchSettings: StateFlow<SearchSettingsUi> = SearchSettingsStore.state
-        .map { it.toUi() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SearchSettingsStore.current.toUi())
 
     val uiSettings: StateFlow<UiSettingsUi> = UiSettingsStore.state
         .map { it.toUi() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, UiSettingsStore.current.toUi())
-
-    val homeLayout: StateFlow<HomeLayout> = HomeSettingsStore.state
-        .map { it.layout }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, HomeSettingsStore.current.layout)
-
-    fun applySourceSelection(keys: Set<String>) = SearchSourcesState.applySelection(keys)
-
-    fun setExactMatch(value: Boolean) = SearchSettingsStore.setExactMatch(value)
-
-    fun setHomeLayout(value: HomeLayout) = HomeSettingsStore.setLayout(value)
 
     val currentSource = _currentSource.asStateFlow()
     private val _sources = MutableStateFlow<List<SourceBean>>(emptyList())
@@ -145,8 +125,6 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
     private var configReloading = false
     private var watchdogJob: Job? = null
 
-    private val _activeSortId = MutableStateFlow<String?>(null)
-    val activeSortId: StateFlow<String?> = _activeSortId.asStateFlow()
 
     var defaultLiveLaunched = false
         private set
@@ -276,7 +254,7 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
         staleLoaders.forEach { it.release() }
         loadGeneration++
         armWatchdog()
-        sortViewModel.getSort(loadingSourceKey, HomeSettingsStore.current.layout == HomeLayout.Horizontal)
+        sortViewModel.getSort(loadingSourceKey, true)
     }
 
     private fun onHomeLoadTimeout() {
@@ -316,36 +294,7 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
         sortsLoaded.value = false
         _pageLoading.value = true
         armWatchdog()
-        sortViewModel.getSort(key, HomeSettingsStore.current.layout == HomeLayout.Horizontal)
-    }
-
-    fun ensureLoaded(sortId: String) {
-        _activeSortId.value = sortId
-        val current = _partitions.value.firstOrNull { it.sort.id == sortId } ?: return
-        if (current.state != HomePartitionState.Idle) return
-        _partitions.value = _partitions.value.map {
-            if (it.sort.id == sortId) it.copy(state = HomePartitionState.Loading) else it
-        }
-        requestPartition(current, HomePartitionUi.FIRST_PAGE)
-    }
-
-    fun onLayoutChanged() {
-        if (HomeSettingsStore.current.layout != HomeLayout.Horizontal) return
-        val idle = _partitions.value.filter { it.state == HomePartitionState.Idle }
-        if (idle.isNotEmpty()) {
-            _partitions.value = _partitions.value.map {
-                if (it.state == HomePartitionState.Idle) it.copy(state = HomePartitionState.Loading) else it
-            }
-            idle.forEach { p -> requestPartition(p, HomePartitionUi.FIRST_PAGE) }
-        }
-        val key = loadingSourceKey
-        val hasRecSort = _allSorts.value.any { it.id == "my0" }
-        if (key != null && hasRecSort && _rec.value.videos.isEmpty() &&
-            _rec.value.state != HomePartitionState.Loading
-        ) {
-            _rec.value = Rec(HomePartitionState.Loading, emptyList())
-            recViewModel.getSort(key, true)
-        }
+        sortViewModel.getSort(key, true)
     }
 
     private fun onSortResult(absXml: AbsSortXml?) {
@@ -369,7 +318,7 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
             if (!sortRetried) {
                 sortRetried = true
                 AppLog.i("echo--sort-retry: src=$key")
-                sortViewModel.getSort(key, HomeSettingsStore.current.layout == HomeLayout.Horizontal)
+                sortViewModel.getSort(key, true)
                 return
             }
             AppLog.i("echo--sort-failed: src=$key")
@@ -407,7 +356,7 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
                 scope.launch {
                     delay(2000)
                     if (loadingSourceKey == key && loadGeneration == gen) {
-                        sortViewModel.getSort(key, HomeSettingsStore.current.layout == HomeLayout.Horizontal)
+                        sortViewModel.getSort(key, true)
                     }
                 }
                 return
@@ -422,15 +371,9 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
             return
         }
         _sorts.value = visible
-        val vertical = HomeSettingsStore.current.layout == HomeLayout.Vertical
-        val active = _activeSortId.value?.takeIf { id -> visible.any { it.id == id } } ?: visible.firstOrNull()?.id
-        _activeSortId.value = active
+        // 首页固定沉浸（海报样式分段已删）：全部分区直接加载。
         val newPartitions = visible.map { sort ->
-            if (vertical && sort.id != active) {
-                HomePartitionUi(sort, HomePartitionState.Idle, emptyList(), HomePartitionUi.FIRST_PAGE, 0)
-            } else {
-                HomePartitionUi(sort, HomePartitionState.Loading, emptyList(), HomePartitionUi.FIRST_PAGE, 0)
-            }
+            HomePartitionUi(sort, HomePartitionState.Loading, emptyList(), HomePartitionUi.FIRST_PAGE, 0)
         }
         _partitions.value = newPartitions
         AppLog.i("echo--sort-partitions: n=${newPartitions.size}")
@@ -524,30 +467,12 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
         requestPartition(partition, partition.nextPage)
     }
 
-    fun applyFilter(partition: HomePartitionUi, filterSelect: Map<String, String>) {
-        partition.sort.filterSelect = HashMap(filterSelect)
-        _partitions.value = _partitions.value.map {
-            if (it.sort.id == partition.sort.id) {
-                HomePartitionUi(it.sort, HomePartitionState.Loading, emptyList(), HomePartitionUi.FIRST_PAGE, 0)
-            } else {
-                it
-            }
-        }
-        requestPartition(partition.copy(sort = partition.sort), HomePartitionUi.FIRST_PAGE)
-    }
-
     fun handleAction(video: Movie.Video) {
         actionViewModel.action(video.sourceKey, video.action)
     }
 
     fun refreshPartitions() {
-        val vertical = HomeSettingsStore.current.layout == HomeLayout.Vertical
-        val active = _activeSortId.value
-        val targets = if (vertical) {
-            _partitions.value.filter { it.sort.id == active }
-        } else {
-            _partitions.value
-        }
+        val targets = _partitions.value
         _partitions.value = _partitions.value.map { p ->
             if (targets.any { it.sort.id == p.sort.id }) {
                 HomePartitionUi(p.sort, HomePartitionState.Loading, emptyList(), HomePartitionUi.FIRST_PAGE, 0)

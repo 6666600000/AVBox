@@ -7,13 +7,26 @@ object NavMetrics {
     /** 悬浮搜索钮边距（MD3 FAB 边距 16dp）。 */
     const val MARGIN_DP = 16
 
-    /** 全宽贴边栏无悬浮底边距；系统 inset 由栏内承接。 */
-    const val BOTTOM_MARGIN_DP = 0
+    /** 悬浮底栏底距（Floating Toolbar 距屏边 16dp，另加手势条 inset）。 */
+    const val BOTTOM_MARGIN_DP = 16
 
-    /** 底栏高：MD3 navigation bar 80dp。 */
-    const val BAR_CROSS_DP = 80
+    /** 悬浮导航胶囊高：MD3ex Floating Toolbar 64dp（D 案）。 */
+    const val BAR_CROSS_DP = 64
 
+    /** 独立搜索圆钮直径（FAB 式 56dp）与胶囊间距 12dp。 */
+    const val SEARCH_BUTTON_DP = 56
+    const val SEARCH_GAP_DP = 12
+
+    /** 悬浮层占位 = 胶囊高 + 底距（不含系统 inset）。 */
     const val FLOATING_OVERLAY_DP = BAR_CROSS_DP + BOTTOM_MARGIN_DP
+
+    /**
+     * 内容底部留白全页统一 96dp = 悬浮占位 80 + 页面既有
+     * 16dp 呼吸距（首页/记录/设置滚动区均在 navBottom 上
+     * 再加 16）。故传给页面的预留是 [FLOATING_OVERLAY_DP]，
+     * 落到内容底边合计 96。
+     */
+    const val CONTENT_BOTTOM_RESERVE_DP = FLOATING_OVERLAY_DP + 16
 
     /** 导航采样带余量（tonal 化后仅预留口径保留）。 */
     const val GLASS_BACKDROP_BAND_MARGIN_DP = 64
@@ -40,7 +53,7 @@ object NavMetrics {
     fun railReserveDp(expanded: Boolean): Int =
         if (expanded) RAIL_EXPANDED_RESERVE_DP else RAIL_COLLAPSED_DP
 
-    /** 底部预留：横栏全宽预留栏高，竖轨不占底部。 */
+    /** 底部预留：悬浮胶囊占位（页面再加 16 合计 96），竖轨不占底部。 */
     fun bottomReserveDp(axis: NavAxis): Int =
         if (axis == NavAxis.Horizontal) FLOATING_OVERLAY_DP else 0
 }

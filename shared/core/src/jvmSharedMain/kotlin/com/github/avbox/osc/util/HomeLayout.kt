@@ -1,18 +1,5 @@
 package com.github.avbox.osc.util
 
-internal const val TABLET_MIN_WIDTH_DP = 600
-
-internal const val VALUE_LAYOUT_HORIZONTAL = "horizontal"
-
-internal const val VALUE_LAYOUT_VERTICAL = "vertical"
-
-enum class HomeLayout {
-    Horizontal,
-    Vertical,
-}
-
-internal fun resolveHomeLayoutVertical(stored: String?, smallestWidthDp: Int): Boolean = when (stored) {
-    VALUE_LAYOUT_HORIZONTAL -> false
-    VALUE_LAYOUT_VERTICAL -> true
-    else -> smallestWidthDp >= TABLET_MIN_WIDTH_DP
-}
+// 海报样式沉浸/普通布局枚举已删（2026-12-24 用户令）：
+// 首页固定沉浸，旧 home_layout 存值不再读取；本文件
+// 中和为空桩（snapshot 推送删不掉文件）。

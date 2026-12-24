@@ -64,6 +64,7 @@ import com.github.avbox.osc.ui.components.OverlayBlurSuppressionState
 import com.github.avbox.osc.ui.components.SheetHost
 import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
+import com.github.avbox.osc.ui.navbar.FloatingNavBar
 import com.github.avbox.osc.ui.navbar.NavRailOverlay
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
@@ -73,7 +74,6 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3host.Md3NavigationBar
 import com.github.avbox.osc.ui.md3host.NavigationItem
 import com.github.avbox.osc.ui.md3host.rememberMd3NavigationRailState
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -371,21 +371,24 @@ private fun MainContent(bootErrorMsg: String?) {
                         }
                     }
                 }
-                // 横栏 Md3NavigationBar 全宽贴边，直播与其他
-                // tab 同列，搜索走首页 SearchBar；宽屏
-                // 竖轨 Md3NavigationRail（展开面板/收起顶部
-                // 胶囊），直播同列入轨，搜索独立钮右下锚定。
-                // 偏好设置导航栏自定义开关过滤 visibleEntries
-                // 两形态共用。无模糊时 backdrop=null 官方不透明回退。
+                // 窄屏悬浮底栏 D 案：导航胶囊 + 独立搜索圆钮，
+                // 直播与其他 tab 同列，搜索钮走既有 openSearch
+                // （与首页 SearchBar 并存同动作）；宽屏竖轨
+                // Md3NavigationRail 不套悬浮，直播同列入轨，
+                // 搜索独立钮右下锚定。偏好设置导航栏自定义
+                // 开关过滤 visibleEntries 两形态共用。二级页
+                // （详情/直播/搜索/设置子页）为独立 Activity，
+                // 无底栏，显隐规则不变。
                 if (!railMode) {
                     // Snackbar 避让悬浮导航占位（官方 bottomBar 槽语义）。
                     AppSnackbar.BottomAvoidance(NavMetrics.FLOATING_OVERLAY_DP.dp)
-                    // 首页 A 规范版：NavBar80 全宽贴边药丸指示，
-                    // 搜索入口收进首页 SearchBar，不再外挂搜索圆钮。
-                    Md3NavigationBar(
+                    FloatingNavBar(
                         items = navItems,
                         selectedIndex = selectedEntryIndex,
                         onSelect = selectEntry,
+                        searchIcon = searchIconVector,
+                        searchContentDescription = searchActionLabel,
+                        onSearchClick = openSearch,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth(),

@@ -30,31 +30,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.ui.platform.screenHeightDp
-import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.HorizontalDivider
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3.TabRowDefaults
-import com.github.avbox.osc.ui.md3.TabRowWithContour
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.Md3Theme
 
-// 首页和搜索抽屉（2026-12-23 用户参考图照抄）：
-// - 固定头行：取消胶囊 / 居中标题「首页和搜索」/ 确定胶囊；
-//   海报样式、精准搜索、站点勾选全部先落草稿，点确定才
-//   回调应用，取消/下滑/点遮罩直接丢弃草稿。
-// - 海报样式小灰标 + 胶囊分段；精准搜索单行白卡（无副标题）；
-//   搜索站点大标题 + 已选副标题，右侧蓝字全选/反选。
-// - 站点单列全名白卡，行间分隔线，右侧圆角方框勾选
-//   （Miuix Checkbox 为圆形，与参考不符，故本抽屉行内自绘
-//   方框，整行 toggleable + Role.Checkbox 语义不变）。
-// - 抽屉走柔光玻璃采样首页海报（不再纯色），白卡浮于其上；
-//   深色主题卡面/文字随主题槽位走，不硬编码浅色。
+// 搜索站点抽屉（2026-12-24 用户令自首页「首页和搜索」
+// 迁入搜索页，海报样式沉浸/普通分段整项删除、首页固定
+// 沉浸）：固定头行取消/居中标题「搜索站点」/确定；
+// 精准搜索、站点勾选先落草稿，点确定才回调应用，
+// 取消/下滑/点遮罩直接丢弃草稿（原语义保留）。
+// 精准开关与搜索页精准芯片同源（SearchSettingsStore），
+// 确定后经 VM setExactMatch 即时重筛，不双源。
+// 站点单列全名卡，行间分隔线，右侧圆角方框勾选，
+// 整行 toggleable + Role.Checkbox；86 站长列表由底抽屉
+// 滚动承接（maxSheetHeight 0.82 屏高）。
 
 @Composable
 fun SearchSettingsSheet(
@@ -65,15 +61,11 @@ fun SearchSettingsSheet(
     onExactMatchChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    showPosterStyle: Boolean = true,
-    homeLayout: HomeLayout = HomeLayout.Horizontal,
-    onHomeLayoutChange: (HomeLayout) -> Unit = {},
 ) {
     val allKeys = remember(sources) { sources.map { it.key.orEmpty() }.toSet() }
     // 草稿态：打开时以当前值起步，确定前不回调父级。
     var draftSelected by remember { mutableStateOf(selected) }
     var draftExact by remember { mutableStateOf(exactMatch) }
-    var draftLayout by remember { mutableStateOf(homeLayout) }
     var accepted by remember { mutableStateOf(false) }
 
     val maxSheetHeight = (screenHeightDp() * 0.82f).dp
@@ -96,7 +88,7 @@ fun SearchSettingsSheet(
                     onClick = { dismissAnimated() },
                 )
                 Text(
-                    text = stringResource(Res.string.home_search_settings_title),
+                    text = stringResource(Res.string.search_sites),
                     style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
                     color = Md3Theme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -106,9 +98,6 @@ fun SearchSettingsSheet(
                     onClick = {
                         if (!accepted) {
                             accepted = true
-                            if (showPosterStyle && draftLayout != homeLayout) {
-                                onHomeLayoutChange(draftLayout)
-                            }
                             if (draftExact != exactMatch) {
                                 onExactMatchChange(draftExact)
                             }
@@ -126,32 +115,6 @@ fun SearchSettingsSheet(
         },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            if (showPosterStyle) {
-                Text(
-                    text = stringResource(Res.string.search_home_poster),
-                    style = Md3Theme.textStyles.bodyMedium,
-                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp),
-                )
-                TabRowWithContour(
-                    tabs = listOf(
-                        stringResource(Res.string.search_layout_horizontal),
-                        stringResource(Res.string.search_layout_vertical),
-                    ),
-                    selectedTabIndex = if (draftLayout == HomeLayout.Horizontal) 0 else 1,
-                    onTabSelected = { index ->
-                        draftLayout = if (index == 0) {
-                            HomeLayout.Horizontal
-                        } else {
-                            HomeLayout.Vertical
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    cornerRadius = 20.dp,
-                )
-            }
             SettingsGroup(title = null, cardHorizontalPadding = 0.dp) {
                 SettingsCard(position = SettingsCardPosition.SINGLE) {
                     SettingsSwitchRow(

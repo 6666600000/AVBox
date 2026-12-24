@@ -154,7 +154,7 @@ fun SearchListResults(
                             onLongClick = { onCardLongClick(video) },
                             modifier = Modifier.width(110.dp),
                             style = VodCardStyle.Stacked,
-                            cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
+                            cornerRadius = 28.dp,
                         )
                     }
                 }

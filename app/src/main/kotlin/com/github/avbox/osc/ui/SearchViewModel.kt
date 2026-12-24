@@ -79,6 +79,15 @@ class SearchViewModel(initialTitle: String? = null) : ViewModel(), TmdbPosterCac
         videos.filter {
             !_exactMatch.value || SearchSettings.isPreciseMatch(it.name, _searchedTitle.value)
         }
+    // 搜索站点选择（抽屉入口显示已选数/勾选列表）：与首页
+    // 旧入口同一 SearchSourcesState + SearchSettingsStore
+    // 持久化，语义零改；apply 后下次 search() 生效，
+    // 不打断已出结果。
+    val searchSources = SearchSourcesState.state
+
+    fun applySourceSelection(keys: Set<String>) =
+        SearchSourcesState.applySelection(keys)
+
     private val _sitesEmpty = MutableStateFlow(false)
     val sitesEmpty = _sitesEmpty.asStateFlow()
 

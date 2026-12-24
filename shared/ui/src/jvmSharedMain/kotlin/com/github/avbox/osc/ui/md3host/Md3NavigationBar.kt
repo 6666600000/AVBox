@@ -77,7 +77,8 @@ object Md3NavigationBarDefaults {
     val LargeLabelSize: Float = 16f
     val ContentPaddingVertical: Dp = 12.dp
     val LabelSpacing: Dp = 4.dp
-    val IndicatorPaddingVertical: Dp = 12.dp
+    // 指示器中心与图标中心同为 30（条目内距 12 + 内容居中偏 6 + 图标半径 12）。
+    val IndicatorPaddingVertical: Dp = 14.dp
     val ContentPaddingHorizontal: Dp = 8.dp
     val IndicatorOverhang: Dp = 0.dp
     val PressedAlpha: Float = 0.6f

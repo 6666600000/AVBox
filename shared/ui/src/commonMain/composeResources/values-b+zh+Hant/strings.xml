@@ -131,7 +131,6 @@
     <string name="home_all_categories">全部分類</string>
 
     <string name="search_settings">搜尋設定</string>
-    <string name="home_search_settings_title">首頁和搜尋</string>
     <string name="search_no_site">未選擇搜尋站點，請到首頁「搜尋設定」裡勾選</string>
     <string name="search_history">搜尋紀錄</string>
     <string name="search_history_clear">清除搜尋紀錄</string>
@@ -361,9 +360,6 @@
     <string name="theme_initial_color">初始顏色</string>
     <string name="theme_current_color">目前顏色</string>
 
-    <string name="search_home_poster">海報樣式</string>
-    <string name="search_layout_horizontal">沉浸</string>
-    <string name="search_layout_vertical">普通</string>
     <string name="search_result_layout_horizontal">卡片檢視</string>
     <string name="search_result_layout_vertical">清單檢視</string>
     <string name="search_exact">精準搜尋</string>

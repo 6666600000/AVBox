@@ -401,7 +401,7 @@ private fun VideoGrid(
                 onClick = { onCardClick(video) },
                 onLongClick = { onCardLongClick(video) },
                 style = VodCardStyle.Stacked,
-                cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
+                cornerRadius = 28.dp,
             )
         }
         if (enableLoadMore) {

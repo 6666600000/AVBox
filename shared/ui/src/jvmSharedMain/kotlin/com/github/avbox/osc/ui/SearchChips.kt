@@ -15,6 +15,8 @@ import com.github.avbox.shared.ui.resources.Res
 import com.github.avbox.shared.ui.resources.search_exact
 import com.github.avbox.shared.ui.resources.search_layout_group
 import com.github.avbox.shared.ui.resources.search_layout_sites
+import com.github.avbox.shared.ui.resources.search_sites
+import com.github.avbox.shared.ui.resources.search_sites_selected_hint
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.components.Md3Chip
 
@@ -76,7 +78,10 @@ internal fun MiuixFilterChip(
 /**
  * A 深化选项行：精准搜索/横版分组/竖版站点外露为
  * FilterChip 胶囊带勾（不再只藏搜索框 ⋮ 菜单，菜单保留
- * 同步勾选态）。空闲/输入/结果三态同行同位。
+ * 同步勾选态）。空闲/输入/结果三态同行同位。行首
+ * 「搜索站点 已选n/n」入口 chip（2026-12-24 自首页迁入，
+ * 行首保可见不被横滚遮）
+ * 点开站点抽屉，未选中档（非筛选语义）。
  */
 @Composable
 fun SearchOptionChipRow(
@@ -84,6 +89,9 @@ fun SearchOptionChipRow(
     onExactMatchChange: (Boolean) -> Unit,
     resultLayout: SearchLayout,
     onSelectLayout: (SearchLayout) -> Unit,
+    sitesSelected: Int,
+    sitesTotal: Int,
+    onOpenSites: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -94,6 +102,18 @@ fun SearchOptionChipRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Md3Chip(
+            label = stringResource(Res.string.search_sites) + " " +
+                stringResource(
+                    Res.string.search_sites_selected_hint,
+                    sitesSelected,
+                    sitesTotal,
+                ),
+            selected = false,
+            selectable = false,
+            onClick = onOpenSites,
+            capsule = true,
+        )
         Md3FilterChip(
             selected = exactMatch,
             onClick = { onExactMatchChange(!exactMatch) },

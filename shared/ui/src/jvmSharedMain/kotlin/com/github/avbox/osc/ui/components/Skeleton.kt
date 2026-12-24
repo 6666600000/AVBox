@@ -74,13 +74,13 @@ fun PosterGridSkeleton(
     ) {
         repeat(rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                repeat(columns) { index ->
+                repeat(columns) {
                     Column(modifier = Modifier.weight(1f)) {
                         SkeletonBlock(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(2f / 3f),
-                            cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
+                            cornerRadius = 28.dp,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         SkeletonBlock(
@@ -98,21 +98,25 @@ fun PosterGridSkeleton(
 
 /** 横滑分区骨架：一行海报卡占位，高度与真实分区行一致防跳位。 */
 @Composable
-fun PosterRowSkeleton(modifier: Modifier = Modifier, cardWidth: androidx.compose.ui.unit.Dp = 110.dp) {
+fun PosterRowSkeleton(
+    modifier: Modifier = Modifier,
+    cardWidth: androidx.compose.ui.unit.Dp = 110.dp,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
+) {
     Row(
         modifier = modifier
             .alpha(skeletonAlpha())
             .semantics { contentDescription = "Loading" }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        repeat(4) { index ->
+        repeat(4) {
             Column(modifier = Modifier.width(cardWidth)) {
                 SkeletonBlock(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(2f / 3f),
-                    cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
+                    cornerRadius = 28.dp,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 SkeletonBlock(

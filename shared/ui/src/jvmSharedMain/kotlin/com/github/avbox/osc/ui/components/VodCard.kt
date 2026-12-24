@@ -30,8 +30,8 @@ fun VodCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: VodCardStyle = VodCardStyle.Overlay,
-    // 加强版海报卡圆角交替 28/14：调用方按 index 传，
-    // 默认 28（CardDefaults.CornerRadius）。
+    // 海报卡圆角统一 28（CardDefaults.CornerRadius），
+    // 173 交替 28/14 已全站收回。
     cornerRadius: Dp = CardDefaults.CornerRadius,
 ) {
     if (style == VodCardStyle.Stacked) {
@@ -47,12 +47,12 @@ fun VodCard(
             }
             Text(
                 text = video.name ?: "",
-                // titleSmall 14 Medium、左对齐（全规范批 5 G4）。
+                // titleSmall 14 Medium、居中卡宽（A 效果图）。
                 style = Md3Theme.textStyles.titleSmallEmphasized,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),

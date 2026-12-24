@@ -44,6 +44,7 @@ kotlin {
             api(libs.coil.compose)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.okhttp)
+            implementation(libs.symbols.material.vectors.rounded)
         }
 
 

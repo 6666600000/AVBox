@@ -5,23 +5,79 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathBuilder
-import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.hlcaptain.symbols.material.Icons
+import io.github.hlcaptain.symbols.material.rounded.vectors.AddCircle
+import io.github.hlcaptain.symbols.material.rounded.vectors.ArrowBack
+import io.github.hlcaptain.symbols.material.rounded.vectors.Article
+import io.github.hlcaptain.symbols.material.rounded.vectors.Bookmark
+import io.github.hlcaptain.symbols.material.rounded.vectors.CalendarClock
+import io.github.hlcaptain.symbols.material.rounded.vectors.CalendarMonth
+import io.github.hlcaptain.symbols.material.rounded.vectors.Campaign
+import io.github.hlcaptain.symbols.material.rounded.vectors.Check
+import io.github.hlcaptain.symbols.material.rounded.vectors.ChevronLeft
+import io.github.hlcaptain.symbols.material.rounded.vectors.ChevronRight
+import io.github.hlcaptain.symbols.material.rounded.vectors.Close
+import io.github.hlcaptain.symbols.material.rounded.vectors.Contacts
+import io.github.hlcaptain.symbols.material.rounded.vectors.ContentCut
+import io.github.hlcaptain.symbols.material.rounded.vectors.Delete
+import io.github.hlcaptain.symbols.material.rounded.vectors.DeleteSweep
+import io.github.hlcaptain.symbols.material.rounded.vectors.Description
+import io.github.hlcaptain.symbols.material.rounded.vectors.Edit
+import io.github.hlcaptain.symbols.material.rounded.vectors.Error
+import io.github.hlcaptain.symbols.material.rounded.vectors.Favorite
+import io.github.hlcaptain.symbols.material.rounded.vectors.FilterAlt
+import io.github.hlcaptain.symbols.material.rounded.vectors.Folder
+import io.github.hlcaptain.symbols.material.rounded.vectors.Forum
+import io.github.hlcaptain.symbols.material.rounded.vectors.GridView
+import io.github.hlcaptain.symbols.material.rounded.vectors.History
+import io.github.hlcaptain.symbols.material.rounded.vectors.Home
+import io.github.hlcaptain.symbols.material.rounded.vectors.HorizontalSplit
+import io.github.hlcaptain.symbols.material.rounded.vectors.Inbox
+import io.github.hlcaptain.symbols.material.rounded.vectors.Info
+import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardDoubleArrowDown
+import io.github.hlcaptain.symbols.material.rounded.vectors.Link
+import io.github.hlcaptain.symbols.material.rounded.vectors.LiveTv
+import io.github.hlcaptain.symbols.material.rounded.vectors.Lock
+import io.github.hlcaptain.symbols.material.rounded.vectors.MoreHoriz
+import io.github.hlcaptain.symbols.material.rounded.vectors.Movie
+import io.github.hlcaptain.symbols.material.rounded.vectors.Palette
+import io.github.hlcaptain.symbols.material.rounded.vectors.Pause
+import io.github.hlcaptain.symbols.material.rounded.vectors.Person
+import io.github.hlcaptain.symbols.material.rounded.vectors.PlayArrow
+import io.github.hlcaptain.symbols.material.rounded.vectors.PlaylistPlay
+import io.github.hlcaptain.symbols.material.rounded.vectors.Schedule
+import io.github.hlcaptain.symbols.material.rounded.vectors.Search
+import io.github.hlcaptain.symbols.material.rounded.vectors.Sell
+import io.github.hlcaptain.symbols.material.rounded.vectors.Settings
+import io.github.hlcaptain.symbols.material.rounded.vectors.Sort
+import io.github.hlcaptain.symbols.material.rounded.vectors.Speed
+import io.github.hlcaptain.symbols.material.rounded.vectors.Star
+import io.github.hlcaptain.symbols.material.rounded.vectors.SwapHoriz
+import io.github.hlcaptain.symbols.material.rounded.vectors.SystemUpdate
+import io.github.hlcaptain.symbols.material.rounded.vectors.Tune
+import io.github.hlcaptain.symbols.material.rounded.vectors.VerticalSplit
+import io.github.hlcaptain.symbols.material.rounded.vectors.Visibility
+import io.github.hlcaptain.symbols.material.rounded.vectors.VisibilityOff
+import io.github.hlcaptain.symbols.material.rounded.vectors.Wifi
 
 /**
- * 图标垫片：56 个存量字形原生重绘（24 视口、描边 2、圆头圆角，
- * 不搬运任何原字形路径数据），成员名与存量
- * MiuixIcons.Symbol.* 一一对应，对象改名 [Md3Icons]。
- * 字重轴保留：Regular(330) 对应描边 2，Max(700) 对应约 3.2，
- * 供徽章实心档调用点（weight = SymbolWeights.Max）继续工作。
+ * 图标垫片：薄封装转发官方 Material Symbols 库
+ * （io.github.hlcaptain:symbols-material-vectors-rounded 2.2.0，
+ * Rounded / FILL=1 / wght400 / opsz24，Apache-2.0，
+ * 图形源自 Google Material Symbols）。
+ *
+ * 2026-12-24 用户定规矩：本项目所有图标用实心、不用线性，
+ * 且走库直接引用，不手抄 path、不自画图标。57 个存量成员名
+ * 与调用点不变，逐个映射到库图标（见下方 Symbol 表）；
+ * 选中/未选中靠颜色与指示器区分。播放器 Lucide/Tabler/
+ * Hugeicons 图标集为用户自选例外，不在此文件。
+ * 字重轴已失效：weight/defaultSize 参数保留签名兼容调用点，
+ * 库图标为固定 24dp 视口，尺寸由调用点 Modifier 决定。
  */
 
 object SymbolWeights {
@@ -41,54 +97,6 @@ enum class SymbolCategory {
     Layout,
 }
 
-/** 字形绘制域：stroke 为描边路径，fill 为填充路径（同色描边收边）。 */
-internal class Md3GlyphScope {
-    val strokes = mutableListOf<List<PathNode>>()
-    val fills = mutableListOf<List<PathNode>>()
-
-    fun stroke(block: PathBuilder.() -> Unit) {
-        strokes += PathBuilder().apply(block).nodes
-    }
-
-    fun fill(block: PathBuilder.() -> Unit) {
-        fills += PathBuilder().apply(block).nodes
-    }
-}
-
-internal fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
-    moveTo(cx - r, cy)
-    arcTo(r, r, 0f, false, true, cx + r, cy)
-    arcTo(r, r, 0f, false, true, cx - r, cy)
-    close()
-}
-
-internal fun PathBuilder.roundedRect(x: Float, y: Float, w: Float, h: Float, r: Float) {
-    moveTo(x + r, y)
-    lineTo(x + w - r, y)
-    arcTo(r, r, 0f, false, true, x + w, y + r)
-    lineTo(x + w, y + h - r)
-    arcTo(r, r, 0f, false, true, x + w - r, y + h)
-    lineTo(x + r, y + h)
-    arcTo(r, r, 0f, false, true, x, y + h - r)
-    lineTo(x, y + r)
-    arcTo(r, r, 0f, false, true, x + r, y)
-    close()
-}
-
-internal fun PathBuilder.polyline(vararg points: Float) {
-    moveTo(points[0], points[1])
-    var i = 2
-    while (i < points.size) {
-        lineTo(points[i], points[i + 1])
-        i += 2
-    }
-}
-
-internal fun PathBuilder.segment(x1: Float, y1: Float, x2: Float, y2: Float) {
-    moveTo(x1, y1)
-    lineTo(x2, y2)
-}
-
 @Immutable
 class VariableSymbol internal constructor(
     val name: String,
@@ -97,10 +105,8 @@ class VariableSymbol internal constructor(
     val minWeight: Float = SymbolWeights.Min,
     val defaultWeight: Float = SymbolWeights.Regular,
     val maxWeight: Float = SymbolWeights.Max,
-    internal val draw: Md3GlyphScope.() -> Unit,
+    internal val vector: () -> ImageVector,
 ) {
-    internal val vectorCache = mutableMapOf<Pair<Float, Dp>, ImageVector>()
-
     override fun equals(other: Any?): Boolean =
         other is VariableSymbol && name == other.name
 
@@ -109,47 +115,12 @@ class VariableSymbol internal constructor(
     override fun toString(): String = "VariableSymbol($name)"
 }
 
-/** 字重 -> 描边宽（24 视口）：330 -> 2.0，700 -> 约 3.23，150 -> 1.4。 */
-internal fun strokeWidthForWeight(weight: Float): Float =
-    (2f + (weight - SymbolWeights.Regular) * 0.00333f).coerceIn(1f, 3.6f)
-
 fun VariableSymbol.toImageVector(
     weight: Float = defaultWeight,
     defaultSize: Dp = 24.dp,
 ): ImageVector {
-    val clamped = weight.coerceIn(minWeight, maxWeight)
-    return vectorCache.getOrPut(clamped to defaultSize) {
-        val scope = Md3GlyphScope().apply(draw)
-        val strokeWidth = strokeWidthForWeight(clamped)
-        val builder = ImageVector.Builder(
-            name = name,
-            defaultWidth = defaultSize,
-            defaultHeight = defaultSize,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        )
-        scope.fills.forEach { pathData ->
-            builder.addPath(
-                pathData = pathData,
-                fill = SolidColor(Color.Black),
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = strokeWidth,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }
-        scope.strokes.forEach { pathData ->
-            builder.addPath(
-                pathData = pathData,
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = strokeWidth,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }
-        builder.build()
-    }
+    @Suppress("UNUSED_VARIABLE") val ignored = weight to defaultSize
+    return vector()
 }
 
 @Composable
@@ -193,474 +164,62 @@ fun Symbol(
 
 object Md3Icons {
     object Symbol {
-        val AddCircle = VariableSymbol("AddCircle") {
-            stroke {
-                circle(12f, 12f, 8.5f)
-                segment(12f, 8.5f, 12f, 15.5f)
-                segment(8.5f, 12f, 15.5f, 12f)
-            }
-        }
-        val AppSettings = VariableSymbol("AppSettings", SymbolCategory.Content) {
-            stroke {
-                segment(4f, 7f, 7f, 7f)
-                segment(11f, 7f, 20f, 7f)
-                circle(9f, 7f, 2f)
-                segment(4f, 12f, 13f, 12f)
-                segment(17f, 12f, 20f, 12f)
-                circle(15f, 12f, 2f)
-                segment(4f, 17f, 6f, 17f)
-                segment(10f, 17f, 20f, 17f)
-                circle(8f, 17f, 2f)
-            }
-        }
-        val Back = VariableSymbol("Back") {
-            stroke {
-                segment(20f, 12f, 5f, 12f)
-                polyline(11f, 6f, 5f, 12f, 11f, 18f)
-            }
-        }
-        val Bookmark = VariableSymbol("Bookmark", SymbolCategory.Content) {
-            stroke {
-                polyline(7f, 20f, 7f, 4f, 17f, 4f, 17f, 20f, 12f, 16f, 7f, 20f)
-                close()
-            }
-        }
-        val BookmarkSelected = VariableSymbol("BookmarkSelected", SymbolCategory.Content) {
-            fill {
-                polyline(7f, 20f, 7f, 4f, 17f, 4f, 17f, 20f, 12f, 16f, 7f, 20f)
-                close()
-            }
-        }
-        val Check = VariableSymbol("Check") {
-            stroke { polyline(5f, 12.5f, 10f, 17.5f, 19f, 6.5f) }
-        }
-        val ChevronBackward = VariableSymbol("ChevronBackward") {
-            stroke { polyline(15f, 5f, 8f, 12f, 15f, 19f) }
-        }
-        val ChevronForward = VariableSymbol("ChevronForward") {
-            stroke { polyline(9f, 5f, 16f, 12f, 9f, 19f) }
-        }
-        val Close1 = VariableSymbol("Close1") {
-            stroke {
-                segment(6f, 6f, 18f, 18f)
-                segment(18f, 6f, 6f, 18f)
-            }
-        }
-        val ConnectionSpeed = VariableSymbol("ConnectionSpeed", SymbolCategory.Content) {
-            stroke {
-                moveTo(4f, 16f)
-                arcTo(8f, 8f, 0f, false, true, 20f, 16f)
-                segment(12f, 16f, 16f, 10f)
-            }
-            fill { circle(12f, 16f, 1.2f) }
-        }
-        val Contacts = VariableSymbol("Contacts", SymbolCategory.Content) {
-            stroke {
-                roundedRect(6f, 3.5f, 12f, 17f, 2f)
-                circle(12f, 10f, 2.6f)
-                moveTo(8.5f, 17.5f)
-                curveTo(8.5f, 15.3f, 10f, 14.2f, 12f, 14.2f)
-                curveTo(14f, 14.2f, 15.5f, 15.3f, 15.5f, 17.5f)
-            }
-        }
-        val Cut = VariableSymbol("Cut") {
-            stroke {
-                circle(6.5f, 6.5f, 2.5f)
-                circle(6.5f, 17.5f, 2.5f)
-                segment(8.5f, 8f, 19f, 17.5f)
-                segment(8.5f, 16f, 19f, 6.5f)
-            }
-        }
-        val Delete = VariableSymbol("Delete") {
-            stroke {
-                segment(4f, 7f, 20f, 7f)
-                polyline(9.5f, 7f, 9.5f, 4.5f, 14.5f, 4.5f, 14.5f, 7f)
-                polyline(6f, 7f, 7f, 20f, 17f, 20f, 18f, 7f)
-                segment(10f, 11f, 10.3f, 16.5f)
-                segment(14f, 11f, 13.7f, 16.5f)
-            }
-        }
-        val DeletedApps = VariableSymbol("DeletedApps", SymbolCategory.Content) {
-            stroke {
-                roundedRect(4.5f, 4.5f, 15f, 15f, 3f)
-                segment(9.5f, 9.5f, 14.5f, 14.5f)
-                segment(14.5f, 9.5f, 9.5f, 14.5f)
-            }
-        }
-        val Edit = VariableSymbol("Edit") {
-            stroke {
-                polyline(4f, 20f, 5.2f, 15.8f, 16f, 5f, 19f, 8f, 8.2f, 18.8f, 4f, 20f)
-                close()
-                segment(14f, 7f, 17f, 10f)
-            }
-        }
-        val Error1 = VariableSymbol("Error1") {
-            stroke {
-                circle(12f, 12f, 8.5f)
-                segment(12f, 7.5f, 12f, 13.5f)
-            }
-            fill { circle(12f, 16.8f, 1.1f) }
-        }
-        val ExpandMore2 = VariableSymbol("ExpandMore2") {
-            stroke {
-                polyline(6f, 7f, 12f, 13f, 18f, 7f)
-                polyline(6f, 12f, 12f, 18f, 18f, 12f)
-            }
-        }
-        val Favorites = VariableSymbol("Favorites", SymbolCategory.Content) {
-            stroke { heartPath() }
-        }
-        val FavoritesFill = VariableSymbol("FavoritesFill", SymbolCategory.Content) {
-            fill { heartPath() }
-        }
-        val Filter = VariableSymbol("Filter") {
-            stroke {
-                polyline(4f, 5f, 20f, 5f, 13.8f, 12.2f, 13.8f, 19f, 10.2f, 17f, 10.2f, 12.2f, 4f, 5f)
-                close()
-            }
-        }
-        val Folder = VariableSymbol("Folder", SymbolCategory.Content) {
-            stroke {
-                polyline(
-                    3.5f, 19.5f, 3.5f, 6f, 9f, 6f, 11f, 8.5f,
-                    20.5f, 8.5f, 20.5f, 19.5f, 3.5f, 19.5f,
-                )
-                close()
-            }
-        }
-        val GridView = VariableSymbol("GridView", SymbolCategory.Layout) {
-            stroke {
-                roundedRect(4f, 4f, 7f, 7f, 2f)
-                roundedRect(13f, 4f, 7f, 7f, 2f)
-                roundedRect(4f, 13f, 7f, 7f, 2f)
-                roundedRect(13f, 13f, 7f, 7f, 2f)
-            }
-        }
-        val Hide = VariableSymbol("Hide") {
-            stroke {
-                eyePath()
-                circle(12f, 12f, 3f)
-                segment(5f, 19.5f, 19f, 4.5f)
-            }
-        }
-        val HomeScreen = VariableSymbol("HomeScreen", SymbolCategory.Layout) {
-            stroke {
-                polyline(4.5f, 11f, 12f, 4f, 19.5f, 11f)
-                polyline(6.5f, 9.5f, 6.5f, 20f, 17.5f, 20f, 17.5f, 9.5f)
-                polyline(10f, 20f, 10f, 15f, 14f, 15f, 14f, 20f)
-            }
-        }
-        val HorizontalSplit = VariableSymbol("HorizontalSplit", SymbolCategory.Layout) {
-            stroke {
-                roundedRect(4f, 5f, 16f, 14f, 2f)
-                segment(4f, 12f, 20f, 12f)
-            }
-        }
-        val Info = VariableSymbol("Info") {
-            stroke {
-                circle(12f, 12f, 8.5f)
-                segment(12f, 11f, 12f, 16.5f)
-            }
-            fill { circle(12f, 7.8f, 1.1f) }
-        }
-        val Link = VariableSymbol("Link") {
-            stroke {
-                moveTo(11f, 13f)
-                lineTo(9.2f, 14.8f)
-                arcTo(3.6f, 3.6f, 0f, true, true, 4.2f, 9.8f)
-                lineTo(6f, 8f)
-                moveTo(13f, 11f)
-                lineTo(14.8f, 9.2f)
-                arcTo(3.6f, 3.6f, 0f, true, true, 19.8f, 14.2f)
-                lineTo(18f, 16f)
-                segment(9.5f, 14.5f, 14.5f, 9.5f)
-            }
-        }
-        val Lock = VariableSymbol("Lock") {
-            stroke {
-                roundedRect(5.5f, 10.5f, 13f, 9.5f, 2f)
-                moveTo(8.5f, 10.5f)
-                lineTo(8.5f, 8f)
-                arcTo(3.5f, 3.5f, 0f, false, true, 15.5f, 8f)
-                lineTo(15.5f, 10.5f)
-            }
-            fill { circle(12f, 15f, 1.4f) }
-        }
-        val Log1 = VariableSymbol("Log1", SymbolCategory.Content) {
-            stroke {
-                roundedRect(6f, 3.5f, 12f, 17f, 2f)
-                segment(9f, 8.5f, 15f, 8.5f)
-                segment(9f, 12f, 15f, 12f)
-                segment(9f, 15.5f, 13f, 15.5f)
-            }
-        }
-        val Messages = VariableSymbol("Messages", SymbolCategory.Content) {
-            stroke {
-                roundedRect(4f, 5f, 16f, 11f, 3f)
-                polyline(8f, 16f, 8f, 20f, 13f, 16f)
-            }
-            fill {
-                circle(8.5f, 10.5f, 1f)
-                circle(12f, 10.5f, 1f)
-                circle(15.5f, 10.5f, 1f)
-            }
-        }
-        val More = VariableSymbol("More") {
-            fill {
-                circle(5.5f, 12f, 1.5f)
-                circle(12f, 12f, 1.5f)
-                circle(18.5f, 12f, 1.5f)
-            }
-        }
-        val Movie = VariableSymbol("Movie", SymbolCategory.Content) {
-            stroke {
-                roundedRect(4f, 5f, 16f, 14f, 2f)
-                segment(8f, 5f, 8f, 19f)
-                segment(16f, 5f, 16f, 19f)
-                segment(4f, 9.5f, 8f, 9.5f)
-                segment(4f, 14.5f, 8f, 14.5f)
-                segment(16f, 9.5f, 20f, 9.5f)
-                segment(16f, 14.5f, 20f, 14.5f)
-            }
-        }
-        val NoContent = VariableSymbol("NoContent", SymbolCategory.Content) {
-            stroke {
-                polyline(
-                    4f, 13f, 6.5f, 6f, 17.5f, 6f, 20f, 13f,
-                    20f, 18.5f, 4f, 18.5f, 4f, 13f,
-                )
-                close()
-                polyline(4f, 13f, 8.2f, 13f, 9.5f, 15.2f, 14.5f, 15.2f, 15.8f, 13f, 20f, 13f)
-            }
-        }
-        val NotesFill = VariableSymbol("NotesFill", SymbolCategory.Content) {
-            stroke {
-                polyline(6f, 20.5f, 6f, 3.5f, 14f, 3.5f, 18f, 7.5f, 18f, 20.5f, 6f, 20.5f)
-                close()
-                polyline(14f, 3.5f, 14f, 7.5f, 18f, 7.5f)
-                segment(9f, 12f, 15f, 12f)
-                segment(9f, 15.5f, 13f, 15.5f)
-            }
-            fill {
-                polyline(14f, 3.5f, 14f, 7.5f, 18f, 7.5f)
-                close()
-            }
-        }
-        val Ok = VariableSymbol("Ok") {
-            stroke { polyline(5f, 12.5f, 10f, 17.5f, 19f, 6.5f) }
-        }
-        val Pause = VariableSymbol("Pause", SymbolCategory.Content) {
-            fill {
-                roundedRect(7f, 5f, 3.4f, 14f, 1.7f)
-                roundedRect(13.6f, 5f, 3.4f, 14f, 1.7f)
-            }
-        }
-        val Play = VariableSymbol("Play", SymbolCategory.Content) {
-            fill {
-                polyline(8f, 5.5f, 19f, 12f, 8f, 18.5f)
-                close()
-            }
-        }
-        val Playlist = VariableSymbol("Playlist", SymbolCategory.Content) {
-            stroke {
-                segment(4f, 7f, 13f, 7f)
-                segment(4f, 12f, 13f, 12f)
-                segment(4f, 17f, 10f, 17f)
-            }
-            fill {
-                polyline(15.5f, 14.5f, 20f, 17.5f, 15.5f, 20.5f)
-                close()
-            }
-        }
-        val Profile = VariableSymbol("Profile", SymbolCategory.Content) {
-            stroke {
-                circle(12f, 8f, 3.8f)
-                moveTo(5f, 20f)
-                curveTo(5f, 15.5f, 8f, 14f, 12f, 14f)
-                curveTo(16f, 14f, 19f, 15.5f, 19f, 20f)
-            }
-        }
-        val Promotions = VariableSymbol("Promotions", SymbolCategory.Content) {
-            stroke {
-                polyline(4f, 10f, 4f, 14f, 7f, 14f, 17f, 19f, 17f, 5f, 7f, 10f, 4f, 10f)
-                close()
-                moveTo(19.5f, 9.5f)
-                arcTo(3.5f, 3.5f, 0f, false, true, 19.5f, 14.5f)
-            }
-        }
-        val Recent = VariableSymbol("Recent") {
-            stroke {
-                circle(12f, 12f, 8.5f)
-                polyline(12f, 7.5f, 12f, 12f, 15.5f, 14f)
-            }
-        }
-        val RecentTasks = VariableSymbol("RecentTasks", SymbolCategory.Layout) {
-            stroke {
-                circle(12f, 12f, 8.5f)
-                polyline(12f, 7.5f, 12f, 12f, 15.5f, 14f)
-                polyline(4.5f, 4.5f, 4.5f, 8f, 8f, 8f)
-            }
-        }
-        val Replace = VariableSymbol("Replace") {
-            stroke {
-                segment(5f, 8f, 17f, 8f)
-                polyline(14f, 5f, 17f, 8f, 14f, 11f)
-                segment(19f, 16f, 7f, 16f)
-                polyline(10f, 13f, 7f, 16f, 10f, 19f)
-            }
-        }
-        val Schedule = VariableSymbol("Schedule", SymbolCategory.Content) {
-            stroke {
-                roundedRect(4.5f, 5.5f, 15f, 15f, 2f)
-                segment(4.5f, 10f, 19.5f, 10f)
-                segment(8f, 3.5f, 8f, 7f)
-                segment(16f, 3.5f, 16f, 7f)
-                circle(15.5f, 16f, 3f)
-                polyline(15.5f, 14.2f, 15.5f, 16f, 16.8f, 16.8f)
-            }
-        }
-        val Search = VariableSymbol("Search") {
-            stroke {
-                circle(10.5f, 10.5f, 6.5f)
-                segment(15.5f, 15.5f, 20.5f, 20.5f)
-            }
-        }
-        val Settings = VariableSymbol("Settings", SymbolCategory.Content) {
-            stroke {
-                circle(12f, 12f, 3.2f)
-                segment(12f, 3f, 12f, 5.5f)
-                segment(12f, 18.5f, 12f, 21f)
-                segment(3f, 12f, 5.5f, 12f)
-                segment(18.5f, 12f, 21f, 12f)
-                segment(5.6f, 5.6f, 7.4f, 7.4f)
-                segment(16.6f, 16.6f, 18.4f, 18.4f)
-                segment(18.4f, 5.6f, 16.6f, 7.4f)
-                segment(7.4f, 16.6f, 5.6f, 18.4f)
-            }
-        }
-        val ShortVideo = VariableSymbol("ShortVideo", SymbolCategory.Content) {
-            stroke { roundedRect(7f, 3.5f, 10f, 17f, 2.5f) }
-            fill {
-                polyline(10.5f, 9f, 15.5f, 12f, 10.5f, 15f)
-                close()
-            }
-        }
-        val Show = VariableSymbol("Show") {
-            stroke {
-                eyePath()
-                circle(12f, 12f, 3f)
-            }
-        }
-        val Sort1 = VariableSymbol("Sort1") {
-            stroke {
-                segment(4f, 6f, 14f, 6f)
-                segment(4f, 11f, 11f, 11f)
-                segment(4f, 16f, 8f, 16f)
-                segment(17.5f, 5f, 17.5f, 16f)
-                polyline(14.5f, 13.5f, 17.5f, 16.5f, 20.5f, 13.5f)
-            }
-        }
-        val Sort2 = VariableSymbol("Sort2") {
-            stroke {
-                segment(4f, 6f, 8f, 6f)
-                segment(4f, 11f, 11f, 11f)
-                segment(4f, 16f, 14f, 16f)
-                segment(17.5f, 19f, 17.5f, 8f)
-                polyline(14.5f, 10.5f, 17.5f, 7.5f, 20.5f, 10.5f)
-            }
-        }
-        val Starred = VariableSymbol("Starred", SymbolCategory.Content) {
-            stroke {
-                polyline(
-                    12f, 4f, 14.4f, 9.2f, 20f, 9.8f, 15.9f, 13.6f,
-                    17.2f, 19.2f, 12f, 16.2f, 6.8f, 19.2f, 8.1f, 13.6f,
-                    4f, 9.8f, 9.6f, 9.2f, 12f, 4f,
-                )
-                close()
-            }
-        }
-        val SystemPersonalization = VariableSymbol(
-            "SystemPersonalization",
-            SymbolCategory.Content,
-        ) {
-            stroke {
-                circle(12f, 12f, 8.5f)
-                circle(15f, 15.5f, 2f)
-            }
-            fill {
-                circle(8.5f, 9f, 1.1f)
-                circle(12f, 7.5f, 1.1f)
-                circle(15.5f, 9.5f, 1.1f)
-                circle(9f, 13.5f, 1.1f)
-            }
-        }
-        val SystemUpdate = VariableSymbol("SystemUpdate", SymbolCategory.Content) {
-            stroke {
-                segment(12f, 4f, 12f, 14f)
-                polyline(8.5f, 10.5f, 12f, 14f, 15.5f, 10.5f)
-                polyline(5f, 17f, 5f, 20f, 19f, 20f, 19f, 17f)
-            }
-        }
-        val Tags = VariableSymbol("Tags", SymbolCategory.Content) {
-            stroke {
-                polyline(9f, 4f, 15f, 4f, 22f, 11f, 16f, 17f, 9f, 10f, 9f, 4f)
-                close()
-                polyline(4f, 9f, 11f, 16f, 13.5f, 18.5f)
-            }
-            fill { circle(12.5f, 7.5f, 1.2f) }
-        }
-        val VerticalSplit = VariableSymbol("VerticalSplit", SymbolCategory.Layout) {
-            stroke {
-                roundedRect(4f, 5f, 16f, 14f, 2f)
-                segment(12f, 5f, 12f, 19f)
-            }
-        }
-        val Weeks = VariableSymbol("Weeks", SymbolCategory.Content) {
-            stroke {
-                roundedRect(4.5f, 5.5f, 15f, 15f, 2f)
-                segment(4.5f, 10f, 19.5f, 10f)
-                segment(8f, 3.5f, 8f, 7f)
-                segment(16f, 3.5f, 16f, 7f)
-            }
-            fill {
-                circle(8.5f, 14f, 1f)
-                circle(12f, 14f, 1f)
-                circle(15.5f, 14f, 1f)
-                circle(8.5f, 17.2f, 1f)
-                circle(12f, 17.2f, 1f)
-                circle(15.5f, 17.2f, 1f)
-            }
-        }
-        val Wlan = VariableSymbol("Wlan", SymbolCategory.Content) {
-            stroke {
-                moveTo(9.2f, 15.7f)
-                arcTo(4f, 4f, 0f, false, true, 14.8f, 15.7f)
-                moveTo(6.7f, 13.2f)
-                arcTo(7.5f, 7.5f, 0f, false, true, 17.3f, 13.2f)
-                moveTo(4.2f, 10.7f)
-                arcTo(11f, 11f, 0f, false, true, 19.8f, 10.7f)
-            }
-            fill { circle(12f, 18.5f, 1.3f) }
-        }
+        val AddCircle = VariableSymbol("AddCircle") { Icons.Rounded.Filled.AddCircle }
+        val AppSettings = VariableSymbol("AppSettings", SymbolCategory.Content) { Icons.Rounded.Filled.Tune }
+        val Back = VariableSymbol("Back") { Icons.Rounded.Filled.ArrowBack }
+        val Bookmark = VariableSymbol("Bookmark", SymbolCategory.Content) { Icons.Rounded.Filled.Bookmark }
+        val BookmarkSelected = VariableSymbol("BookmarkSelected", SymbolCategory.Content) { Icons.Rounded.Filled.Bookmark }
+        val Check = VariableSymbol("Check") { Icons.Rounded.Filled.Check }
+        val ChevronBackward = VariableSymbol("ChevronBackward") { Icons.Rounded.Filled.ChevronLeft }
+        val ChevronForward = VariableSymbol("ChevronForward") { Icons.Rounded.Filled.ChevronRight }
+        val Close1 = VariableSymbol("Close1") { Icons.Rounded.Filled.Close }
+        val ConnectionSpeed = VariableSymbol("ConnectionSpeed", SymbolCategory.Content) { Icons.Rounded.Filled.Speed }
+        val Contacts = VariableSymbol("Contacts", SymbolCategory.Content) { Icons.Rounded.Filled.Contacts }
+        val Cut = VariableSymbol("Cut") { Icons.Rounded.Filled.ContentCut }
+        val Delete = VariableSymbol("Delete") { Icons.Rounded.Filled.Delete }
+        val DeletedApps = VariableSymbol("DeletedApps", SymbolCategory.Content) { Icons.Rounded.Filled.DeleteSweep }
+        val Edit = VariableSymbol("Edit") { Icons.Rounded.Filled.Edit }
+        val Error1 = VariableSymbol("Error1") { Icons.Rounded.Filled.Error }
+        val ExpandMore2 = VariableSymbol("ExpandMore2") { Icons.Rounded.Filled.KeyboardDoubleArrowDown }
+        val Favorites = VariableSymbol("Favorites", SymbolCategory.Content) { Icons.Rounded.Filled.Favorite }
+        val FavoritesFill = VariableSymbol("FavoritesFill", SymbolCategory.Content) { Icons.Rounded.Filled.Favorite }
+        val Filter = VariableSymbol("Filter") { Icons.Rounded.Filled.FilterAlt }
+        val Folder = VariableSymbol("Folder", SymbolCategory.Content) { Icons.Rounded.Filled.Folder }
+        val GridView = VariableSymbol("GridView", SymbolCategory.Layout) { Icons.Rounded.Filled.GridView }
+        val Hide = VariableSymbol("Hide") { Icons.Rounded.Filled.VisibilityOff }
+        val HomeScreen = VariableSymbol("HomeScreen", SymbolCategory.Layout) { Icons.Rounded.Filled.Home }
+        val HorizontalSplit = VariableSymbol("HorizontalSplit", SymbolCategory.Layout) { Icons.Rounded.Filled.HorizontalSplit }
+        val Info = VariableSymbol("Info") { Icons.Rounded.Filled.Info }
+        val Link = VariableSymbol("Link") { Icons.Rounded.Filled.Link }
+        val Lock = VariableSymbol("Lock") { Icons.Rounded.Filled.Lock }
+        val Log1 = VariableSymbol("Log1", SymbolCategory.Content) { Icons.Rounded.Filled.Article }
+        val Messages = VariableSymbol("Messages", SymbolCategory.Content) { Icons.Rounded.Filled.Forum }
+        val More = VariableSymbol("More") { Icons.Rounded.Filled.MoreHoriz }
+        val Movie = VariableSymbol("Movie", SymbolCategory.Content) { Icons.Rounded.Filled.Movie }
+        val NoContent = VariableSymbol("NoContent", SymbolCategory.Content) { Icons.Rounded.Filled.Inbox }
+        val NotesFill = VariableSymbol("NotesFill", SymbolCategory.Content) { Icons.Rounded.Filled.Description }
+        val Ok = VariableSymbol("Ok") { Icons.Rounded.Filled.Check }
+        val Pause = VariableSymbol("Pause", SymbolCategory.Content) { Icons.Rounded.Filled.Pause }
+        val Play = VariableSymbol("Play", SymbolCategory.Content) { Icons.Rounded.Filled.PlayArrow }
+        val Playlist = VariableSymbol("Playlist", SymbolCategory.Content) { Icons.Rounded.Filled.PlaylistPlay }
+        val Profile = VariableSymbol("Profile", SymbolCategory.Content) { Icons.Rounded.Filled.Person }
+        val Promotions = VariableSymbol("Promotions", SymbolCategory.Content) { Icons.Rounded.Filled.Campaign }
+        val Recent = VariableSymbol("Recent") { Icons.Rounded.Filled.Schedule }
+        val RecentTasks = VariableSymbol("RecentTasks", SymbolCategory.Layout) { Icons.Rounded.Filled.History }
+        val Replace = VariableSymbol("Replace") { Icons.Rounded.Filled.SwapHoriz }
+        val Schedule = VariableSymbol("Schedule", SymbolCategory.Content) { Icons.Rounded.Filled.CalendarClock }
+        val Search = VariableSymbol("Search") { Icons.Rounded.Filled.Search }
+        val Settings = VariableSymbol("Settings", SymbolCategory.Content) { Icons.Rounded.Filled.Settings }
+        val ShortVideo = VariableSymbol("ShortVideo", SymbolCategory.Content) { Icons.Rounded.Filled.LiveTv }
+        val Show = VariableSymbol("Show") { Icons.Rounded.Filled.Visibility }
+        val Sort1 = VariableSymbol("Sort1") { Icons.Rounded.Filled.Sort }
+        val Sort2 = VariableSymbol("Sort2") { Icons.Rounded.Filled.Sort }
+        val Starred = VariableSymbol("Starred", SymbolCategory.Content) { Icons.Rounded.Filled.Star }
+        val SystemPersonalization = VariableSymbol("SystemPersonalization", SymbolCategory.Content) { Icons.Rounded.Filled.Palette }
+        val SystemUpdate = VariableSymbol("SystemUpdate", SymbolCategory.Content) { Icons.Rounded.Filled.SystemUpdate }
+        val Tags = VariableSymbol("Tags", SymbolCategory.Content) { Icons.Rounded.Filled.Sell }
+        val VerticalSplit = VariableSymbol("VerticalSplit", SymbolCategory.Layout) { Icons.Rounded.Filled.VerticalSplit }
+        val Weeks = VariableSymbol("Weeks", SymbolCategory.Content) { Icons.Rounded.Filled.CalendarMonth }
+        val Wlan = VariableSymbol("Wlan", SymbolCategory.Content) { Icons.Rounded.Filled.Wifi }
     }
-}
-
-internal fun PathBuilder.heartPath() {
-    moveTo(12f, 20f)
-    curveTo(6f, 16f, 4f, 12.5f, 4f, 9.5f)
-    curveTo(4f, 6.5f, 6f, 4.5f, 8.5f, 4.5f)
-    curveTo(10f, 4.5f, 11.3f, 5.3f, 12f, 6.5f)
-    curveTo(12.7f, 5.3f, 14f, 4.5f, 15.5f, 4.5f)
-    curveTo(18f, 4.5f, 20f, 6.5f, 20f, 9.5f)
-    curveTo(20f, 12.5f, 18f, 16f, 12f, 20f)
-    close()
-}
-
-internal fun PathBuilder.eyePath() {
-    moveTo(3f, 12f)
-    curveTo(6f, 6.5f, 9f, 4.8f, 12f, 4.8f)
-    curveTo(15f, 4.8f, 18f, 6.5f, 21f, 12f)
-    curveTo(18f, 17.5f, 15f, 19.2f, 12f, 19.2f)
-    curveTo(9f, 19.2f, 6f, 17.5f, 3f, 12f)
-    close()
 }

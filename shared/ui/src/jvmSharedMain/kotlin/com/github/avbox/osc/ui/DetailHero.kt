@@ -659,8 +659,8 @@ internal fun DetailHeroTopActions(
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(
-                            if (followed) Md3Icons.Symbol.BookmarkSelected
-                            else Md3Icons.Symbol.Bookmark,
+                            // 全实心：选中靠下方 primary 色区分，不靠线框/实心切换
+                            Md3Icons.Symbol.BookmarkSelected,
                         ),
                         contentDescription = stringResource(Res.string.tab_following),
                         tint = if (followed) Md3Theme.colorScheme.primary else Color.White,
@@ -676,7 +676,7 @@ internal fun DetailHeroTopActions(
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(
-                            if (collected) Md3Icons.Symbol.FavoritesFill else Md3Icons.Symbol.Favorites,
+                            Md3Icons.Symbol.FavoritesFill, // 全实心，选中靠 primary 色
                         ),
                         contentDescription = stringResource(
                             if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
@@ -822,7 +822,7 @@ private fun DetailHeroInfoBlock(
                 )
             }
             HeroCircleButton(
-                icon = if (collected) Md3Icons.Symbol.BookmarkSelected else Md3Icons.Symbol.Bookmark,
+                icon = Md3Icons.Symbol.BookmarkSelected, // 全实心，选中靠 tint/容器色
                 contentDescription = stringResource(
                     if (collected) Res.string.detail_uncollect else Res.string.detail_collect,
                 ),

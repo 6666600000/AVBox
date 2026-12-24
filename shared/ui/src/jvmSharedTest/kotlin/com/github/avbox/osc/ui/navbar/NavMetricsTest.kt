@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
 import com.github.avbox.osc.ui.md3host.Md3NavigationRailDefaults
 
 class NavMetricsTest {
@@ -51,15 +50,16 @@ class NavMetricsTest {
     }
 
     @Test
-    fun barCrossDp_matchesOfficialNavigationBarHeight() {
-        assertEquals(
-            Md3NavigationBarDefaults.Height.value.toInt(),
-            NavMetrics.BAR_CROSS_DP,
-        )
+    fun barCrossDp_matchesFloatingToolbarD() {
+        // D 案：胶囊高 64（Floating Toolbar）、底距 16、
+        // 搜索圆钮 56、间距 12；内容底部留白合计 96。
+        assertEquals(64, NavMetrics.BAR_CROSS_DP)
         assertEquals(16, NavMetrics.MARGIN_DP)
-        // 全宽贴边横栏预留 = MD3 栏高 80，无悬浮边距。
-        assertEquals(0, NavMetrics.BOTTOM_MARGIN_DP)
+        assertEquals(16, NavMetrics.BOTTOM_MARGIN_DP)
+        assertEquals(56, NavMetrics.SEARCH_BUTTON_DP)
+        assertEquals(12, NavMetrics.SEARCH_GAP_DP)
         assertEquals(80, NavMetrics.FLOATING_OVERLAY_DP)
+        assertEquals(96, NavMetrics.CONTENT_BOTTOM_RESERVE_DP)
     }
 
     @Test

@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import com.github.avbox.osc.ui.RatingBadge
 import com.github.avbox.osc.ui.platform.screenHeightDp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -184,7 +185,7 @@ fun HeroSpotlight(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 88.dp, bottom = 20.dp),
+                .padding(start = 16.dp, end = 88.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
@@ -219,8 +220,8 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     val logo = logoPath
     if (!logo.isNullOrEmpty()) {
         var logoAspect by remember(logo) { mutableStateOf(3f) }
-        val logoWidth = kotlin.math.sqrt(220f * 64f * logoAspect).coerceIn(140f, 260f)
-        val logoHeight = (logoWidth / logoAspect).coerceIn(36f, 72f)
+        val logoWidth = kotlin.math.sqrt(200f * 56f * logoAspect).coerceIn(128f, 220f)
+        val logoHeight = (logoWidth / logoAspect).coerceIn(32f, 56f)
         AsyncImage(
             model = TmdbImages.logoUrl(logo),
             contentDescription = video.name,
@@ -238,7 +239,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = Md3Theme.textStyles.section,
+            style = Md3Theme.textStyles.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -254,7 +255,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     }
     if (tmdbRating > 0.0 || !noteRating.isNullOrBlank()) {
         Row(
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier.padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -302,7 +303,7 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 10.dp),
+            .padding(top = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -310,8 +311,8 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
             val active = index == selected
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 3.dp)
-                    .size(width = if (active) 18.dp else 6.dp, height = 6.dp)
+                    .padding(horizontal = 4.dp)
+                    .size(width = if (active) 16.dp else 6.dp, height = 6.dp)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(
                         if (active) {

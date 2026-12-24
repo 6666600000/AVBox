@@ -3,9 +3,10 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// hero 高度回原版 0.58 屏高（2026-12-23 用户拍板：只回高度，
-// B 案种子色晕延入内容区淡至 surface 保留，消除 hero 底边硬分界）。
-private const val HERO_SPOTLIGHT_HEIGHT_RATIO = 0.58f
+// hero B 案加长（2026-12-24 用户选定）：0.49 屏高，393×852dp
+// 机型约 417dp。竖版海报（2:3）进卡可见量由约 54% 提到约 78%，
+// 裁剪仍横向居中、纵向偏上 35%（BiasAlignment(0,-0.30)）。
+private const val HERO_SPOTLIGHT_HEIGHT_RATIO = 0.49f
 
 val HeroSpotlightFadeStops = arrayOf(
     0.45f to 0f,
@@ -17,11 +18,11 @@ val HeroSpotlightFadeStops = arrayOf(
     1f to 1f,
 )
 
-// 钳制回原版 360–560dp：短屏（横屏高约 400dp）hero 取下限
-// 360dp 占屏高约九成，长屏上限不让 hero 占比失控。
-private val HeroSpotlightMinHeight = 360.dp
+// 钳制 240–480dp：下限与加长前一致，横屏/小屏（屏高约 400dp）
+// 仍取 240dp 不多占屏；上限防平板长屏 hero 过高挤掉分区露出。
+private val HeroSpotlightMinHeight = 240.dp
 
-private val HeroSpotlightMaxHeight = 560.dp
+private val HeroSpotlightMaxHeight = 480.dp
 
 fun heroSpotlightHeight(screenHeightDp: Int): Dp =
     (screenHeightDp * HERO_SPOTLIGHT_HEIGHT_RATIO).dp

@@ -10,11 +10,13 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.avbox.osc.R
@@ -60,6 +63,7 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.HeroSpotlight
+import com.github.avbox.osc.ui.components.heroSpotlightHeight
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.LoadStateBox
@@ -68,7 +72,6 @@ import com.github.avbox.osc.ui.components.PosterGridSkeleton
 import com.github.avbox.osc.ui.components.PosterRowSkeleton
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.SearchField
-import com.github.avbox.osc.ui.components.SearchSettingsSheet
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -81,7 +84,6 @@ import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
 import com.github.avbox.osc.ui.page.jumpToSearch
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
-import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Button
@@ -123,7 +125,6 @@ fun HomePage(
     val rec by vm.rec.collectAsStateWithLifecycle()
     val partitions by vm.partitions.collectAsStateWithLifecycle()
     val sorts by vm.sorts.collectAsStateWithLifecycle()
-    val activeSortId by vm.activeSortId.collectAsStateWithLifecycle()
     val vodMenu = rememberVodCardMenuState(
         lookupCollected = vm::isVideoCollected,
         onCollectToggle = vm::toggleVideoCollect,
@@ -133,8 +134,6 @@ fun HomePage(
 
     val pageLoading by vm.pageLoading.collectAsStateWithLifecycle()
     val sortLoadFailed by vm.sortLoadFailed.collectAsStateWithLifecycle()
-    val homeLayout by vm.homeLayout.collectAsStateWithLifecycle()
-    LaunchedEffect(homeLayout) { vm.onLayoutChanged() }
     LaunchedEffect(vm) {
         vm.pageErrorEvents.collect { msg ->
             PlatformToast.show(msg, true)
@@ -150,14 +149,14 @@ fun HomePage(
 
     var showSourceSheet by remember { mutableStateOf(false) }
     var showConfigMenu by remember { mutableStateOf(false) }
-    var showSearchSettings by remember { mutableStateOf(false) }
     val subscribes by vm.subscribeItems.collectAsStateWithLifecycle()
     val activeSubscribeIndex by vm.activeSubscribeIndex.collectAsStateWithLifecycle()
     val surfaceColor = Md3Theme.colorScheme.surface
 
         // 首页 A 规范版头：SearchBar 56 全宽（尾随换配置钮）
-        // + 站点/换配置 AssistChip 行，去顶栏悬浮胶囊与大圆钮；
-        // 搜索设置入口保留为第三 chip（功能不丢）。
+        // + 站点/换配置 AssistChip 行，去顶栏悬浮胶囊与大圆钮。
+        // 「首页和搜索」入口已删（2026-12-24）：精准/站点选择
+        // 迁搜索页，海报样式分段删除、首页固定沉浸。
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -176,7 +175,6 @@ fun HomePage(
                     vm.refreshSubscribes()
                     showConfigMenu = true
                 },
-                onOpenSearchSettings = { showSearchSettings = true },
                 configMenu = {
                     AnchoredMenu(
                         expanded = showConfigMenu,
@@ -184,7 +182,7 @@ fun HomePage(
                         sizing = Md3MenuSizing(),
                         horizontalAlignment = Alignment.End,
                     ) {
-                        Column(modifier = Modifier.width(280.dp)) {
+                        Column(modifier = Modifier.width(260.dp)) {
                             if (subscribes.isEmpty()) {
                                 Md3MenuItem(
                                     text = stringResource(Res.string.config_empty_subscribe),
@@ -248,50 +246,18 @@ fun HomePage(
                     modifier = Modifier.fillMaxSize(),
                 )
                 else -> {
-                if (homeLayout == HomeLayout.Vertical) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        ProvideTmdbPosterLookup(vm) {
-                            HomeGridLayout(
-                                onPullRefresh = { vm.reload() },
-                                sorts = sorts,
-                                partitions = partitions,
-                                activeSortId = activeSortId,
-                                sortLoadFailed = sortLoadFailed,
-                                sourceKey = currentSource?.key,
-                                topPadding = topPad,
-                                contentPadding = contentPadding,
-                                onCardClick = { video -> handleCardClick(vm, video, context) },
-                                onCardLongClick = { video -> vodMenu.show(video) },
-                                onSelectSort = { vm.ensureLoaded(it) },
-                                onApplyFilter = { sortId, selection ->
-                                    vm.partitions.value.firstOrNull { it.sort.id.orEmpty() == sortId }
-                                        ?.let { vm.applyFilter(it, selection) }
-                                },
-                                onRetrySort = { vm.retrySort() },
-                                onRetryPartition = { sortId ->
-                                    vm.partitions.value.firstOrNull { it.sort.id.orEmpty() == sortId }
-                                        ?.let { vm.retryPartition(it) }
-                                },
-                                onLoadMore = { sortId ->
-                                    vm.partitions.value.firstOrNull { it.sort.id.orEmpty() == sortId }
-                                        ?.let { vm.loadMorePartition(it) }
-                                },
-                            )
-                        }
-                    }
-                } else OfficialPullToRefresh(
+                OfficialPullToRefresh(
                     // reload 后整页切 loading 态，刷新头不驻留，
                     // isRefreshing 恒 false 同旧 dragPullRefresh。
                     isRefreshing = false,
                     onRefresh = { vm.reload() },
-                    // 顶端钳制：下拉不推 hero、不露 backdrop 空档。
-                    clampContent = true,
+                    // 下拉内容不位移，指示器浮层（见 PullRefresh）。
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = topPad),
                 ) {
                 LazyColumn(
                     state = listState,
-                    // 关系统 overscroll 拉伸，顶端下拉只走钳制刷新。
+                    // 关系统 overscroll 拉伸，顶端下拉只走浮层指示刷新。
                     overscrollEffect = null,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
@@ -310,8 +276,7 @@ fun HomePage(
                                         onBackdropSeed = {},
                                         onPosterPic = {},
                                         onCardClick = { video -> handleCardClick(vm, video, context) },
-                                        cardHeight = (screenHeightDp * 0.34f).dp
-                                            .coerceIn(240.dp, 340.dp),
+                                        cardHeight = heroSpotlightHeight(screenHeightDp),
                                         modifier = Modifier.padding(
                                             start = 16.dp,
                                             end = 16.dp,
@@ -321,14 +286,16 @@ fun HomePage(
                                 }
                             }
                             rec.state == HomePartitionState.Loading -> {
-                                // 海报骨架占 Hero 位防锚点漂移。
+                                // 骨架占满 Hero 槽防跳位：卡宽按槽高
+                                // 反推（海报 2:3 + 标题条 22），横距只
+                                // 由调用方 16 承接，骨架内不再叠一层。
+                                val heroSlotHeight = heroSpotlightHeight(screenHeightDp)
                                 PosterRowSkeleton(
+                                    cardWidth = (heroSlotHeight - 22.dp) * 2f / 3f,
+                                    horizontalPadding = 0.dp,
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(
-                                            (screenHeightDp * 0.34f).dp
-                                                .coerceIn(240.dp, 340.dp),
-                                        )
+                                        .height(heroSlotHeight)
                                         .padding(start = 16.dp, end = 16.dp, top = 8.dp),
                                 )
                             }
@@ -336,10 +303,7 @@ fun HomePage(
                                 Box(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(
-                                            (screenHeightDp * 0.34f).dp
-                                                .coerceIn(240.dp, 340.dp),
-                                        )
+                                        .height(heroSpotlightHeight(screenHeightDp))
                                         .padding(start = 16.dp, end = 16.dp, top = 8.dp)
                                         .clip(RoundedCornerShape(28.dp))
                                         .background(Md3Theme.colorScheme.surfaceContainer),
@@ -364,7 +328,6 @@ fun HomePage(
                         HomeCategoryChips(
                             sorts = sorts,
                             onOpenSort = { sort -> PartitionListActivity.startForPartition(context, sort) },
-                            modifier = Modifier.padding(start = navStart),
                         )
                     }
                     if (rec.state != HomePartitionState.Empty &&
@@ -380,7 +343,6 @@ fun HomePage(
                                     onLoadMore = {},
                                     onCardClick = { video -> handleCardClick(vm, video, context) },
                                     onCardLongClick = { video -> vodMenu.show(video) },
-                                    modifier = Modifier.padding(start = navStart),
                                 )
                             }
                         }
@@ -394,9 +356,8 @@ fun HomePage(
                                 retryText = stringResource(Res.string.common_retry),
                                 errorIcon = Md3Icons.Symbol.Error1,
                                 onRetry = { vm.retrySort() },
-                                modifier = Modifier
-                                    .fillParentMaxWidth()
-                                    .padding(start = navStart),
+                                compact = true,
+                                modifier = Modifier.fillParentMaxWidth(),
                             )
                         }
                     }
@@ -413,7 +374,6 @@ fun HomePage(
                                     PartitionListActivity.startForPartition(context, p.sort)
                                 },
                                 onRetry = { vm.retryPartition(p) },
-                                modifier = Modifier.padding(start = navStart),
                             )
                         }
                     }
@@ -478,6 +438,7 @@ fun HomePage(
                             errorText = "",
                             retryText = "",
                             emptyIcon = Md3Icons.Symbol.NoContent,
+                            compact = true,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp),
@@ -527,20 +488,6 @@ fun HomePage(
         }
     }
 
-    if (showSearchSettings) {
-        val searchSources by vm.searchSources.collectAsStateWithLifecycle()
-        val searchSettings by vm.searchSettings.collectAsStateWithLifecycle()
-        SearchSettingsSheet(
-            sources = searchSources.sources,
-            selected = searchSources.pickedKeys,
-            onApplySelection = { vm.applySourceSelection(it) },
-            exactMatch = searchSettings.exactMatch,
-            onExactMatchChange = vm::setExactMatch,
-            homeLayout = homeLayout,
-            onHomeLayoutChange = vm::setHomeLayout,
-            onDismiss = { showSearchSettings = false },
-        )
-    }
 
     val menuContext = LocalContext.current
     VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
@@ -560,7 +507,6 @@ private fun PartitionSection(
     onCardLongClick: (Movie.Video) -> Unit,
     onOpenAll: (() -> Unit)? = null,
     onRetry: (() -> Unit)? = null,
-    cardWidth: Dp = 110.dp,
     modifier: Modifier = Modifier,
 ) {
     // B 案：分区不带不透明底，种子色晕由 backdrop 延入内容区
@@ -569,13 +515,18 @@ private fun PartitionSection(
     // 对齐层次：分区上距 16dp，标题/卡首张左 inset
     // 统一 16dp 一条线，「全部」右 inset 同为 16dp；
     // 卡剧名居中卡宽（VodCard Stacked）。
-    Column(modifier = modifier.padding(top = 16.dp)) {
+    BoxWithConstraints(modifier = modifier.padding(top = 16.dp)) {
+    // 卡宽随屏宽适配：三张整露（左右 16 + 卡距 12x2），
+    // 窄屏下限 96、宽屏上限 128 后露 peek。
+    val cardWidth = ((maxWidth - 32.dp - 24.dp) / 3f).coerceIn(96.dp, 128.dp)
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // 底距 8→12：「全部」胶囊阴影下扩预留，避免影尾
-                // 被下方海报卡盖切。
-                .padding(end = 16.dp, bottom = 8.dp),
+                // end 4 + TextButton 横内距 12 = 文字右缘 16，
+                // 与卡右缘/标题左 16 同线；bottom 4 使标题
+                // 到卡视觉距约 10（行高由 40 按钮承接）。
+                .padding(end = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 分区标题 title4 18sp Bold onBackground，与分类
@@ -610,6 +561,7 @@ private fun PartitionSection(
                 emptyText = stringResource(Res.string.common_empty_content),
                 errorText = "",
                 retryText = "",
+                compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
@@ -621,6 +573,7 @@ private fun PartitionSection(
                 errorText = stringResource(Res.string.common_load_failed_network),
                 retryText = stringResource(Res.string.common_retry),
                 onRetry = onRetry,
+                compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
@@ -642,7 +595,7 @@ private fun PartitionSection(
                             onLongClick = { onCardLongClick(video) },
                             modifier = Modifier.width(cardWidth),
                             style = VodCardStyle.Stacked,
-                            cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
+                            cornerRadius = 28.dp,
                         )
                     }
                     item(key = "more_$title") {
@@ -651,6 +604,7 @@ private fun PartitionSection(
                 }
             }
         }
+    }
     }
 }
 
@@ -661,18 +615,18 @@ private fun HomeCategoryChips(
     modifier: Modifier = Modifier,
 ) {
     if (sorts.isEmpty()) return
-    // A 版分类行：FilterChip 32 带勾（首项选中态），
-    // 去「全部分类」小标题字阶倒挂。
+    // 分类行 AssistChip 32：点按跳分区列表页，无选中
+    // 语义，不带勾不染选中色（原首项假选中已删）。
     LazyRow(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.padding(top = 16.dp),
     ) {
-        itemsIndexed(sorts) { index, sort ->
+        items(sorts) { sort ->
             Md3Chip(
                 label = sort.name ?: "",
-                selected = index == 0,
-                selectable = true,
+                selected = false,
+                selectable = false,
                 capsule = false,
                 onClick = { onOpenSort(sort) },
             )
@@ -686,12 +640,13 @@ private fun HomeCapsule(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 分区「全部」MD3 TextButton（primary 文字，触控 48）。
+    // 分区「全部」MD3 TextButton（primary 文字）。
     TextButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
-        minHeight = 48.dp,
+        // MD3 TextButton 高 40，触控由 M3 最小交互尺寸扩到 48。
+        minHeight = 40.dp,
     )
 }
 
@@ -710,7 +665,6 @@ private fun HomeHeader(
     onSearch: () -> Unit,
     onOpenSource: () -> Unit,
     onSwitchConfig: () -> Unit,
-    onOpenSearchSettings: () -> Unit,
     configMenu: @Composable () -> Unit,
 ) {
     val colors = Md3Theme.colorScheme
@@ -724,37 +678,47 @@ private fun HomeHeader(
                 end = 16.dp,
             ),
     ) {
+        // 搜索入口与尾随换配置钮为同级可点区，不嵌套：
+        // 左区整块 Role.Button 进搜索页，右钮独立语义。
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(SearchBarDefaults.InputFieldMinHeight)
                 .clip(CircleShape)
                 .background(colors.surfaceContainerHigh)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClick = onSearch,
-                )
-                .padding(start = 16.dp, end = 4.dp),
+                .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = stringResource(Res.string.search_field_hint) +
-                    " · " + sourceName,
-                style = Md3Theme.textStyles.bodyLarge,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                        onClick = onSearch,
+                    )
+                    .padding(start = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = stringResource(Res.string.search_field_hint) +
+                        " · " + sourceName,
+                    style = Md3Theme.textStyles.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
             IconButton(onClick = onSwitchConfig) {
                 Icon(
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Replace),
@@ -787,13 +751,14 @@ private fun HomeHeader(
                         Icon(
                             painter = rememberSymbolPainter(
                                 Md3Icons.Symbol.ChevronForward,
+                                defaultSize = 18.dp,
                             ),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = colors.surfaceContainerLow,
+                        containerColor = colors.surfaceContainer,
                         labelColor = colors.onSurface,
                         trailingIconContentColor = colors.onSurfaceVariant,
                     ),
@@ -812,40 +777,13 @@ private fun HomeHeader(
                     },
                     leadingIcon = {
                         Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.Replace),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Replace, defaultSize = 18.dp),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = colors.surfaceContainerLow,
-                        labelColor = colors.onSurface,
-                        leadingIconContentColor = colors.onSurfaceVariant,
-                    ),
-                    border = null,
-                )
-                }
-                item {
-                AssistChip(
-                    onClick = onOpenSearchSettings,
-                    label = {
-                        Text(
-                            text = stringResource(
-                                Res.string.home_search_settings_title,
-                            ),
-                            style = Md3Theme.textStyles.labelLarge,
-                            maxLines = 1,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.More),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = colors.surfaceContainerLow,
+                        containerColor = colors.surfaceContainer,
                         labelColor = colors.onSurface,
                         leadingIconContentColor = colors.onSurfaceVariant,
                     ),

@@ -66,6 +66,8 @@ fun LoadStateBox(
     emptyIcon: VariableSymbol? = null,
     emptyAction: (@Composable () -> Unit)? = null,
     errorIcon: VariableSymbol? = null,
+    /** 行内紧凑档（分区空/错误）：cookie 56、图标 24、titleMedium。 */
+    compact: Boolean = false,
     emptySupportingText: String? = null,
     errorSupportingText: String? = null,
     loadingContent: @Composable () -> Unit = {
@@ -82,6 +84,7 @@ fun LoadStateBox(
                 supporting = emptySupportingText,
                 isError = false,
                 action = emptyAction,
+                compact = compact,
             )
 
             is LoadState.Error -> StateColumn(
@@ -93,6 +96,7 @@ fun LoadStateBox(
                 action = onRetry?.let { retry ->
                     { LoadStateActionButton(text = retryText, onClick = retry) }
                 },
+                compact = compact,
             )
         }
     }
@@ -105,16 +109,21 @@ private fun StateColumn(
     supporting: String?,
     isError: Boolean,
     action: (@Composable () -> Unit)?,
+    compact: Boolean = false,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
     ) {
-        EmptyIconBadge(icon, isError)
+        EmptyIconBadge(icon, isError, compact)
         Text(
             text = headline,
-            style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+            style = if (compact) {
+                androidx.compose.material3.MaterialTheme.typography.titleMedium
+            } else {
+                androidx.compose.material3.MaterialTheme.typography.titleLarge
+            },
             color = Md3Theme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp),
@@ -136,7 +145,7 @@ private fun StateColumn(
 }
 
 @Composable
-private fun EmptyIconBadge(icon: VariableSymbol, isError: Boolean) {
+private fun EmptyIconBadge(icon: VariableSymbol, isError: Boolean, compact: Boolean = false) {
     val appear = remember { Animatable(0f) }
     val fade = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -154,7 +163,7 @@ private fun EmptyIconBadge(icon: VariableSymbol, isError: Boolean) {
         Md3Theme.colorScheme.onSecondaryContainer
     }
     CookieBadge(
-        size = EmptyIconContainerSize,
+        size = if (compact) 56.dp else EmptyIconContainerSize,
         containerColor = containerColor,
         modifier = Modifier.graphicsLayer {
             val scale = EmptyIconEnterScale + (1f - EmptyIconEnterScale) * appear.value
@@ -164,10 +173,14 @@ private fun EmptyIconBadge(icon: VariableSymbol, isError: Boolean) {
         },
     ) {
         Icon(
-            painter = rememberSymbolPainter(icon, weight = SymbolWeights.Max),
+            painter = rememberSymbolPainter(
+                icon,
+                weight = SymbolWeights.Max,
+                defaultSize = if (compact) 24.dp else EmptyIconSize,
+            ),
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(EmptyIconSize),
+            modifier = Modifier.size(if (compact) 24.dp else EmptyIconSize),
         )
     }
 }

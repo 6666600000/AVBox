@@ -24,6 +24,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.SearchField
+import com.github.avbox.osc.ui.components.SearchSettingsSheet
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
@@ -96,6 +97,8 @@ fun SearchScreen(
         onCollectToggle = vm::toggleVideoCollect,
     )
     val resultLayout by vm.resultLayout.collectAsState()
+    val searchSources by vm.searchSources.collectAsState()
+    var showSitesSheet by remember { mutableStateOf(false) }
     val incognito by vm.incognito.collectAsState()
 
     LaunchedEffect(query) {
@@ -221,6 +224,13 @@ fun SearchScreen(
                     },
                     resultLayout = resultLayout,
                     onSelectLayout = vm::setResultLayout,
+                    sitesSelected = searchSources.pickedKeys.size,
+                    sitesTotal = searchSources.sources.size,
+                    onOpenSites = {
+                        focusManager.clearFocus()
+                        hideIme(activity)
+                        showSitesSheet = true
+                    },
                     onSearch = { submit(it) },
                     onClearHistory = { vm.clearSearchHistory() },
                     onRemoveHistory = { word -> vm.removeSearchHistory(word) },
@@ -251,6 +261,9 @@ fun SearchScreen(
                             },
                             resultLayout = resultLayout,
                             onSelectLayout = vm::setResultLayout,
+                            sitesSelected = searchSources.pickedKeys.size,
+                            sitesTotal = searchSources.sources.size,
+                            onOpenSites = { showSitesSheet = true },
                             onSearch = { submit(it) },
                             onClearHistory = { vm.clearSearchHistory() },
                             onRemoveHistory = { word -> vm.removeSearchHistory(word) },
@@ -272,6 +285,9 @@ fun SearchScreen(
                             },
                             resultLayout = resultLayout,
                             onSelectLayout = vm::setResultLayout,
+                            sitesSelected = searchSources.pickedKeys.size,
+                            sitesTotal = searchSources.sources.size,
+                            onOpenSites = { showSitesSheet = true },
                         )
                         OfficialPullToRefresh(
                             isRefreshing = false,
@@ -321,6 +337,20 @@ fun SearchScreen(
                 }
             }
         }
+    }
+
+    if (showSitesSheet) {
+        SearchSettingsSheet(
+            sources = searchSources.sources,
+            selected = searchSources.pickedKeys,
+            onApplySelection = { vm.applySourceSelection(it) },
+            exactMatch = exactMatch,
+            onExactMatchChange = { value ->
+                selectedSource = null
+                vm.setExactMatch(value)
+            },
+            onDismiss = { showSitesSheet = false },
+        )
     }
 
     val menuContext = LocalContext.current

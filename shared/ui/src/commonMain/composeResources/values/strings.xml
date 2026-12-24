@@ -131,8 +131,7 @@
     <string name="home_all_categories">全部分类</string>
 
     <string name="search_settings">搜索设置</string>
-    <string name="home_search_settings_title">首页和搜索</string>
-    <string name="search_no_site">未选择搜索站点，请到首页「搜索设置」里勾选</string>
+    <string name="search_no_site">未选择搜索站点，点上方「搜索站点」勾选</string>
     <string name="search_history">搜索历史</string>
     <string name="search_history_clear">清空搜索历史</string>
     <string name="search_history_empty">暂无搜索历史</string>
@@ -361,9 +360,6 @@
     <string name="theme_initial_color">初始颜色</string>
     <string name="theme_current_color">当前颜色</string>
 
-    <string name="search_home_poster">海报样式</string>
-    <string name="search_layout_horizontal">沉浸</string>
-    <string name="search_layout_vertical">普通</string>
     <string name="search_result_layout_horizontal">卡片视图</string>
     <string name="search_result_layout_vertical">列表视图</string>
     <string name="search_exact">精准搜索</string>

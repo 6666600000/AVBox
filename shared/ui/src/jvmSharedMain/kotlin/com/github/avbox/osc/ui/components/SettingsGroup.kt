@@ -487,7 +487,7 @@ fun SettingsIconBadge(
     tint: Color? = null,
 ) {
     SettingsIconBadgeBox(
-        // 徽章图标全站统一实心档 SymbolWeights.Max（700），
+        // 徽章图标全站实心（字重轴已失效，Max 仅保留签名），
         // 不再各字形默认字重混排（线性/实心观感不一）。
         rememberSymbolPainter(icon, weight = SymbolWeights.Max),
         contentDescription,

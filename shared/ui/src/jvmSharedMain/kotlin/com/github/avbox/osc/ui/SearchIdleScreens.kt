@@ -58,6 +58,9 @@ fun SearchIdleContent(
     onExactMatchChange: (Boolean) -> Unit,
     resultLayout: SearchLayout,
     onSelectLayout: (SearchLayout) -> Unit,
+    sitesSelected: Int,
+    sitesTotal: Int,
+    onOpenSites: () -> Unit,
     onSearch: (String) -> Unit,
     onClearHistory: () -> Unit,
     onRemoveHistory: (String) -> Unit,
@@ -75,6 +78,9 @@ fun SearchIdleContent(
             onExactMatchChange = onExactMatchChange,
             resultLayout = resultLayout,
             onSelectLayout = onSelectLayout,
+            sitesSelected = sitesSelected,
+            sitesTotal = sitesTotal,
+            onOpenSites = onOpenSites,
         )
         if (typing && suggest.isNotEmpty()) {
             SearchSectionTitle(
