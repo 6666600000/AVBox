@@ -79,7 +79,7 @@ import kotlin.math.sin
 
 private var splashShownInProcess = false
 
-private const val SPLASH_DURATION_MS = 1800f
+private const val SPLASH_DURATION_MS = 2400f
 
 /** 入场相位：delay 后 1s 内 cubic ease-out（HTML sp-in）。 */
 private fun enterPhase(elapsedMs: Float, delayMs: Float): Float {
@@ -146,7 +146,7 @@ fun SplashOverlay() {
 
     val versionName = remember { DefaultConfig.appVersionName(context)?.takeIf { it.isNotBlank() } }
     val ms = elapsed.value
-    // 末段 180ms 淡出（总时长不延长）。
+    // 末段 180ms 淡出（总时长 2.4s，多出的 0.6s 给图标浮动）。
     val fadeOut = 1f - ((ms - (SPLASH_DURATION_MS - 180f)) / 180f).coerceIn(0f, 1f)
     val fontScale = LocalDensity.current.fontScale
 
