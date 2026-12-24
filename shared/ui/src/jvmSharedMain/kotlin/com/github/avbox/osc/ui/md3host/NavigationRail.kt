@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -250,7 +249,7 @@ internal fun WideRailItem(
                 .fillMaxWidth()
                 .height(NavigationRailDefaults.ItemHeight)
                 .padding(horizontal = 12.dp)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(CircleShape)
                 .background(if (selected) indicatorColor else Color.Transparent)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -303,7 +302,7 @@ internal fun WideRailItem(
                 modifier = Modifier
                     .width(NavigationRailDefaults.IndicatorWidth)
                     .height(NavigationRailDefaults.IndicatorHeight)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(CircleShape)
                     .background(if (selected) indicatorColor else Color.Transparent)
                     .indication(interaction, ripple()),
                 contentAlignment = Alignment.Center,

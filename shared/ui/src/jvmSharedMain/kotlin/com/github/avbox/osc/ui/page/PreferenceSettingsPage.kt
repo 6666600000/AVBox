@@ -1,9 +1,7 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +24,7 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
+import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -40,9 +39,6 @@ import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.SliderDefaults
-import com.github.avbox.osc.ui.md3.SliderPreference
 import com.github.avbox.osc.ui.md3.Text
 
 @Composable
@@ -218,7 +214,7 @@ fun PreferenceSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    PreferenceSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_long_press_speed),
                         value = sliderSpeed.toFloat(),
                         valueText = "${sliderSpeed}x",
@@ -235,7 +231,7 @@ fun PreferenceSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    PreferenceSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_buffer_time),
                         value = sliderBuffer.toFloat(),
                         valueText = "${sliderBuffer}x",
@@ -252,7 +248,7 @@ fun PreferenceSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.LAST) {
-                    PreferenceSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_search_threads),
                         value = sliderThreads.toFloat(),
                         valueText = "$sliderThreads",
@@ -261,7 +257,7 @@ fun PreferenceSettingsScreen(
                         valueRange = 16f..64f,
                         steps = 2,
                         onValueChange = { sliderThreads = ((it - 16) / 16).roundToInt() * 16 + 16 },
-                        last = true,
+                        lastInGroup = true,
                         onValueChangeFinished = {
                             if (sliderThreads != search.searchThreads) {
                                 onSearchThreadsChange(sliderThreads)
@@ -289,75 +285,5 @@ private fun CollectColumnsRow(columns: Int, onSelect: (Int) -> Unit) {
         options = options,
         selectedIndex = selectedIndex,
         onSelect = { idx -> onSelect(if (idx == 0) 3 else 2) },
-    )
-}
-
-/**
- * 滑杆行（⑬）：本页滑杆无依赖开关、恒启用；仍直用库组件
- * SliderPreference 以便值区 tnum + 轨下 min/max 端点标签
- * 与其他设置页统一（SettingsSliderRow 无此槽位）。触觉/内距
- * 与封装一致。理想归宿是 SettingsGroup.kt 封装补
- * enabled/端点/tnum 后本页回切（见汇报）。
- */
-@Composable
-private fun PreferenceSliderRow(
-    title: String,
-    value: Float,
-    valueText: String,
-    minText: String,
-    maxText: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    last: Boolean = false,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-) {
-    Column {
-        SliderPreference(
-            value = value,
-            onValueChange = onValueChange,
-            title = title,
-            endActions = {
-                Text(
-                    text = valueText,
-                    style = Md3Theme.textStyles.bodyMedium.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                )
-            },
-            valueRange = valueRange,
-            steps = steps,
-            onValueChangeFinished = onValueChangeFinished,
-            hapticEffect = if (steps > 0) {
-                SliderDefaults.SliderHapticEffect.Step
-            } else {
-                SliderDefaults.DefaultHapticEffect
-            },
-            insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 2.dp,
-                    bottom = if (last) 16.dp else 12.dp,
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            PreferenceSliderEndpointText(minText)
-            PreferenceSliderEndpointText(maxText)
-        }
-    }
-}
-
-@Composable
-private fun PreferenceSliderEndpointText(text: String) {
-    Text(
-        text = text,
-        style = Md3Theme.textStyles.labelSmall.copy(fontFeatureSettings = "tnum"),
-        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
     )
 }

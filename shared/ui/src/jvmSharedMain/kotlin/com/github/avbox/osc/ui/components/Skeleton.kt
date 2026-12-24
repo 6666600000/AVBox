@@ -165,7 +165,7 @@ fun RowListSkeleton(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(Md3Theme.shapes.extraLarge)
                     .background(Md3Theme.colorScheme.surfaceContainer)
                     .padding(16.dp),
             ) {
@@ -209,7 +209,7 @@ fun HeroSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier
             .alpha(skeletonAlpha())
             .semantics { contentDescription = "Loading" }
-            .clip(RoundedCornerShape(28.dp))
+            .clip(Md3Theme.shapes.extraLarge)
             .background(Md3Theme.colorScheme.surfaceContainerHigh),
     ) {
         Column(

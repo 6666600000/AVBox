@@ -117,7 +117,7 @@ fun HeroSpotlight(
         modifier = Modifier
             .fillMaxWidth()
             .height(heroHeight)
-            .clip(RoundedCornerShape(28.dp)),
+            .clip(Md3Theme.shapes.extraLarge),
     ) {
         HorizontalPager(
             state = pagerState,

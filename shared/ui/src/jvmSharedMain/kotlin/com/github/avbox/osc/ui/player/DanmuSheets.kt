@@ -46,7 +46,7 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
         isScrollable = true,
     ) {
         val dismissThen = LocalPlayerSheetDismissThen.current
-        SheetPanel(width = PlayerPanelWidth.Medium) {
+        PlayerSheetPanel(width = PlayerPanelWidth.Medium) {
             val settings = sheet.settings()
             var open by remember { mutableStateOf(settings.open) }
             var colorIdx by remember { mutableIntStateOf(if (settings.randomColor) 1 else 0) }
@@ -97,7 +97,7 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
                 )
             }
                 SheetLabelRow(stringResource(Res.string.danmu_color)) {
-                    SheetChipRow(
+                    SheetButtonRow(
                         listOf(
                             stringResource(Res.string.common_default),
                             stringResource(Res.string.danmu_color_random),
@@ -110,7 +110,7 @@ fun DanmuSettingSheet(sheet: DanmuSettingSheetState, onDismiss: () -> Unit) {
                     })
                 }
                 SheetLabelRow(stringResource(Res.string.danmu_speed)) {
-                    SheetChipRow(
+                    SheetButtonRow(
                         listOf(
                             stringResource(Res.string.danmu_speed_very_slow),
                             stringResource(Res.string.danmu_speed_slow),
@@ -234,7 +234,7 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
         panelWidth = PlayerPanelWidth.Wide,
     ) {
         val dismiss = LocalPlayerSheetDismiss.current
-        SheetPanel(
+        PlayerSheetPanel(
                 width = playerDim(PlayerDims.VS_960),
                 modifier = Modifier.height(playerDim(PlayerDims.VS_480)),
             ) {

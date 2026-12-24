@@ -234,8 +234,16 @@ private fun DialogPanel(
                     end = insideMargin.width,
                     top = insideMargin.height,
                     bottom = insideMargin.height,
-                )
-                .verticalScroll(rememberScrollState()),
+                ),
+            // 面板本体不滚动（双层滚动压扁修复）：外层
+            // verticalScroll 给子项无限高，内容区
+            // SheetRequestContent 的 weight(1f, fill=false)
+            // 滚动列在无限高下压成 0，CENTER 只剩标题/
+            // footer。滚动单层归内容区：面板 heightIn
+            // 封顶，标题/摘要先量，content 以 weight 吃
+            // 剩余有界高（短内容 shrink-wrap），其内滚动
+            // 列/footer 固定语义成立。长标题/摘要各自
+            // 封顶内滚（见下），不挤占内容区。
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides contentColorOn(containerColor),
@@ -246,23 +254,33 @@ private fun DialogPanel(
                         style = MaterialTheme.typography.titleLarge,
                         color = titleColor,
                         textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = maxPanelHeight * 0.3f)
+                            .verticalScroll(rememberScrollState()),
                     )
                 }
                 if (summary != null) {
                     if (title != null) Spacer(modifier = Modifier.height(16.dp))
+                    // 长摘要（如更新日志）封顶半屏内滚，
+                    // 内容区与 footer 恒保留剩余高。
                     Text(
                         text = summary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = summaryColor,
                         textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = maxPanelHeight * 0.5f)
+                            .verticalScroll(rememberScrollState()),
                     )
                 }
                 if (title != null || summary != null) {
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                content()
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    content()
+                }
             }
         }
     }

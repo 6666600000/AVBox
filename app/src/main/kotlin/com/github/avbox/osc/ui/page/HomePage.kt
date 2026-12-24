@@ -29,7 +29,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -306,7 +305,7 @@ fun HomePage(
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp))
                                         .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                                        .clip(RoundedCornerShape(28.dp))
+                                        .clip(Md3Theme.shapes.extraLarge)
                                         .background(Md3Theme.colorScheme.surfaceContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {

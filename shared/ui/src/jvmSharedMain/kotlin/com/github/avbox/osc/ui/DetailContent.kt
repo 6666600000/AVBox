@@ -451,7 +451,7 @@ private fun DetailInlineHeader(
         info.year.takeIf { it > 0 }?.toString(),
         info.area?.trim().takeIf { !it.isNullOrEmpty() },
     ).joinToString(" · ")
-    val posterShape = RoundedCornerShape(8.dp)
+    val posterShape = Md3Theme.shapes.small
 
     // 白卡流：官方 Card（同 DetailWhiteCard：圆角
     // CardDefaults.CornerRadius、卡面 surfaceContainer、

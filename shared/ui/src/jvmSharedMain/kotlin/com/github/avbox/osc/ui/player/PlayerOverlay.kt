@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -234,7 +235,7 @@ fun PlayerOverlay(
                     Box(
                         Modifier
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(CircleShape)
                             .background(Md3Theme.colorScheme.secondaryContainer)
                             .playerPressEffect(onTap = actions::onSkipSegmentClicked),
                         contentAlignment = Alignment.Center,

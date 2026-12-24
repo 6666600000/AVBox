@@ -65,7 +65,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -74,6 +73,7 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Check
 import io.github.hlcaptain.symbols.material.rounded.vectors.ChevronRight
 import io.github.hlcaptain.symbols.material.rounded.vectors.UnfoldMore
 import kotlin.math.roundToInt
+import com.github.avbox.osc.ui.md3.Md3Theme
 
 /** 弹窗尺寸（MD3 menu：宽 224-280、高上限 416、安全边 12、
  * 底部预留 96 躲悬浮底栏）。 */
@@ -565,10 +565,7 @@ fun Md3DropdownPreference(
                     Text(
                         text = summary,
                         // 同 BasicComponent 摘要 13/18、最多 2 行（①②）。
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                        ),
+                        style = Md3Theme.textStyles.summary13,
                         color = if (rowEnabled) {
                             summaryColor.summaryColor
                         } else {

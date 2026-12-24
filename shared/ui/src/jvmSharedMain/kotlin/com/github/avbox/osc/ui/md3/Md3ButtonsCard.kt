@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.ButtonDefaults as M3ButtonDefaults
@@ -34,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -139,6 +143,56 @@ fun TextButton(
                 color = if (enabled) colors.textColor else colors.disabledTextColor,
             )
         }
+    }
+}
+
+/**
+ * 加载钮（组件统一批 4 合并 TraktPrimaryButton/TmdbTestButton）：
+ * 运行中保持本钮容器色不因 disabled 变灰 + 18dp spinner；
+ * 非运行禁用走正常禁用灰。[primary]=true 为 primary 实心档，
+ * false 为 secondaryContainer tonal 档。
+ */
+@Composable
+fun LoadingButton(
+    text: String,
+    onClick: () -> Unit,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    primary: Boolean = true,
+) {
+    val scheme = Md3Theme.colorScheme
+    val container = if (primary) scheme.primary else scheme.secondaryContainer
+    val content = if (primary) scheme.onPrimary else scheme.onSecondaryContainer
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = if (loading) {
+            // 运行钮 disabled 槽位回填本色，防变灰误读为不可用。
+            ButtonDefaults.buttonColors(
+                color = container,
+                disabledColor = container,
+                contentColor = content,
+                disabledContentColor = content,
+            )
+        } else if (primary) {
+            ButtonDefaults.buttonColorsPrimary()
+        } else {
+            ButtonDefaults.buttonColors(
+                color = container,
+                contentColor = content,
+            )
+        },
+    ) {
+        if (loading) {
+            LoadingIndicator(
+                modifier = Modifier.size(18.dp),
+                color = content,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text, style = Md3Theme.textStyles.labelLarge)
     }
 }
 
@@ -329,10 +383,32 @@ object CardDefaults {
     val CornerRadius = 28.dp
     val InsideMargin = PaddingValues(0.dp)
 
+    /** tonal 卡内距（原 TonalCardDefaults.InsideMargin，批 4 合并保留）。 */
+    val TonalInsideMargin = PaddingValues(16.dp)
+
     @Composable
     fun defaultColors(
         color: Color = Md3Theme.colorScheme.surfaceContainer,
         contentColor: Color = Md3Theme.colorScheme.onSurfaceContainer,
+    ): CardColors = remember(color, contentColor) {
+        CardColors(color = color, contentColor = contentColor)
+    }
+
+    /**
+     * tonal 卡色（原 md3host TonalCardDefaults.colors，批 4 合并）：
+     * 内容色按容器明度派生（暗面白字/亮面 #111111），与
+     * [defaultColors] 的 onSurfaceContainer 角色色在深色下
+     * 差一档（纯白 vs #F5F5F5），存量 tonal 调用点走此工厂
+     * 保持原样。
+     */
+    @Composable
+    fun tonalColors(
+        color: Color = Md3Theme.colorScheme.surfaceContainer,
+        contentColor: Color = if (color.luminance() < 0.5f) {
+            Color.White
+        } else {
+            Color(0xFF111111)
+        },
     ): CardColors = remember(color, contentColor) {
         CardColors(color = color, contentColor = contentColor)
     }

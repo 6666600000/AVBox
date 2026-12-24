@@ -21,7 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.rememberScrollState
-import com.github.avbox.osc.ui.md3host.TonalCard
+import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -41,7 +42,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
@@ -67,7 +67,6 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Stable
 data class SettingsPageUi(
@@ -480,7 +479,7 @@ private fun SettingsTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val shape = RoundedCornerShape(28.dp)
+    val shape = Md3Theme.shapes.extraLarge
     Row(
         modifier = modifier
             .height(88.dp)
@@ -533,10 +532,7 @@ private fun SettingsTile(
             Text(
                 text = subtitle,
                 // 磁贴副标题 13/18（设置精致化⑫）。
-                style = Md3Theme.textStyles.bodySmall.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                ),
+                style = Md3Theme.textStyles.summary13,
                 color = if (enabled) {
                     Md3Theme.colorScheme.onSurfaceVariantSummary
                 } else {
@@ -596,7 +592,7 @@ private fun AboutPage(
                 contentDescription = null,
                 modifier = Modifier
                     .size(88.dp)
-                    .clip(RoundedCornerShape(28.dp)),
+                    .clip(Md3Theme.shapes.extraLarge),
             )
             Text(
                 text = "OneBox",
@@ -632,12 +628,12 @@ private fun AboutPage(
             // 首段 onSurface、其余 onSurfaceVariant，不再
             // Low 面 + summary 灰双低对比；出处 URL 可点
             // （primary + 下划线，48dp 触控行）。
-            TonalCard(
+            Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 insideMargin = PaddingValues(16.dp),
-                colors = com.github.avbox.osc.ui.md3host.TonalCardDefaults.colors(
+                colors = CardDefaults.tonalColors(
                     color = if (
                         Md3Theme.colorScheme.surfaceContainer ==
                         Color.Black

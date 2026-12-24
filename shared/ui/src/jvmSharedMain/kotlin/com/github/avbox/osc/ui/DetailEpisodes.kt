@@ -66,7 +66,7 @@ import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionSpatialSpec
-import com.github.avbox.osc.ui.components.miuixChipHeightDp
+import com.github.avbox.osc.ui.components.md3ChipHeightDp
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.PlatformToast
@@ -515,7 +515,7 @@ private fun ImmersiveEpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(Md3Theme.shapes.small)
                 .background(Color.White.copy(alpha = 0.08f)),
         ) {
             if (stillPath.isNotEmpty()) {
@@ -579,7 +579,7 @@ private fun ImmersiveEpisodeCard(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .border(2.dp, primary, RoundedCornerShape(8.dp)),
+                        .border(2.dp, primary, Md3Theme.shapes.small),
                 )
             }
         }
@@ -608,7 +608,7 @@ private fun ImmersiveEpisodeNameCard(
         modifier = Modifier
             .width(160.dp)
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(Md3Theme.shapes.small)
             .background(Color.White.copy(alpha = 0.1f))
             .border(
                 width = if (selected) 2.dp else 0.75.dp,
@@ -617,7 +617,7 @@ private fun ImmersiveEpisodeNameCard(
                 } else {
                     Color.White.copy(alpha = 0.15f)
                 },
-                shape = RoundedCornerShape(8.dp),
+                shape = Md3Theme.shapes.small,
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -903,7 +903,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                                 qualityOptions,
                                 key = { index, _ -> qualityKeys.getOrElse(index) { "__idx_$index" } },
                             ) { index, option ->
-                                MiuixFilterChip(
+                                Md3FilterChip(
                                     selected = index == qualitySelected,
                                     onClick = { host.onQualitySwitch(index) },
                                     label = option,
@@ -935,7 +935,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                                 groups,
                                 key = { index, _ -> groupKeys.getOrElse(index) { "__idx_$index" } },
                             ) { index, label ->
-                                MiuixFilterChip(
+                                Md3FilterChip(
                                     selected = index == selectedGroup,
                                     onClick = {
                                         pagerScope.launch {
@@ -983,7 +983,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
             // 网格内容高封顶：一页行数 × chip 实际高 + 行距
             // + 底距；集少时抽屉随之收拢，集多时仍由 0.9
             // 上限截断后网格内滚动。chip 实际高走
-            // miuixChipHeightDp 统一口径（官方 InsideMargin
+            // md3ChipHeightDp 统一口径（官方 InsideMargin
             // 纵距 + button 字阶行高上界，约 50.7dp），不再
             // 按标称最小高 40dp 少估 6–10dp/行裁末行；列数
             // 估算的 body2 字号口径存量不变，不在此批调整。
@@ -992,7 +992,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
             val buttonFontSizeDp = with(LocalDensity.current) {
                 Md3Theme.textStyles.button.fontSize.toDp().value
             }
-            val chipHeight = miuixChipHeightDp(buttonFontSizeDp).dp
+            val chipHeight = md3ChipHeightDp(buttonFontSizeDp).dp
             val gridContentHeight = chipHeight * pageRows +
                 EpisodeGridSpacing * (pageRows - 1) + gridBottomPadding
             HorizontalPager(
@@ -1032,7 +1032,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                         key = { index, _ -> episodeKeys.getOrElse(pageStart + index) { "__idx_${pageStart + index}" } },
                     ) { pageIndex, ep ->
                         val index = pageStart + pageIndex
-                        MiuixFilterChip(
+                        Md3FilterChip(
                             selected = index == playIndex,
                             onClick = {
                                 host.onEpisodeClick(index)

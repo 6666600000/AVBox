@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "R1-color": 16,
+    "R2-radius": 2,
+    "R3-fontsize": 12,
+    "R4-dup-component": 7,
+    "R5-rawcolor": 60,
+    "R6-canvas-icon": 1
+  },
+  "files": {
+    "R1-color|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailContent.kt": 1,
+    "R1-color|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailEpisodes.kt": 1,
+    "R1-color|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailHero.kt": 6,
+    "R1-color|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/DanmuSettingsPage.kt": 2,
+    "R1-color|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/ThemeSettingsPage.kt": 5,
+    "R1-color|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/platform/AppSnackbar.kt": 1,
+    "R2-radius|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailEpisodes.kt": 1,
+    "R2-radius|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailHero.kt": 1,
+    "R3-fontsize|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailEpisodes.kt": 3,
+    "R3-fontsize|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailHero.kt": 6,
+    "R3-fontsize|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailTmdbSections.kt": 3,
+    "R4-dup-component|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/ConfigManagePage.kt": 4,
+    "R4-dup-component|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/PreferenceSettingsPage.kt": 1,
+    "R4-dup-component|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/SettingsPage.kt": 1,
+    "R4-dup-component|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/TraktSettingsPage.kt": 1,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailBackdrop.kt": 5,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailContent.kt": 1,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailEpisodes.kt": 16,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailHero.kt": 22,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailPage.kt": 1,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/DetailTmdbSections.kt": 6,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/SearchScreens.kt": 1,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/RecordsCards.kt": 5,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/page/SettingsPage.kt": 2,
+    "R5-rawcolor|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/platform/AppSnackbar.kt": 1,
+    "R6-canvas-icon|shared/ui/src/jvmSharedMain/kotlin/com/github/avbox/osc/ui/player/PlayerBottomBar.kt": 1
+  }
+}

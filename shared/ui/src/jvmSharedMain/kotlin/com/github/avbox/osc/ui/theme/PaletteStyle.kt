@@ -8,8 +8,8 @@ package com.github.avbox.osc.ui.theme
  * material-color-utilities 5 编译，而 Miuix 0.9.5-rc06 强制 utilities
  * 6.1.0（DynamicScheme 已从 scheme 包移到 dynamiccolor 包），Gradle
  * 解析到 6.1.0 后 material-kolor 运行时 NoClassDefFoundError 闪退。
- * 海报种子色板改走 Miuix Monet 控制器（rememberSeedColors），
- * 枚举名与 Miuix ThemePaletteStyle 一致，可直接 valueOf 映射。
+ * 海报种子色板改走手写 HSL 派生（rememberSeedColors →
+ * colorsFromSeed），枚举名与 ThemePaletteStyle 一致，可直接 valueOf 映射。
  */
 enum class PaletteStyle {
     TonalSpot,

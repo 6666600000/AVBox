@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -47,8 +45,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -64,9 +60,9 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
+import com.github.avbox.osc.ui.components.SettingsTextFieldRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
-import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
@@ -82,8 +78,6 @@ import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.TabRowDefaults
 import com.github.avbox.osc.ui.md3.TabRowWithContour
 import com.github.avbox.osc.ui.md3.Text
-import androidx.compose.material3.TextField as M3TextField
-import androidx.compose.material3.TextFieldDefaults as M3TextFieldDefaults
 import com.github.avbox.osc.ui.md3host.VerticalScrollBar
 import com.github.avbox.osc.ui.md3host.rememberScrollBarAdapter
 import com.github.avbox.osc.ui.md3host.ExperimentalScrollBarApi
@@ -94,7 +88,6 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 
 private fun badgeText(name: String, url: String, emptyText: String): String = when {
     name.isNotEmpty() -> name
@@ -697,7 +690,7 @@ private fun DisabledSourceTag() {
         style = Md3Theme.textStyles.labelSmall,
         color = Md3Theme.colorScheme.onErrorContainer,
         modifier = Modifier
-            .background(Md3Theme.colorScheme.errorContainer, RoundedCornerShape(8.dp))
+            .background(Md3Theme.colorScheme.errorContainer, Md3Theme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
@@ -778,97 +771,24 @@ private fun AddSubscribeDialog(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            ConfigTextField(
+            // 对话框面 background 上输入面 surfaceContainer
+            // 分层（设置27条⑲⑳），走统一输入框封装。
+            SettingsTextFieldRow(
                 label = stringResource(Res.string.config_field_name),
                 value = name,
                 onValueChange = { name = it },
+                clearable = true,
             )
             Spacer(Modifier.height(12.dp))
-            ConfigTextField(
+            SettingsTextFieldRow(
                 label = stringResource(Res.string.config_field_url),
                 value = url,
                 onValueChange = { url = it },
                 errorText = urlError,
-                supportingText = urlSupportingText.ifEmpty { null },
+                placeholder = urlSupportingText.ifEmpty { null },
+                clearable = true,
                 uriKeyboard = true,
             )
         }
     }
-}
-
-/**
- * 配置编辑输入框（设置27条⑲⑳）：对话框面为 background
- * （浅白/深黑），输入面取 surfaceContainer 与之分层（页面
- * 卡上则为白面，见 ConfigTmdbPage），全角圆角 16；清除
- * 48dp 触控带无障碍名；链接走 Uri 键盘；错误原生 isError。
- * TonalTextField 垫片无 isError/shape 参数，故本地实现。
- */
-@Composable
-private fun ConfigTextField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    errorText: String? = null,
-    supportingText: String? = null,
-    uriKeyboard: Boolean = false,
-) {
-    val scheme = Md3Theme.colorScheme
-    val supporting = errorText ?: supportingText
-    M3TextField(
-        state = rememberHoistedTextFieldState(value, onValueChange),
-        modifier = Modifier.fillMaxWidth(),
-        isError = errorText != null,
-        label = { Text(text = label) },
-        supportingText = supporting?.let { text ->
-            { Text(text = text, style = Md3Theme.textStyles.bodySmall) }
-        },
-        shape = RoundedCornerShape(16.dp),
-        lineLimits = TextFieldLineLimits.SingleLine,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (uriKeyboard) KeyboardType.Uri else KeyboardType.Text,
-            autoCorrectEnabled = false,
-            imeAction = ImeAction.Done,
-        ),
-        trailingIcon = if (value.isNotEmpty()) {
-            {
-                IconButton(
-                    onClick = { onValueChange("") },
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(Md3Icons.Symbol.Close1),
-                        contentDescription = stringResource(Res.string.common_clear),
-                        tint = scheme.onSurfaceVariantSummary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        } else {
-            null
-        },
-        colors = M3TextFieldDefaults.colors(
-            focusedContainerColor = scheme.surfaceContainer,
-            unfocusedContainerColor = scheme.surfaceContainer,
-            disabledContainerColor = scheme.surfaceContainerHigh,
-            errorContainerColor = scheme.surfaceContainer,
-            focusedIndicatorColor = scheme.primary,
-            unfocusedIndicatorColor = scheme.outline,
-            disabledIndicatorColor = scheme.outline.copy(alpha = 0.38f),
-            errorIndicatorColor = scheme.error,
-            focusedLabelColor = scheme.primary,
-            unfocusedLabelColor = scheme.onSurfaceVariantSummary,
-            disabledLabelColor = scheme.disabledOnSecondaryVariant,
-            errorLabelColor = scheme.error,
-            cursorColor = scheme.primary,
-            errorCursorColor = scheme.error,
-            focusedTextColor = scheme.onSurface,
-            unfocusedTextColor = scheme.onSurface,
-            disabledTextColor = scheme.onSurface.copy(alpha = 0.38f),
-            errorTextColor = scheme.onSurface,
-            focusedSupportingTextColor = scheme.onSurfaceVariantSummary,
-            unfocusedSupportingTextColor = scheme.onSurfaceVariantSummary,
-            disabledSupportingTextColor = scheme.disabledOnSecondaryVariant,
-            errorSupportingTextColor = scheme.error,
-        ),
-    )
 }

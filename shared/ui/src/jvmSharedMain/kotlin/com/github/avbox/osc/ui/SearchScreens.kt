@@ -276,7 +276,7 @@ fun RailResults(
                         Surface(
                             modifier = Modifier
                                 .heightIn(min = 40.dp)
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(CircleShape)
                                 .clickable(
                                     interactionSource = remember {
                                         MutableInteractionSource()
@@ -286,7 +286,7 @@ fun RailResults(
                                 ),
                             color = Md3Theme.colorScheme.secondaryContainer,
                             contentColor = Md3Theme.colorScheme.onSecondaryContainer,
-                            shape = RoundedCornerShape(999.dp),
+                            shape = CircleShape,
                         ) {
                             Row(
                                 modifier = Modifier.padding(
@@ -540,7 +540,7 @@ private fun SearchDrawerItem(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(999.dp))
+            .clip(CircleShape)
             .then(
                 if (selected) {
                     Modifier.background(Md3Theme.colorScheme.secondaryContainer)
@@ -637,7 +637,7 @@ fun SearchRailItem(
             modifier = Modifier
                 .width(64.dp)
                 .height(32.dp)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(CircleShape)
                 .then(
                     if (selected) {
                         Modifier.background(Md3Theme.colorScheme.secondaryContainer)
@@ -706,7 +706,7 @@ fun SearchResultRow(
                 modifier = Modifier
                     .width(64.dp)
                     .height(88.dp)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(Md3Theme.shapes.medium),
             )
             Column(
                 modifier = Modifier

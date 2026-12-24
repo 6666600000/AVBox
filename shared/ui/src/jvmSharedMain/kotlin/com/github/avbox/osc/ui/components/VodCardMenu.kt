@@ -43,6 +43,14 @@ fun rememberVodCardMenuState(
     return remember(scope) { VodCardMenuState(scope, lookupCollected, onCollectToggle) }
 }
 
+/**
+ * 海报长按菜单。登记偏离（组件统一批 4）：不走 AnchoredMenu
+ * 锚定形态——长按触发点在各宿主的卡片网格内，[VodCardMenuState]
+ * 只持有 video/collected、无锚点 bounds，改锚定需把锚点坐标
+ * 穿过 Home/Detail/Partition/Search 四宿主的长按回调链；
+ * 现居中 dialog 内 menu item 行功能完整，保留登记，后续若
+ * 长按回调带坐标再迁移。
+ */
 @Composable
 fun VodCardMenu(state: VodCardMenuState, onSearchSimilar: (String) -> Unit) {
     state.menu?.let { (video, collected) ->

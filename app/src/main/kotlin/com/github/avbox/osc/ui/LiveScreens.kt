@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -255,7 +256,7 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(28.dp)),
+                .clip(Md3Theme.shapes.extraLarge),
         ) {
             PlayerArea(
                 state = state,
@@ -477,7 +478,7 @@ private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions)
                     style = Md3Theme.textStyles.labelMedium,
                     color = Color.White,
                     modifier = Modifier
-                        .background(Md3Theme.colorScheme.primary, RoundedCornerShape(999.dp))
+                        .background(Md3Theme.colorScheme.primary, CircleShape)
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -515,7 +516,7 @@ private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions)
                         style = Md3Theme.textStyles.labelMedium,
                         color = Color.White,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.55f))
                             .clickable {
                                 actions.list.onSelectChannel(
@@ -752,8 +753,8 @@ private fun EpgSheet(
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             itemsIndexed(epgList) { index, item ->
-                // EPG 分组卡：段位拼一张官方 TonalCard 面
-                // （TonalCardDefaults 色 + 段位圆角），行本体
+                // EPG 分组卡：段位拼一张Card tonal 面
+                // （CardDefaults.tonalColors 色 + 段位圆角），行本体
                 // 官方 BasicComponent；文字列 = 宿主 12 + 行
                 // 内距 16 = 28。
                 val position = when {
@@ -792,7 +793,7 @@ private fun EpgSheet(
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
+                                    .background(Md3Theme.colorScheme.secondaryContainer, CircleShape)
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                             isNow -> Text(
@@ -800,7 +801,7 @@ private fun EpgSheet(
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
+                                    .background(Md3Theme.colorScheme.secondaryContainer, CircleShape)
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                             clickable && canCatchup -> Text(
@@ -808,7 +809,7 @@ private fun EpgSheet(
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .border(1.dp, Md3Theme.colorScheme.primary, RoundedCornerShape(999.dp))
+                                    .border(1.dp, Md3Theme.colorScheme.primary, CircleShape)
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }

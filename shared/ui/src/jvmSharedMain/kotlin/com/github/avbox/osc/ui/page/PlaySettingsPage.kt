@@ -1,9 +1,7 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +24,7 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
+import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.components.TopBarActionBox
@@ -36,9 +35,6 @@ import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.SliderDefaults
-import com.github.avbox.osc.ui.md3.SliderPreference
 import com.github.avbox.osc.ui.md3.Text
 
 private const val DecodeHard = "硬解码" // i18n: keep
@@ -189,7 +185,7 @@ fun PlaySettingsScreen(
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
                     // ⑤⑬ 预载时长随预载开关置灰；单位 s、端点、tnum。
-                    PlaySliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.preload_duration),
                         value = sliderPreloadDuration.toFloat(),
                         valueText = "${sliderPreloadDuration} s",
@@ -217,7 +213,7 @@ fun PlaySettingsScreen(
                 SettingsCard(SettingsCardPosition.LAST) {
                     // ⑤⑬ 缓存大小随播放缓存开关置灰；MB/GB 单位
                     // 与值留空格、端点、tnum。
-                    PlaySliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.preload_cache_size),
                         value = sliderCacheSize.toFloat(),
                         valueText = if (sliderCacheSize >= 1024) {
@@ -230,7 +226,7 @@ fun PlaySettingsScreen(
                         valueRange = 128f..4096f,
                         steps = 30,
                         enabled = config.playCache,
-                        last = true,
+                        lastInGroup = true,
                         onValueChange = { sliderCacheSize = ((it - 128) / 128).roundToInt() * 128 + 128 },
                         onValueChangeFinished = {
                             if (sliderCacheSize != config.exoCacheSizeMb) {
@@ -258,85 +254,4 @@ fun PlaySettingsScreen(
             onDismissRequest = { showPrewarmWarning = false },
         )
     }
-}
-
-/**
- * 滑杆行（⑤⑬）：SettingsSliderRow 未转发 enabled 且值区无
- * tnum 槽，故直用库组件 SliderPreference——触觉/内距与封装
- * 一致，值区自绘 bodyMedium + tnum，轨下加 min/max 端点
- * 标签（labelSmall + tnum，禁用同档置灰）。
- * 理想归宿是 SettingsGroup.kt 封装补 enabled/端点/tnum 后
- * 本页回切（见汇报）。
- */
-@Composable
-private fun PlaySliderRow(
-    title: String,
-    value: Float,
-    valueText: String,
-    minText: String,
-    maxText: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    enabled: Boolean,
-    last: Boolean = false,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-) {
-    Column {
-        SliderPreference(
-            value = value,
-            onValueChange = onValueChange,
-            title = title,
-            endActions = {
-                Text(
-                    text = valueText,
-                    style = Md3Theme.textStyles.bodyMedium.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = if (enabled) {
-                        Md3Theme.colorScheme.onSurfaceVariantSummary
-                    } else {
-                        Md3Theme.colorScheme.disabledOnSecondaryVariant
-                    },
-                )
-            },
-            enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
-            onValueChangeFinished = onValueChangeFinished,
-            hapticEffect = if (steps > 0) {
-                SliderDefaults.SliderHapticEffect.Step
-            } else {
-                SliderDefaults.DefaultHapticEffect
-            },
-            insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 2.dp,
-                    bottom = if (last) 16.dp else 12.dp,
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            PlaySliderEndpointText(minText, enabled)
-            PlaySliderEndpointText(maxText, enabled)
-        }
-    }
-}
-
-@Composable
-private fun PlaySliderEndpointText(text: String, enabled: Boolean) {
-    Text(
-        text = text,
-        style = Md3Theme.textStyles.labelSmall.copy(fontFeatureSettings = "tnum"),
-        color = if (enabled) {
-            Md3Theme.colorScheme.onSurfaceVariantSummary
-        } else {
-            Md3Theme.colorScheme.disabledOnSecondaryVariant
-        },
-    )
 }

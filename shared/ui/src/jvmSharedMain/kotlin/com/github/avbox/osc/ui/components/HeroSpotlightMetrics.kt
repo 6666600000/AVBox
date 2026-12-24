@@ -8,16 +8,6 @@ import androidx.compose.ui.unit.dp
 // 裁剪仍横向居中、纵向偏上 35%（BiasAlignment(0,-0.30)）。
 private const val HERO_SPOTLIGHT_HEIGHT_RATIO = 0.49f
 
-val HeroSpotlightFadeStops = arrayOf(
-    0.45f to 0f,
-    0.55f to 0.22f,
-    0.65f to 0.47f,
-    0.75f to 0.70f,
-    0.85f to 0.90f,
-    0.93f to 0.975f,
-    1f to 1f,
-)
-
 // 钳制 240–480dp：下限与加长前一致，横屏/小屏（屏高约 400dp）
 // 仍取 240dp 不多占屏；上限防平板长屏 hero 过高挤掉分区露出。
 private val HeroSpotlightMinHeight = 240.dp

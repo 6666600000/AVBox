@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -242,7 +242,7 @@ fun PlayerBottomBar(
                         val item = parseList[index]
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(CircleShape)
                                 .background(
                                     if (item.isDefault) {
                                         Md3Theme.colorScheme.secondaryContainer
@@ -289,9 +289,9 @@ private fun PlayerActionRow(
         Row(
             modifier = Modifier
                 .testTag(TOOL_CAPSULE_TAG)
-                .clip(RoundedCornerShape(999.dp))
+                .clip(CircleShape)
                 .background(Color.Black.copy(alpha = 0.45f))
-                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -762,7 +762,7 @@ private fun PlayerSeekRow(
                             y = (-40).dp.roundToPx(),
                         )
                     }
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(CircleShape)
                     .background(Md3Theme.colorScheme.inverseSurface)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {

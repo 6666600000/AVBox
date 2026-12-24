@@ -17,7 +17,7 @@ fun PlayerSelectDialog(
         panelWidth = PlayerPanelWidth.Compact,
     ) {
         val dismiss = LocalPlayerSheetDismiss.current
-        SheetPanel(width = PlayerPanelWidth.Compact) {
+        PlayerSheetPanel(width = PlayerPanelWidth.Compact) {
             // 标题走官方 title 槽；横距/边缘纵距由官方
             // insideMargin 24dp 提供，不再自带 VS_30。
             // M2：选项换官方 CheckboxPreference 单选行

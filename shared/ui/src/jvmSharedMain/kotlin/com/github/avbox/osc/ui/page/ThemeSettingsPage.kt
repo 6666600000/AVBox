@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -220,7 +219,7 @@ private fun ThemeModePreview(
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
                 color = borderColor,
-                shape = RoundedCornerShape(28.dp),
+                shape = Md3Theme.shapes.extraLarge,
             )
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
@@ -262,7 +261,7 @@ private fun ThemeModeIllustration(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(4f / 3f)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(Md3Theme.shapes.largeIncreased)
             .drawWithCache {
                 val bgBrush = Brush.verticalGradient(
                     if (dark) ThemeIllustrationDarkColors else ThemeIllustrationLightColors,

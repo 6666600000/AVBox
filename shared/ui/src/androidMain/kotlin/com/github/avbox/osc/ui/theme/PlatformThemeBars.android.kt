@@ -19,7 +19,7 @@ actual fun PlatformThemeBars(isDark: Boolean) {
         // 窗口底色随主题同步更新：EdgeToEdgeSetup 只在 Activity
         // 创建时按当时主题设置一次，深→浅切换后 Compose 画布
         // 透明/录制层未重绘的区域会露出旧的纯黑窗口底。数值与
-        // MiuixBridge HyperOS background / ThemeConfig.windowSurfaceArgb
+        // ThemeConfig.windowSurfaceArgb
         // 一致（浅 #F7F7F7 / 深 #000000）。
         activity.window.setBackgroundDrawable(
             ColorDrawable(if (isDark) 0xFF000000.toInt() else 0xFFF7F7F7.toInt()),

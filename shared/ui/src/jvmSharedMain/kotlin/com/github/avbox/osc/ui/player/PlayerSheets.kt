@@ -9,7 +9,6 @@ import com.github.avbox.osc.ui.components.SheetVariant
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,12 +113,17 @@ fun PlayerDialog(
     panelWidth: Dp = PlayerPanelWidth.Medium,
     content: @Composable () -> Unit,
 ) {
+    val rightPanel = rightInLandscape && screenOrientationLandscape()
     OverlayRequest(
         onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
+        // IME 单层避让：CENTER 由 Md3Dialog 面板
+        // windowInsetsPadding(ime) 承担，此处再叠
+        // imePadding 会双倍吃高；RIGHT 自创面板无 IME
+        // insets，保留 imePadding 抬内容。
+        modifier = if (rightPanel) Modifier.imePadding() else Modifier,
         // S4：横屏大面板靠屏幕右侧（自创容器，官方无右侧
         // 抽屉；行内官方组件），竖屏保持官方 Md3Dialog。
-        variant = if (rightInLandscape && screenOrientationLandscape()) {
+        variant = if (rightPanel) {
             SheetVariant.RIGHT
         } else {
             SheetVariant.CENTER
@@ -154,8 +158,12 @@ fun PlayerDialog(
     }
 }
 
+/**
+ * 播放器面板容器（批 4 改名消歧：与 md3host 宿主内私有
+ * SheetPanel 同名不同物；本件只钳宽 + 恒深主题，不绘表面）。
+ */
 @Composable
-fun SheetPanel(
+fun PlayerSheetPanel(
     width: Dp,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -219,7 +227,7 @@ fun SheetButton(
                     Modifier.border(
                         1.5.dp,
                         Md3Theme.colorScheme.primary,
-                        RoundedCornerShape(16.dp),
+                        Md3Theme.shapes.large,
                     )
                 } else {
                     Modifier
@@ -467,7 +475,7 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-fun SheetChipRow(
+fun SheetButtonRow(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,

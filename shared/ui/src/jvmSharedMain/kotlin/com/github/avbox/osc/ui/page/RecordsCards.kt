@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,7 +80,7 @@ fun RecordsBigCard(
                 } else {
                     Md3Theme.colorScheme.outline
                 },
-                shape = RoundedCornerShape(28.dp),
+                shape = Md3Theme.shapes.extraLarge,
             ),
         cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
@@ -124,7 +123,7 @@ fun RecordsBigCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(start = 8.dp, top = if (editMode) 56.dp else 8.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(Md3Theme.shapes.small)
                             .background(
                                 if (badgeError) {
                                     Md3Theme.colorScheme.error
@@ -232,7 +231,7 @@ fun RecordsHeroCard(
                 } else {
                     Md3Theme.colorScheme.outline
                 },
-                shape = RoundedCornerShape(28.dp),
+                shape = Md3Theme.shapes.extraLarge,
             ),
         cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(

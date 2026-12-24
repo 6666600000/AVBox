@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,16 +30,14 @@ import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
+import com.github.avbox.osc.ui.components.SettingsRow
+import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
 import com.github.avbox.osc.ui.components.settingsPageScroll
-import com.github.avbox.osc.ui.md3.ArrowPreference
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.SliderDefaults
-import com.github.avbox.osc.ui.md3.SliderPreference
-import com.github.avbox.osc.ui.md3.SwitchPreference
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.settings.DanmuSettingsActions
 import com.github.avbox.osc.ui.settings.DanmuSettingsUi
@@ -91,18 +88,16 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.LAST) {
-                    // ⑫ 行尾状态徽章（色点 + 文案）：SettingsRow
-                    // 的 valueText 只有纯文本槽，故直用库组件
-                    // ArrowPreference 的 endActions 挂徽章，
-                    // 版式/箭头/禁用置灰与 SettingsRow 一致。
-                    ArrowPreference(
+                    // ⑫ 行尾状态徽章（色点 + 文案）走统一行
+                    // trailingContent 槽（组件统一批 1）。
+                    SettingsRow(
                         title = stringResource(Res.string.settings_danmu_api),
-                        summary = if (danmu.localEnabled) {
+                        subtitle = if (danmu.localEnabled) {
                             danmu.localEndpoint
                         } else {
                             stringResource(Res.string.settings_danmu_api_subtitle)
                         },
-                        endActions = {
+                        trailingContent = {
                             StatusBadge(
                                 text = stringResource(
                                     if (danmu.api.isEmpty()) {
@@ -129,18 +124,18 @@ fun DanmuSettingsScreen(
                 SettingsCard(SettingsCardPosition.FIRST) {
                     // ⑫ 本地服务状态徽章：运行中绿点、启动中
                     // primary、未启动灰、启动失败 error 色。
-                    // SettingsSwitchRow 无徽章槽，直用库组件
-                    // SwitchPreference（版式与封装一致）。
-                    SwitchPreference(
+                    // 走统一开关行 trailingContent 槽，关态色
+                    // 与全站 settingsSwitchColors 一致。
+                    SettingsSwitchRow(
                         checked = danmu.localEnabled,
                         onCheckedChange = actions.setLocalEnabled,
                         title = stringResource(Res.string.settings_danmu_local),
-                        summary = stringResource(
+                        subtitle = stringResource(
                             Res.string.settings_danmu_local_detail,
                             danmu.localVersion,
                             danmu.localEndpoint,
                         ),
-                        endActions = {
+                        trailingContent = {
                             StatusBadge(
                                 text = stringResource(
                                     when (danmu.localState) {
@@ -163,9 +158,9 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.LAST) {
-                    ArrowPreference(
+                    SettingsRow(
                         title = stringResource(Res.string.settings_danmu_local_admin),
-                        summary = stringResource(Res.string.settings_danmu_local_admin_subtitle),
+                        subtitle = stringResource(Res.string.settings_danmu_local_admin_subtitle),
                         onClick = actions.openLocalAdmin,
                         enabled = downstreamEnabled,
                     )
@@ -174,7 +169,7 @@ fun DanmuSettingsScreen(
             Spacer(Modifier.height(12.dp))
             SettingsGroup(title = stringResource(Res.string.settings_danmu_group_display)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_max_line),
                         value = maxLine.toFloat(),
                         valueText = stringResource(Res.string.danmu_lines_value, maxLine),
@@ -188,7 +183,7 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_speed),
                         value = speed,
                         valueText = String.format(java.util.Locale.US, "%.1fx", speed),
@@ -202,7 +197,7 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_alpha),
                         value = alpha,
                         valueText = "${(alpha * 100).roundToInt()}%",
@@ -216,7 +211,7 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_size),
                         value = sizeScale,
                         valueText = String.format(java.util.Locale.US, "%.1fx", sizeScale),
@@ -290,79 +285,4 @@ private fun StatusBadge(text: String, color: Color, enabled: Boolean) {
             color = color.copy(alpha = alpha),
         )
     }
-}
-
-/**
- * 滑杆行（⑤⑬）：SettingsSliderRow 未转发 enabled 且值区无
- * tnum 槽，故直用库组件 SliderPreference——触觉/内距与封装
- * 一致，值区自绘 bodyMedium + tnum，轨下加 min/max 端点
- * 标签（labelSmall + tnum，禁用同档置灰）。
- * 理想归宿是 SettingsGroup.kt 封装补 enabled/端点/tnum 后
- * 本页回切（见汇报）。
- */
-@Composable
-private fun DanmuSliderRow(
-    title: String,
-    value: Float,
-    valueText: String,
-    minText: String,
-    maxText: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    enabled: Boolean,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-) {
-    Column {
-        SliderPreference(
-            value = value,
-            onValueChange = onValueChange,
-            title = title,
-            endActions = {
-                Text(
-                    text = valueText,
-                    style = Md3Theme.textStyles.bodyMedium.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = if (enabled) {
-                        Md3Theme.colorScheme.onSurfaceVariantSummary
-                    } else {
-                        Md3Theme.colorScheme.disabledOnSecondaryVariant
-                    },
-                )
-            },
-            enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
-            onValueChangeFinished = onValueChangeFinished,
-            hapticEffect = if (steps > 0) {
-                SliderDefaults.SliderHapticEffect.Step
-            } else {
-                SliderDefaults.DefaultHapticEffect
-            },
-            insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SliderEndpointText(minText, enabled)
-            SliderEndpointText(maxText, enabled)
-        }
-    }
-}
-
-@Composable
-private fun SliderEndpointText(text: String, enabled: Boolean) {
-    Text(
-        text = text,
-        style = Md3Theme.textStyles.labelSmall.copy(fontFeatureSettings = "tnum"),
-        color = if (enabled) {
-            Md3Theme.colorScheme.onSurfaceVariantSummary
-        } else {
-            Md3Theme.colorScheme.disabledOnSecondaryVariant
-        },
-    )
 }

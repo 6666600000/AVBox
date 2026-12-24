@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -128,39 +127,6 @@ private fun SegmentedRow(
         }
     }
 }
-
-/** 可横滑分段（多项）：原生连接式分段 + 横向滚动。 */
-@Composable
-fun TabRow(
-    tabs: List<String>,
-    selectedTabIndex: Int,
-    onTabSelected: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    colors: TabRowColors = TabRowDefaults.tabRowColors(),
-    minWidth: Dp = TabRowDefaults.TabRowMinWidth,
-    maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
-    height: Dp = TabRowDefaults.TabRowHeight,
-    cornerRadius: Dp = TabRowDefaults.TabRowCornerRadius,
-    itemSpacing: Dp = 0.dp,
-    contentAlignment: Alignment = Alignment.Center,
-    listState: LazyListState? = null,
-    interactionSource: MutableInteractionSource? = null,
-    indication: androidx.compose.foundation.Indication? = null,
-) {
-    SegmentedRow(
-        tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        colors = colors,
-        height = height,
-        equalWidth = false,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        interactionSource = interactionSource,
-    )
-}
-
 /** 等宽均分分段（记录/配置/搜索设置等少项分段）。 */
 @Composable
 fun TabRowWithContour(

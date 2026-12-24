@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -407,7 +406,7 @@ fun RecordsPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(Md3Theme.shapes.largeIncreased)
                             .background(Md3Theme.colorScheme.secondaryContainer)
                             .padding(start = 16.dp, end = 8.dp)
                             .heightIn(min = 48.dp),

@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -95,10 +94,7 @@ fun BasicComponent(
         if (summary != null) {
             Text(
                 text = summary,
-                style = Md3Theme.textStyles.bodyMedium.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                ),
+                style = Md3Theme.textStyles.summary13,
                 color = summaryColor.color(enabled),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

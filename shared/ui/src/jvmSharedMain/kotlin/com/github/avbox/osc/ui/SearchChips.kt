@@ -65,16 +65,6 @@ internal fun Md3FilterChip(
     )
 }
 
-/** 详情页兼容包装（详情本轮不动，非详情走 [Md3FilterChip]）。 */
-@Composable
-internal fun MiuixFilterChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    capsule: Boolean = false,
-) = Md3FilterChip(selected, onClick, label, modifier, capsule)
-
 /**
  * 选项行：范围 n/n｜精准｜分组｜列表短名一屏全显
  * （精致化①②⑪，不横滚）；精准只在此行，⋮ 菜单只留
