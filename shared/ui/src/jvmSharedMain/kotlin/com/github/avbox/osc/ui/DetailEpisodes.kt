@@ -170,7 +170,7 @@ internal fun EpisodeRow(
             }
             Text(
                 text = stringResource(Res.string.detail_episodes),
-                style = Md3Theme.textStyles.title4,
+                style = Md3Theme.textStyles.section,
                 color = Md3Theme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)

@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.github.avbox.osc.ui.md3.CookieBadge
+import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -180,6 +184,23 @@ fun HeroSpotlight(
                     )
                 }
             }
+        }
+        // 加强版 hero cookie 播放钮 r34（68dp）：右下压海报，
+        // 点按同卡片进详情；避开底部居中标题/指示点行。
+        CookieBadge(
+            size = 68.dp,
+            containerColor = Md3Theme.colorScheme.primary,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 20.dp, bottom = 76.dp),
+            onClick = { onCardClick(current) },
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
+                contentDescription = null,
+                tint = Md3Theme.colorScheme.onPrimary,
+                modifier = Modifier.size(30.dp),
+            )
         }
         Column(
             modifier = Modifier

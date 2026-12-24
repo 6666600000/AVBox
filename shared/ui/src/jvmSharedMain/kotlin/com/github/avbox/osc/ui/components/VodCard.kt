@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.ui.md3.Text
@@ -29,13 +30,16 @@ fun VodCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: VodCardStyle = VodCardStyle.Overlay,
+    // 加强版海报卡圆角交替 28/14：调用方按 index 传，
+    // 默认 28（CardDefaults.CornerRadius）。
+    cornerRadius: Dp = CardDefaults.CornerRadius,
 ) {
     if (style == VodCardStyle.Stacked) {
         Column(modifier = modifier) {
             PressableCard(
                 onClick = onClick,
                 onLongClick = onLongClick,
-                cornerRadius = CardDefaults.CornerRadius,
+                cornerRadius = cornerRadius,
             ) {
                 Box(modifier = Modifier.aspectRatio(2f / 3f)) {
                     VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
@@ -63,7 +67,7 @@ fun VodCard(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,
-        cornerRadius = CardDefaults.CornerRadius,
+        cornerRadius = cornerRadius,
     ) {
         Box(modifier = Modifier.aspectRatio(2f / 3f)) {
             VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)

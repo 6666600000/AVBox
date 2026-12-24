@@ -98,8 +98,9 @@ fun CollectTab(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        itemsIndexed(list, key = { index, _ -> itemKeys.getOrElse(index) { "__idx_$index" } }) { _, item ->
+                        itemsIndexed(list, key = { index, _ -> itemKeys.getOrElse(index) { "__idx_$index" } }) { index, item ->
                             CollectCard(
+                                cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
                                 item = item,
                                 unavailable = item.sourceKey?.let { unavailableKeys.contains(it) } == true,
                                 editMode = editMode,
@@ -131,6 +132,7 @@ fun CollectTab(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CollectCard(
+    cornerRadius: Dp,
     item: CollectRowModel,
     unavailable: Boolean,
     editMode: Boolean,
@@ -145,8 +147,8 @@ private fun CollectCard(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 // 全幅海报无白卡：同款 1dp outline 描边定边界，不加内距。
-                .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(CardDefaults.CornerRadius)),
-            cornerRadius = CardDefaults.CornerRadius,
+                .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(cornerRadius)),
+            cornerRadius = cornerRadius,
             colors = CardDefaults.defaultColors(
                 color = Color.Transparent,
                 contentColor = Md3Theme.colorScheme.onBackground,

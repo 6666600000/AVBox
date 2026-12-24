@@ -739,8 +739,7 @@ private fun PartitionSection(
             // 小标题 subtitle 14sp 灰、卡名 body2 14sp 拉开层次。
             Text(
                 text = title,
-                style = Md3Theme.textStyles.title4,
-                fontWeight = FontWeight.Bold,
+                style = Md3Theme.textStyles.section,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 modifier = Modifier
@@ -800,13 +799,14 @@ private fun PartitionSection(
                     itemsIndexed(
                         videos,
                         key = { index, _ -> videoKeys.getOrElse(index) { "__idx_$index" } },
-                    ) { _, video ->
+                    ) { index, video ->
                         VodCard(
                             video = video,
                             onClick = { onCardClick(video) },
                             onLongClick = { onCardLongClick(video) },
                             modifier = Modifier.width(cardWidth),
                             style = VodCardStyle.Stacked,
+                            cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
                         )
                     }
                     item(key = "more_$title") {

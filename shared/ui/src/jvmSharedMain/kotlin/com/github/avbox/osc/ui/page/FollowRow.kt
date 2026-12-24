@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.WavyProgressIndicator
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -63,7 +63,7 @@ private val ScheduleIconSize = 16.dp
 private val ScheduleTextIndent = 22.dp
 
 
-private val FollowPosterCorner = 8.dp
+private val FollowPosterCorner = 16.dp
 
 private val FollowStatusDotSize = 10.dp
 
@@ -109,11 +109,11 @@ fun FollowRow(
     }
     Card(
         // 白卡压灰画布色差仅 8 级：1dp outline 描边定边界（深色同理）；
-        // 卡圆角 20 与封面 8 在 12dp 内距下同心（20-12=8，登记偏离官方 16）。
+        // 加强版卡圆角 28 与封面 16 在 12dp 内距下同心（28-12=16）。
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(20.dp)),
-        cornerRadius = 20.dp,
+            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(28.dp)),
+        cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
             color = Md3Theme.colorScheme.surfaceContainer,
             contentColor = Md3Theme.colorScheme.onSurfaceContainer,
@@ -253,9 +253,9 @@ fun FollowRow(
                     progressAnim.animateTo(barProgress, spec)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 官方默认：高 6dp、primary/secondaryContainer。
-                    LinearProgressIndicator(
-                        progress = { progressAnim.value },
+                    // 加强版波浪进度：primary 波浪 + 灰直轨。
+                    WavyProgressIndicator(
+                        progress = progressAnim.value,
                         modifier = Modifier.weight(1f),
                     )
                     val progressText = when {

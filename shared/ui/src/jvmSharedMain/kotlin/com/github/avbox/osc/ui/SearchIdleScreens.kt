@@ -96,8 +96,7 @@ fun SearchIdleContent(
             ) {
                 Text(
                     text = stringResource(Res.string.search_history),
-                    style = Md3Theme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
+                    style = Md3Theme.textStyles.section,
                     color = Md3Theme.colorScheme.onSurfaceContainer,
                 )
             }
@@ -176,8 +175,7 @@ fun SearchIdleContent(
             ) {
                 Text(
                     text = suggestTitle,
-                    style = Md3Theme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
+                    style = Md3Theme.textStyles.section,
                     color = Md3Theme.colorScheme.onSurfaceContainer,
                 )
             }

@@ -265,12 +265,13 @@ fun HomeGridLayout(
                         itemsIndexed(
                             videos,
                             key = { index, _ -> videoKeys.getOrElse(index) { "__idx_$index" } },
-                        ) { _, video ->
+                        ) { index, video ->
                             VodCard(
                                 video = video,
                                 onClick = { onCardClick(video) },
                                 onLongClick = { onCardLongClick(video) },
                                 style = VodCardStyle.Stacked,
+                                cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
                             )
                         }
                         item(key = "more_$tabId", span = { GridItemSpan(maxLineSpan) }) {

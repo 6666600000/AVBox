@@ -17,8 +17,8 @@ object NavMetrics {
      */
     const val BOTTOM_MARGIN_DP = 24
 
-    /** 玻璃栏高：官方 GlassNavigationBarDefaults.Height（54dp）。 */
-    const val BAR_CROSS_DP = 54
+    /** 底栏高：GlassNavigationBarDefaults.Height（加强版 64dp）。 */
+    const val BAR_CROSS_DP = 64
 
     const val FLOATING_OVERLAY_DP = BAR_CROSS_DP + BOTTOM_MARGIN_DP
 

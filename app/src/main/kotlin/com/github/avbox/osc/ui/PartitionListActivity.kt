@@ -222,8 +222,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         bottomContent = {
             Text(
                 text = title,
-                style = Md3Theme.textStyles.title4,
-                fontWeight = FontWeight.Bold,
+                style = Md3Theme.textStyles.section,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -392,12 +391,13 @@ private fun VideoGrid(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        itemsIndexed(videos, key = { i, _ -> videoKeys.getOrElse(i) { "__idx_$i" } }) { _, video ->
+        itemsIndexed(videos, key = { i, _ -> videoKeys.getOrElse(i) { "__idx_$i" } }) { index, video ->
             VodCard(
                 video = video,
                 onClick = { onCardClick(video) },
                 onLongClick = { onCardLongClick(video) },
                 style = VodCardStyle.Stacked,
+                cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
             )
         }
         if (enableLoadMore) {

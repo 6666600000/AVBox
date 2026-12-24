@@ -33,6 +33,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -528,12 +530,6 @@ private fun PlayerSeekRow(
         animationSpec = motionFastSpatialSpec<Float>(),
         label = "seekThumbDiameter",
     ).value
-    val thumbAlpha = if (thumbActiveDp.value > thumbNormalDp.value) {
-        ((thumbDiameterDp - thumbNormalDp.value) /
-            (thumbActiveDp.value - thumbNormalDp.value)).coerceIn(0f, 1f)
-    } else {
-        if (thumbActive) 1f else 0f
-    }
     // Slider 语义：名称 + 进度区间 + setProgress 动作（走与拖动
     // 相同的 started/preview/finished 链，预览/刻度不受影响）。
     val seekFraction = when {
@@ -627,9 +623,10 @@ private fun PlayerSeekRow(
             }
         }
 
-    // seek 自绘形态保留，仅颜色引官方 token（播放恒深色
-    // onSurface 即白，alpha 档不变）。
+    // seek 自绘形态保留；加强版已播段改主色波浪加粗，
+    // 未播/缓冲/刻度仍恒深色 onSurface alpha 档。
     val seekOnSurface = Md3Theme.colorScheme.onSurface
+    val seekPrimary = Md3Theme.colorScheme.primary
     Canvas(seekModifier) {
         val progress: Float = when {
             draggingLocal -> dragProgress
@@ -681,25 +678,43 @@ private fun PlayerSeekRow(
                 }
             }
         }
+        // 加强版波浪进度：已播段正弦波（振幅 4dp、波长 28dp、
+        // 线宽 5dp 主色），终点与拇指同心。
+        val progressX = size.width * (progress / SEEK_MAX)
+        val waveAmpPx = 4.dp.toPx()
+        val waveLengthPx = 28.dp.toPx()
+        fun waveY(x: Float): Float =
+            centerY + waveAmpPx * kotlin.math.sin(
+                2.0 * kotlin.math.PI * x / waveLengthPx,
+            ).toFloat()
         if (progress > 0f) {
-            drawRect(
-                color = seekOnSurface.copy(alpha = 0.95f),
-                topLeft = Offset(0f, centerY - trackHeight / 2),
-                size = androidx.compose.ui.geometry.Size(size.width * (progress / SEEK_MAX), trackHeight),
-                )
-        }
-        // 拖动拇指：画在轨道/缓冲/刻度之上，圆心钳在轨道内不被
-        // 裁切；静止 alpha=0 不画，保持细条。
-        if (thumbAlpha > 0f) {
-            val thumbRadius = thumbDiameterDp.dp.toPx() / 2f
-            val thumbCenterX = (size.width * (progress / SEEK_MAX))
-                .coerceIn(thumbRadius, (size.width - thumbRadius).coerceAtLeast(thumbRadius))
-            drawCircle(
-                color = seekOnSurface.copy(alpha = thumbAlpha),
-                radius = thumbRadius,
-                center = Offset(thumbCenterX, centerY),
+            val wavePath = Path()
+            var waveX = 0f
+            while (waveX <= progressX) {
+                if (waveX == 0f) {
+                    wavePath.moveTo(waveX, waveY(waveX))
+                } else {
+                    wavePath.lineTo(waveX, waveY(waveX))
+                }
+                waveX += 2f
+            }
+            wavePath.lineTo(progressX, waveY(progressX))
+            drawPath(
+                path = wavePath,
+                color = seekPrimary,
+                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round),
             )
         }
+        // 拇指常显主色圆（拖动放大动画保留），圆心落在波浪
+        // 终点、钳在轨道内不被裁切。
+        val thumbRadius = maxOf(thumbDiameterDp, 16f).dp.toPx() / 2f
+        val thumbCenterX = progressX
+            .coerceIn(thumbRadius, (size.width - thumbRadius).coerceAtLeast(thumbRadius))
+        drawCircle(
+            color = seekPrimary,
+            radius = thumbRadius,
+            center = Offset(thumbCenterX, waveY(progressX)),
+        )
     }
 }
 

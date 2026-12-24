@@ -166,7 +166,8 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
  * 字阶读面：字段与存量 textStyles 一一对应（另含 main/paragraph/
  * subtitle 三个内部默认档）。字号沿用存量数值（main/button/
  * headline1 17、body1/headline2 16、body2/subtitle 14、footnote1 13、
- * footnote2 11、title1-4 32/24/20/18），迁移期只换组件形态、
+ * footnote2 11、title1-4 40/24/20/18、section 22），加强版
+ * display 大标题 40 Bold、分区标题 section 22 Bold，其余
  * 不动版式几何；字重不在字阶里写死（subtitle 除外），由调用点
  * fontWeight 决定，同存量口径。
  */
@@ -182,7 +183,17 @@ data class Md3TextStyles(
     val headline1: TextStyle = TextStyle(fontSize = 17.sp),
     val headline2: TextStyle = TextStyle(fontSize = 16.sp),
     val subtitle: TextStyle = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-    val title1: TextStyle = TextStyle(fontSize = 32.sp),
+    val title1: TextStyle = TextStyle(
+        fontSize = 40.sp,
+        lineHeight = 44.sp,
+        fontWeight = FontWeight.Bold,
+    ),
+    /** 分区标题（加强版 22 Bold）：首页分区/详情选集/搜索历史等。 */
+    val section: TextStyle = TextStyle(
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        fontWeight = FontWeight.Bold,
+    ),
     val title2: TextStyle = TextStyle(fontSize = 24.sp),
     val title3: TextStyle = TextStyle(fontSize = 20.sp),
     val title4: TextStyle = TextStyle(fontSize = 18.sp),

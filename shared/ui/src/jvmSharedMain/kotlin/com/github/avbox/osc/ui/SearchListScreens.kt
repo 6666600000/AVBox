@@ -164,13 +164,14 @@ fun SearchListResults(
                     itemsIndexed(
                         result.videos,
                         key = { index, _ -> videoKeys.getOrElse(index) { "__idx_$index" } },
-                    ) { _, video ->
+                    ) { index, video ->
                         VodCard(
                             video = video,
                             onClick = { onCardClick(video) },
                             onLongClick = { onCardLongClick(video) },
                             modifier = Modifier.width(110.dp),
                             style = VodCardStyle.Stacked,
+                            cornerRadius = if (index % 2 == 0) 28.dp else 14.dp,
                         )
                     }
                 }

@@ -4,11 +4,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * MD3 Expressive 混合版地基（feat/md3ex 第一批，用户 2026-12-23 定版、
@@ -127,6 +131,21 @@ private val Md3HybridShapes: Shapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
+// 加强版字阶：display/headlineMedium 40 Bold（顶栏大标题
+// 唯一读点 headlineMedium），其余档位保持 material3 默认。
+private val Md3HybridTypography: Typography = Typography(
+    displaySmall = TextStyle(
+        fontSize = 40.sp,
+        lineHeight = 44.sp,
+        fontWeight = FontWeight.Bold,
+    ),
+    headlineMedium = TextStyle(
+        fontSize = 40.sp,
+        lineHeight = 44.sp,
+        fontWeight = FontWeight.Bold,
+    ),
+)
+
 @Composable
 fun Md3HybridTheme(
     dark: Boolean,
@@ -136,6 +155,7 @@ fun Md3HybridTheme(
     MaterialTheme(
         colorScheme = md3HybridColorScheme(dark, pureBlack),
         shapes = Md3HybridShapes,
+        typography = Md3HybridTypography,
         content = content,
     )
 }

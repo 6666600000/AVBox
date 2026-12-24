@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,9 +69,9 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.SymbolWeights
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.SliderDefaults
-import com.github.avbox.osc.ui.md3.squircleClip
 import com.github.avbox.osc.ui.md3.squircleSurface
 import com.github.avbox.osc.ui.md3.ArrowPreference
+import com.github.avbox.osc.ui.md3.CookieShape
 import com.github.avbox.osc.ui.md3.CheckboxLocation
 import com.github.avbox.osc.ui.md3.CheckboxPreference
 import com.github.avbox.osc.ui.md3.SliderPreference
@@ -87,13 +88,12 @@ private val RowLeadingIconSize = 24.dp
 // 此处只补前一半，旧 16dp 会叠成 24dp 使标题列右偏。
 private val RowLeadingIconGap = 8.dp
 
-// 徽章：Miuix 无官方徽章组件；字形取官方 Icon 默认 24dp，盒 40dp
-// （24 + 两侧 8dp，8dp 为 BasicComponent 官方 start/end 间距单位）。
-private val IconBadgeSize = 40.dp
+// 徽章（加强版）：盒 44dp、字形 24dp，容器三形态轮换
+// （圆 / 方圆角 8 / 花瓣 cookie，同效果图设置页），
+// 按标题哈希稳定分配，同行重组不跳形态。
+private val IconBadgeSize = 44.dp
 
 private val IconBadgeGlyphSize = 24.dp
-
-private val IconBadgeRadius = 12.dp
 
 private val TextFieldIconSize = 20.dp
 
@@ -504,10 +504,17 @@ private fun SettingsIconBadgeBox(
     containerColor: Color?,
     tint: Color?,
 ) {
+    val badgeShape = when (
+        (contentDescription?.hashCode() ?: 0).mod(3)
+    ) {
+        0 -> CircleShape
+        1 -> RoundedCornerShape(8.dp)
+        else -> CookieShape
+    }
     Box(
         modifier = Modifier
             .size(IconBadgeSize)
-            .squircleClip(IconBadgeRadius)
+            .clip(badgeShape)
             .background(containerColor ?: Md3Theme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {

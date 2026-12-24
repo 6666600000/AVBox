@@ -47,8 +47,9 @@ import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Card
+import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.WavyProgressIndicator
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -72,11 +73,11 @@ fun HistoryRow(
     var progressEntered by rememberSaveable { mutableStateOf(false) }
     Card(
         // 白卡压灰画布色差仅 8 级：1dp outline 描边定边界（深色同理）；
-        // 卡圆角 20 与封面 8 在 12dp 内距下同心（20-12=8，登记偏离官方 16）。
+        // 加强版卡圆角 28 与封面 16 在 12dp 内距下同心（28-12=16）。
         modifier = modifier
             .fillMaxWidth()
-            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(20.dp)),
-        cornerRadius = 20.dp,
+            .border(1.dp, Md3Theme.colorScheme.outline, RoundedCornerShape(28.dp)),
+        cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
             color = Md3Theme.colorScheme.surfaceContainer,
             contentColor = Md3Theme.colorScheme.onSurfaceContainer,
@@ -169,9 +170,9 @@ fun HistoryRow(
                     progressAnim.animateTo(barProgress, spec)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 官方默认：高 6dp、primary/secondaryContainer。
-                    LinearProgressIndicator(
-                        progress = { progressAnim.value },
+                    // 加强版波浪进度：primary 波浪 + 灰直轨。
+                    WavyProgressIndicator(
+                        progress = progressAnim.value,
                         modifier = Modifier.weight(1f),
                     )
                     if (eps != null) {
@@ -218,17 +219,17 @@ fun HistoryRow(
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))
-            Box(
-                modifier = Modifier
-                    .size(HistoryPlayBadgeSize)
-                    .clip(CircleShape)
-                    .background(Md3Theme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
+            // 加强版记录卡 cookie 播放徽章（34dp，浅容器面）。
+            CookieBadge(
+                size = HistoryPlayBadgeSize,
+                containerColor = Md3Theme.colorScheme.primaryContainer,
             ) {
                 Image(
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(Md3Theme.colorScheme.onPrimary),
+                    colorFilter = ColorFilter.tint(
+                        Md3Theme.colorScheme.onPrimaryContainer,
+                    ),
                     modifier = Modifier.size(HistoryPlayIconSize),
                 )
             }
@@ -237,8 +238,8 @@ fun HistoryRow(
 }
 
 
-// 卡内海报圆角 8dp，与卡 20dp 在 12dp 内距下同心；封面 72x96（3:4，源图 2:3 上下共裁约 11%）。
-private val HistoryPosterCorner = 8.dp
+// 卡内海报圆角 16dp，与卡 28dp 在 12dp 内距下同心；封面 72x96（3:4，源图 2:3 上下共裁约 11%）。
+private val HistoryPosterCorner = 16.dp
 
 private val HistoryPlayBadgeSize = 34.dp
 

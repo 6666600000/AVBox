@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.github.avbox.osc.ui.md3.CookieBadge
+import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.InputField
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.SearchBar
 import com.github.avbox.osc.ui.md3.SearchClearButton
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
@@ -159,29 +164,39 @@ private fun SearchInputField(
             onExpandedChange = onExpandedChange,
             label = hint,
             color = Color.Transparent,
-            trailingIcon = if (query.isNotEmpty() || trailing != null) {
-                {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(
-                            start = SearchBarDefaults.TrailingIconStartPadding,
-                            end = SearchBarDefaults.TrailingIconEndPadding,
-                        ),
+            trailingIcon = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(
+                        start = SearchBarDefaults.TrailingIconStartPadding,
+                        end = 8.dp,
+                    ),
+                ) {
+                    if (query.isNotEmpty()) {
+                        SearchClearButton(
+                            onClick = { onQueryChange("") },
+                            contentDescription = stringResource(Res.string.common_clear),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    if (trailing != null) {
+                        trailing()
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    // 加强版搜索 cookie 提交钮（38dp，主色实心）。
+                    CookieBadge(
+                        size = 38.dp,
+                        containerColor = colors.primary,
+                        onClick = { onSearch() },
                     ) {
-                        if (query.isNotEmpty()) {
-                            SearchClearButton(
-                                onClick = { onQueryChange("") },
-                                contentDescription = stringResource(Res.string.common_clear),
-                            )
-                        }
-                        if (trailing != null) {
-                            if (query.isNotEmpty()) Spacer(modifier = Modifier.width(4.dp))
-                            trailing()
-                        }
+                        Icon(
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
+                            contentDescription = stringResource(Res.string.common_search),
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(19.dp),
+                        )
                     }
                 }
-            } else {
-                null
             },
         )
     }

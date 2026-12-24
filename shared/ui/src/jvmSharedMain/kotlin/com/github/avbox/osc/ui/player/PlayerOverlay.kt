@@ -50,6 +50,7 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
+import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3glass.GlassNavigationBarDefaults
@@ -118,6 +119,32 @@ fun PlayerOverlay(
             unloadWhenHidden = chromeUnloadWhenHidden,
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
+        }
+        // 加强版中央 cookie 播放/暂停钮 r50（100dp，主色实心）：
+        // 仅全屏控制层可见时出现，预览/内嵌/锁定不加，
+        // 点按走既有 onPlayPauseClicked，不改手势层语义。
+        if (state.controlsVisible && !state.previewMode &&
+            !state.inlineMode && !state.locked
+        ) {
+            val playing = state.playbackActive
+            CookieBadge(
+                size = 100.dp,
+                containerColor = Md3Theme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.Center),
+                onClick = actions::onPlayPauseClicked,
+            ) {
+                Image(
+                    painter = painterResource(
+                        LocalPlayerIconSet.current.iconRes(
+                            if (playing) PlayerIcon.Pause else PlayerIcon.Play,
+                        ),
+                    ),
+                    contentDescription = stringResource(
+                        if (playing) Res.string.common_pause else Res.string.common_play,
+                    ),
+                    modifier = Modifier.size(44.dp),
+                )
+            }
         }
         var dismissedSkipKey by remember { mutableStateOf<String?>(null) }
         state.introSkip.activeKind?.let { kind ->

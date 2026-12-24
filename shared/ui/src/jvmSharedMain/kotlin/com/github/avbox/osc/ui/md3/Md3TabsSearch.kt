@@ -200,14 +200,27 @@ private fun SegmentedTab(
             .padding(horizontal = 12.dp),
         contentAlignment = contentAlignment,
     ) {
-        Text(
-            text = text,
-            style = Md3Theme.textStyles.body2,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) colors.selectedContentColor else colors.contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // 加强版分段带勾：选中项前置对勾（MD3ex
+            // SegmentedButton 选中形态），未选中不占位。
+            if (selected) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Ok),
+                    contentDescription = null,
+                    tint = colors.selectedContentColor,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(
+                text = text,
+                style = Md3Theme.textStyles.body2,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                color = if (selected) colors.selectedContentColor else colors.contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

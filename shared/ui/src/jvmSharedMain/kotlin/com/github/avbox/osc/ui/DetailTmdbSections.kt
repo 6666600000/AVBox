@@ -115,9 +115,7 @@ internal fun DetailSynopsisSection(
     ) {
         Text(
             text = stringResource(Res.string.detail_synopsis),
-            style = Md3Theme.textStyles.title4,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
+            style = Md3Theme.textStyles.section,
             color = Color.White,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp),
         )
@@ -174,7 +172,7 @@ private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
             }
             Text(
                 text = stringResource(Res.string.detail_genres),
-                style = Md3Theme.textStyles.title4,
+                style = Md3Theme.textStyles.section,
                 color = Md3Theme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
             )
@@ -244,15 +242,13 @@ private fun TmdbCastBlock(
             if (immersive) {
                 Text(
                     text = stringResource(Res.string.detail_cast_crew),
-                    style = Md3Theme.textStyles.title4,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = Md3Theme.textStyles.section,
                     color = Color.White,
                 )
             } else {
                 Text(
                     text = stringResource(Res.string.detail_cast),
-                    style = Md3Theme.textStyles.title4,
+                    style = Md3Theme.textStyles.section,
                     color = Md3Theme.colorScheme.onSurface,
                     modifier = Modifier.padding(start = if (card) 0.dp else 8.dp),
                 )

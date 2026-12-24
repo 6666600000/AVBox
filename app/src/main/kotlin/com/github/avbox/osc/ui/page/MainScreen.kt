@@ -403,7 +403,7 @@ private fun MainContent(bootErrorMsg: String?) {
                         trailingAction = {
                             // 官方 GlassNavigationBar example 口径：
                             // trailing 独立钮直径 = 栏高
-                            // GlassNavigationBarDefaults.Height（54dp），
+                            // GlassNavigationBarDefaults.Height（64dp），
                             // 与胶囊同高。不传 size 时 GlassIconButton
                             // 默认 GlassTopAppBarDefaults.ButtonSize
                             // 44dp，比胶囊矮一截（截图问题根因）。

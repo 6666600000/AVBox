@@ -55,9 +55,9 @@ class NavMetricsTest {
             NavMetrics.MARGIN_DP,
         )
         // rc06 NavigationBarMinimumBottomPadding（internal，无公开
-        // Defaults 可对照）：横栏预留 = 栏高 54 + 底边距下限 24。
+        // Defaults 可对照）：横栏预留 = 栏高 64 + 底边距下限 24。
         assertEquals(24, NavMetrics.BOTTOM_MARGIN_DP)
-        assertEquals(78, NavMetrics.FLOATING_OVERLAY_DP)
+        assertEquals(88, NavMetrics.FLOATING_OVERLAY_DP)
     }
 
     @Test

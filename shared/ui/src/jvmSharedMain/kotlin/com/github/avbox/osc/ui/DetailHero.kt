@@ -88,6 +88,7 @@ import com.github.avbox.osc.ui.components.rememberHeroImageSizes
 import com.github.avbox.osc.ui.components.tmdbUrlOf
 import com.github.avbox.osc.ui.page.TmdbPosterStyle
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3glass.GlassPopupItem
 import com.github.avbox.osc.ui.md3glass.GlassPopupSizing
 import com.github.avbox.osc.ui.platform.PlatformStartedEffect
@@ -366,6 +367,28 @@ internal fun DetailHero(
                 .padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // 加强版评分 cookie 章 r36（72dp）：标题上方左对齐，
+            // 选中浅容器面；评分不再重复进元信息胶囊行。
+            val heroRating = ratingText ?: doubanRating
+            if (!heroRating.isNullOrBlank()) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    CookieBadge(
+                        size = 72.dp,
+                        containerColor = Md3Theme.colorScheme.primaryContainer,
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    ) {
+                        Text(
+                            text = heroRating,
+                            style = Md3Theme.textStyles.title4,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Md3Theme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             DetailHeroTitle(
                 state = state,
                 host = host,
@@ -378,7 +401,7 @@ internal fun DetailHero(
             )
             ImmersiveMetaCapsules(
                 year = year,
-                rating = ratingText ?: doubanRating,
+                rating = null,
                 episodeCount = detail?.episodeCount?.takeIf { it > 0 }
                     ?: state.info?.seriesMap?.values?.maxOfOrNull { it.size }
                     ?: 0,
@@ -972,8 +995,7 @@ internal fun DetailHeroTitle(state: DetailUiState, host: DetailHost, title: Stri
 private fun DetailHeroTitleText(title: String, color: Color) {
     Text(
         text = title,
-        style = Md3Theme.textStyles.title2,
-        fontWeight = FontWeight.Normal,
+        style = Md3Theme.textStyles.title1,
         color = color,
         textAlign = TextAlign.Center,
         maxLines = 2,

@@ -60,16 +60,20 @@ data class GlassNavigationItem(
     val badge: String? = null,
 )
 
-/** 底导航默认（数值对位 rc06 GlassNavigationBarDefaults，容器 tonal 实色）。 */
+/** 底导航默认（容器 tonal 实色；加强版栏高 64、指示器
+ * 72x36 药丸、选中图标放大，见 onebox-md3ex-strong-v1）。 */
 object GlassNavigationBarDefaults {
-    val Height: Dp = 54.dp
+    val Height: Dp = 64.dp
     val ActionSpacing: Dp = 12.dp
-    val IconSize: Dp = 25.dp
+    val IconSize: Dp = 24.dp
+    val SelectedIconSize: Dp = 28.dp
+    val IndicatorWidth: Dp = 72.dp
+    val IndicatorHeight: Dp = 36.dp
     val LabelSize: Float = 11f
     val LargeLabelSize: Float = 16f
     val ContentPaddingVertical: Dp = 6.dp
     val LabelSpacing: Dp = 0.dp
-    val IndicatorPaddingVertical: Dp = 3.dp
+    val IndicatorPaddingVertical: Dp = 7.dp
     val ContentPaddingHorizontal: Dp = 8.dp
     val IndicatorOverhang: Dp = 5.dp
     val PressedAlpha: Float = 0.6f
@@ -190,21 +194,27 @@ fun GlassNavigationBar(
             val itemCount = items.size.coerceAtLeast(1)
             val slotWidth = (maxWidth -
                 GlassNavigationBarDefaults.ContentPaddingHorizontal * 2) / itemCount
+            // 加强版指示器固定 72x36 药丸，居中于选中槽、
+            // 压图标行（标签在其下）；槽宽不足 72 时钳到槽宽。
+            val indicatorWidth = minOf(
+                GlassNavigationBarDefaults.IndicatorWidth,
+                slotWidth,
+            )
             val indicatorOffset by animateDpAsState(
                 targetValue = GlassNavigationBarDefaults.ContentPaddingHorizontal +
-                    slotWidth * selectedIndex.coerceIn(0, itemCount - 1),
+                    slotWidth * selectedIndex.coerceIn(0, itemCount - 1) +
+                    (slotWidth - indicatorWidth) / 2,
                 animationSpec = GlassMotion.navIndicator(),
                 label = "glassNavIndicator",
             )
-            // 选中指示器 pill。
             Box(
                 modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .padding(
-                        vertical = GlassNavigationBarDefaults.IndicatorPaddingVertical,
+                    .offset(
+                        x = indicatorOffset,
+                        y = GlassNavigationBarDefaults.IndicatorPaddingVertical,
                     )
-                    .width(slotWidth)
-                    .fillMaxHeight()
+                    .width(indicatorWidth)
+                    .height(GlassNavigationBarDefaults.IndicatorHeight)
                     .clip(RoundedCornerShape(999.dp))
                     .background(indicatorColor),
             )
@@ -265,7 +275,11 @@ fun GlassNavigationBar(
                                     contentDescription = null,
                                     tint = itemColor,
                                     modifier = Modifier.size(
-                                        GlassNavigationBarDefaults.IconSize,
+                                        if (selected) {
+                                            GlassNavigationBarDefaults.SelectedIconSize
+                                        } else {
+                                            GlassNavigationBarDefaults.IconSize
+                                        },
                                     ),
                                 )
                             }
@@ -275,7 +289,11 @@ fun GlassNavigationBar(
                                 contentDescription = null,
                                 tint = itemColor,
                                 modifier = Modifier.size(
-                                    GlassNavigationBarDefaults.IconSize,
+                                    if (selected) {
+                                        GlassNavigationBarDefaults.SelectedIconSize
+                                    } else {
+                                        GlassNavigationBarDefaults.IconSize
+                                    },
                                 ),
                             )
                         }
