@@ -299,20 +299,7 @@ fun SearchScreen(
                         isRefreshing = false,
                         onRefresh = { if (!running) submit(searchedTitle) },
                         enabled = searchedTitle.isNotBlank(),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            // B 案：返回箭头进 leading 替代放大镜，48 触控、
-            // 图标 24；恒离开页面，展开态亦然，清词回空闲
-            // 是右端「取消」。栏全宽（393 机型 361dp）。
-            leadingIcon = {
-                IconButton(onClick = { onClose() }) {
-                    Icon(
-                        painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
-                        contentDescription = stringResource(Res.string.common_back),
-                        tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            },
+                        modifier = Modifier.weight(1f),
                     ) {
                         SearchResultsSection(
                             tmdbCache = vm,
