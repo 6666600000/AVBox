@@ -185,6 +185,8 @@ fun Md3TopAppBar(
     // 时展开态不占 64dp 空栏行，大标题贴状态栏下；折叠后
     // 栏行恢复 64dp 承小标题。
     hasBarContent: Boolean = true,
+    // 同行标题（同 scrollBehavior 重载口径）。
+    inlineTitle: Boolean = false,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
@@ -217,6 +219,7 @@ fun Md3TopAppBar(
         centerObstructionStart = centerObstructionStart,
         titleStartInset = titleStartInset,
         hasBarContent = hasBarContent,
+        inlineTitle = inlineTitle,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
