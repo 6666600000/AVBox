@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
@@ -59,8 +60,6 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3host.TonalCard
-import com.github.avbox.osc.ui.md3host.TonalCardDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Checkbox
 import com.github.avbox.osc.ui.md3.SmallTitle
@@ -69,6 +68,7 @@ import com.github.avbox.osc.ui.md3.Switch
 import com.github.avbox.osc.ui.md3.SwitchColors
 import com.github.avbox.osc.ui.md3.SwitchDefaults
 import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.TextField
 import com.github.avbox.osc.ui.md3.TextFieldDefaults
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -191,12 +191,12 @@ enum class SettingsCardPosition {
  */
 private val LocalSettingsGroupState = staticCompositionLocalOf<Boolean> { false }
 
-// 设置组卡圆角（2026-12-25 与磁贴 A72 同步 28→20）：只收
-// 设置组卡，不动全局 CardDefaults（详情等页仍 28）。
-private val SettingsGroupCornerRadius = 20.dp
-
 // Expressive segmented list：外角大圆角、段间小圆角 4 +
 // 2dp 间隙连接形（非 middle 直角无间隙拼卡）。
+// 设置组卡圆角 20（与磁贴 A72 同步），不动全局 CardDefaults。
+private val SettingsGroupCornerRadius = 20.dp
+
+@Composable
 private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
     SettingsCardPosition.SINGLE -> RoundedCornerShape(SettingsGroupCornerRadius)
     SettingsCardPosition.FIRST -> RoundedCornerShape(
@@ -205,7 +205,7 @@ private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
         bottomEnd = 4.dp,
         bottomStart = 4.dp,
     )
-    SettingsCardPosition.MIDDLE -> RoundedCornerShape(4.dp)
+    SettingsCardPosition.MIDDLE -> Md3Theme.shapes.extraSmall
     SettingsCardPosition.LAST -> RoundedCornerShape(
         topStart = 4.dp,
         topEnd = 4.dp,
@@ -237,7 +237,7 @@ fun SettingsCard(
     // 组内行间 inset divider 起点（设置精致化⑬）：默认行内距
     // 16，带图标行传标题左缘（16+40+16=72）。
     dividerInset: Dp = 16.dp,
-    // 玻璃抽屉内单卡走官方 TonalCard（20dp 半透明）；页面档 false。
+    // 玻璃抽屉内单卡走 Card tonal 档；页面档 false。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -247,14 +247,14 @@ fun SettingsCard(
         // 分组段（官方 example groupedCardItems 形态）：首段只圆上
         // 两角、末段只圆下两角、中间直角、无行间隙无分隔线。position 不再被吞（订阅源逐行独立卡根因）。
         // glass 段位（懒列表分组拼卡在玻璃抽屉内）：面色/
-        // 圆角走官方 TonalCardDefaults，与单卡 TonalCard 同档。
+        // 圆角走 CardDefaults，与单卡同档。
         val container = color ?: if (glass) {
-            TonalCardDefaults.color()
+            Md3Theme.colorScheme.surfaceContainer
         } else {
             settingsCardColor()
         }
         if (shape == null && position != SettingsCardPosition.SINGLE) {
-            val r = if (glass) TonalCardDefaults.CornerRadius else SettingsGroupCornerRadius
+            val r = SettingsGroupCornerRadius
             // 官方 example CardSegment 接缝：非末段底边外延 2px
             // 同色，避免 0.5x 降采样 RenderNode 光栅化 AA 黑缝。
             val seamBleed = if (position != SettingsCardPosition.LAST && container.alpha == 1f) {
@@ -291,8 +291,11 @@ fun SettingsCard(
                 content()
             }
         } else if (shape == null && glass) {
-            TonalCard(
+            Card(
                 modifier = modifier.fillMaxWidth(),
+                cornerRadius = SettingsGroupCornerRadius,
+                insideMargin = CardDefaults.TonalInsideMargin,
+                colors = CardDefaults.tonalColors(),
                 content = content,
             )
         } else if (shape == null) {
@@ -355,7 +358,7 @@ fun SettingsGroup(
     // insideMargin 已给边距时传 0 避免叠加。
     cardHorizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
     titleInsideMargin: PaddingValues? = null,
-    // 玻璃抽屉内分组走官方 TonalCard；页面档普通 Card。
+    // 玻璃抽屉内分组走 Card tonal 档；页面档普通 Card。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -379,10 +382,13 @@ fun SettingsGroup(
             )
         }
         if (glass) {
-            TonalCard(
+            Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = cardHorizontalPadding),
+                cornerRadius = SettingsGroupCornerRadius,
+                insideMargin = CardDefaults.TonalInsideMargin,
+                colors = CardDefaults.tonalColors(),
             ) {
                 CompositionLocalProvider(LocalSettingsGroupState provides true) {
                     content()
@@ -447,6 +453,9 @@ fun SettingsRow(
     iconContainerColor: Color? = null,
     iconTint: Color? = null,
     onClick: (() -> Unit)? = null,
+    // 行尾自绘槽（状态徽章等）：valueText 之后、箭头之前，
+    // 右距箭头 8dp 同 value 区；页面不再直调 ArrowPreference。
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     SettingsRowImpl(
         title = title,
@@ -456,6 +465,7 @@ fun SettingsRow(
         enabled = enabled,
         startAction = RowStartAction(icon, leadingIcon, title, enabled, iconContainerColor, iconTint),
         onClick = onClick,
+        trailingContent = trailingContent,
     )
 }
 
@@ -523,10 +533,7 @@ private fun SettingsRowText(
     if (subtitle != null) {
         Text(
             text = subtitle,
-            style = Md3Theme.textStyles.body2.copy(
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-            ),
+            style = Md3Theme.textStyles.summary13,
             color = if (enabled) {
                 Md3Theme.colorScheme.onSurfaceVariantSummary
             } else {
@@ -547,18 +554,35 @@ private fun SettingsRowImpl(
     enabled: Boolean,
     startAction: (@Composable () -> Unit)?,
     onClick: (() -> Unit)?,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    // value 文案与行尾自绘槽并排（间隙 8dp）；两者皆空时
+    // 不传 endActions，版式与旧行逐字一致。
+    val endActions: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? =
+        if (valueText != null || trailingContent != null) {
+            {
+                if (valueText != null) {
+                    RowValue(text = valueText, enabled = enabled)
+                }
+                if (valueText != null && trailingContent != null) {
+                    Spacer(Modifier.width(8.dp))
+                }
+                trailingContent?.invoke()
+            }
+        } else {
+            null
+        }
     if (onClick != null) {
         // ArrowPreference：ChevronForward 20dp outline 色、
         // value 区右距箭头 8dp、禁用标题/摘要/value/箭头置灰；
         // 徽章/前置图标经 startAction 原样保留。
-        if (valueText != null) {
+        if (endActions != null) {
             ArrowPreference(
                 title = title,
                 modifier = modifier,
                 summary = subtitle,
                 startAction = startAction,
-                endActions = { RowValue(text = valueText, enabled = enabled) },
+                endActions = endActions,
                 onClick = onClick,
                 enabled = enabled,
             )
@@ -580,11 +604,7 @@ private fun SettingsRowImpl(
             title = title,
             summary = subtitle,
             startAction = startAction,
-            endActions = if (valueText != null) {
-                { RowValue(text = valueText, enabled = enabled) }
-            } else {
-                null
-            },
+            endActions = endActions,
             enabled = enabled,
         )
     }
@@ -663,7 +683,7 @@ private fun SettingsIconBadgeBox(
     Box(
         modifier = Modifier
             .size(badgeSize)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(Md3Theme.shapes.medium)
             .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
@@ -676,6 +696,14 @@ private fun SettingsIconBadgeBox(
     }
 }
 
+/**
+ * 滑杆行统一封装（组件统一批 1）：三页私有复制
+ * （Danmu/Play/Preference）回切至此。值区 bodyMedium +
+ * tnum、轨下 min/max 端点 labelSmall + tnum，禁用同档
+ * 置灰；[minText]/[maxText] 任一非空才渲染端点行，
+ * 端点行底距非末行 12 / 组末行（[lastInGroup]）16。
+ * 无端点时内距走 [stackedAboveNext] 旧口径。
+ */
 @Composable
 fun SettingsSliderRow(
     title: String,
@@ -687,35 +715,84 @@ fun SettingsSliderRow(
     steps: Int = 0,
     valueText: String? = null,
     leadingIcon: VariableSymbol? = null,
+    enabled: Boolean = true,
+    minText: String? = null,
+    maxText: String? = null,
+    lastInGroup: Boolean = false,
     // 堆叠距（官方 example SliderSection）：非末行 SliderPreference
     // insideMargin=(16,16,16,0)，末行默认 (16,16,16,16)；
-    // 否则相邻行底 16 + 次行顶 16 叠成 32dp。
+    // 否则相邻行底 16 + 次行顶 16 叠成 32dp。带端点行时
+    // 内距底恒 0，底距由端点行承担。
     stackedAboveNext: Boolean = false,
 ) {
-    // 官方 SliderPreference：bottomAction 官方 Slider、valueText
-    // body2/onSurfaceVariantActions 右距 8dp、标题/摘要官方字阶。
-    SliderPreference(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier,
-        title = title,
-        startAction = leadingIcon?.let { res ->
-            { RowLeadingIcon(res, enabled = true) }
-        },
-        valueText = valueText,
-        valueRange = valueRange,
-        steps = steps,
-        onValueChangeFinished = onValueChangeFinished,
-        // steps 档官方 example 传 Step 触觉（默认 Edge）。
-        hapticEffect = if (steps > 0) {
-            SliderDefaults.SliderHapticEffect.Step
+    val hasEndpoints = minText != null || maxText != null
+    Column(modifier = modifier) {
+        SliderPreference(
+            value = value,
+            onValueChange = onValueChange,
+            title = title,
+            startAction = leadingIcon?.let { res ->
+                { RowLeadingIcon(res, enabled = enabled) }
+            },
+            endActions = valueText?.let { text ->
+                {
+                    Text(
+                        text = text,
+                        style = Md3Theme.textStyles.bodyMedium.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = if (enabled) {
+                            Md3Theme.colorScheme.onSurfaceVariantSummary
+                        } else {
+                            Md3Theme.colorScheme.disabledOnSecondaryVariant
+                        },
+                    )
+                }
+            },
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+            onValueChangeFinished = onValueChangeFinished,
+            // steps 档官方 example 传 Step 触觉（默认 Edge）。
+            hapticEffect = if (steps > 0) {
+                SliderDefaults.SliderHapticEffect.Step
+            } else {
+                SliderDefaults.DefaultHapticEffect
+            },
+            insideMargin = if (hasEndpoints || stackedAboveNext) {
+                PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)
+            } else {
+                PaddingValues(16.dp)
+            },
+        )
+        if (hasEndpoints) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 2.dp,
+                        bottom = if (lastInGroup) 16.dp else 12.dp,
+                    ),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+            ) {
+                SliderEndpointText(minText ?: "", enabled)
+                SliderEndpointText(maxText ?: "", enabled)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SliderEndpointText(text: String, enabled: Boolean) {
+    Text(
+        text = text,
+        style = Md3Theme.textStyles.labelSmall.copy(fontFeatureSettings = "tnum"),
+        color = if (enabled) {
+            Md3Theme.colorScheme.onSurfaceVariantSummary
         } else {
-            SliderDefaults.DefaultHapticEffect
-        },
-        insideMargin = if (stackedAboveNext) {
-            PaddingValues(16.dp, 16.dp, 16.dp, 0.dp)
-        } else {
-            PaddingValues(16.dp)
+            Md3Theme.colorScheme.disabledOnSecondaryVariant
         },
     )
 }
@@ -762,13 +839,17 @@ fun SettingsSwitchRow(
     valueText: String? = null,
     enabled: Boolean = true,
     leadingIcon: VariableSymbol? = null,
+    // 行尾自绘槽（状态徽章等）：valueText 之后、开关之前，
+    // 右距开关 8dp 同 value 区；页面不再直调
+    // SwitchPreference（关态色走 settingsSwitchColors）。
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     // 摘要统一最多 2 行（②）：限 2 行及以上走 SwitchPreference
     // （BasicComponent 摘要 2 行）；限 1 行（长 URL）走回退。
     if (onCheckedChange != null && subtitleMaxLines >= 2) {
         // 官方 SwitchPreference：Role.Switch、整行点击切换、
         // value 区右距开关 8dp、禁用标题/摘要/开关一并置灰。
-        if (valueText != null) {
+        if (valueText != null || trailingContent != null) {
             SwitchPreference(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
@@ -776,7 +857,15 @@ fun SettingsSwitchRow(
                 modifier = modifier,
                 summary = subtitle,
                 startAction = RowStartAction(null, leadingIcon, title, enabled),
-                endActions = { RowValue(text = valueText, enabled = enabled) },
+                endActions = {
+                    if (valueText != null) {
+                        RowValue(text = valueText, enabled = enabled)
+                    }
+                    if (valueText != null && trailingContent != null) {
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    trailingContent?.invoke()
+                },
                 switchColors = settingsSwitchColors(),
                 enabled = enabled,
             )
@@ -807,6 +896,10 @@ fun SettingsSwitchRow(
         endActions = {
             if (valueText != null) {
                 RowValue(text = valueText, enabled = enabled, modifier = Modifier.padding(end = 8.dp))
+            }
+            if (trailingContent != null) {
+                trailingContent()
+                Spacer(Modifier.width(8.dp))
             }
             SettingsSwitch(
                 checked = checked,
@@ -848,7 +941,7 @@ fun SettingsOptionRow(
             onClick = onClick,
             modifier = modifier
                 .padding(horizontal = 8.dp, vertical = 2.dp)
-                .clip(RoundedCornerShape(16.dp)),
+                .clip(Md3Theme.shapes.large),
             endActions = trailing?.let { trailingContent ->
                 { trailingContent() }
             },
@@ -862,7 +955,7 @@ fun SettingsOptionRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(Md3Theme.shapes.large)
             .then(
                 if (selected) {
                     Modifier.background(Md3Theme.colorScheme.secondaryContainer)
@@ -1059,20 +1152,155 @@ private val MaskOutputTransformation =
     }
 
 @Composable
+fun SettingsTextFieldRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    errorText: String? = null,
+    enabled: Boolean = true,
+    masked: Boolean = false,
+    clearable: Boolean = false,
+    containerColor: Color? = null,
+    shape: Shape = RoundedCornerShape(16.dp),
+    uriKeyboard: Boolean = false,
+    onFocusLost: (() -> Unit)? = null,
+) {
+    var revealed by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
+    ClearFocusOnImeDismiss(focusManager, focused)
+    val scheme = Md3Theme.colorScheme
+    val container = containerColor ?: scheme.surfaceContainer
+    val supporting = errorText ?: placeholder
+    val revealedText = stringResource(Res.string.common_on)
+    val hiddenText = stringResource(Res.string.common_off)
+    M3TextField(
+        state = rememberHoistedTextFieldState(value, onValueChange),
+        modifier = modifier
+            .fillMaxWidth()
+            .onFocusChanged { focusState ->
+                if (focused && !focusState.isFocused) onFocusLost?.invoke()
+                focused = focusState.isFocused
+            },
+        enabled = enabled,
+        isError = errorText != null,
+        label = { Text(text = label) },
+        supportingText = supporting?.let { text ->
+            { Text(text = text, style = Md3Theme.textStyles.bodySmall) }
+        },
+        shape = shape,
+        lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = when {
+                masked && !revealed -> androidx.compose.ui.text.input.KeyboardType.Password
+                uriKeyboard -> androidx.compose.ui.text.input.KeyboardType.Uri
+                else -> androidx.compose.ui.text.input.KeyboardType.Text
+            },
+            autoCorrectEnabled = false,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+        ),
+        outputTransformation = if (masked && !revealed) {
+            MaskOutputTransformation
+        } else {
+            null
+        },
+        trailingIcon = if ((clearable && value.isNotEmpty()) || masked) {
+            {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (clearable && value.isNotEmpty()) {
+                        TextFieldIcon(
+                            symbol = Md3Icons.Symbol.Close1,
+                            contentDescription = stringResource(Res.string.common_clear),
+                            enabled = enabled,
+                            onClick = { onValueChange("") },
+                        )
+                    }
+                    if (masked) {
+                        TextFieldIcon(
+                            symbol = if (revealed) {
+                                Md3Icons.Symbol.Hide
+                            } else {
+                                Md3Icons.Symbol.Show
+                            },
+                            contentDescription = stringResource(
+                                if (revealed) Res.string.common_hide else Res.string.common_show,
+                            ),
+                            enabled = enabled,
+                            stateDescription = if (revealed) revealedText else hiddenText,
+                            onClick = { revealed = !revealed },
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        },
+        colors = M3TextFieldDefaults.colors(
+            focusedContainerColor = container,
+            unfocusedContainerColor = container,
+            disabledContainerColor = scheme.surfaceContainerHigh,
+            errorContainerColor = container,
+            focusedIndicatorColor = scheme.primary,
+            unfocusedIndicatorColor = scheme.outline,
+            disabledIndicatorColor = scheme.outline.copy(alpha = 0.38f),
+            errorIndicatorColor = scheme.error,
+            focusedLabelColor = scheme.primary,
+            unfocusedLabelColor = scheme.onSurfaceVariantSummary,
+            disabledLabelColor = scheme.disabledOnSecondaryVariant,
+            errorLabelColor = scheme.error,
+            cursorColor = scheme.primary,
+            errorCursorColor = scheme.error,
+            focusedTextColor = scheme.onSurface,
+            unfocusedTextColor = scheme.onSurface,
+            disabledTextColor = scheme.onSurface.copy(alpha = 0.38f),
+            errorTextColor = scheme.onSurface,
+            focusedSupportingTextColor = scheme.onSurfaceVariantSummary,
+            unfocusedSupportingTextColor = scheme.onSurfaceVariantSummary,
+            disabledSupportingTextColor = scheme.disabledOnSecondaryVariant,
+            errorSupportingTextColor = scheme.error,
+        ),
+    )
+}
+
+// 掩码 outputTransformation：等长圆点替换显示文本，
+// 真值/选区/光标位置映射不变（TextField 掩码接法）。
+private val MaskOutputTransformation =
+    androidx.compose.foundation.text.input.OutputTransformation {
+        if (length > 0) replace(0, length, "\u2022".repeat(length))
+    }
+
+@Composable
 private fun TextFieldIcon(
     symbol: VariableSymbol,
     contentDescription: String?,
     enabled: Boolean,
+    stateDescription: String? = null,
     onClick: () -> Unit,
 ) {
-    Icon(
-        painter = rememberSymbolPainter(symbol),
-        contentDescription = contentDescription,
-        tint = Md3Theme.colorScheme.onSurfaceVariantActions,
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
         modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(8.dp)
-            .size(TextFieldIconSize),
-    )
+            .size(48.dp)
+            .then(
+                if (stateDescription != null) {
+                    Modifier.semantics { this.stateDescription = stateDescription }
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        Icon(
+            painter = rememberSymbolPainter(symbol),
+            contentDescription = contentDescription,
+            tint = if (enabled) {
+                Md3Theme.colorScheme.onSurfaceVariantSummary
+            } else {
+                Md3Theme.colorScheme.disabledOnSecondaryVariant
+            },
+            modifier = Modifier.size(TextFieldIconSize),
+        )
+    }
 }
