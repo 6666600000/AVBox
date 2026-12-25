@@ -60,7 +60,10 @@ jobs:
           retention-days: 14
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug -PoneboxBuild=${{ github.run_number }} -PavboxVersion=1.4.${{ github.run_number }} --max-workers=2 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        run: |
+          VERSION="1.4.${{ github.run_number }}"
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then VERSION="$VERSION-dev"; fi
+          ./gradlew :app:assembleDebug -PoneboxBuild=${{ github.run_number }} -PavboxVersion=$VERSION --max-workers=2 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
       - name: Upload build log
         continue-on-error: true
@@ -76,7 +79,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/*.apk OneBox-1.4.${{ github.run_number }}.apk
-          gh release create "onebox-${{ github.run_number }}" OneBox-1.4.${{ github.run_number }}.apk \
-            --title "OneBox 1.4.${{ github.run_number }}" \
-            --notes-file UPDATE_NOTES.md
+          VERSION="1.4.${{ github.run_number }}"
+          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            cp app/build/outputs/apk/debug/*.apk "OneBox-$VERSION.apk"
+            gh release create "onebox-${{ github.run_number }}" "OneBox-$VERSION.apk" \
+              --title "OneBox $VERSION" \
+              --notes-file UPDATE_NOTES.md
+          else
+            cp app/build/outputs/apk/debug/*.apk "OneBox-$VERSION-dev.apk"
+            gh release create "onebox-dev-${{ github.run_number }}" "OneBox-$VERSION-dev.apk" \
+              --title "OneBox $VERSION-dev" \
+              --prerelease \
+              --notes-file UPDATE_NOTES.md
+          fi
