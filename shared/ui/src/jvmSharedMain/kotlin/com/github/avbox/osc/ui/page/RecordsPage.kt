@@ -2,14 +2,8 @@ package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,16 +23,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.bean.VodInfo
@@ -50,8 +43,8 @@ import com.github.avbox.osc.ui.components.LoadStateOverlayData
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.RowListSkeleton
-import com.github.avbox.osc.ui.components.motionEffectsSpec
-import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.components.fadeThroughTransition
+import com.github.avbox.osc.ui.components.sharedAxisXTransition
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.TabRowWithContour
@@ -166,9 +159,6 @@ fun RecordsPage(
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
-    val effectsSpec = motionEffectsSpec<Float>()
-    val spatialSpec = motionSpatialSpec<Float>()
-    val slideSpec = motionSpatialSpec<IntOffset>()
 
     var mode by rememberSaveable { mutableStateOf(RecordsMode.History) }
     var dialog by remember { mutableStateOf<RecordsDialog?>(null) }
@@ -285,9 +275,7 @@ fun RecordsPage(
             AnimatedContent(
                 targetState = editing && canEdit,
                 transitionSpec = {
-                    (fadeIn(animationSpec = effectsSpec) +
-                        scaleIn(initialScale = 0.8f, animationSpec = spatialSpec))
-                        .togetherWith(fadeOut(animationSpec = effectsSpec))
+                    fadeThroughTransition()
                 },
                 label = "recordsTopAction",
             ) { managing ->
@@ -493,19 +481,17 @@ fun RecordsPage(
             ) {
                 Spacer(modifier = Modifier.height(64.dp))
             }
+            val segmentSlidePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+                30.dp.roundToPx()
+            }
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
-                    val toRight = targetState.ordinal > initialState.ordinal
-                    (
-                        slideInHorizontally(slideSpec) { full ->
-                            if (toRight) full / 4 else -full / 4
-                        } + fadeIn(effectsSpec)
-                        ).togetherWith(
-                        slideOutHorizontally(slideSpec) { full ->
-                            if (toRight) -full / 4 else full / 4
-                        } + fadeOut(effectsSpec)
-                    )
+                    sharedAxisXTransition(
+                        forward = targetState.ordinal > initialState.ordinal,
+
+                        slidePx = segmentSlidePx,
+)
                 },
                 label = "recordsSegment",
             ) { m ->

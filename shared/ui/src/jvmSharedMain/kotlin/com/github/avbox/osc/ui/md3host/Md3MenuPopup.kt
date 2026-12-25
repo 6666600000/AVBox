@@ -41,11 +41,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -276,15 +277,27 @@ fun BoxScope.Md3MenuPopup(
     // 菜单只在展开时才组合，progress 生来 1、从不播入场
     // （用户指出无弹出动画）。Animatable 恒从 0 起，
     // show 翻转驱动 scale/fade/位移 morph。
-    val progressAnim = remember { Animatable(0f) }
+    // spec 分工（M3）：scale/位移走 spatial，alpha 走
+    // effects（无过冲），不再单 progress 弹簧串全部属性；
+    // 退场 fast 档。几何 0.88/10dp 为用户已确认动图口径。
+    val spatialAnim = remember { Animatable(0f) }
+    val fadeAnim = remember { Animatable(0f) }
     LaunchedEffect(show) {
-        progressAnim.animateTo(
-            targetValue = if (show) 1f else 0f,
-            animationSpec = Md3Motion.popupMorph(),
+        val target = if (show) 1f else 0f
+        launch {
+            spatialAnim.animateTo(
+                targetValue = target,
+                animationSpec = Md3Motion.popupMorph(entering = show),
+            )
+        }
+        fadeAnim.animateTo(
+            targetValue = target,
+            animationSpec = Md3Motion.popupMorphFade(entering = show),
         )
     }
-    val progress = progressAnim.value
-    if (!show && progress <= 0.01f) return
+    val progress = spatialAnim.value
+    val fadeProgress = fadeAnim.value
+    if (!show && progress <= 0.01f && fadeProgress <= 0.01f) return
 
     Box(
         modifier = Modifier
@@ -389,7 +402,7 @@ fun BoxScope.Md3MenuPopup(
                         // 闪一帧错位面板；退场（show=false）不藏。
                         val measured = !show || measuredShow == true
                         alpha = if (measured) {
-                            (progress * visuals.alpha).coerceIn(0f, 1f)
+                            (fadeProgress * visuals.alpha).coerceIn(0f, 1f)
                         } else {
                             0f
                         }

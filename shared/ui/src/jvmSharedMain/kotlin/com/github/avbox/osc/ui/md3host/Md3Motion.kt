@@ -1,112 +1,122 @@
 package com.github.avbox.osc.ui.md3host
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 
 /**
- * 动效规格（全规范批 3/4）：全量换 MD3 Expressive
- * MotionScheme token（锁定 CMP 1.13 material3
- * ExpressiveMotionSchemeImpl javap 核值）——
- * fastSpatial 0.6/800、defaultSpatial 0.8/380、
- * slowSpatial 0.8/200、fastEffects 1.0/3800、
- * defaultEffects 1.0/1600、slowEffects 1.0/800。
+ * 动效单真源：直接委托锁定 material3 的
+ * [MotionScheme.expressive]（与 Md3HybridTheme 挂的
+ * MaterialTheme.motionScheme 同一实例），不再手抄
+ * damping/stiffness 数值——库升级自动跟随。
  * 空间属性（位移/尺寸/形变）走 spatial，alpha/颜色走
- * effects（无过冲）；folme 换算与 LinearEasing tween 清零。
- * 函数名保留存量调用面，语义按用途映射到上述六档。
+ * effects（无过冲）。函数名保留存量调用面，
+ * 语义按用途映射到官方六档。
  */
 object Md3Motion {
 
-    @Stable
-    fun <T> fastSpatial(): SpringSpec<T> = spring(dampingRatio = 0.6f, stiffness = 800f)
+    private val scheme: MotionScheme = MotionScheme.expressive()
+
+    /** M3 standard easing token cubic-bezier(0.2, 0, 0, 1)。 */
+    val standardEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+    /** M3 emphasized-decelerate token cubic-bezier(0.05, 0.7, 0.1, 1)。 */
+    val emphasizedDecelerateEasing: Easing =
+        CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+    /** M3 emphasized-accelerate token cubic-bezier(0.3, 0, 0.8, 0.15)。 */
+    val emphasizedAccelerateEasing: Easing =
+        CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
     @Stable
-    fun <T> defaultSpatial(): SpringSpec<T> = spring(dampingRatio = 0.8f, stiffness = 380f)
+    fun <T> fastSpatial(): FiniteAnimationSpec<T> = scheme.fastSpatialSpec()
 
     @Stable
-    fun <T> slowSpatial(): SpringSpec<T> = spring(dampingRatio = 0.8f, stiffness = 200f)
+    fun <T> defaultSpatial(): FiniteAnimationSpec<T> = scheme.defaultSpatialSpec()
 
     @Stable
-    fun <T> fastEffects(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 3800f)
+    fun <T> slowSpatial(): FiniteAnimationSpec<T> = scheme.slowSpatialSpec()
 
     @Stable
-    fun <T> defaultEffects(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 1600f)
+    fun <T> fastEffects(): FiniteAnimationSpec<T> = scheme.fastEffectsSpec()
 
     @Stable
-    fun <T> slowEffects(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 800f)
+    fun <T> defaultEffects(): FiniteAnimationSpec<T> = scheme.defaultEffectsSpec()
 
     @Stable
-    fun <T> navIndicator(): SpringSpec<T> = defaultSpatial()
+    fun <T> slowEffects(): FiniteAnimationSpec<T> = scheme.slowEffectsSpec()
 
     @Stable
-    fun <T> navIndicatorTrail(): SpringSpec<T> = slowSpatial()
+    fun <T> navIndicator(): FiniteAnimationSpec<T> = defaultSpatial()
 
     @Stable
-    fun <T> navDragFollow(): SpringSpec<T> = fastSpatial()
+    fun <T> navIndicatorTrail(): FiniteAnimationSpec<T> = slowSpatial()
 
     @Stable
-    fun <T> edgeSpring(leading: Boolean): SpringSpec<T> =
+    fun <T> navDragFollow(): FiniteAnimationSpec<T> = fastSpatial()
+
+    @Stable
+    fun <T> edgeSpring(leading: Boolean): FiniteAnimationSpec<T> =
         if (leading) navIndicator() else navIndicatorTrail()
 
     @Stable
-    fun navPressEnter(): SpringSpec<Color> = fastEffects()
+    fun navPressEnter(): FiniteAnimationSpec<Color> = fastEffects()
 
     @Stable
-    fun navPressExit(): SpringSpec<Color> = defaultEffects()
+    fun navPressExit(): FiniteAnimationSpec<Color> = defaultEffects()
 
     @Stable
-    fun popupPressExit(): SpringSpec<Color> = fastEffects()
+    fun popupPressExit(): FiniteAnimationSpec<Color> = fastEffects()
 
     @Stable
-    fun <T> navShowHide(): SpringSpec<T> = defaultSpatial()
+    fun <T> navShowHide(): FiniteAnimationSpec<T> = defaultSpatial()
 
     @Stable
-    fun <T> default(): SpringSpec<T> = defaultSpatial()
+    fun <T> default(): FiniteAnimationSpec<T> = defaultSpatial()
 
     @Stable
-    fun secondaryPopup(expanding: Boolean): SpringSpec<Float> =
+    fun secondaryPopup(expanding: Boolean): FiniteAnimationSpec<Float> =
         if (expanding) defaultSpatial() else fastSpatial()
 
     @Stable
-    fun <T> barExpand(): SpringSpec<T> = defaultSpatial()
+    fun <T> barExpand(): FiniteAnimationSpec<T> = defaultSpatial()
 
     @Stable
-    fun <T> barCollapse(): SpringSpec<T> = fastSpatial()
+    fun <T> barCollapse(): FiniteAnimationSpec<T> = fastSpatial()
 
     @Stable
-    fun <T> barTrack(): SpringSpec<T> = slowSpatial()
+    fun <T> barTrack(): FiniteAnimationSpec<T> = slowSpatial()
 
     @Stable
     fun topBarButtonFloat(): FiniteAnimationSpec<Float> = slowEffects()
 
     @Stable
-    fun <T> popupEnter(): SpringSpec<T> = fastSpatial()
+    fun <T> popupEnter(): FiniteAnimationSpec<T> = fastSpatial()
 
     @Stable
-    fun <T> popupExit(): SpringSpec<T> = fastSpatial()
+    fun <T> popupExit(): FiniteAnimationSpec<T> = fastSpatial()
 
     @Stable
-    fun <T> dialogEnter(): SpringSpec<T> = defaultSpatial()
+    fun <T> dialogEnter(): FiniteAnimationSpec<T> = defaultSpatial()
 
     @Stable
-    fun <T> dialogExit(): SpringSpec<T> = fastSpatial()
+    fun <T> dialogExit(): FiniteAnimationSpec<T> = fastSpatial()
 
     @Stable
-    fun <T> pressDown(): SpringSpec<T> = fastEffects()
+    fun <T> pressDown(): FiniteAnimationSpec<T> = fastEffects()
 
     @Stable
-    fun <T> pressUp(): SpringSpec<T> = defaultEffects()
+    fun <T> pressUp(): FiniteAnimationSpec<T> = defaultEffects()
 
     @Stable
-    fun <T> scaleIn(): SpringSpec<T> = fastSpatial()
+    fun <T> scaleIn(): FiniteAnimationSpec<T> = fastSpatial()
 
     @Stable
-    fun <T> scaleOut(): SpringSpec<T> = fastSpatial()
+    fun <T> scaleOut(): FiniteAnimationSpec<T> = fastSpatial()
 
     @Stable
     fun navContent(): FiniteAnimationSpec<Color> = defaultEffects()
@@ -121,7 +131,9 @@ object Md3Motion {
     fun fadeOut(): FiniteAnimationSpec<Float> = defaultEffects()
 
     @Stable
-    fun popupMorph(): SpringSpec<Float> = defaultSpatial()
+    /** 菜单空间属性（scale/位移）：入 defaultSpatial、退 fastSpatial。 */
+    fun popupMorph(entering: Boolean = true): FiniteAnimationSpec<Float> =
+        if (entering) defaultSpatial() else fastSpatial()
 
     @Stable
     fun popupMorphFade(entering: Boolean): FiniteAnimationSpec<Float> =
@@ -131,11 +143,11 @@ object Md3Motion {
     fun popupMorphBlur(): FiniteAnimationSpec<Float> = defaultEffects()
 
     @Stable
-    fun transformBounds(entering: Boolean): SpringSpec<Float> =
+    fun transformBounds(entering: Boolean): FiniteAnimationSpec<Float> =
         if (entering) defaultSpatial() else fastSpatial()
 
     @Stable
-    fun transformCenter(entering: Boolean): SpringSpec<Float> =
+    fun transformCenter(entering: Boolean): FiniteAnimationSpec<Float> =
         if (entering) fastSpatial() else defaultSpatial()
 
     @Stable
@@ -153,11 +165,11 @@ object Md3Motion {
     const val POPUP_MORPH_BLUR_PX: Float = 40f
 
     @Stable
-    fun <T> arcBounds(entering: Boolean): SpringSpec<T> =
+    fun <T> arcBounds(entering: Boolean): FiniteAnimationSpec<T> =
         if (entering) defaultSpatial() else fastSpatial()
 
     @Stable
-    fun <T> arcPosition(entering: Boolean): SpringSpec<T> =
+    fun <T> arcPosition(entering: Boolean): FiniteAnimationSpec<T> =
         if (entering) fastSpatial() else defaultSpatial()
 
     @Stable

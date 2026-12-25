@@ -1,11 +1,6 @@
 package com.github.avbox.osc.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,15 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
-import com.github.avbox.osc.ui.components.motionEffectsSpec
-import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.components.sharedAxisXTransition
 import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -192,19 +185,17 @@ fun SearchResultsSection(
             return@Column
         }
         val railResultState = rememberLazyListState()
-        val spatialSpec = motionSpatialSpec<IntOffset>()
-        val effectsSpec = motionEffectsSpec<Float>()
+        val segmentSlidePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+            30.dp.roundToPx()
+        }
         AnimatedContent(
             targetState = resultLayout,
             transitionSpec = {
-                val toVertical = targetState == SearchLayout.Vertical
-                (slideInHorizontally(spatialSpec) { full ->
-                    if (toVertical) full / 4 else -full / 4
-                } + fadeIn(effectsSpec)).togetherWith(
-                    slideOutHorizontally(spatialSpec) { full ->
-                        if (toVertical) -full / 4 else full / 4
-                    } + fadeOut(effectsSpec),
-                )
+                sharedAxisXTransition(
+                    forward = targetState == SearchLayout.Vertical,
+
+                    slidePx = segmentSlidePx,
+)
             },
             label = "searchResultLayout",
             modifier = Modifier.weight(1f),

@@ -4,11 +4,8 @@ import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.boot.AppBootstrap
 import android.app.Activity
 import android.content.Intent
-import android.os.Build
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,14 +30,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -80,7 +73,6 @@ import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.toImageVector
-import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3host.NavigationItem
 import com.github.avbox.osc.ui.md3host.rememberMd3NavigationRailState
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -224,7 +216,13 @@ private fun MainContent(bootErrorMsg: String?) {
                 onExit = {
                     val homeIndex = currentVisibleTabs.indexOf(AppTab.HOME)
                         .coerceAtLeast(0)
-                    scope.launch { pagerState.animateScrollToPage(homeIndex) }
+                    scope.launch {
+                        pagerState.animateScrollToPage(
+                            homeIndex,
+                            animationSpec =
+                                com.github.avbox.osc.ui.md3host.Md3Motion.slowEffects(),
+                        )
+                    }
                 },
             )
         }
@@ -267,7 +265,8 @@ private fun MainContent(bootErrorMsg: String?) {
             if (navAnimationEnabled) {
                 pagerState.animateScrollToPage(
                     index,
-                    animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
+                    // 程序切页无过冲档（常见转场不用弹跳弹簧）。
+                    animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.slowEffects(),
                 )
             } else {
                 pagerState.scrollToPage(index)
@@ -371,26 +370,11 @@ private fun MainContent(bootErrorMsg: String?) {
                                     Lifecycle.State.STARTED
                                 }
                             )
-                            // Fade-through 顶层转场：页偏移驱动
-                            // alpha/缩放（出场淡出微缩、入场淡入放大），
-                            // 手势滑页与程序切换同口径。
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        // 偏移在图层期读取：滑页逐帧只重绘
-                                        // 图层，不重组整页内容（此前组合期读
-                                        // currentPageOffsetFraction 每帧重组四页）。
-                                        val pageOffset = kotlin.math.abs(
-                                            (pagerState.currentPage - page) +
-                                                pagerState.currentPageOffsetFraction,
-                                        ).coerceIn(0f, 1f)
-                                        alpha = 1f - pageOffset
-                                        val scale = 0.92f + 0.08f * (1f - pageOffset)
-                                        scaleX = scale
-                                        scaleY = scale
-                                    },
-                            ) {
+                            // Lateral 同级横滑（M3）：滑动本身即
+                            // 转场，不叠 alpha/scale 淡化（官方
+                            // caution：淡化削弱同级关系），也不挂
+                            // 常驻 graphicsLayer 全屏合成。
+                            Box(modifier = Modifier.fillMaxSize()) {
                             CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                                 when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)

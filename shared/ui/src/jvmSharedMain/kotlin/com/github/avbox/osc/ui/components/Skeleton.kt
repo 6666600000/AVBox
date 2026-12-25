@@ -41,6 +41,7 @@ private fun rememberSkeletonAlpha(): State<Float> {
         initialValue = 0.45f,
         targetValue = 0.9f,
         animationSpec = infiniteRepeatable(
+            // 呼吸周期 = M3 duration extraLong3 token 900ms。
             animation = tween(durationMillis = 900),
             repeatMode = RepeatMode.Reverse,
         ),

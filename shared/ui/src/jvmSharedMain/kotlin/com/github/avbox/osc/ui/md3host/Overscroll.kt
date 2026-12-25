@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.md3host
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -101,7 +100,8 @@ private class OverscrollState(
         settleJob = scope.launch {
             offset.animateTo(
                 targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.8f, stiffness = 350f),
+                // 回位走官方 defaultSpatial 档，不手写弹簧数值。
+                animationSpec = Md3Motion.defaultSpatial(),
             ) {
                 onOffsetChanged?.invoke(value)
             }

@@ -13,17 +13,11 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:windowBackground">@color/window_background</item>
-        <item name="android:windowAnimationStyle">@style/OneBoxWindowAnimation</item>
     </style>
 
-    <!-- 全站二级页转场（详情/搜索/分区/设置子页/配置管理同口径）：
-         shared-axis 横向滑入+淡入，返回反向；此前无自定义走系统默认。 -->
-    <style name="OneBoxWindowAnimation">
-        <item name="android:activityOpenEnterAnimation">@anim/onebox_page_enter</item>
-        <item name="android:activityOpenExitAnimation">@anim/onebox_page_exit</item>
-        <item name="android:activityCloseEnterAnimation">@anim/onebox_page_pop_enter</item>
-        <item name="android:activityCloseExitAnimation">@anim/onebox_page_pop_exit</item>
-    </style>
+    <!-- 二级页转场不自定义：M3 现行规范 forward/backward
+         用平台默认转场（含 predictive back 手势进度），
+         自创 shared-axis window 动画已删。 -->
 
     <style name="AppTheme.Splash" parent="AppTheme.NoActionBar" />
 </resources>

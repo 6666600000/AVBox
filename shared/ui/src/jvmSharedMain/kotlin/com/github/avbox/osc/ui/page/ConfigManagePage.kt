@@ -1,12 +1,6 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -29,11 +23,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +42,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
@@ -66,7 +59,6 @@ import com.github.avbox.osc.ui.components.SettingsTextFieldRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.motionEffectsSpec
-import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.uniqueLazyKeys
@@ -88,6 +80,8 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
+import com.github.avbox.osc.ui.components.fadeThroughTransition
+import com.github.avbox.osc.ui.components.sharedAxisXTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -178,14 +172,10 @@ fun ConfigManageScreen(
             )
         },
         actions = {
-            val effectsSpec = motionEffectsSpec<Float>()
-            val spatialSpec = motionSpatialSpec<Float>()
             AnimatedContent(
                 targetState = state.manageMode && currentItems.isNotEmpty() && !isTmdb,
                 transitionSpec = {
-                    (fadeIn(animationSpec = effectsSpec) +
-                        scaleIn(initialScale = 0.8f, animationSpec = spatialSpec))
-                        .togetherWith(fadeOut(animationSpec = effectsSpec))
+                    fadeThroughTransition()
                 },
                 label = "configTopAction",
             ) { managing ->
@@ -267,21 +257,17 @@ fun ConfigManageScreen(
                     detectTapGestures(onTap = { focusManager.clearFocus() })
                 },
         ) {
-            val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
-            val segmentEffectsSpec = motionEffectsSpec<Float>()
+            val segmentSlidePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+                30.dp.roundToPx()
+            }
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
-                    val toRight = targetState.ordinal > initialState.ordinal
-                    (
-                        slideInHorizontally(segmentSpatialSpec) { full ->
-                            if (toRight) full / 4 else -full / 4
-                        } + fadeIn(segmentEffectsSpec)
-                        ).togetherWith(
-                        slideOutHorizontally(segmentSpatialSpec) { full ->
-                            if (toRight) -full / 4 else full / 4
-                        } + fadeOut(segmentEffectsSpec)
-                    )
+                    sharedAxisXTransition(
+                        forward = targetState.ordinal > initialState.ordinal,
+
+                        slidePx = segmentSlidePx,
+)
                 },
                 label = "configSegment",
             ) { m ->

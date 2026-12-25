@@ -4,15 +4,14 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -111,7 +110,8 @@ fun rememberTopAppBarState(
 fun Md3ScrollBehavior(
     state: TopAppBarState = rememberTopAppBarState(),
     canScroll: () -> Boolean = { true },
-    snapAnimationSpec: AnimationSpec<Float>? = spring(stiffness = 2500f),
+    // 官方 TopAppBarDefaults.snapAnimationSpec = DefaultEffects。
+    snapAnimationSpec: AnimationSpec<Float>? = Md3Motion.defaultEffects(),
     flingAnimationSpec: DecayAnimationSpec<Float>? = exponentialDecay(),
 ): ScrollBehavior = remember(state, canScroll) {
     ExitUntilCollapsedScrollBehavior(
@@ -187,7 +187,7 @@ private class ExitUntilCollapsedScrollBehavior(
                     abs(current) < abs(limit) / 2f -> 0f
                     else -> limit
                 }
-                val spec = snapAnimationSpec ?: spring(stiffness = 2500f)
+                val spec = snapAnimationSpec ?: Md3Motion.defaultEffects()
                 var lastValue = current
                 animate(
                     initialValue = current,
