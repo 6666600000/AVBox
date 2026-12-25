@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -145,6 +146,8 @@ fun FollowRow(
                     selectedIndex = if (watched) 1 else 0,
                     onSelect = { index -> onWatchedChange(index == 1) },
                     contentDescription = stringResource(Res.string.player_menu_more),
+                    // trailing 现叠在满卡封面右上，白图标保可读。
+                    tint = Color.White,
                 )
             }
         },

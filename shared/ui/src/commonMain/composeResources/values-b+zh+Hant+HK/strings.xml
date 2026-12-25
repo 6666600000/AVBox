@@ -144,11 +144,14 @@
     <string name="search_group_count">%1$s · %2$d 條</string>
     <string name="search_suggest_title">聯想搜尋</string>
     <string name="search_suggest_chip">聯想</string>
-    <string name="live_channel_group_count">已展開 %1$d 個頻道 · %2$d 個分組</string>
+    <string name="live_channel_group_count">%1$d 個頻道 · %2$d 個分組</string>
     <string name="live_no_channels">暫無頻道</string>
     <string name="live_loading_channels">正在載入頻道…</string>
     <string name="live_back_to_live">回到直播</string>
     <string name="live_lines_count">%1$d 條線路</string>
-    <string name="live_pick_group_hint">點上方分組展開頻道</string>
+    <string name="live_pick_group_hint">點上方分組篩選頻道</string>
     <string name="live_catchup">回看</string>
+    <string name="live_fullscreen_watch">全屏觀看</string>
+    <string name="live_epg_now">現在</string>
+    <string name="live_epg_next">下一節目</string>
 </resources>

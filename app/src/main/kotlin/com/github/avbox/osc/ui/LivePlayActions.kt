@@ -11,6 +11,7 @@ internal class LivePageActions(
 internal class LivePlayerActions(
     val videoView: () -> PlayerKernelView?,
     val onExitFullscreen: () -> Unit,
+    val onEnterFullscreen: () -> Unit,
     val onEpgSheetOpen: () -> Unit,
     val onSettingsSheetOpen: () -> Unit,
     val onTimeshiftSeek: (Float) -> Unit,
@@ -23,7 +24,7 @@ internal class LiveEpgActions(
 )
 
 internal class LiveChannelListActions(
-    val onToggleGroup: (Int) -> Unit,
+    val onSelectGroupFilter: (Int?) -> Unit,
     val onSelectChannel: (Int, Int) -> Unit,
 )
 

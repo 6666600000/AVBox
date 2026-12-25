@@ -11,7 +11,7 @@ import com.github.avbox.osc.ui.md3host.PullToRefreshDefaults
 import com.github.avbox.osc.ui.md3host.rememberPullToRefreshState
 
 /**
- * 下拉刷新：MD3 contained 指示器浮层（[PullToRefresh] 垫片
+ * 下拉刷新：常规环形指示器浮层（[PullToRefresh] 垫片
  * nestedScroll 状态机），文案换本地化四态。无 enabled 时
  * 直接渲染内容、不挂手势。竖版网格与横版列表共用。
  *

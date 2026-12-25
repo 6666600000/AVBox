@@ -248,6 +248,10 @@ internal class LivePlayViewModel : ViewModel() {
         updateChannelList { it.copy(expandedGroups = it.expandedGroups - index) }
     }
 
+    internal fun setExpandedGroups(groups: Set<Int>) {
+        updateChannelList { it.copy(expandedGroups = groups) }
+    }
+
     internal fun requestChannelScroll() {
         updateChannelList { it.copy(scrollRequestId = it.scrollRequestId + 1) }
     }

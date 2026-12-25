@@ -32,7 +32,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -61,7 +61,8 @@ import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.RowListSkeleton
-import com.github.avbox.osc.ui.md3.LoadingIndicator
+import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
@@ -93,7 +94,6 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3host.TonalIconButton
-import com.github.avbox.osc.ui.md3host.Md3TopAppBarDefaults
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
@@ -208,22 +208,26 @@ private fun LivePasswordDialog(
 
 @Composable
 private fun LiveHeader(subtitle: String) {
-    // B 深化：Display 大标题 + 真值副标题，与记录 B/设置 B 同语言。
-    Column(
+    // WmBox 适配版：标题 28 与全站统一（headlineMedium），
+    // 计数右置同行，不再 Display 大标题+副标题占高。
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(Res.string.common_live),
-            style = Md3Theme.textStyles.title1,
+            style = Md3Theme.textStyles.headlineMedium,
             color = Md3Theme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
         )
         Text(
             text = subtitle,
             style = Md3Theme.textStyles.bodyMedium,
             color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
         )
     }
 }
@@ -241,7 +245,7 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
         return
     }
     val groups = state.channelList.rows.mapNotNull { if (it.channel == null) it.group else null }
-    val channelCount = state.channelList.rows.count { it.channel != null }
+    val channelCount = groups.sumOf { it.liveChannels?.size ?: 0 }
     Column(modifier = Modifier.fillMaxSize()) {
         LiveHeader(
             subtitle = stringResource(
@@ -250,13 +254,13 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
                 groups.size,
             ),
         )
-        // 预览收进 28 圆角卡，信息叠层（直播中/回看中徽章、
-        // 频道号名、当前节目·线路），EPG/设置钮保留右上。
+        // 预览收进 20 圆角卡，信息叠层贴底渐变（直播中/
+        // 回看中徽章、频道号名、当前节目·线路），EPG/设置钮右上。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(Md3Theme.shapes.extraLarge),
+                .clip(RoundedCornerShape(20.dp)),
         ) {
             PlayerArea(
                 state = state,
@@ -265,11 +269,16 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
             )
             PreviewInfoOverlay(state = state, actions = actions)
         }
-        ChannelInfoSection(info = state.channelInfo, overlay = state.overlay)
+        ChannelInfoSection(
+            info = state.channelInfo,
+            overlay = state.overlay,
+            onEnterFullscreen = actions.player.onEnterFullscreen,
+        )
         GroupChipsRow(
             channelList = state.channelList,
             groups = groups,
-            onToggleGroup = actions.list.onToggleGroup,
+            totalCount = channelCount,
+            onSelectGroupFilter = actions.list.onSelectGroupFilter,
         )
         ChannelWallSection(
             state = state,
@@ -300,16 +309,13 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                LoadingIndicator(contained = true)
+                LiveLoading(state.channelInfo.name, Modifier.align(Alignment.Center))
             }
         }
         if (!state.player.snapshotVisible &&
             (state.player.playState == PlayState.PREPARING || state.player.playState == PlayState.BUFFERING)
         ) {
-            LoadingIndicator(
-                contained = true,
-                modifier = Modifier.align(Alignment.Center),
-            )
+            LiveLoading(state.channelInfo.name, Modifier.align(Alignment.Center))
         }
         if (state.player.resolutionVisible && state.player.resolutionText.isNotEmpty()) {
             Box(
@@ -371,6 +377,29 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
 }
 
 @Composable
+private fun LiveLoading(channelName: String, modifier: Modifier) {
+    // 常规环形指示+频道名，替 contained 蓝蛋变形加载。
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        CircularProgressIndicator(
+            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                foregroundColor = Color.White,
+                backgroundColor = Color.White.copy(alpha = 0.25f),
+            ),
+        )
+        if (channelName.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = channelName,
+                style = Md3Theme.textStyles.bodyMedium,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) {
     Row(modifier = modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PlayerCornerButton(
@@ -379,7 +408,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Schedule),
                     contentDescription = stringResource(Res.string.live_epg),
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             },
             onClick = actions.onEpgSheetOpen,
@@ -390,7 +419,7 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Settings),
                     contentDescription = stringResource(Res.string.live_settings),
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             },
             onClick = actions.onSettingsSheetOpen,
@@ -401,12 +430,11 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
 @Composable
 private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
     // 官方 TonalIconButton 一体（玻璃面/描边/阴影/按压），
-    // 直径官方 ButtonSize 44dp、字形 28dp（example 玻璃
-    // 顶栏钮同档）；视频之上 backdrop=null 不采样
+    // 小预览卡上收 40dp、字形 20dp；视频之上不采样
     // SurfaceView，fill 走播放器深色面保白字可读。
     TonalIconButton(
         onClick = onClick,
-        size = Md3TopAppBarDefaults.ButtonSize,
+        size = 40.dp,
         fill = rememberPlayerDarkColors().surfaceContainer,
     ) { icon() }
 }
@@ -464,7 +492,18 @@ private fun TimeshiftBar(
 private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions) {
     val info = state.channelInfo
     if (info.name.isEmpty()) return
-    Box(modifier = Modifier.fillMaxWidth()) {
+    // 外层撑满播放卡高度贴底才生效（旧 fillMaxWidth 使
+    // BottomStart 失效挤左上）；底部渐变衬底保白字可读。
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0.55f to Color.Transparent,
+                    1f to Color.Black.copy(alpha = 0.55f),
+                ),
+            ),
+    ) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -478,7 +517,7 @@ private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions)
                     style = Md3Theme.textStyles.labelMedium,
                     color = Color.White,
                     modifier = Modifier
-                        .background(Md3Theme.colorScheme.primary, CircleShape)
+                        .background(Md3Theme.colorScheme.primary, RoundedCornerShape(999.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -516,7 +555,7 @@ private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions)
                         style = Md3Theme.textStyles.labelMedium,
                         color = Color.White,
                         modifier = Modifier
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(999.dp))
                             .background(Color.Black.copy(alpha = 0.55f))
                             .clickable {
                                 actions.list.onSelectChannel(
@@ -536,22 +575,66 @@ private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions)
 private fun ChannelInfoSection(
     info: ChannelInfoUi,
     overlay: LiveOverlayUi,
+    onEnterFullscreen: () -> Unit,
 ) {
-    // 预览叠层已承接频道名/当前节目；下方只留下一条 EPG
-    // 与时间/网速（开启时），无内容整段不占位。
+    // 节目名+全屏观看钮一行；EPG 简表现/下一两行带标签；
+    // 时间/网速（开启时）尾行。无内容整段不占位。
+    val hasProgram = info.currentEpgTitle.isNotEmpty()
     val hasNext = info.nextEpgTitle.isNotEmpty()
     val hasOverlay = (overlay.showTimeOn && overlay.timeText.isNotEmpty()) ||
         (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty())
-    if (!hasNext && !hasOverlay) return
+    if (!hasProgram && !hasNext && !hasOverlay) return
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        if (hasNext) {
-            Text(
-                text = info.nextEpgTime + "  " + info.nextEpgTitle,
-                style = Md3Theme.textStyles.bodyMedium,
-                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (hasProgram) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = info.currentEpgTitle,
+                        style = Md3Theme.textStyles.bodyLargeEmphasized,
+                        color = Md3Theme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (info.sourceText.isNotEmpty()) {
+                        Text(
+                            text = info.sourceText,
+                            style = Md3Theme.textStyles.bodySmall,
+                            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Button(
+                    onClick = onEnterFullscreen,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.live_fullscreen_watch),
+                        style = Md3Theme.textStyles.button,
+                    )
+                }
+            }
+        }
+        if (hasProgram || hasNext) {
+            Spacer(modifier = Modifier.height(8.dp))
+            if (hasProgram) {
+                EpgBriefRow(
+                    label = stringResource(Res.string.live_epg_now),
+                    time = info.currentEpgTime,
+                    title = info.currentEpgTitle,
+                    emphasized = true,
+                )
+            }
+            if (hasNext) {
+                EpgBriefRow(
+                    label = stringResource(Res.string.live_epg_next),
+                    time = info.nextEpgTime,
+                    title = info.nextEpgTitle,
+                    emphasized = false,
+                )
+            }
         }
         if (hasOverlay) {
             val parts = ArrayList<String>()
@@ -567,27 +650,87 @@ private fun ChannelInfoSection(
 }
 
 @Composable
+private fun EpgBriefRow(label: String, time: String, title: String, emphasized: Boolean) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = Md3Theme.textStyles.labelMedium,
+            color = if (emphasized) {
+                Md3Theme.colorScheme.primary
+            } else {
+                Md3Theme.colorScheme.onSurfaceVariantSummary
+            },
+            modifier = Modifier
+                .background(
+                    if (emphasized) {
+                        Md3Theme.colorScheme.secondaryContainer
+                    } else {
+                        Md3Theme.colorScheme.surfaceContainer
+                    },
+                    RoundedCornerShape(999.dp),
+                )
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        if (time.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = time,
+                style = Md3Theme.textStyles.bodySmall,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = title,
+            style = Md3Theme.textStyles.bodyMedium,
+            color = Md3Theme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
 private fun GroupChipsRow(
     channelList: LiveChannelListUi,
     groups: List<LiveChannelGroup>,
-    onToggleGroup: (Int) -> Unit,
+    totalCount: Int,
+    onSelectGroupFilter: (Int?) -> Unit,
 ) {
     if (groups.isEmpty()) return
-    // 分组 FilterChip 带勾横滚：选中=已展开，点按走原
-    // toggle 语义（锁定组弹密码、切组不打断播放）。
+    // 分类单选筛选 chip 带计数：全部=展开全部未锁定组，
+    // 单组=只展开该组；切组不打断播放，锁定组走密码。
+    val unlocked = groups.filter { !channelList.lockedGroups.contains(it.groupIndex) }
+    val allSelected = unlocked.isNotEmpty() &&
+        channelList.expandedGroups.containsAll(unlocked.map { it.groupIndex })
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
     ) {
-        items(groups, key = { it.groupIndex }) { group ->
-            val locked = channelList.lockedGroups.contains(group.groupIndex)
+        item(key = "all") {
             Md3Chip(
-                label = (group.groupName ?: "") + if (locked) " · " + stringResource(Res.string.live_need_password) else "",
-                selected = channelList.expandedGroups.contains(group.groupIndex),
+                label = stringResource(Res.string.common_all) + " " + totalCount,
+                selected = allSelected,
                 selectable = true,
                 capsule = false,
-                onClick = { onToggleGroup(group.groupIndex) },
+                onClick = { onSelectGroupFilter(null) },
+            )
+        }
+        items(groups, key = { it.groupIndex }) { group ->
+            val locked = channelList.lockedGroups.contains(group.groupIndex)
+            val count = group.liveChannels?.size ?: 0
+            Md3Chip(
+                label = (group.groupName ?: "") + " " + count +
+                    if (locked) " · " + stringResource(Res.string.live_need_password) else "",
+                selected = !allSelected &&
+                    channelList.expandedGroups == setOf(group.groupIndex),
+                selectable = true,
+                capsule = false,
+                onClick = { onSelectGroupFilter(group.groupIndex) },
             )
         }
     }
@@ -613,13 +756,14 @@ private fun ChannelWallSection(
         return
     }
     val rowKeys = remember(channels) { channels.uniqueLazyKeys { it.key } }
-    // 两列频道卡墙：号/名/真实副信息（播放中显当前节目，
-    // 其余显线路数），选中 secondaryContainer+主色描边+播放图标。
+    // 双列密卡 68 高两行：序号+台名 / 真实副信息（播放中
+    // 显当前节目，其余显线路数或分组），选中只填充+均衡器。
+    // 底部预留悬浮底栏胶囊位（64+边距），末行不被盖。
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
-            start = 16.dp, end = 16.dp, top = 8.dp, bottom = navBarInset + 24.dp,
+            start = 16.dp, end = 16.dp, top = 8.dp, bottom = navBarInset + 96.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -639,24 +783,15 @@ private fun ChannelWallSection(
             }
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(24.dp))
+                    .height(68.dp)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(
                         if (selected) Md3Theme.colorScheme.secondaryContainer
                         else Md3Theme.colorScheme.surfaceContainer,
                     )
-                    .then(
-                        if (selected) {
-                            Modifier.border(
-                                2.dp,
-                                Md3Theme.colorScheme.primary,
-                                RoundedCornerShape(24.dp),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
                     .clickable { onSelectChannel(row.group?.groupIndex ?: 0, row.channelPos) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -667,14 +802,26 @@ private fun ChannelWallSection(
                         } else {
                             Md3Theme.colorScheme.onSurfaceVariantSummary
                         },
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = channel.channelName ?: "",
+                        style = if (selected) {
+                            Md3Theme.textStyles.bodyLargeEmphasized
+                        } else {
+                            Md3Theme.textStyles.bodyLarge
+                        },
+                        color = Md3Theme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     if (selected) {
                         Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
+                            painter = rememberSymbolPainter(Md3Icons.Symbol.Equalizer),
                             contentDescription = stringResource(Res.string.live_now_playing),
                             tint = Md3Theme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         if (state.timeshift.isBackState) {
                             Spacer(modifier = Modifier.width(4.dp))
@@ -686,18 +833,7 @@ private fun ChannelWallSection(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = channel.channelName ?: "",
-                    style = if (selected) {
-                        Md3Theme.textStyles.bodyLargeEmphasized
-                    } else {
-                        Md3Theme.textStyles.bodyLarge
-                    },
-                    color = Md3Theme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
                     style = Md3Theme.textStyles.bodySmall,
@@ -753,8 +889,8 @@ private fun EpgSheet(
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
             itemsIndexed(epgList) { index, item ->
-                // EPG 分组卡：段位拼一张Card tonal 面
-                // （CardDefaults.tonalColors 色 + 段位圆角），行本体
+                // EPG 分组卡：段位拼一张官方 TonalCard 面
+                // （TonalCardDefaults 色 + 段位圆角），行本体
                 // 官方 BasicComponent；文字列 = 宿主 12 + 行
                 // 内距 16 = 28。
                 val position = when {
@@ -793,7 +929,7 @@ private fun EpgSheet(
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .background(Md3Theme.colorScheme.secondaryContainer, CircleShape)
+                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                             isNow -> Text(
@@ -801,7 +937,7 @@ private fun EpgSheet(
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .background(Md3Theme.colorScheme.secondaryContainer, CircleShape)
+                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                             clickable && canCatchup -> Text(
@@ -809,7 +945,7 @@ private fun EpgSheet(
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .border(1.dp, Md3Theme.colorScheme.primary, CircleShape)
+                                    .border(1.dp, Md3Theme.colorScheme.primary, RoundedCornerShape(999.dp))
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
                         }

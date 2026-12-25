@@ -519,6 +519,24 @@ internal class LivePageController(
         }
     }
 
+    // 分类单选筛选：null=全部（展开全部未锁定组），
+    // 单组=只展开该组；锁定组先密码，切组不打断播放。
+    fun selectGroupFilter(groupIndex: Int?) {
+        if (groupIndex == null) {
+            val unlocked = vm.channelGroups()
+                .filter { !vm.state.value.channelList.lockedGroups.contains(it.groupIndex) }
+                .map { it.groupIndex }
+                .toSet()
+            vm.setExpandedGroups(unlocked)
+            return
+        }
+        if (isNeedInputPassword(groupIndex)) {
+            showPasswordDialog(groupIndex, -1)
+            return
+        }
+        vm.setExpandedGroups(setOf(groupIndex))
+    }
+
     fun toggleChannelGroup(groupIndex: Int) {
         if (isChannelGroupExpanded(groupIndex)) {
             collapseChannelGroup(groupIndex)
@@ -575,7 +593,12 @@ internal class LivePageController(
         val groupIndex = target.first
         if (password == vm.channelGroups().getOrNull(groupIndex)?.groupPassword) {
             vm.confirmPasswordGroup(groupIndex)
-            loadChannelGroupDataAndPlay(groupIndex, target.second)
+            if (target.second < 0) {
+                // 分类筛选入口：确认后只展开该组，不自动播放。
+                vm.setExpandedGroups(setOf(groupIndex))
+            } else {
+                loadChannelGroupDataAndPlay(groupIndex, target.second)
+            }
         } else {
             PlatformToast.show(activity.getString(R.string.live_wrong_password))
         }
@@ -755,6 +778,7 @@ internal class LivePageController(
         player = LivePlayerActions(
             videoView = { kernelView },
             onExitFullscreen = { applyFullscreen(false) },
+            onEnterFullscreen = { applyFullscreen(true) },
             onEpgSheetOpen = { vm.showEpgSheet() },
             onSettingsSheetOpen = { openSettingsSheet() },
             onTimeshiftSeek = { onTimeshiftSeek(it) },
@@ -765,7 +789,7 @@ internal class LivePageController(
             onRowClicked = { onEpgRowClicked(it) },
         ),
         list = LiveChannelListActions(
-            onToggleGroup = { toggleChannelGroup(it) },
+            onSelectGroupFilter = { selectGroupFilter(it) },
             onSelectChannel = { groupIndex, position -> selectChannel(groupIndex, position) },
         ),
         settings = LiveSettingsActions(

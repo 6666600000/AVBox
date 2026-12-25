@@ -33,13 +33,13 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Favorite
 import io.github.hlcaptain.symbols.material.rounded.vectors.FilterAlt
 import io.github.hlcaptain.symbols.material.rounded.vectors.Folder
 import io.github.hlcaptain.symbols.material.rounded.vectors.Forum
+import io.github.hlcaptain.symbols.material.rounded.vectors.GraphicEq
 import io.github.hlcaptain.symbols.material.rounded.vectors.GridView
 import io.github.hlcaptain.symbols.material.rounded.vectors.Home
 import io.github.hlcaptain.symbols.material.rounded.vectors.HorizontalSplit
 import io.github.hlcaptain.symbols.material.rounded.vectors.Hub
 import io.github.hlcaptain.symbols.material.rounded.vectors.Inbox
 import io.github.hlcaptain.symbols.material.rounded.vectors.Info
-import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardArrowDown
 import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardDoubleArrowDown
 import io.github.hlcaptain.symbols.material.rounded.vectors.LiveTv
 import io.github.hlcaptain.symbols.material.rounded.vectors.Lock
@@ -197,6 +197,7 @@ object Md3Icons {
         val FavoritesFill = VariableSymbol("FavoritesFill", SymbolCategory.Content) { Icons.Rounded.Filled.Favorite }
         val Filter = VariableSymbol("Filter") { Icons.Rounded.Filled.FilterAlt }
         val Folder = VariableSymbol("Folder", SymbolCategory.Content) { Icons.Rounded.Filled.Folder }
+        val Equalizer = VariableSymbol("Equalizer", SymbolCategory.Content) { Icons.Rounded.Filled.GraphicEq }
         val GridView = VariableSymbol("GridView", SymbolCategory.Layout) { Icons.Rounded.Filled.GridView }
         val Hide = VariableSymbol("Hide") { Icons.Rounded.Filled.VisibilityOff }
         val HomeScreen = VariableSymbol("HomeScreen", SymbolCategory.Layout) { Icons.Rounded.Filled.Home }

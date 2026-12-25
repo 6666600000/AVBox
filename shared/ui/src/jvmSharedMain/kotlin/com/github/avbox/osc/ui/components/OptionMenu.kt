@@ -90,6 +90,7 @@ fun AVBoxOptionMenuAction(
     onSelect: (Int) -> Unit,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    tint: Color? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -106,7 +107,7 @@ fun AVBoxOptionMenuAction(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.More),
                 contentDescription = contentDescription,
                 tint = if (options.isNotEmpty()) {
-                    Md3Theme.colorScheme.onSurface
+                    tint ?: Md3Theme.colorScheme.onSurface
                 } else {
                     Md3Theme.colorScheme.disabledOnSecondaryVariant
                 },

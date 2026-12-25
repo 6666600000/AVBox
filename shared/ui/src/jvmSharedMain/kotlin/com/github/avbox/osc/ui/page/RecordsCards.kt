@@ -46,10 +46,14 @@ import com.github.avbox.osc.ui.md3.WavyProgressIndicator
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 /**
- * 记录页 B 深化两列大卡（记录/收藏/追更共用）：卡 28
- * surfaceContainer，海报面在上（16:10 裁切），标题/元信息/
- * 波浪续播进度在下；编辑态左上 Checkbox、选中 2dp primary
- * 描边；角标黑底白字（今天更新/已完结/源不可用同形态）。
+ * 记录小卡 C 满卡叠字（记录/收藏/追更/推荐填充共用）：
+ * 封面满卡（宽:高 5:6，半屏宽约 173dp 时高约 208dp），
+ * 灰 caption 区删除，标题/meta/波浪进度叠底渐变白字，
+ * 与续播 hero 同语言；竖图源同首页 VodCard（TMDB 竖版
+ * 海报优先），不再把竖图横裁 16:10。
+ * 位置定清：状态 pill 左上、编辑勾选右上（深圆底托）、
+ * 追更状态/菜单 trailing 右上（编辑态时下移避勾选）、
+ * 选中 2dp primary 描边。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -81,9 +85,9 @@ fun RecordsBigCard(
                 } else {
                     Md3Theme.colorScheme.outline
                 },
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(20.dp),
             ),
-        cornerRadius = 28.dp,
+        cornerRadius = 20.dp,
         colors = CardDefaults.defaultColors(
             color = Md3Theme.colorScheme.surfaceContainer,
             contentColor = Md3Theme.colorScheme.onSurfaceContainer,
@@ -92,81 +96,106 @@ fun RecordsBigCard(
         onClick = onClick,
         onLongPress = onLongClick,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(5f / 6f),
+        ) {
+            VodPoster(
+                name = name,
+                pic = pic,
+                year = year,
+                sourceKey = sourceKey,
+                tmdbCacheOnly = true,
+                altName = altName,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // 顶/底双渐变：左上 pill、右上勾选与底叠字
+            // 在亮海报上都可读。
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 10f),
-            ) {
-                VodPoster(
-                    name = name,
-                    pic = pic,
-                    year = year,
-                    sourceKey = sourceKey,
-                    tmdbCacheOnly = true,
-                    altName = altName,
-                    modifier = Modifier.fillMaxSize(),
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.38f),
+                            0.28f to Color.Transparent,
+                            0.52f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.86f),
+                        ),
+                    ),
+            )
+            if (badge != null) {
+                Text(
+                    text = badge,
+                    style = Md3Theme.textStyles.labelSmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(
+                            if (badgeError) {
+                                Md3Theme.colorScheme.error
+                            } else {
+                                Color.Black.copy(alpha = 0.72f)
+                            },
+                        )
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
-                if (editMode) {
-                    SelectCheckbox(
-                        selected = selected,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp),
-                    )
+            }
+            if (editMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                ) {
+                    SelectCheckbox(selected = selected)
                 }
-                if (badge != null) {
-                    Text(
-                        text = badge,
-                        style = Md3Theme.textStyles.labelSmall,
-                        color = Color.White,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(start = 8.dp, top = if (editMode) 56.dp else 8.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                if (badgeError) {
-                                    Md3Theme.colorScheme.error
-                                } else {
-                                    Color.Black.copy(alpha = 0.72f)
-                                },
-                            )
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+            }
+            if (trailing != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(
+                            end = 4.dp,
+                            top = if (editMode) 52.dp else 4.dp,
+                        ),
+                ) {
+                    trailing()
                 }
             }
             Column(
                 modifier = Modifier
+                    .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = name.orEmpty(),
-                        style = Md3Theme.textStyles.titleMediumEmphasized,
-                        color = Md3Theme.colorScheme.onSurfaceContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (trailing != null) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        trailing()
-                    }
-                }
+                Text(
+                    text = name.orEmpty(),
+                    style = Md3Theme.textStyles.titleSmallEmphasized,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
-                        style = Md3Theme.textStyles.bodyMedium,
-                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
-                        maxLines = 2,
+                        style = Md3Theme.textStyles.bodySmall,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (progress != null) {
-                    RecordsWavyProgress(progress = progress, progressText = progressText)
+                    RecordsWavyProgress(
+                        progress = progress,
+                        progressText = progressText,
+                        onDark = true,
+                    )
                 }
             }
         }
@@ -174,7 +203,7 @@ fun RecordsBigCard(
 }
 
 @Composable
-fun RecordsWavyProgress(progress: Float, progressText: String?) {
+fun RecordsWavyProgress(progress: Float, progressText: String?, onDark: Boolean = false) {
     var entered by rememberSaveable { mutableStateOf(false) }
     val anim = remember { Animatable(if (entered) progress else 0f) }
     val enterSpec = motionSpatialSpec<Float>()
@@ -188,13 +217,18 @@ fun RecordsWavyProgress(progress: Float, progressText: String?) {
         WavyProgressIndicator(
             progress = anim.value,
             modifier = Modifier.weight(1f),
+            trackColor = if (onDark) {
+                Color.White.copy(alpha = 0.35f)
+            } else {
+                Md3Theme.colorScheme.surfaceContainerHighest
+            },
         )
         if (!progressText.isNullOrEmpty()) {
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = progressText,
                 style = Md3Theme.textStyles.labelSmall,
-                color = Md3Theme.colorScheme.primary,
+                color = if (onDark) Color.White else Md3Theme.colorScheme.primary,
                 maxLines = 1,
             )
         }

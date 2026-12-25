@@ -12,8 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -180,6 +179,14 @@ fun PullToRefresh(
         }
     }
 
+    suspend fun completeRefresh() {
+        state.refreshState = RefreshState.RefreshComplete
+        kotlinx.coroutines.delay(600)
+        animateDragTo(0f) {
+            state.refreshState = RefreshState.Idle
+        }
+    }
+
     // 外部 isRefreshing 驱动：true 程序化展开，false 完成短暂停留后收起。
     LaunchedEffect(isRefreshing) {
         if (isRefreshing) {
@@ -188,10 +195,20 @@ fun PullToRefresh(
                 animateDragTo(state.thresholdOffset)
             }
         } else if (state.refreshState == RefreshState.Refreshing) {
-            state.refreshState = RefreshState.RefreshComplete
-            kotlinx.coroutines.delay(600)
-            animateDragTo(0f) {
-                state.refreshState = RefreshState.Idle
+            completeRefresh()
+        }
+    }
+
+    // 看门狗：手势已进 Refreshing、但外部 isRefreshing 始终
+    // 没变 true（有数据时 retryLoad 不置 loading、刷新后变空
+    // 使 isRefreshing 表达式恒 false 等），上面 effect 永不
+    // 重跑，指示器会常驻。宽限期后仍未 true 就自完成收起；
+    // 宽限内变 true 时本 effect 重启取消，不误杀真刷新。
+    LaunchedEffect(state.refreshState, isRefreshing) {
+        if (state.refreshState == RefreshState.Refreshing && !isRefreshing) {
+            kotlinx.coroutines.delay(900)
+            if (state.refreshState == RefreshState.Refreshing && !isRefreshing) {
+                completeRefresh()
             }
         }
     }
@@ -287,20 +304,19 @@ fun PullToRefresh(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                // MD3 contained LoadingIndicator：下拉中定态
-                // 形变、刷新中不定态，无常驻文字。
+                // 常规环形小指示：下拉中定态进度、刷新中
+                // 不定态，无 contained 蓝蛋、无常驻文字。
                 PullRefreshIndicator(
                     refreshing = state.refreshState == RefreshState.Refreshing,
                     progress = state.visualProgress,
                     color = color,
-                    modifier = Modifier.size(circleSize),
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PullRefreshIndicator(
     refreshing: Boolean,
@@ -308,18 +324,21 @@ private fun PullRefreshIndicator(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
     if (refreshing) {
-        ContainedLoadingIndicator(
+        CircularProgressIndicator(
             modifier = modifier,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            indicatorColor = color,
+            color = color,
+            trackColor = trackColor,
+            strokeWidth = 3.dp,
         )
     } else {
-        ContainedLoadingIndicator(
+        CircularProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
             modifier = modifier,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            indicatorColor = color,
+            color = color,
+            trackColor = trackColor,
+            strokeWidth = 3.dp,
         )
     }
 }
