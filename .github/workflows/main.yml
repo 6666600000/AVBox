@@ -62,8 +62,9 @@ jobs:
       - name: Build debug APK
         run: |
           VERSION="1.4.${{ github.run_number }}"
-          if [ "${{ github.ref }}" != "refs/heads/main" ]; then VERSION="$VERSION-dev"; fi
-          ./gradlew :app:assembleDebug -PoneboxBuild=${{ github.run_number }} -PavboxVersion=$VERSION --max-workers=2 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+          DEV_FLAG=""
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then VERSION="$VERSION-dev"; DEV_FLAG="-PoneboxDev=true"; fi
+          ./gradlew :app:assembleDebug -PoneboxBuild=${{ github.run_number }} -PavboxVersion=$VERSION $DEV_FLAG --max-workers=2 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
       - name: Upload build log
         continue-on-error: true
