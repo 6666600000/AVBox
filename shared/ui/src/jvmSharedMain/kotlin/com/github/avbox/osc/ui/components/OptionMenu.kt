@@ -75,6 +75,7 @@ fun AVBoxOptionMenu(
                 Md3MenuItem(
                     text = option,
                     selected = index == selectedIndex,
+                    position = Md3MenuDefaults.itemPosition(index, options.size),
                     onClick = { onSelect(index) },
                 )
             }

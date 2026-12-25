@@ -25,8 +25,8 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Close
 import io.github.hlcaptain.symbols.material.rounded.vectors.Contacts
 import io.github.hlcaptain.symbols.material.rounded.vectors.ContentCut
 import io.github.hlcaptain.symbols.material.rounded.vectors.Delete
-import io.github.hlcaptain.symbols.material.rounded.vectors.DeleteSweep
 import io.github.hlcaptain.symbols.material.rounded.vectors.Description
+import io.github.hlcaptain.symbols.material.rounded.vectors.Dns
 import io.github.hlcaptain.symbols.material.rounded.vectors.Edit
 import io.github.hlcaptain.symbols.material.rounded.vectors.Error
 import io.github.hlcaptain.symbols.material.rounded.vectors.Favorite
@@ -34,14 +34,13 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.FilterAlt
 import io.github.hlcaptain.symbols.material.rounded.vectors.Folder
 import io.github.hlcaptain.symbols.material.rounded.vectors.Forum
 import io.github.hlcaptain.symbols.material.rounded.vectors.GridView
-import io.github.hlcaptain.symbols.material.rounded.vectors.History
 import io.github.hlcaptain.symbols.material.rounded.vectors.Home
 import io.github.hlcaptain.symbols.material.rounded.vectors.HorizontalSplit
+import io.github.hlcaptain.symbols.material.rounded.vectors.Hub
 import io.github.hlcaptain.symbols.material.rounded.vectors.Inbox
 import io.github.hlcaptain.symbols.material.rounded.vectors.Info
 import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardArrowDown
 import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardDoubleArrowDown
-import io.github.hlcaptain.symbols.material.rounded.vectors.Link
 import io.github.hlcaptain.symbols.material.rounded.vectors.LiveTv
 import io.github.hlcaptain.symbols.material.rounded.vectors.Lock
 import io.github.hlcaptain.symbols.material.rounded.vectors.MoreHoriz
@@ -61,12 +60,11 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Speed
 import io.github.hlcaptain.symbols.material.rounded.vectors.Star
 import io.github.hlcaptain.symbols.material.rounded.vectors.SwapHoriz
 import io.github.hlcaptain.symbols.material.rounded.vectors.SystemUpdate
-import io.github.hlcaptain.symbols.material.rounded.vectors.Tune
 import io.github.hlcaptain.symbols.material.rounded.vectors.UnfoldMore
 import io.github.hlcaptain.symbols.material.rounded.vectors.VerticalSplit
+import io.github.hlcaptain.symbols.material.rounded.vectors.VideoLibrary
 import io.github.hlcaptain.symbols.material.rounded.vectors.Visibility
 import io.github.hlcaptain.symbols.material.rounded.vectors.VisibilityOff
-import io.github.hlcaptain.symbols.material.rounded.vectors.Wifi
 
 /**
  * 图标垫片：薄封装转发官方 Material Symbols 库
@@ -81,6 +79,16 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Wifi
  * Hugeicons 图标集为用户自选例外，不在此文件。
  * 字重轴已失效：weight/defaultSize 参数保留签名兼容调用点，
  * 库图标为固定 24dp 视口，尺寸由调用点 Modifier 决定。
+ *
+ * 线条形态字形换实心同义（2026-12-25 设置审计）：Link/
+ * Tune/DeleteSweep/Wifi 的 Filled 别名在库中指向非 Filled
+ * 缓存（填充轴对链环/滑杆/扫帚/弧线无变化），与 Palette/
+ * Forum/Home 等实心块混排墨量不一。映射改同义实心字形：
+ * Link→Hub（订阅源节点）、AppSettings→Settings（齿轮）、
+ * DeletedApps→Delete（垃圾桶）、Wlan→Dns（DOH 服务器栈）；
+ * 成员名不变，调色板按名取色与调用点均不受影响。箭头类
+ * （Chevron/UnfoldMore/SwapHoriz）填充轴本无变化且为方向
+ * 符号，不在此列。
  */
 
 object SymbolWeights {
@@ -168,7 +176,7 @@ fun Symbol(
 object Md3Icons {
     object Symbol {
         val AddCircle = VariableSymbol("AddCircle") { Icons.Rounded.Filled.AddCircle }
-        val AppSettings = VariableSymbol("AppSettings", SymbolCategory.Content) { Icons.Rounded.Filled.Tune }
+        val AppSettings = VariableSymbol("AppSettings", SymbolCategory.Content) { Icons.Rounded.Filled.Settings }
         val Back = VariableSymbol("Back") { Icons.Rounded.Filled.ArrowBack }
         val Bookmark = VariableSymbol("Bookmark", SymbolCategory.Content) { Icons.Rounded.Filled.Bookmark }
         val BookmarkSelected = VariableSymbol("BookmarkSelected", SymbolCategory.Content) { Icons.Rounded.Filled.Bookmark }
@@ -180,7 +188,7 @@ object Md3Icons {
         val Contacts = VariableSymbol("Contacts", SymbolCategory.Content) { Icons.Rounded.Filled.Contacts }
         val Cut = VariableSymbol("Cut") { Icons.Rounded.Filled.ContentCut }
         val Delete = VariableSymbol("Delete") { Icons.Rounded.Filled.Delete }
-        val DeletedApps = VariableSymbol("DeletedApps", SymbolCategory.Content) { Icons.Rounded.Filled.DeleteSweep }
+        val DeletedApps = VariableSymbol("DeletedApps", SymbolCategory.Content) { Icons.Rounded.Filled.Delete }
         val Edit = VariableSymbol("Edit") { Icons.Rounded.Filled.Edit }
         val Error1 = VariableSymbol("Error1") { Icons.Rounded.Filled.Error }
         val ExpandMore = VariableSymbol("ExpandMore") { Icons.Rounded.Filled.KeyboardArrowDown }
@@ -194,7 +202,7 @@ object Md3Icons {
         val HomeScreen = VariableSymbol("HomeScreen", SymbolCategory.Layout) { Icons.Rounded.Filled.Home }
         val HorizontalSplit = VariableSymbol("HorizontalSplit", SymbolCategory.Layout) { Icons.Rounded.Filled.HorizontalSplit }
         val Info = VariableSymbol("Info") { Icons.Rounded.Filled.Info }
-        val Link = VariableSymbol("Link") { Icons.Rounded.Filled.Link }
+        val Link = VariableSymbol("Link") { Icons.Rounded.Filled.Hub }
         val Lock = VariableSymbol("Lock") { Icons.Rounded.Filled.Lock }
         val Log1 = VariableSymbol("Log1", SymbolCategory.Content) { Icons.Rounded.Filled.Article }
         val Messages = VariableSymbol("Messages", SymbolCategory.Content) { Icons.Rounded.Filled.Forum }
@@ -210,7 +218,7 @@ object Md3Icons {
         val Profile = VariableSymbol("Profile", SymbolCategory.Content) { Icons.Rounded.Filled.Person }
         val Promotions = VariableSymbol("Promotions", SymbolCategory.Content) { Icons.Rounded.Filled.Campaign }
         val Recent = VariableSymbol("Recent") { Icons.Rounded.Filled.Schedule }
-        val RecentTasks = VariableSymbol("RecentTasks", SymbolCategory.Layout) { Icons.Rounded.Filled.History }
+        val RecentTasks = VariableSymbol("RecentTasks", SymbolCategory.Layout) { Icons.Rounded.Filled.VideoLibrary }
         val Replace = VariableSymbol("Replace") { Icons.Rounded.Filled.SwapHoriz }
         val Schedule = VariableSymbol("Schedule", SymbolCategory.Content) { Icons.Rounded.Filled.CalendarClock }
         val Search = VariableSymbol("Search") { Icons.Rounded.Filled.Search }
@@ -226,6 +234,6 @@ object Md3Icons {
         val UnfoldMore = VariableSymbol("UnfoldMore") { Icons.Rounded.Filled.UnfoldMore }
         val VerticalSplit = VariableSymbol("VerticalSplit", SymbolCategory.Layout) { Icons.Rounded.Filled.VerticalSplit }
         val Weeks = VariableSymbol("Weeks", SymbolCategory.Content) { Icons.Rounded.Filled.CalendarMonth }
-        val Wlan = VariableSymbol("Wlan", SymbolCategory.Content) { Icons.Rounded.Filled.Wifi }
+        val Wlan = VariableSymbol("Wlan", SymbolCategory.Content) { Icons.Rounded.Filled.Dns }
     }
 }

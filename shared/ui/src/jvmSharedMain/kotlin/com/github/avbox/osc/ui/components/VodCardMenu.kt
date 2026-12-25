@@ -69,9 +69,11 @@ fun VodCardMenu(state: VodCardMenuState, onSearchSimilar: (String) -> Unit) {
             } else {
                 listOf(collectLabel, searchSimilarLabel)
             }
-            options.forEach { option ->
+            options.forEachIndexed { index, option ->
                 com.github.avbox.osc.ui.md3host.Md3MenuItem(
                     text = option,
+                    position = com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+                        .itemPosition(index, options.size),
                     onClick = {
                         dismissThen {
                             when (option) {

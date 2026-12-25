@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -47,7 +46,6 @@ fun VodCard(
                 Box(
                     modifier = Modifier
                         .aspectRatio(2f / 3f)
-                        .border(1.dp, Md3Theme.colorScheme.dividerLine, RoundedCornerShape(cornerRadius)),
                 ) {
                     VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
                     VodStatusPill(video.note, Modifier.align(Alignment.BottomStart).padding(8.dp))
@@ -55,12 +53,12 @@ fun VodCard(
             }
             Text(
                 text = video.name ?: "",
-                // titleSmall 14 Medium、居中卡宽（A 效果图）。
+                // titleSmall 14 Medium、左对齐与分区标题同左线。
                 style = Md3Theme.textStyles.titleSmallEmphasized,
                 color = Md3Theme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Start,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
@@ -78,7 +76,6 @@ fun VodCard(
         Box(
             modifier = Modifier
                 .aspectRatio(2f / 3f)
-                .border(1.dp, Md3Theme.colorScheme.dividerLine, RoundedCornerShape(cornerRadius)),
         ) {
             VodPoster(video.name, video.pic, year = video.year, sourceKey = video.sourceKey, tmdbCacheOnly = true, altName = video.en)
             Box(

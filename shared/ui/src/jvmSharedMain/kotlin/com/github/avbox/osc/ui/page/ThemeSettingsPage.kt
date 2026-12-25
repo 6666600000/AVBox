@@ -83,13 +83,18 @@ fun ThemeSettingsScreen(
             TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
+        // 轨道顶与内容垫高同取展开高（非实时 topPad）。
+        val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .settingsPageScroll(
+                    listState,
+                    PaddingValues(top = expandedTopPad, bottom = 16.dp),
+                )
                 .padding(bottom = 16.dp),
         ) {
-            Spacer(Modifier.height(rememberExpandedTopPad(topPad)))
+            Spacer(Modifier.height(expandedTopPad))
             // ⑨ 宽屏内容封顶 640 居中，不随窗口拉满。
             Box(
                 modifier = Modifier.fillMaxWidth(),

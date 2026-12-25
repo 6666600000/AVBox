@@ -75,9 +75,13 @@ class TopAppBarState(
                 listOf(it.heightOffsetLimit, it.heightOffset, it.contentOffset)
             },
             restore = {
+                // 内容在顶（contentOffset>=0）时顶栏必展开：
+                // 恢复出「内容回顶+栏全折叠」脱节态时归一
+                // heightOffset=0，冷启动/回顶大标题必显；
+                // 内容确已滚动的恢复态原样保留折叠进度。
                 TopAppBarState(
                     initialHeightOffsetLimit = it[0],
-                    initialHeightOffset = it[1],
+                    initialHeightOffset = if (it[2] >= 0f) 0f else it[1],
                     initialContentOffset = it[2],
                 )
             },
@@ -134,6 +138,12 @@ private class ExitUntilCollapsedScrollBehavior(
                 source: NestedScrollSource,
             ): Offset {
                 if (!canScroll()) return Offset.Zero
+                // 大标题未测高（limit 未回填）时不消费：
+                // 否则 limit=-MAX 会把上滑全吞、内容永不滚。
+                val limit = state.heightOffsetLimit
+                if (limit == 0f || limit == -Float.MAX_VALUE) {
+                    return Offset.Zero
+                }
                 // 上滑（delta<0）先折叠顶栏。
                 if (available.y < 0f) {
                     val previous = state.heightOffset

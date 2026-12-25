@@ -69,13 +69,18 @@ fun PreferenceSettingsScreen(
             TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
+        // 轨道顶与内容垫高同取展开高（非实时 topPad）。
+        val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .settingsPageScroll(
+                    listState,
+                    PaddingValues(top = expandedTopPad, bottom = 16.dp),
+                )
                 .padding(bottom = 16.dp),
         ) {
-            Spacer(Modifier.height(rememberExpandedTopPad(topPad) + 12.dp))
+            Spacer(Modifier.height(expandedTopPad + 12.dp))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_language_layout)) {
                 SettingsCard(SettingsCardPosition.FIRST) {

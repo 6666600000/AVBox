@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -79,6 +80,11 @@ fun Md3Chip(
     compact: Boolean = false,
     /** 小号档（首页分类胶囊）：并入规范 32 高。 */
     small: Boolean = false,
+    /** chip 高（首页分类导航 chip 36，默认规范 32）；
+     *  assist 形态触控外扩至 48。 */
+    chipHeight: Dp = 32.dp,
+    /** 尾箭头（导航 affordance，首页分类 chip）。 */
+    trailingChevron: Boolean = false,
 ) {
     val shape: Shape = if (capsule) CircleShape else Md3Theme.shapes.small
     val contentPadding = if (compact) {
@@ -127,15 +133,34 @@ fun Md3Chip(
             // ③⑫ 精致化：container 面 + 次级灰字、去描边
             // （登记偏离 MD3 assist 透明+outline 形态），
             // 灰面与搜索栏/底栏统一 container 一档。
+            Box(
+                modifier = modifier.height(
+                    if (chipHeight > 32.dp) 48.dp else chipHeight,
+                ),
+                contentAlignment = Alignment.Center,
+            ) {
             M3AssistChip(
                 onClick = onClick,
                 label = {
-                    ChipLabel(
-                        label,
-                        color = Md3Theme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ChipLabel(
+                            label,
+                            color = Md3Theme.colorScheme.onSurfaceVariant,
+                        )
+                        if (trailingChevron) {
+                            Icon(
+                                painter = rememberSymbolPainter(
+                                    Md3Icons.Symbol.ChevronForward,
+                                    defaultSize = 16.dp,
+                                ),
+                                contentDescription = null,
+                                tint = Md3Theme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
                 },
-                modifier = modifier,
+                modifier = Modifier.height(chipHeight),
                 shape = shape,
                 colors = M3AssistChipDefaults.assistChipColors(
                     containerColor = Md3Theme.colorScheme.surfaceContainer,
@@ -144,6 +169,7 @@ fun Md3Chip(
                 border = null,
                 contentPadding = contentPadding,
             )
+            }
         }
         else -> {
             val container = when {

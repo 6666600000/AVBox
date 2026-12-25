@@ -430,10 +430,14 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                         max = Md3MenuDefaults.MaxWidth,
                     ),
                 ) {
-                    SpeedOptions.forEach { option ->
+                    SpeedOptions.forEachIndexed { index, option ->
                         Md3MenuItem(
                             text = speedLabel(option),
                             selected = option == state.playbackSpeed,
+                            position = Md3MenuDefaults.itemPosition(
+                                index,
+                                SpeedOptions.size,
+                            ),
                             onClick = {
                                 actions.onSpeedSelected(option)
                                 open = false

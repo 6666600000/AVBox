@@ -175,19 +175,25 @@ fun SettingsPage(
             ""
         },
     ) { topPad, _ ->
+        // 滚动条轨道与内容垫高同口径：顶取展开高（非实时
+        // topPad，折叠时轨道顶不再上移与内容脱节）；底取 0
+        // ——底预留 navBottom+16 已在滚动视口外 padding
+        // 承担（合计 inset+96，胶囊 64+底距 16+inset 之上
+        // 再留 16，末行完整可见），轨道再扣一遍即双计。
+        val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .settingsPageScroll(
                     listState,
-                    PaddingValues(top = topPad, bottom = navBottom + 16.dp),
+                    PaddingValues(top = expandedTopPad, bottom = 0.dp),
                 )
                 .padding(start = navStart, bottom = navBottom + 16.dp),
         ) {
             // 间距（设置27条④）：首距 16（顶栏高+16 到磁贴）、
             // 组间 16（组前 Spacer 8 + 组标题顶 8）、页脚前 16；
             // 显式 Spacer 承担，不再 spacedBy 叠标题顶距成 24。
-            Spacer(Modifier.height(rememberExpandedTopPad(topPad) + 16.dp))
+            Spacer(Modifier.height(expandedTopPad + 16.dp))
             // 常用四项 2×2 磁贴 A88 横排彩色图标，与下方分组去重；
             // 15 入口全保留。弹幕入口缺席时偏好设置补位磁贴，
             // 列表侧同步去重，不丢入口不重复。
@@ -572,17 +578,20 @@ private fun AboutPage(
             )
         },
     ) { topPad, _ ->
+        // 轨道口径同设置主页：顶展开高、底 0（底预留在
+        // 滚动视口外 padding，不双计）。
+        val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .settingsPageScroll(
                     listState,
-                    PaddingValues(top = topPad, bottom = navBottom + 16.dp),
+                    PaddingValues(top = expandedTopPad, bottom = 0.dp),
                 )
                 .padding(start = navStart, bottom = navBottom + 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(rememberExpandedTopPad(topPad) + 16.dp))
+            Spacer(Modifier.height(expandedTopPad + 16.dp))
             // 真图标：与桌面图标同源（.icon/onebox_icon.png
             // 解码入 composeResources），88dp 盒 + 24dp
             // squircle 裁切同 example AboutPage logo 位；

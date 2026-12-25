@@ -58,14 +58,19 @@ fun PlaySettingsScreen(
             TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
+        // 轨道顶与内容垫高同取展开高（非实时 topPad）。
+        val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
+                .settingsPageScroll(
+                    listState,
+                    PaddingValues(top = expandedTopPad, bottom = 16.dp),
+                )
                 .padding(bottom = 16.dp),
         ) {
             // 首尾距 12（官方 example 首组 outerTop/末 spacer 12）。
-            Spacer(Modifier.height(rememberExpandedTopPad(topPad) + 12.dp))
+            Spacer(Modifier.height(expandedTopPad + 12.dp))
 
             val playerTypes = PlaySettingsPort.playerTypes().sortedDescending()
             val currentPlayType = if (playerTypes.contains(config.playType)) config.playType else 2

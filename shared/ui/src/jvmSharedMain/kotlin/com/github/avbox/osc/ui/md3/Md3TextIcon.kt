@@ -396,7 +396,8 @@ fun RowScope.DropdownArrowEndAction(
         tint = actionColor,
         modifier = modifier
             .align(Alignment.CenterVertically)
-            .size(20.dp),
+            // 与跳转 chevron 同档 24dp（旧 20dp 偏小）。
+            .size(24.dp),
     )
 }
 

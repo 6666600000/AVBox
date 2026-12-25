@@ -167,9 +167,9 @@ fun HeroSpotlight(
                 )
             }
         }
-        // cookie 播放钮 56dp 右下卡内，点按同卡片进详情。
+        // cookie 播放钮 48dp 右下卡内，点按同卡片进详情。
         CookieBadge(
-            size = 56.dp,
+            size = 48.dp,
             containerColor = Md3Theme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -180,14 +180,14 @@ fun HeroSpotlight(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                 contentDescription = null,
                 tint = Md3Theme.colorScheme.onPrimary,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 84.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 76.dp, bottom = 16.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
@@ -270,9 +270,11 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
         video.type?.trim()?.takeIf { it.isNotEmpty() },
         video.area?.trim()?.takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
-    if (!updateStatus.isNullOrEmpty() || meta.isNotEmpty()) {
+    // meta 行恒预留 26 高：字段全空时 logo 形态回退标题
+    // 文字，不再只剩 logo、左下整行缺失左右失衡。
+    run {
         Row(
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = 8.dp).height(26.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -293,9 +295,16 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                     )
                 }
             }
-            if (meta.isNotEmpty()) {
+            val metaText = meta.ifEmpty {
+                if (!logo.isNullOrEmpty() && updateStatus.isNullOrEmpty()) {
+                    video.name.orEmpty()
+                } else {
+                    ""
+                }
+            }
+            if (metaText.isNotEmpty()) {
                 Text(
-                    text = meta,
+                    text = metaText,
                     style = Md3Theme.textStyles.bodySmall,
                     color = Color.White.copy(alpha = 0.78f),
                     maxLines = 1,
@@ -326,9 +335,10 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                         if (active) {
                             Md3Theme.colorScheme.onSurface
                         } else {
-                            // ⑥ 非活动点次级灰 30%，不与活动点抢。
+                            // 非活动点次级灰 55%（30% 实机
+                            // 几乎看不见），仍弱于活动点。
                             Md3Theme.colorScheme.onSurfaceVariant
-                                .copy(alpha = 0.30f)
+                                .copy(alpha = 0.55f)
                         },
                     ),
             )

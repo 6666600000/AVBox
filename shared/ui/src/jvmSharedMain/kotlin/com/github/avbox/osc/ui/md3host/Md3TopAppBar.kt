@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -371,10 +370,15 @@ private fun Md3TopAppBarImpl(
                                 end = 16.dp,
                             )
                             .graphicsLayer {
-                                // 小标题折叠后段（f>=0.7）才淡入，
-                                // 与大标题淡出错开，杜绝双标题叠影。
+                                // 小标题在大标题淡尽处（f=0.5，
+                                // 大标题 alpha=1-2f 归零）起淡入、
+                                // f=0.85 全显：与大标题零重叠，
+                                // 且任一折叠进度必有一题可见
+                                // （旧 0.7 起淡入留 f∈[0.5,0.7]
+                                // 双标题全隐死区，恢复/停驻中段
+                                // 即整段空白）。
                                 this.alpha = (
-                                    ((collapsedFraction - 0.7f) / 0.3f)
+                                    ((collapsedFraction - 0.5f) / 0.35f)
                                         .coerceIn(0f, 1f) * titleAlpha()
                                     ).coerceIn(0f, 1f)
                             },
@@ -398,15 +402,23 @@ private fun Md3TopAppBarImpl(
                     }
                 }
                 // 大标题区：高度随折叠进度收起，内容上移淡出。
+                // 可见性不以测高为门：未测高/展开态走自然高
+                // 直接绘制（旧首帧 alpha=0 靠 onSizeChanged
+                // 回填，回调未达即整段标题永久隐形、只剩
+                // 占高空白）；仅折叠中（f>0 且已测高）才
+                // 钳高收起。测高改 layout 同步回报：与产出
+                // 高度的同一次测量完成，不依赖尺寸变化回调。
                 if (expandable) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
-                                if (largeTitleHeightPx > 0f) {
+                                if (largeTitleHeightPx > 0f &&
+                                    collapsedFraction > 0f
+                                ) {
                                     Modifier.height(largeTitleVisibleHeight)
                                 } else {
-                                    Modifier.graphicsLayer { this.alpha = 0f }
+                                    Modifier
                                 },
                             )
                             .clipToBounds(),
@@ -414,9 +426,21 @@ private fun Md3TopAppBarImpl(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .onSizeChanged {
-                                    if (it.height > 0) {
-                                        largeTitleHeightPx = it.height.toFloat()
+                                .layout { measurable, constraints ->
+                                    val placeable =
+                                        measurable.measure(constraints)
+                                    val measured =
+                                        placeable.height.toFloat()
+                                    if (measured > 0f &&
+                                        largeTitleHeightPx != measured
+                                    ) {
+                                        largeTitleHeightPx = measured
+                                    }
+                                    layout(
+                                        placeable.width,
+                                        placeable.height,
+                                    ) {
+                                        placeable.placeRelative(0, 0)
                                     }
                                 }
                                 .padding(

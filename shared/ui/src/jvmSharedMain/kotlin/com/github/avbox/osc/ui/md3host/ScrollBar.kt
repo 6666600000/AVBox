@@ -242,9 +242,17 @@ fun Modifier.verticalScrollBar(
     var dragging by remember { mutableStateOf(false) }
     var lastScrollTime by remember { mutableLongStateOf(0L) }
     val scrollOffset = adapter.scrollOffset
+    // 上一偏移：显形判据是「偏移变化」而非「偏移>0」——
+    // 旧判据下滚回顶（offset 变 0）效应重跑但条件不成立，
+    // alpha 停在 1 永不淡出，thumb 贴顶常驻。
+    var lastOffset by remember { mutableStateOf<Double?>(null) }
 
     LaunchedEffect(scrollOffset, dragging) {
-        if (dragging || scrollOffset > 0.0) {
+        val offsetChanged = lastOffset != null && lastOffset != scrollOffset
+        lastOffset = scrollOffset
+        // alpha>0 覆盖拖拽结束（dragging 转 false 而偏移
+        // 未再变）仍须排淡出；初始 alpha=0 不误显。
+        if (dragging || offsetChanged || alpha > 0f) {
             alpha = 1f
             lastScrollTime = System.currentTimeMillis()
             if (isFadeEnabled && !dragging) {

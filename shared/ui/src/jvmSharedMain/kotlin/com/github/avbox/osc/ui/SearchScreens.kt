@@ -117,6 +117,7 @@ fun LayoutSwitchAction(
                     text = stringResource(Res.string.search_result_layout_horizontal),
                     icon = Md3Icons.Symbol.HorizontalSplit.toImageVector(),
                     selected = selected == SearchLayout.Horizontal,
+                    position = Md3MenuDefaults.itemPosition(0, 2),
                     onClick = {
                         expanded = false
                         onSelect(SearchLayout.Horizontal)
@@ -126,6 +127,7 @@ fun LayoutSwitchAction(
                     text = stringResource(Res.string.search_result_layout_vertical),
                     icon = Md3Icons.Symbol.VerticalSplit.toImageVector(),
                     selected = selected == SearchLayout.Vertical,
+                    position = Md3MenuDefaults.itemPosition(1, 2),
                     onClick = {
                         expanded = false
                         onSelect(SearchLayout.Vertical)

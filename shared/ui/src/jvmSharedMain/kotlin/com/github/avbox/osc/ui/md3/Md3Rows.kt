@@ -240,14 +240,16 @@ fun ArrowPreference(
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.ChevronForward),
                 contentDescription = null,
-                // 跳转 chevron 20 outline 色（设置精致化⑥），
-                // 与下拉 unfold_more 区分；禁用仍置灰。
+                // 跳转 chevron 与下拉 unfold 同档：24dp
+                // onSurfaceVariant（旧 20dp outline 偏小偏淡，
+                // 与 unfold 盒宽/色档不一、右缘视觉不对齐）；
+                // 禁用仍置灰。值→箭头距 8dp 两行型统一。
                 tint = if (enabled) {
-                    Md3Theme.colorScheme.outline
+                    Md3Theme.colorScheme.onSurfaceVariant
                 } else {
                     arrowColors.color(enabled)
                 },
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(24.dp),
             )
         },
         bottomAction = bottomAction,

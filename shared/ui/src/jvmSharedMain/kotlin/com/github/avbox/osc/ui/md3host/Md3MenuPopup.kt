@@ -106,7 +106,12 @@ object Md3MenuDefaults {
     val MaxHeight: Dp = 416.dp
     val SafeMargin: Dp = 12.dp
     val BottomSafeMargin: Dp = 96.dp
-    val ContentPaddingVertical: Dp = 8.dp
+    // MD3 Expressive 竖菜单：分组面内距 4、项间 2、
+    // 组间 8（无分隔线，组间空隙分段）。
+    val ContentPaddingVertical: Dp = 4.dp
+    val GroupPadding: Dp = 4.dp
+    val GroupSpacing: Dp = 8.dp
+    val ItemSpacing: Dp = 2.dp
     val CornerRadius: Dp = 16.dp
     val DropdownCornerRadius: Dp = 16.dp
     val ItemMinHeight: Dp = 48.dp
@@ -121,6 +126,34 @@ object Md3MenuDefaults {
     val ItemArrowSize: Dp = 20.dp
     val ItemPressInset: Dp = 4.dp
     val ItemPressRadius: Dp = 12.dp
+    // 分段圆角内侧档：首项下/末项上/中间项上下均 4，
+    // 外侧 12（组面 r16 内缩 pad4 的同心档）。
+    val ItemInnerRadius: Dp = 4.dp
+
+    /** 项在组内位置（分段圆角判定）。 */
+    fun itemPosition(index: Int, count: Int): Md3MenuItemPosition = when {
+        count <= 1 -> Md3MenuItemPosition.Single
+        index <= 0 -> Md3MenuItemPosition.First
+        index >= count - 1 -> Md3MenuItemPosition.Last
+        else -> Md3MenuItemPosition.Middle
+    }
+
+    fun itemShape(position: Md3MenuItemPosition): Shape = when (position) {
+        Md3MenuItemPosition.Single -> RoundedCornerShape(ItemPressRadius)
+        Md3MenuItemPosition.First -> RoundedCornerShape(
+            topStart = ItemPressRadius,
+            topEnd = ItemPressRadius,
+            bottomStart = ItemInnerRadius,
+            bottomEnd = ItemInnerRadius,
+        )
+        Md3MenuItemPosition.Middle -> RoundedCornerShape(ItemInnerRadius)
+        Md3MenuItemPosition.Last -> RoundedCornerShape(
+            topStart = ItemInnerRadius,
+            topEnd = ItemInnerRadius,
+            bottomStart = ItemPressRadius,
+            bottomEnd = ItemPressRadius,
+        )
+    }
 
     @Composable
     @ReadOnlyComposable
@@ -169,6 +202,43 @@ object Md3MenuDefaults {
     fun shape(cornerRadius: Dp = CornerRadius): Shape = RoundedCornerShape(cornerRadius)
 }
 
+/** 菜单项在组内位置（MD3ex 分段圆角）。 */
+enum class Md3MenuItemPosition { Single, First, Middle, Last }
+
+/**
+ * MD3 Expressive 菜单分组面：surfaceContainer r16、内距 4、
+ * 项间 2；多组时组间 8 空隙分段，不用分隔线。分组模式
+ * （[Md3MenuPopup] grouped=true）下弹窗外层透明，各组自带
+ * 面与阴影；单组菜单由弹窗自动包一层本组件。
+ */
+@Composable
+fun Md3MenuGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val containerColor = Md3MenuDefaults.containerColor()
+    val shape = RoundedCornerShape(Md3MenuDefaults.CornerRadius)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = (TonalShadows.Regular.radius / 8f).coerceIn(0f, 12f).dp,
+                shape = shape,
+                clip = false,
+            )
+            .clip(shape)
+            .background(containerColor)
+            .padding(Md3MenuDefaults.GroupPadding),
+        verticalArrangement = Arrangement.spacedBy(Md3MenuDefaults.ItemSpacing),
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides contentColorOn(containerColor),
+        ) {
+            content()
+        }
+    }
+}
+
 /**
  * 锚定弹窗垫片：签名对位存量 `Md3MenuPopup` 调用（BoxScope 接收者），
  * 语义对位 material3 DropdownMenu——锚点下方展开、下方放不下
@@ -189,6 +259,9 @@ fun BoxScope.Md3MenuPopup(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     contentPadding: PaddingValues =
         PaddingValues(vertical = Md3MenuDefaults.ContentPaddingVertical),
+    // 分组模式：外层透明无面，content 自行放 Md3MenuGroup
+    // 多组（组间 8）；false 时 content 自动包单组面。
+    grouped: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
@@ -302,7 +375,7 @@ fun BoxScope.Md3MenuPopup(
                         )
                     }
                     .then(
-                        if (visuals.shadow != null) {
+                        if (!grouped && visuals.shadow != null) {
                             Modifier.shadow(
                                 elevation = (visuals.shadow.radius / 8f).coerceIn(0f, 12f).dp,
                                 shape = shape,
@@ -312,18 +385,45 @@ fun BoxScope.Md3MenuPopup(
                             Modifier
                         },
                     )
-                    .clip(shape)
-                    .background(containerColor)
+                    .then(
+                        if (grouped) {
+                            Modifier
+                        } else {
+                            Modifier.clip(shape).background(containerColor)
+                        },
+                    )
                     .pointerInput(Unit) {
                         detectTapGestures { /* 面板本体消费 */ }
                     }
                     .verticalScroll(rememberScrollState())
-                    .padding(contentPadding),
+                    .padding(if (grouped) PaddingValues(0.dp) else contentPadding),
+                verticalArrangement = Arrangement.spacedBy(
+                    if (grouped) {
+                        Md3MenuDefaults.GroupSpacing
+                    } else {
+                        Md3MenuDefaults.ItemSpacing
+                    },
+                ),
             ) {
                 CompositionLocalProvider(
                     LocalContentColor provides contentColorOn(containerColor),
                 ) {
-                    content()
+                    if (grouped) {
+                        content()
+                    } else {
+                        // 单组菜单同分组面形态：内距 4/项间 2，
+                        // 只是面由外层容器承接、不再套一层。
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Md3MenuDefaults.GroupPadding),
+                            verticalArrangement = Arrangement.spacedBy(
+                                Md3MenuDefaults.ItemSpacing,
+                            ),
+                        ) {
+                            content()
+                        }
+                    }
                 }
             }
         }
@@ -346,9 +446,14 @@ fun Md3MenuItem(
     selected: Boolean = false,
     showArrow: Boolean = false,
     arrowRotation: Float = 0f,
+    // 组内位置（MD3ex 分段圆角）；列表调用传
+    // Md3MenuDefaults.itemPosition(index, count)。
+    position: Md3MenuItemPosition = Md3MenuItemPosition.Single,
     contentColor: Color = LocalContentColor.current,
     summaryColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedContentColor: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    // 选中深字（MD3ex 图）：选中靠 secondaryContainer 面+
+    // 勾，文字走 onSurface 深字，不再蓝字叠蓝底蓝勾。
+    selectedContentColor: Color = MaterialTheme.colorScheme.onSurface,
     pressedColor: Color = Md3MenuDefaults.itemPressedColor(),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -362,8 +467,7 @@ fun Md3MenuItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = Md3MenuDefaults.ItemMinHeight)
-            .padding(horizontal = Md3MenuDefaults.ItemPressInset)
-            .clip(RoundedCornerShape(Md3MenuDefaults.ItemPressRadius))
+            .clip(Md3MenuDefaults.itemShape(position))
             .background(
                 when {
                     selected && enabled ->
@@ -389,30 +493,29 @@ fun Md3MenuItem(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 选中勾槽常驻，选中/未选文字不跳动。
+        // 前导槽常驻单列：选中勾占槽，未选图标占同一槽
+        // （图标不再叠加第二列双缩进），文字左缘恒
+        // 组pad4+项pad8+槽18+距8=38，带图标行与勾选行齐平。
         Box(
             modifier = Modifier.size(Md3MenuDefaults.ItemTickSize),
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) {
-                Icon(
+            when {
+                selected -> Icon(
                     imageVector = Icons.Rounded.Filled.Check,
                     contentDescription = null,
                     tint = resolvedContentColor,
                     modifier = Modifier.size(Md3MenuDefaults.ItemTickSize),
                 )
+                icon != null -> Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = resolvedContentColor,
+                    modifier = Modifier.size(Md3MenuDefaults.ItemArrowSize),
+                )
             }
         }
         Spacer(modifier = Modifier.width(Md3MenuDefaults.ItemTickGap))
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = resolvedContentColor,
-                modifier = Modifier.size(Md3MenuDefaults.ItemIconSize),
-            )
-            Spacer(modifier = Modifier.width(Md3MenuDefaults.ItemIconGap))
-        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
@@ -430,8 +533,10 @@ fun Md3MenuItem(
                     } else {
                         summaryColor.copy(alpha = 0.38f)
                     },
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    // 摘要单行中间省略：长 URL 保头尾
+                    // （host 与文件名），不折孤字撑高行。
+                    maxLines = 1,
+                    overflow = TextOverflow.MiddleEllipsis,
                 )
             }
         }
@@ -593,7 +698,8 @@ fun Md3DropdownPreference(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            // 上下箭头：Material Symbols 库 UnfoldMore 实心 20dp。
+            // 上下箭头：Material Symbols 库 UnfoldMore 24dp，
+            // 与跳转 chevron 同盒宽同色档、右缘对齐。
             Icon(
                 imageVector = Icons.Rounded.Filled.UnfoldMore,
                 contentDescription = null,
@@ -602,7 +708,7 @@ fun Md3DropdownPreference(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
                     alpha = if (rowEnabled) 1f else 0.38f,
                 ),
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
         bottomAction?.invoke()
@@ -637,6 +743,7 @@ fun Md3DropdownPreference(
                         Md3MenuItem(
                             text = item,
                             selected = index == selectedIndex,
+                            position = Md3MenuDefaults.itemPosition(index, items.size),
                             onClick = {
                                 expandedState.value = false
                                 currentOnSelected(index)
@@ -670,6 +777,7 @@ fun Md3DropdownPreference(
                         Md3MenuItem(
                             text = item,
                             selected = index == selectedIndex,
+                            position = Md3MenuDefaults.itemPosition(index, items.size),
                             onClick = {
                                 expandedState.value = false
                                 currentOnSelected(index)

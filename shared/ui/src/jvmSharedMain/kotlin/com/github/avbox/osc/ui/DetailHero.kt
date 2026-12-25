@@ -932,7 +932,7 @@ private fun LineSwitchMenu(
         },
     ) {
         Column(modifier = Modifier.width(260.dp)) {
-            lines.forEach { flag ->
+            lines.forEachIndexed { index, flag ->
                 val name = flag.name.orEmpty()
                 GlassPopupItem(
                     text = name,
@@ -941,6 +941,8 @@ private fun LineSwitchMenu(
                         info?.seriesMap?.get(name)?.size ?: 0,
                     ),
                     selected = name == info?.playFlag,
+                    position = com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+                        .itemPosition(index, lines.size),
                     onClick = {
                         onDismiss()
                         if (name != info?.playFlag) onSelect(name)

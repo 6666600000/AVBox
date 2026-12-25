@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Density
 import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuItemPosition
 import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3host.Md3TopAppBarDefaults
 
@@ -35,6 +36,7 @@ fun GlassPopupItem(
     selected: Boolean = false,
     showArrow: Boolean = false,
     arrowRotation: Float = 0f,
+    position: Md3MenuItemPosition = Md3MenuItemPosition.Single,
 ) {
     Md3MenuItem(
         text = text,
@@ -46,6 +48,7 @@ fun GlassPopupItem(
         selected = selected,
         showArrow = showArrow,
         arrowRotation = arrowRotation,
+        position = position,
     )
 }
 

@@ -67,11 +67,16 @@ fun DanmuSettingsScreen(
         },
     ) { topPad, _ ->
         val listState = rememberScrollState()
+        // 轨道顶与内容垫高同取展开高（非实时 topPad）。
+        val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .settingsPageScroll(listState, PaddingValues(top = topPad, bottom = 16.dp))
-                .padding(top = rememberExpandedTopPad(topPad), bottom = 16.dp),
+                .settingsPageScroll(
+                    listState,
+                    PaddingValues(top = expandedTopPad, bottom = 16.dp),
+                )
+                .padding(top = expandedTopPad, bottom = 16.dp),
         ) {
             // ⑪ 分组标题专用文案：首组不再复读页标题「弹幕
             // 设置」，用现有 player_menu_danmu「弹幕」；二组
