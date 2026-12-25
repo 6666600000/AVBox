@@ -16,7 +16,11 @@ android {
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        applicationId = "com.github.avbox.osc.introskip"
+        // dev 通道独立包名+应用名，与正式版共存安装、数据互不干扰；
+        // workflow 非 main 分支构建传 -PoneboxDev=true。
+        val oneboxDev = providers.gradleProperty("oneboxDev").orNull == "true"
+        applicationId = "com.github.avbox.osc.introskip" + if (oneboxDev) ".dev" else ""
+        manifestPlaceholders["appLabel"] = if (oneboxDev) "OneBox Dev" else "OneBox"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 44 + (providers.gradleProperty("oneboxBuild").orNull?.toIntOrNull() ?: 0)
