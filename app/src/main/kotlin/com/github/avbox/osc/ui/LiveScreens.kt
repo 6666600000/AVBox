@@ -256,18 +256,26 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
         )
         // 预览收进 20 圆角卡，信息叠层贴底渐变（直播中/
         // 回看中徽章、频道号名、当前节目·线路），EPG/设置钮右上。
+        // 卡高定死 previewHeight：叠层 matchParentSize 只贴卡，
+        // 不参与父测量（fillMaxSize 会把无高约束的父 Box 撑满
+        // Column 剩余高，渐变巨区挤走 chip/频道列表）。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
+                .height(previewHeight)
                 .clip(RoundedCornerShape(20.dp)),
         ) {
             PlayerArea(
                 state = state,
                 actions = actions,
-                modifier = Modifier.fillMaxWidth().height(previewHeight),
+                modifier = Modifier.fillMaxSize(),
             )
-            PreviewInfoOverlay(state = state, actions = actions)
+            PreviewInfoOverlay(
+                state = state,
+                actions = actions,
+                modifier = Modifier.matchParentSize(),
+            )
         }
         ChannelInfoSection(
             info = state.channelInfo,
@@ -489,21 +497,28 @@ private fun TimeshiftBar(
 }
 
 @Composable
-private fun PreviewInfoOverlay(state: LivePlayUiState, actions: LivePlayActions) {
+private fun PreviewInfoOverlay(
+    state: LivePlayUiState,
+    actions: LivePlayActions,
+    modifier: Modifier = Modifier,
+) {
     val info = state.channelInfo
     if (info.name.isEmpty()) return
-    // 外层撑满播放卡高度贴底才生效（旧 fillMaxWidth 使
-    // BottomStart 失效挤左上）；底部渐变衬底保白字可读。
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0.55f to Color.Transparent,
-                    1f to Color.Black.copy(alpha = 0.55f),
+    // 叠层由调用方 matchParentSize 约束在播放卡内贴底；
+    // 渐变只底 120dp 衬白字，不铺满卡高。
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.55f),
+                    ),
                 ),
-            ),
-    ) {
+        )
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
