@@ -109,13 +109,13 @@ fun HomeHeroBackdrop(
                 .fillMaxSize()
                 .background(Brush.verticalGradient(*colorStops)),
         )
-        val fade = scrollFade().coerceIn(0f, 1f)
-        if (fade > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(surfaceColor.copy(alpha = fade)),
-            )
-        }
+        // 滚动淡出在图层期读取：逐帧只重绘遮罩，不重组
+        // 全屏模糊 backdrop 子树。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = scrollFade().coerceIn(0f, 1f) }
+                .background(surfaceColor),
+        )
     }
 }

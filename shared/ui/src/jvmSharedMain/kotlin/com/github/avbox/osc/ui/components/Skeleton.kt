@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,9 +35,9 @@ import com.github.avbox.osc.ui.md3.Md3Theme
  * 语义只报「加载中」一处，骨架块本身不进无障碍树。
  */
 @Composable
-private fun skeletonAlpha(): Float {
+private fun rememberSkeletonAlpha(): State<Float> {
     val transition = rememberInfiniteTransition(label = "skeletonPulse")
-    val alpha by transition.animateFloat(
+    return transition.animateFloat(
         initialValue = 0.45f,
         targetValue = 0.9f,
         animationSpec = infiniteRepeatable(
@@ -46,8 +46,11 @@ private fun skeletonAlpha(): Float {
         ),
         label = "skeletonAlpha",
     )
-    return alpha
 }
+
+// 呼吸 alpha 在图层期读取：逐帧只重绘不重组骨架子树。
+private fun Modifier.skeletonPulse(alpha: State<Float>): Modifier =
+    graphicsLayer { this.alpha = alpha.value }
 
 @Composable
 private fun SkeletonBlock(
@@ -73,7 +76,7 @@ fun PosterGridSkeleton(
 ) {
     Column(
         modifier = modifier
-            .alpha(skeletonAlpha())
+            .skeletonPulse(rememberSkeletonAlpha())
             .semantics { contentDescription = "Loading" }
             .padding(horizontal = horizontalPadding, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -117,7 +120,7 @@ fun PosterRowSkeleton(
 ) {
     Row(
         modifier = modifier
-            .alpha(skeletonAlpha())
+            .skeletonPulse(rememberSkeletonAlpha())
             .semantics { contentDescription = "Loading" }
             .padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -156,7 +159,7 @@ fun RowListSkeleton(
 ) {
     Column(
         modifier = modifier
-            .alpha(skeletonAlpha())
+            .skeletonPulse(rememberSkeletonAlpha())
             .semantics { contentDescription = "Loading" }
             .padding(horizontal = horizontalPadding, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -207,7 +210,7 @@ fun RowListSkeleton(
 fun HeroSkeleton(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .alpha(skeletonAlpha())
+            .skeletonPulse(rememberSkeletonAlpha())
             .semantics { contentDescription = "Loading" }
             .clip(RoundedCornerShape(28.dp))
             .background(Md3Theme.colorScheme.surfaceContainerHigh),
@@ -263,7 +266,7 @@ fun HomePageSkeleton(
         Spacer(modifier = Modifier.height(16.dp))
         Row(
             modifier = Modifier
-                .alpha(skeletonAlpha())
+                .skeletonPulse(rememberSkeletonAlpha())
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

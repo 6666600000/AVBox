@@ -202,7 +202,7 @@ internal fun EpisodeRow(
                 contentPadding = PaddingValues(horizontal = edgePadding),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                itemsIndexed(episodes) { index, ep ->
+                itemsIndexed(episodes, key = { i, ep -> i.toString() + "_" + ep.name.orEmpty() }) { index, ep ->
                     if (thumbnails) {
                         EpisodeCard(
                             name = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
@@ -398,7 +398,7 @@ private fun ImmersiveEpisodeSection(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            itemsIndexed(episodes) { index, ep ->
+            itemsIndexed(episodes, key = { i, ep -> i.toString() + "_" + ep.name.orEmpty() }) { index, ep ->
                 val originalName = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
                 val meta = episodeMeta?.getOrNull(index)
                 val title = if (tmdbMode) {
@@ -997,7 +997,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                 EpisodeGridSpacing * (pageRows - 1) + gridBottomPadding
             HorizontalPager(
                 state = pagerState,
-                beyondViewportPageCount = groups.size,
+                beyondViewportPageCount = 1,
                 userScrollEnabled = groups.isNotEmpty(),
                 modifier = Modifier
                     .fillMaxWidth()

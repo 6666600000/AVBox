@@ -394,7 +394,7 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
                         // M2：结果行官方 CheckboxPreference 单选行，
                         // 行间无间距。
                         LazyColumn(state = listState) {
-                            itemsIndexed(items) { _, item ->
+                            itemsIndexed(items, key = { i, item -> i.toString() + "_" + item.name }) { _, item ->
                                 SheetSelectRow(
                                     title = "${item.name}(${if (item.isZip) "压缩包" else "文件"})",
                                     selected = false,

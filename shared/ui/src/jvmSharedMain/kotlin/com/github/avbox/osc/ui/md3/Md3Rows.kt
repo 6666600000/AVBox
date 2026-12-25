@@ -3,6 +3,7 @@ package com.github.avbox.osc.ui.md3
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -148,6 +149,16 @@ fun BasicComponent(
             .then(holdModifier)
             .heightIn(min = minHeight)
             .padding(insideMargin),
+        // 无 bottomAction 时行内容在最小高内垂直居中：heightIn
+        // 56/64 扣纵内距 16 后内区 40/48，单行内容（标题 24/
+        // 开关 32）与双行（42）都矮于内区，默认 Top 把余量全
+        // 压到底部，文字与开关偏上约 3-4dp。有 bottomAction
+        // （滑杆行）保持 Top，标题贴顶、滑杆在下。
+        verticalArrangement = if (bottomAction == null) {
+            Arrangement.Center
+        } else {
+            Arrangement.Top
+        },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

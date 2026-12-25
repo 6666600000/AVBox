@@ -900,7 +900,7 @@ private fun EpgSheet(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             contentPadding = PaddingValues(bottom = 16.dp),
         ) {
-            itemsIndexed(epgList) { index, item ->
+            itemsIndexed(epgList, key = { i, item -> i.toString() + "_" + item.start.orEmpty() }) { index, item ->
                 // EPG 分组卡：段位拼一张官方 TonalCard 面
                 // （TonalCardDefaults 色 + 段位圆角），行本体
                 // 官方 BasicComponent；文字列 = 宿主 12 + 行

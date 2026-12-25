@@ -359,7 +359,7 @@ private fun MainContent(bootErrorMsg: String?) {
                         HorizontalPager(
                             state = pagerState,
                             userScrollEnabled = navAnimationEnabled && !liveFullBox,
-                            beyondViewportPageCount = 3,
+                            beyondViewportPageCount = 1,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(innerPadding),
@@ -374,14 +374,17 @@ private fun MainContent(bootErrorMsg: String?) {
                             // Fade-through 顶层转场：页偏移驱动
                             // alpha/缩放（出场淡出微缩、入场淡入放大），
                             // 手势滑页与程序切换同口径。
-                            val pageOffset = (
-                                (pagerState.currentPage - page) +
-                                    pagerState.currentPageOffsetFraction
-                                ).let { kotlin.math.abs(it).coerceIn(0f, 1f) }
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .graphicsLayer {
+                                        // 偏移在图层期读取：滑页逐帧只重绘
+                                        // 图层，不重组整页内容（此前组合期读
+                                        // currentPageOffsetFraction 每帧重组四页）。
+                                        val pageOffset = kotlin.math.abs(
+                                            (pagerState.currentPage - page) +
+                                                pagerState.currentPageOffsetFraction,
+                                        ).coerceIn(0f, 1f)
                                         alpha = 1f - pageOffset
                                         val scale = 0.92f + 0.08f * (1f - pageOffset)
                                         scaleX = scale

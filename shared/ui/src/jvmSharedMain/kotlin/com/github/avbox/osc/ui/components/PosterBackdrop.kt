@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.md3.Md3Theme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
@@ -15,6 +16,8 @@ import androidx.compose.ui.unit.dp
 import coil3.Image
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 
 private const val BackdropScale = 1.3f
 
@@ -47,10 +50,17 @@ fun PosterBackdrop(
     onImage: ((Image) -> Unit)? = null,
 ) {
     val scrim = scrimColor ?: Md3Theme.colorScheme.surface
+    val context = LocalPlatformContext.current
+    // 全屏 32dp 模糊下细节不可见：降采样解码（192x288）
+    // 替原图，模糊/录制采样与内存开销同步降；种子色采样
+    // 用小图结果不变。
+    val request = remember(context, pic) {
+        ImageRequest.Builder(context).data(pic).size(192, 288).build()
+    }
     Box(modifier = modifier.fillMaxSize()) {
         if (!pic.isNullOrEmpty()) {
             AsyncImage(
-                model = pic,
+                model = request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 onState = { state ->

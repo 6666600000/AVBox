@@ -278,7 +278,7 @@ fun DanmuSearchSheet(sheet: DanmuSearchSheetState, onDismiss: () -> Unit) {
                         )
                     } else {
                         LazyColumn {
-                            itemsIndexed(results) { _, item ->
+                            itemsIndexed(results, key = { i, item -> i.toString() + "_" + item.name }) { _, item ->
                                 // M2：结果行换官方 CheckboxPreference
                                 // 单选行（无选中态，点击即载入）。
                                 SheetSelectRow(title = item.name, selected = false, onClick = {

@@ -517,7 +517,7 @@ fun HomePage(
                 // 双列等宽胶囊（B 案）：高 44、列距 8、行距 10，
                 // 选中 secondaryContainer 底+勾（Md3Chip 真源），
                 // 末行单项右列空格占位保等宽。
-                itemsIndexed(filtered.chunked(2)) { _, rowItems ->
+                itemsIndexed(filtered.chunked(2), key = { i, row -> i.toString() + "_" + row.first().key.orEmpty() }) { _, rowItems ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowItems.forEach { bean ->
                             val selected = bean.key == currentSource?.key
@@ -724,7 +724,7 @@ private fun HomeCategoryChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.padding(top = 16.dp),
     ) {
-        items(sorts) { sort ->
+        itemsIndexed(sorts, key = { i, s -> i.toString() + "_" + s.id.orEmpty() }) { _, sort ->
             Md3Chip(
                 label = sort.name ?: "",
                 selected = false,
