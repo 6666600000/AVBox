@@ -40,6 +40,7 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.HorizontalSplit
 import io.github.hlcaptain.symbols.material.rounded.vectors.Hub
 import io.github.hlcaptain.symbols.material.rounded.vectors.Inbox
 import io.github.hlcaptain.symbols.material.rounded.vectors.Info
+import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardArrowDown
 import io.github.hlcaptain.symbols.material.rounded.vectors.KeyboardDoubleArrowDown
 import io.github.hlcaptain.symbols.material.rounded.vectors.LiveTv
 import io.github.hlcaptain.symbols.material.rounded.vectors.Lock
