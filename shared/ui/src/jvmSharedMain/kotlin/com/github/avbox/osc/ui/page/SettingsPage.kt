@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
@@ -194,7 +195,7 @@ fun SettingsPage(
             // 组间 16（组前 Spacer 8 + 组标题顶 8）、页脚前 16；
             // 显式 Spacer 承担，不再 spacedBy 叠标题顶距成 24。
             Spacer(Modifier.height(expandedTopPad + 16.dp))
-            // 常用四项 2×2 磁贴 A88 横排彩色图标，与下方分组去重；
+            // 常用四项 2×2 磁贴 A72 横排彩色图标，与下方分组去重；
             // 15 入口全保留。弹幕入口缺席时偏好设置补位磁贴，
             // 列表侧同步去重，不丢入口不重复。
             val danmuAction = actions.openDanmu
@@ -465,10 +466,10 @@ private fun settingsCardPosition(index: Int, count: Int): SettingsCardPosition =
 }
 
 /**
- * 快捷磁贴 A88（2026-12-24 用户选定）：高 88 横排，徽章
- * 40 彩色 16% 底（字形压暗提对比，㉓）+ 彩色实心图标在左，
- * 标题+副标题（真值）在右；横内距 12、徽章距 8，360dp 宽
- * 下文字列约 86dp（≥84，㉓，旧 16/44/12 仅约 70）；
+ * 快捷磁贴 A72（2026-12-25 用户选定再压扁）：高 72 横排、
+ * 圆角 20（shapes.largeIncreased），徽章 36 彩色 16% 底
+ * （字形压暗提对比，㉓）+ 彩色实心图标在左，标题 15、
+ * 副标题 12/16（真值）在右；横内距 12、徽章距 8；
  * 四磁贴同灰面（配置假选中蓝底+对勾退役，精致化②），
  * 按下态 surfaceContainerHigh + ripple（蓝框退役），整块可点；
  * 纯黑档卡面抬 surfaceContainerHigh、按下再抬 Highest（③）；
@@ -485,10 +486,10 @@ private fun SettingsTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val shape = Md3Theme.shapes.extraLarge
+    val shape = Md3Theme.shapes.largeIncreased
     Row(
         modifier = modifier
-            .height(88.dp)
+            .height(72.dp)
             .graphicsLayer {
                 val scale = if (pressed) 0.99f else 1f
                 scaleX = scale
@@ -520,13 +521,13 @@ private fun SettingsTile(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingsIconBadge(
-            icon, title, badgeSize = 40.dp, glyphSize = 22.dp, enabled = enabled,
+            icon, title, badgeSize = 36.dp, glyphSize = 20.dp, enabled = enabled,
         )
         Spacer(Modifier.size(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = Md3Theme.textStyles.titleMediumEmphasized,
+                style = Md3Theme.textStyles.titleMediumEmphasized.copy(fontSize = 15.sp), // design-gate:exempt 磁贴A72用户选定档标题15，无对应textStyles角色
                 color = if (enabled) {
                     Md3Theme.colorScheme.onSurface
                 } else {
@@ -537,8 +538,11 @@ private fun SettingsTile(
             )
             Text(
                 text = subtitle,
-                // 磁贴副标题 13/18（设置精致化⑫）。
-                style = Md3Theme.textStyles.summary13,
+                // 磁贴副标题 12/16（A72 压扁档）。
+                style = Md3Theme.textStyles.summary13.copy(
+                    fontSize = 12.sp, // design-gate:exempt 磁贴A72副标题12/16用户选定档，无对应textStyles角色
+                    lineHeight = 16.sp,
+                ),
                 color = if (enabled) {
                     Md3Theme.colorScheme.onSurfaceVariantSummary
                 } else {
