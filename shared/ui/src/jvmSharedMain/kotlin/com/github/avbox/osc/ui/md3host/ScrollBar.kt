@@ -34,8 +34,9 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.material3.MaterialTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -186,7 +187,7 @@ fun rememberScrollBarAdapter(
 /**
  * 纵向滚动条修饰符（对位 rc06 `Modifier.verticalScrollBar`）：
  * 在内容之上绘制 thumb（trackPadding 内缩、最小长度、
- * 滚动时显形静止 fade），end 侧 24dp 触控区可拖拽/点按
+ * 滚动时显形静止 fade），end 侧 32dp 触控区可拖拽/点按
  * 跳滚，RTL 镜像到 start 侧。链在 verticalScroll 之前
  * 使用（存量口径）。
  */
@@ -329,6 +330,10 @@ fun Modifier.verticalScrollBar(
         }
         .then(
             if (interactive) {
+                // 探测只认右缘（RTL 左缘）32dp 触控区：区外 down
+                // 不消费、不等 slop，完整交父级 pager/滚动——旧版
+                // detectTap/Drag 全屏探测先过 slop 再判区，设置页
+                // 横滑被抢、pager 微移弹回（不能往回滑根因）。
                 Modifier.pointerInput(adapter, layoutDirection) {
                     val touchWidth = ScrollBarDefaults.TouchTargetWidth.toPx()
                     val isRtl = layoutDirection == LayoutDirection.Rtl
@@ -344,43 +349,27 @@ fun Modifier.verticalScrollBar(
                             adapter.viewportSize).coerceAtLeast(0.0)
                         return fraction * maxOffset
                     }
-                    detectTapGestures { offset ->
-                        if (inTouchZone(offset.x)) {
-                            scope.launch { adapter.scrollTo(offsetForY(offset.y)) }
-                        }
-                    }
-                }.pointerInput(adapter, layoutDirection) {
-                    val touchWidth = ScrollBarDefaults.TouchTargetWidth.toPx()
-                    val isRtl = layoutDirection == LayoutDirection.Rtl
-                    fun inTouchZone(x: Float): Boolean =
-                        if (isRtl) x <= touchWidth else x >= size.width - touchWidth
-                    fun offsetForY(y: Float): Double {
-                        val trackTop = topPadding.toPx()
-                        val trackHeight = (size.height - trackTop -
-                            bottomPadding.toPx()).coerceAtLeast(1f)
-                        val fraction = ((y - trackTop) / trackHeight)
-                            .coerceIn(0f, 1f)
-                        val maxOffset = (adapter.contentSize -
-                            adapter.viewportSize).coerceAtLeast(0.0)
-                        return fraction * maxOffset
-                    }
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            if (inTouchZone(offset.x)) {
-                                dragging = true
+                    awaitPointerEventScope {
+                        while (true) {
+                            val down = awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial,
+                            )
+                            if (!inTouchZone(down.position.x)) continue
+                            down.consume()
+                            dragging = true
+                            scope.launch {
+                                adapter.scrollTo(offsetForY(down.position.y))
+                            }
+                            drag(down.id) { change ->
+                                change.consume()
                                 scope.launch {
-                                    adapter.scrollTo(offsetForY(offset.y))
+                                    adapter.scrollTo(
+                                        offsetForY(change.position.y),
+                                    )
                                 }
                             }
-                        },
-                        onDragEnd = { dragging = false },
-                        onDragCancel = { dragging = false },
-                    ) { change, _ ->
-                        if (dragging) {
-                            change.consume()
-                            scope.launch {
-                                adapter.scrollTo(offsetForY(change.position.y))
-                            }
+                            dragging = false
                         }
                     }
                 }

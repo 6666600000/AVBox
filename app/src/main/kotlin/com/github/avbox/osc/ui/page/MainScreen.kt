@@ -26,6 +26,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import com.github.avbox.osc.ui.md3host.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,13 +49,18 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.R
 import com.github.avbox.osc.server.ControlManager
+import com.github.avbox.osc.ui.LivePageController
 import com.github.avbox.osc.ui.LivePlayActivity
+import com.github.avbox.osc.ui.LivePlayViewModel
+import com.github.avbox.osc.ui.LiveScreen
+import com.github.avbox.osc.ui.base.BaseActivity
 import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalNavRailChrome
@@ -83,31 +90,16 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
 
-// 记录页 B 深化：追更合并入记录页三段，底栏去追剧 tab
-// （pager 三页：首页/记录/我的；直播为非 pager 入口）。
+// pager 四页与底栏顺序一致：首页/直播/记录/设置。
+// 直播内嵌 pager 页（LivePageController 宿主），不再跳独立
+// Activity；记录页 B 深化追更合并三段，底栏无追剧 tab。
+// 图标全实心字形：Tv 本身描边形，故直播用实心 ShortVideo
+// （实心屏+播放三角），与首页/记录/设置实心字形统一。
 private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
     HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen),
+    LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo),
     RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks),
     SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings),
-}
-
-/**
- * 导航胶囊内条目：直播与其他 tab 同列（点按打开直播页，不进 pager）。
- * 图标全实心字形：Tv / Starred 本身是描边形，Max 字重只加粗
- * 描边、内孔不闭合（实机仍线性），rc06 字形表亦无 Tv/Star
- * 实心变体，故直播换实心 ShortVideo（实心屏+播放三角）、
- * 追剧换实心 BookmarkSelected（实心书签），与首页/记录/我的
- * 实心字形统一。
- */
-private enum class NavEntry(
-    val labelRes: StringResource,
-    val icon: VariableSymbol,
-    val tab: AppTab?,
-) {
-    HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen, AppTab.HOME),
-    LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo, null),
-    RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks, AppTab.RECORDS),
-    SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings, AppTab.SETTINGS),
 }
 
 @Composable
@@ -145,14 +137,8 @@ private fun MainContent(bootErrorMsg: String?) {
     val uiSettings by homeViewModel.uiSettings.collectAsStateWithLifecycle()
     val visibleTabs = AppTab.entries.filter { tab ->
         when (tab) {
+            AppTab.LIVE -> !uiSettings.navLiveHidden
             AppTab.RECORDS -> !uiSettings.navRecordsHidden
-            else -> true
-        }
-    }
-    val visibleEntries = NavEntry.entries.filter { entry ->
-        when (entry) {
-            NavEntry.LIVE -> !uiSettings.navLiveHidden
-            NavEntry.RECORDS -> !uiSettings.navRecordsHidden
             else -> true
         }
     }
@@ -187,7 +173,20 @@ private fun MainContent(bootErrorMsg: String?) {
                     PlatformToast.show(context.getString(R.string.toast_source_auto_disabled), true)
                 }
                 if (homeViewModel.uiSettings.value.defaultLoadLive) {
-                    context.startActivity(Intent(context, LivePlayActivity::class.java))
+                    val liveIndex = AppTab.entries.filter { tab ->
+                        when (tab) {
+                            AppTab.LIVE ->
+                                !homeViewModel.uiSettings.value.navLiveHidden
+                            AppTab.RECORDS ->
+                                !homeViewModel.uiSettings.value.navRecordsHidden
+                            else -> true
+                        }
+                    }.indexOf(AppTab.LIVE)
+                    if (liveIndex >= 0) {
+                        pagerState.scrollToPage(liveIndex)
+                    } else {
+                        context.startActivity(Intent(context, LivePlayActivity::class.java))
+                    }
                 }
             }
         }
@@ -208,6 +207,55 @@ private fun MainContent(bootErrorMsg: String?) {
         } else {
             PlatformToast.show(context.getString(R.string.toast_press_again_to_exit))
         }
+    }
+
+    // 直播内嵌宿主：controller 与 Main 同生命周期，首次滑到直播页
+    // 才 start（频道加载+内核），离开暂停、回来 takeover 续播；
+    // 全屏时藏底栏并锁 pager 横滑，返回逐层退、根层回首页。
+    val activity = context as? BaseActivity
+    val currentVisibleTabs by rememberUpdatedState(visibleTabs)
+    val liveVm = remember { LivePlayViewModel() }
+    val liveController = remember(activity, liveVm) {
+        activity?.let { act ->
+            LivePageController(
+                activity = act,
+                vm = liveVm,
+                embedded = true,
+                onExit = {
+                    val homeIndex = currentVisibleTabs.indexOf(AppTab.HOME)
+                        .coerceAtLeast(0)
+                    scope.launch { pagerState.animateScrollToPage(homeIndex) }
+                },
+            )
+        }
+    }
+    val liveState by liveVm.state.collectAsStateWithLifecycle()
+    val liveFullBox = liveState.frame.isFullBox
+    val liveIsTarget = visibleTabs.getOrNull(pagerState.targetPage) == AppTab.LIVE
+    val currentLiveIsTarget by rememberUpdatedState(liveIsTarget)
+    LaunchedEffect(liveIsTarget, liveController) {
+        liveController?.setPageActive(liveIsTarget)
+    }
+    val orientation = LocalConfiguration.current.orientation
+    LaunchedEffect(orientation, liveController) {
+        liveController?.onConfigurationChanged()
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, liveController) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME ->
+                    if (currentLiveIsTarget) liveController?.onResume()
+                Lifecycle.Event.ON_PAUSE -> liveController?.onPause()
+                Lifecycle.Event.ON_DESTROY -> liveController?.destroy()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    PlatformBackHandler(enabled = liveIsTarget && liveController != null) {
+        liveController?.handleBack()
     }
 
     val sheetHost = remember { SheetHostState() }
@@ -265,36 +313,25 @@ private fun MainContent(bootErrorMsg: String?) {
                 NavMetrics.bottomReserveDp(navAxis).dp,
         )
     }
-    val entryLabels = visibleEntries.map { stringResource(it.labelRes) }
+    val entryLabels = visibleTabs.map { stringResource(it.labelRes) }
     val searchActionLabel = stringResource(Res.string.common_search)
     // NavigationItem 只收 ImageVector：Symbol 静态化一次并缓存，避免每次重组重建。
     val entryIconVectors = remember {
-        NavEntry.entries.associateWith { entry -> entry.icon.toImageVector() }
+        AppTab.entries.associateWith { entry -> entry.icon.toImageVector() }
     }
     val searchIconVector = remember { Md3Icons.Symbol.Search.toImageVector() }
-    val navItems = remember(visibleEntries, entryLabels) {
-        visibleEntries.mapIndexed { index, entry ->
+    val navItems = remember(visibleTabs, entryLabels) {
+        visibleTabs.mapIndexed { index, entry ->
             NavigationItem(icon = entryIconVectors.getValue(entry), label = entryLabels[index])
         }
-    }
-    val openLive: () -> Unit = remember(context) {
-        { context.startActivity(Intent(context, LivePlayActivity::class.java)) }
     }
     val openSearch: () -> Unit = remember(context) {
         { PageRoute.SEARCH.start(context) }
     }
-    // 胶囊条目下标 <-> pager 页下标（直播不占 pager 页）。
-    val selectedEntryIndex = visibleEntries.indexOfFirst {
-        it.tab == visibleTabs.getOrElse(pagerState.targetPage) { AppTab.HOME }
-    }.coerceAtLeast(0)
-    val selectEntry: (Int) -> Unit = { index ->
-        val entry = visibleEntries.getOrNull(index)
-        if (entry == NavEntry.LIVE) {
-            openLive()
-        } else if (entry?.tab != null) {
-            selectTab(visibleTabs.indexOf(entry.tab).coerceAtLeast(0))
-        }
-    }
+    // 底栏条目与 pager 页一一对应（直播已入 pager）。
+    val selectedEntryIndex = pagerState.targetPage
+        .coerceIn(0, visibleTabs.lastIndex.coerceAtLeast(0))
+    val selectEntry: (Int) -> Unit = { index -> selectTab(index) }
     CompositionLocalProvider(
         // 竖轨收起胶囊压顶栏时标题让位（example AppContent
         // primaryTitleAlpha/centerObstructionStart 同款）；
@@ -321,7 +358,7 @@ private fun MainContent(bootErrorMsg: String?) {
                     ) {
                         HorizontalPager(
                             state = pagerState,
-                            userScrollEnabled = navAnimationEnabled,
+                            userScrollEnabled = navAnimationEnabled && !liveFullBox,
                             beyondViewportPageCount = 3,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -354,6 +391,26 @@ private fun MainContent(bootErrorMsg: String?) {
                             CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
                                 when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
+                                    AppTab.LIVE -> Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(
+                                                if (liveFullBox) {
+                                                    PaddingValues(0.dp)
+                                                } else {
+                                                    pageContentPadding
+                                                },
+                                            ),
+                                    ) {
+                                        if (liveController != null) {
+                                            LiveScreen(
+                                                state = liveState,
+                                                actions = remember(liveController) {
+                                                    liveController.liveActions()
+                                                },
+                                            )
+                                        }
+                                    }
                                     AppTab.RECORDS -> RecordsPageHost(
                                         contentPadding = pageContentPadding,
                                         showFollowing = !uiSettings.navFollowingHidden,
@@ -376,10 +433,12 @@ private fun MainContent(bootErrorMsg: String?) {
                 // （与首页 SearchBar 并存同动作）；宽屏竖轨
                 // Md3NavigationRail 不套悬浮，直播同列入轨，
                 // 搜索独立钮右下锚定。偏好设置导航栏自定义
-                // 开关过滤 visibleEntries 两形态共用。二级页
+                // 开关过滤 visibleTabs 两形态共用。二级页
                 // （详情/直播/搜索/设置子页）为独立 Activity，
                 // 无底栏，显隐规则不变。
-                if (!railMode) {
+                if (liveFullBox) {
+                    // 直播全屏：底栏/竖轨全藏，播放面占满。
+                } else if (!railMode) {
                     // Snackbar 避让悬浮导航占位（官方 bottomBar 槽语义）。
                     AppSnackbar.BottomAvoidance(NavMetrics.FLOATING_OVERLAY_DP.dp)
                     FloatingNavBar(
