@@ -2,6 +2,7 @@ package com.github.avbox.osc.ui.md3
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -223,6 +224,10 @@ data class Md3TextStyles(
     val paragraph: TextStyle,
     val body1: TextStyle,
     val body2: TextStyle,
+    /** 摘要档 13/18（登记事实档，组件统一批 3）：bodyMedium
+     * 收一号，设置行摘要/磁贴副标题/菜单摘要共用，不再各处
+     * copy(fontSize=13.sp)。 */
+    val summary13: TextStyle,
     val button: TextStyle,
     val footnote1: TextStyle,
     val footnote2: TextStyle,
@@ -267,6 +272,7 @@ private fun Typography.toMd3TextStyles(): Md3TextStyles = Md3TextStyles(
     paragraph = bodyLarge,
     body1 = bodyLarge,
     body2 = bodyMedium,
+    summary13 = bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
     button = labelLarge,
     footnote1 = bodySmall,
     footnote2 = labelSmall,
@@ -323,6 +329,20 @@ object Md3Theme {
         @Composable
         @ReadOnlyComposable
         get() = MaterialTheme.typography.toMd3TextStyles()
+
+    /**
+     * 形状阶梯读面（组件统一批 3）：单一真源是
+     * MaterialTheme.shapes（Md3HybridShapes：extraSmall 4 /
+     * small 8 / medium 12 / large 16 / largeIncreased 20 /
+     * extraLarge 28 / extraLargeIncreased 32 /
+     * extraExtraLarge 48）。页面层圆角直读此阶梯，不再写
+     * RoundedCornerShape(N.dp) 字面量；胶囊统一 CircleShape，
+     * 不再 RoundedCornerShape(999.dp)。
+     */
+    val shapes: Shapes
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.shapes
 }
 
 /**
