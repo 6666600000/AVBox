@@ -86,6 +86,7 @@ import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
+import com.github.avbox.osc.ui.page.configHostLabel
 import com.github.avbox.osc.ui.page.jumpToSearch
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.shared.ui.resources.*
@@ -113,16 +114,6 @@ import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
-
-/** 无名称配置主行标签：取 URL host（去 scheme/userinfo/端口
- * 后路径），无 host 时回退原串。 */
-private fun configHostLabel(url: String): String {
-    val afterScheme = url.substringAfter("://", url)
-    val authority = afterScheme.substringBefore('/').substringBefore('?')
-        .substringBefore('#')
-    val host = authority.substringAfter('@').substringBefore(':')
-    return host.ifEmpty { url }
-}
 
 @Composable
 fun HomePage(

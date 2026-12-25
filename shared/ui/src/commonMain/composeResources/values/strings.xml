@@ -333,6 +333,7 @@
     <string name="following_clear">清空追剧</string>
     <string name="following_clear_message">将删除全部追剧，此操作不可恢复</string>
     <string name="records_segment_following">追更</string>
+    <string name="common_more_actions">更多操作</string>
     <string name="records_subtitle_history">共 %1$d 条 · 本周更新 %2$d 部</string>
     <string name="records_subtitle_history_plain">共 %1$d 条</string>
     <string name="records_subtitle_collect">收藏 %1$d 部 · %2$d 部源不可用</string>
@@ -565,7 +566,11 @@
     <string name="tmdb_test_image_ok">图片测试通过</string>
     <string name="tmdb_test_image_fail">图片测试失败，请检查图片代理地址</string>
     <string name="tmdb_key_required">请先填写 API Key</string>
-    <string name="config_pick_local">从本地选择</string>
+    <string name="config_pick_local">从本地文件导入</string>
+    <string name="config_field_name_optional">名字（可选）</string>
+    <string name="config_url_save_hint">粘贴链接后可保存</string>
+    <string name="config_guide_title">添加更多配置</string>
+    <string name="config_guide_body">长按配置可多选编辑或删除；也可以从本地文件导入。</string>
     <string name="config_field_name">名字</string>
     <string name="config_field_url">链接</string>
     <string name="live_follow_vod_source">跟随点播源</string>

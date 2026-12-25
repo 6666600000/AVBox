@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.WindowSize
 import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.EpisodeText
@@ -66,6 +69,11 @@ fun HistoryTab(
     onOpenItem: (VodInfo) -> Unit,
     navStart: Dp,
     navBottom: Dp,
+    // 少量记录时推荐填充：收藏/追更真实数据（无新数据管线）。
+    recommendCollect: List<CollectRowModel> = emptyList(),
+    recommendFollowing: List<FollowEntry> = emptyList(),
+    onOpenCollect: (CollectRowModel) -> Unit = {},
+    onOpenFollowing: (FollowRowModel) -> Unit = {},
 ) {
     val nowMsState = rememberMinuteTickState()
     val effectsSpec = motionEffectsSpec<Float>()
@@ -173,12 +181,96 @@ fun HistoryTab(
                                 )
                             }
                         }
+                        // 少量（≤2 条）时推荐填充，避免 hero 下
+                        // 大面积纯空白；编辑态不显。
+                        val recommend = if (!editMode && content.items.size <= 2) {
+                            val historyNames = content.items.mapNotNull { it.name }.toSet()
+                            buildList {
+                                recommendCollect.forEach { item ->
+                                    if (item.name !in historyNames) {
+                                        add(
+                                            RecommendEntry(
+                                                key = "collect-" + item.id,
+                                                name = item.name,
+                                                pic = item.pic,
+                                                sourceKey = item.sourceKey,
+                                                fromCollect = true,
+                                                onClick = { onOpenCollect(item) },
+                                            ),
+                                        )
+                                    }
+                                }
+                                recommendFollowing.forEach { entry ->
+                                    if (entry.follow.name !in historyNames) {
+                                        add(
+                                            RecommendEntry(
+                                                key = "following-" + entry.follow.id,
+                                                name = entry.follow.name,
+                                                pic = entry.follow.pic,
+                                                sourceKey = entry.follow.sourceKey,
+                                                fromCollect = false,
+                                                onClick = {
+                                                    onOpenFollowing(entry.follow)
+                                                },
+                                            ),
+                                        )
+                                    }
+                                }
+                            }.take(6)
+                        } else {
+                            emptyList()
+                        }
+                        if (recommend.isNotEmpty()) {
+                            item(
+                                key = "records-recommend-header",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.home_recommend),
+                                    style = Md3Theme.textStyles.section,
+                                    color = Md3Theme.colorScheme.onSurface,
+                                )
+                            }
+                            items(
+                                recommend,
+                                key = { it.key },
+                            ) { entry ->
+                                RecordsBigCard(
+                                    name = entry.name,
+                                    pic = entry.pic,
+                                    sourceKey = entry.sourceKey,
+                                    meta = stringResource(
+                                        if (entry.fromCollect) {
+                                            Res.string.common_collect
+                                        } else {
+                                            Res.string.records_segment_following
+                                        },
+                                    ),
+                                    progress = null,
+                                    progressText = null,
+                                    badge = null,
+                                    editMode = false,
+                                    selected = false,
+                                    onClick = entry.onClick,
+                                    onLongClick = entry.onClick,
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+private data class RecommendEntry(
+    val key: String,
+    val name: String?,
+    val pic: String?,
+    val sourceKey: String?,
+    val fromCollect: Boolean,
+    val onClick: () -> Unit,
+)
 
 @Composable
 private fun historyEpisodeLabel(item: VodInfo): String {

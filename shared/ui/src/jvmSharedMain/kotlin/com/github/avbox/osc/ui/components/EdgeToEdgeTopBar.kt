@@ -113,6 +113,8 @@ fun AppTopBarScaffold(
     // 次行内横距只留页边距、勿重复加 navStart。
     bottomContent: @Composable () -> Unit = {},
     collapseEnabled: Boolean = true,
+    // 同行标题（记录页）：28 Bold 与 actions 同行、吸顶缩 22。
+    inlineTitle: Boolean = false,
     topBarStartInset: Dp = 0.dp,
     topBandEnabled: Boolean = true,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(topPadding: Dp, bottomPadding: Dp) -> Unit,
@@ -183,6 +185,7 @@ fun AppTopBarScaffold(
                     centerObstructionStart = railChrome.centerObstructionStart(),
                     defaultWindowInsetsPadding = false,
                     hasBarContent = navigationIcon != null || actions != null,
+                    inlineTitle = inlineTitle,
                     navigationIcon = { navigationIcon?.invoke() },
                     actions = { actions?.invoke(this) },
                     bottomContent = bottomContent,
@@ -225,8 +228,8 @@ fun rememberExpandedTopPad(topPad: Dp): Dp {
 /**
  * 全站玻璃顶栏钮统一入口：官方 TonalIconButton 一体（玻璃面、
  * 描边、阴影、按压全官方），直径显式取官方
- * [Md3TopAppBarDefaults.ButtonSize]（44dp），字形 28dp
- * （example 玻璃顶栏钮同档）；返回钮字形按 example
+ * [Md3TopAppBarDefaults.ButtonSize]（48dp），字形 24dp
+ * （与标题 28/22 档和谐搭配，不与标题同大抢重）；返回钮字形按 example
  * BackNavigationIcon 玻璃档换 ChevronBackward（调用方传
  * Back 时在此统一映射，RTL 镜像），不再用非玻璃档 Back。
  * 无 backdrop 时的 fill 面色
@@ -245,7 +248,7 @@ fun TopBarActionBox(
     fallbackColor: Color = Md3Theme.colorScheme.surfaceContainerHigh,
     enabled: Boolean = true,
     size: Dp = Md3TopAppBarDefaults.ButtonSize,
-    iconSize: Dp = 28.dp,
+    iconSize: Dp = 24.dp,
     // 透传官方 TonalIconButton 同名参数：默认继承顶栏材质
     // （含 underlay 遮罩，压纯色画布无碍）；压海报的首页
     // 两钮传 false，去 underlay 洗白、用按钮自身柔光玻璃

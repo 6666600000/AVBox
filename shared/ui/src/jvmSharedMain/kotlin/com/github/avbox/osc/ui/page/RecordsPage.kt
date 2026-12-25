@@ -1,14 +1,18 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,10 +20,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.bean.VodInfo
+import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
@@ -48,6 +55,8 @@ import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.TabRowWithContour
+import com.github.avbox.osc.ui.md3.toImageVector
+import com.github.avbox.osc.ui.md3host.Md3MenuItem
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
@@ -140,8 +149,8 @@ data class RecordsUiActions(
 )
 
 /**
- * 记录页 B 深化：Display 大标题「记录」+ 计数副标题，
- * 记录/收藏/追更三段合并（底栏追剧 tab 已去掉），
+ * 记录页统一档：标题 28 Bold 与右钮同行、吸顶缩 22，
+ * 计数并入分段（副标题删），记录/收藏/追更三段合并，
  * 编辑态选中色操作条（已选/全选/删除），删除走 MD3 Dialog。
  */
 @Composable
@@ -162,6 +171,7 @@ fun RecordsPage(
 
     var mode by rememberSaveable { mutableStateOf(RecordsMode.History) }
     var dialog by remember { mutableStateOf<RecordsDialog?>(null) }
+    var showMoreMenu by remember { mutableStateOf(false) }
 
     // 偏好设置关追更后三段收为两段，停在追更段时回记录段。
     LaunchedEffect(state.showFollowing) {
@@ -187,46 +197,6 @@ fun RecordsPage(
         RecordsMode.History -> state.historySelected.size
         RecordsMode.Collect -> state.collectSelected.size
         RecordsMode.Following -> state.followingSelected.size
-    }
-
-    val weekUpdateCount = remember(state.followingItems) {
-        FollowListRules.dayCounts(state.followingItems).values.sum()
-    }
-    val todayUpdateCount = remember(state.followingItems, state.followingToday) {
-        FollowListRules.dayCounts(state.followingItems)[state.followingToday] ?: 0
-    }
-    val collectUnavailableCount = remember(state.collectItems, state.collectUnavailable) {
-        state.collectItems.count { it.sourceKey in state.collectUnavailable }
-    }
-    val subtitle = when {
-        editing && canEdit -> stringResource(Res.string.records_subtitle_selected, selectedCount)
-        mode == RecordsMode.History && weekUpdateCount > 0 -> stringResource(
-            Res.string.records_subtitle_history,
-            state.historyItems.size,
-            weekUpdateCount,
-        )
-
-        mode == RecordsMode.History -> stringResource(
-            Res.string.records_subtitle_history_plain,
-            state.historyItems.size,
-        )
-
-        mode == RecordsMode.Collect && collectUnavailableCount > 0 -> stringResource(
-            Res.string.records_subtitle_collect,
-            state.collectItems.size,
-            collectUnavailableCount,
-        )
-
-        mode == RecordsMode.Collect -> stringResource(
-            Res.string.records_subtitle_collect_plain,
-            state.collectItems.size,
-        )
-
-        else -> stringResource(
-            Res.string.records_subtitle_following,
-            state.followingItems.size,
-            todayUpdateCount,
-        )
     }
 
     val overlayData = when {
@@ -309,7 +279,7 @@ fun RecordsPage(
     AppTopBarScaffold(
         topBarStartInset = navStart,
         largeTitle = stringResource(Res.string.tab_records),
-        largeSubtitle = subtitle,
+        inlineTitle = true,
         actions = {
             AnimatedContent(
                 targetState = editing && canEdit,
@@ -354,21 +324,52 @@ fun RecordsPage(
                                 }
                             },
                         )
-                        ManageActionIcon(
-                            icon = Md3Icons.Symbol.Delete,
-                            contentDescription = when (mode) {
-                                RecordsMode.History -> stringResource(Res.string.history_clear)
-                                RecordsMode.Collect -> stringResource(Res.string.collect_clear)
-                                RecordsMode.Following -> stringResource(Res.string.following_clear)
-                            },
-                            onClick = {
-                                dialog = when (mode) {
-                                    RecordsMode.History -> RecordsDialog.ClearHistory
-                                    RecordsMode.Collect -> RecordsDialog.ClearCollect
-                                    RecordsMode.Following -> RecordsDialog.ClearFollowing
-                                }
-                            },
-                        )
+                        // 清空降 ⋯ 溢出菜单：危险操作不与编辑
+                        // 同权重常驻顶栏。
+                        Box {
+                            ManageActionIcon(
+                                icon = Md3Icons.Symbol.More,
+                                contentDescription = stringResource(
+                                    Res.string.common_more_actions,
+                                ),
+                                onClick = { showMoreMenu = true },
+                            )
+                            AnchoredMenu(
+                                expanded = showMoreMenu,
+                                onDismissRequest = { showMoreMenu = false },
+                                horizontalAlignment = Alignment.End,
+                            ) {
+                                Md3MenuItem(
+                                    text = when (mode) {
+                                        RecordsMode.History -> stringResource(
+                                            Res.string.history_clear,
+                                        )
+
+                                        RecordsMode.Collect -> stringResource(
+                                            Res.string.collect_clear,
+                                        )
+
+                                        RecordsMode.Following -> stringResource(
+                                            Res.string.following_clear,
+                                        )
+                                    },
+                                    icon = Md3Icons.Symbol.Delete.toImageVector(),
+                                    onClick = {
+                                        showMoreMenu = false
+                                        dialog = when (mode) {
+                                            RecordsMode.History ->
+                                                RecordsDialog.ClearHistory
+
+                                            RecordsMode.Collect ->
+                                                RecordsDialog.ClearCollect
+
+                                            RecordsMode.Following ->
+                                                RecordsDialog.ClearFollowing
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -377,16 +378,22 @@ fun RecordsPage(
         // 选中色操作条（已选计数/全选/删除）。
         bottomContent = {
             Column {
+                // 计数并入分段（副标题删）：记录 1 / 收藏 n。
                 val tabs = if (state.showFollowing) {
                     listOf(
-                        stringResource(Res.string.tab_records),
-                        stringResource(Res.string.common_collect),
-                        stringResource(Res.string.records_segment_following),
+                        stringResource(Res.string.tab_records) +
+                            " " + state.historyItems.size,
+                        stringResource(Res.string.common_collect) +
+                            " " + state.collectItems.size,
+                        stringResource(Res.string.records_segment_following) +
+                            " " + state.followingItems.size,
                     )
                 } else {
                     listOf(
-                        stringResource(Res.string.tab_records),
-                        stringResource(Res.string.common_collect),
+                        stringResource(Res.string.tab_records) +
+                            " " + state.historyItems.size,
+                        stringResource(Res.string.common_collect) +
+                            " " + state.collectItems.size,
                     )
                 }
                 TabRowWithContour(
@@ -398,7 +405,7 @@ fun RecordsPage(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                    cornerRadius = 20.dp,
+                    cornerRadius = 22.dp,
                 )
                 if (editing && canEdit) {
                     Row(
@@ -406,7 +413,7 @@ fun RecordsPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-                            .clip(Md3Theme.shapes.largeIncreased)
+                            .clip(RoundedCornerShape(20.dp))
                             .background(Md3Theme.colorScheme.secondaryContainer)
                             .padding(start = 16.dp, end = 8.dp)
                             .heightIn(min = 48.dp),
@@ -449,11 +456,30 @@ fun RecordsPage(
             }
         },
     ) { topPad, _ ->
+        val refreshing = when (mode) {
+            RecordsMode.History ->
+                state.historyLoading && state.historyItems.isNotEmpty()
+
+            RecordsMode.Collect ->
+                state.collectLoading && state.collectItems.isNotEmpty()
+
+            RecordsMode.Following ->
+                state.followingLoading && state.followingItems.isNotEmpty()
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = topPad),
         ) {
+            // 刷新指示器预留间隙：展开 64dp 空档承指示器，
+            // 不再压 hero 卡顶边像徽章。
+            AnimatedVisibility(
+                visible = refreshing,
+                enter = expandVertically(),
+                exit = shrinkVertically(),
+            ) {
+                Spacer(modifier = Modifier.height(64.dp))
+            }
             AnimatedContent(
                 targetState = mode,
                 transitionSpec = {
@@ -488,6 +514,10 @@ fun RecordsPage(
                                 onOpenItem = actions.openHistoryItem,
                                 navStart = navStart,
                                 navBottom = navBottom,
+                                recommendCollect = state.collectItems,
+                                recommendFollowing = state.followingItems,
+                                onOpenCollect = actions.openCollectItem,
+                                onOpenFollowing = actions.openFollowingItem,
                             )
                         }
                         OfficialPullToRefresh(

@@ -6,18 +6,25 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -32,16 +39,15 @@ import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField as M3OutlinedTextField
 import androidx.compose.material3.SearchBarDefaults as M3SearchBarDefaults
-import androidx.compose.material3.SegmentedButton as M3SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults as M3SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow as M3SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.TextField as M3TextField
 import androidx.compose.material3.TextFieldDefaults as M3TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -68,7 +74,12 @@ import androidx.compose.ui.unit.sp
  * 规范值优先于旧传参。
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 分段 A（2026-12-25 用户拍板）：容器面轨道 h44 r22
+ * 内距 4，选中内缩 pill h36 secondaryContainer、仅选中
+ * 带勾（未选无勾占位），无描边共边。记录/配置/播放器
+ * 参数同真源统一。
+ */
 @Composable
 private fun SegmentedRow(
     tabs: List<String>,
@@ -82,40 +93,61 @@ private fun SegmentedRow(
     maxWidth: Dp,
     interactionSource: MutableInteractionSource?,
 ) {
-    val segmentedColors = M3SegmentedButtonDefaults.colors(
-        activeContainerColor = colors.selectedBackgroundColor,
-        activeContentColor = colors.selectedContentColor,
-        activeBorderColor = Md3Theme.colorScheme.outline,
-        inactiveContainerColor = colors.backgroundColor,
-        inactiveContentColor = colors.contentColor,
-        inactiveBorderColor = Md3Theme.colorScheme.outline,
-    )
-    M3SingleChoiceSegmentedButtonRow(modifier = modifier.height(height)) {
+    val trackColor = if (colors.backgroundColor == Color.Transparent) {
+        Md3Theme.colorScheme.surfaceContainer
+    } else {
+        colors.backgroundColor
+    }
+    Row(
+        modifier = modifier
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
+            .background(trackColor)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         tabs.forEachIndexed { index, tab ->
-            M3SegmentedButton(
-                selected = index == selectedTabIndex,
-                onClick = { onTabSelected(index) },
-                shape = M3SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
-                modifier = if (equalWidth) {
-                    Modifier.weight(1f).widthIn(min = minWidth)
-                } else {
-                    Modifier.widthIn(min = minWidth, max = maxWidth)
-                },
-                colors = segmentedColors,
-                border = M3SegmentedButtonDefaults.borderStroke(
-                    color = Md3Theme.colorScheme.outline,
-                ),
-                interactionSource = interactionSource,
-                // 选中带勾（加强版保留）；原生 ActiveIcon 占位
-                // 防选中切换文字跳动。
-                icon = {
-                    M3SegmentedButtonDefaults.ActiveIcon()
-                },
+            val selected = index == selectedTabIndex
+            Row(
+                modifier = Modifier
+                    .then(
+                        if (equalWidth) {
+                            Modifier.weight(1f).widthIn(min = minWidth)
+                        } else {
+                            Modifier.widthIn(min = minWidth, max = maxWidth)
+                        },
+                    )
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape((height - 8.dp) / 2))
+                    .background(
+                        if (selected) {
+                            colors.selectedBackgroundColor
+                        } else {
+                            Color.Transparent
+                        },
+                    )
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                    ) { onTabSelected(index) }
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (selected) {
+                    Icon(
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Check),
+                        contentDescription = null,
+                        tint = colors.selectedContentColor,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
                 Text(
                     text = tab,
                     style = Md3Theme.textStyles.labelLarge,
-                    color = if (index == selectedTabIndex) {
+                    color = if (selected) {
                         colors.selectedContentColor
                     } else {
                         colors.contentColor
@@ -127,6 +159,39 @@ private fun SegmentedRow(
         }
     }
 }
+
+/** 可横滑分段（多项）：原生连接式分段 + 横向滚动。 */
+@Composable
+fun TabRow(
+    tabs: List<String>,
+    selectedTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    colors: TabRowColors = TabRowDefaults.tabRowColors(),
+    minWidth: Dp = TabRowDefaults.TabRowMinWidth,
+    maxWidth: Dp = TabRowDefaults.TabRowMaxWidth,
+    height: Dp = TabRowDefaults.TabRowHeight,
+    cornerRadius: Dp = TabRowDefaults.TabRowCornerRadius,
+    itemSpacing: Dp = 0.dp,
+    contentAlignment: Alignment = Alignment.Center,
+    listState: LazyListState? = null,
+    interactionSource: MutableInteractionSource? = null,
+    indication: androidx.compose.foundation.Indication? = null,
+) {
+    SegmentedRow(
+        tabs = tabs,
+        selectedTabIndex = selectedTabIndex,
+        onTabSelected = onTabSelected,
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        colors = colors,
+        height = height,
+        equalWidth = false,
+        minWidth = minWidth,
+        maxWidth = maxWidth,
+        interactionSource = interactionSource,
+    )
+}
+
 /** 等宽均分分段（记录/配置/搜索设置等少项分段）。 */
 @Composable
 fun TabRowWithContour(
@@ -160,9 +225,9 @@ fun TabRowWithContour(
 }
 
 object TabRowDefaults {
-    /** MD3 SegmentedButton 高 40。 */
-    val TabRowHeight = 40.dp
-    val TabRowWithContourHeight = 40.dp
+    /** 分段 A 轨道高 44（pill 36）。 */
+    val TabRowHeight = 44.dp
+    val TabRowWithContourHeight = 44.dp
     val TabRowCornerRadius = 20.dp
     val TabRowWithContourCornerRadius = 20.dp
     val TabRowMinWidth = 76.dp
@@ -387,6 +452,7 @@ fun TextField(
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    isError: Boolean = false,
     inputTransformation: InputTransformation? = null,
     textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -400,11 +466,16 @@ fun TextField(
     outputTransformation: OutputTransformation? = null,
     scrollState: ScrollState = rememberScrollState(),
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     M3TextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .textFieldBorder(focused, isError, cornerRadius, colors.borderColor),
         enabled = enabled,
         readOnly = readOnly,
+        isError = isError,
+        shape = RoundedCornerShape(cornerRadius),
         textStyle = textStyle,
         label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
             { Text(text = label) }
@@ -423,7 +494,7 @@ fun TextField(
         onKeyboardAction = onKeyboardAction,
         lineLimits = lineLimits,
         onTextLayout = onTextLayout,
-        interactionSource = interactionSource,
+        interactionSource = source,
         inputTransformation = inputTransformation,
         outputTransformation = outputTransformation,
         scrollState = scrollState,
@@ -443,6 +514,7 @@ fun TextField(
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    isError: Boolean = false,
     textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -456,12 +528,17 @@ fun TextField(
     interactionSource: MutableInteractionSource? = null,
     cursorBrush: Brush = remember(colors.borderColor) { SolidColor(colors.borderColor) },
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     M3TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .textFieldBorder(focused, isError, cornerRadius, colors.borderColor),
         enabled = enabled,
         readOnly = readOnly,
+        isError = isError,
+        shape = RoundedCornerShape(cornerRadius),
         textStyle = textStyle,
         label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
             { Text(text = label) }
@@ -482,7 +559,7 @@ fun TextField(
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
-        interactionSource = interactionSource,
+        interactionSource = source,
     )
 }
 
@@ -499,6 +576,7 @@ fun TextField(
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    isError: Boolean = false,
     textStyle: TextStyle = Md3Theme.textStyles.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -512,12 +590,17 @@ fun TextField(
     interactionSource: MutableInteractionSource? = null,
     cursorBrush: Brush = SolidColor(colors.borderColor),
 ) {
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     M3TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .textFieldBorder(focused, isError, cornerRadius, colors.borderColor),
         enabled = enabled,
         readOnly = readOnly,
+        isError = isError,
+        shape = RoundedCornerShape(cornerRadius),
         textStyle = textStyle,
         label = if (label.isNotEmpty() && !useLabelAsPlaceholder) {
             { Text(text = label) }
@@ -538,7 +621,7 @@ fun TextField(
         maxLines = maxLines,
         minLines = minLines,
         visualTransformation = visualTransformation,
-        interactionSource = interactionSource,
+        interactionSource = source,
     )
 }
 
@@ -604,16 +687,44 @@ private fun filledColors(colors: TextFieldColors) = M3TextFieldDefaults.colors(
     focusedContainerColor = colors.backgroundColor,
     unfocusedContainerColor = colors.backgroundColor,
     disabledContainerColor = colors.backgroundColor,
-    focusedIndicatorColor = colors.borderColor,
-    unfocusedIndicatorColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
+    errorContainerColor = colors.backgroundColor,
+    // 去指示线（配置管理批全站真源）：filled 直线穿 r16
+    // 圆角，改全透明，聚焦靠外描边（见 textFieldBorder）。
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+    disabledIndicatorColor = Color.Transparent,
+    errorIndicatorColor = Color.Transparent,
     focusedLabelColor = colors.borderColor,
     unfocusedLabelColor = colors.labelColor,
+    errorLabelColor = Md3Theme.colorScheme.error,
     cursorColor = colors.borderColor,
+    errorCursorColor = Md3Theme.colorScheme.error,
 )
 
+/** 输入框描边真源：聚焦 2dp primary、错误 2dp error、
+ * 静止 1dp dividerLine，与 r16 全角同形。 */
+@Composable
+private fun Modifier.textFieldBorder(
+    focused: Boolean,
+    isError: Boolean,
+    cornerRadius: Dp,
+    borderColor: Color,
+): Modifier {
+    val scheme = Md3Theme.colorScheme
+    return border(
+        width = if (focused || isError) 2.dp else 1.dp,
+        color = when {
+            isError -> scheme.error
+            focused -> borderColor
+            else -> scheme.dividerLine
+        },
+        shape = RoundedCornerShape(cornerRadius),
+    )
+}
+
 object TextFieldDefaults {
-    /** MD3 filled 顶部圆角 extraSmall 4（形态走原生 shape token）。 */
-    val CornerRadius = 4.dp
+    /** 全角圆角 16（配置管理批：去指示线后四角同形）。 */
+    val CornerRadius = 16.dp
     val InsideMargin = DpSize(16.dp, 8.dp)
 
     @Composable

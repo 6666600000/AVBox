@@ -4,15 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
@@ -25,9 +26,11 @@ import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.ButtonDefaults
+import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.LoadingButton
 
 private val SectionSpacing = 16.dp
 
@@ -118,15 +121,8 @@ fun ConfigTmdbScreen(
                 )
             }
             SettingsCard(SettingsCardPosition.MIDDLE) {
-                // 卡面灰上白面凹面（设置27条⑲⑳）：容器色
-                // surface，其余走统一输入框封装。
-                SettingsTextFieldRow(
-                    modifier = Modifier.padding(
-                        start = CardContentPadding,
-                        end = CardContentPadding,
-                        top = CardContentPadding,
-                    ),
-                    containerColor = Md3Theme.colorScheme.surface,
+                TmdbTextField(
+                    topPadding = CardContentPadding,
                     label = stringResource(Res.string.tmdb_api_key),
                     value = state.apiKey,
                     onValueChange = actions.setApiKey,
@@ -137,13 +133,7 @@ fun ConfigTmdbScreen(
                 )
             }
             SettingsCard(SettingsCardPosition.MIDDLE) {
-                SettingsTextFieldRow(
-                    modifier = Modifier.padding(
-                        start = CardContentPadding,
-                        end = CardContentPadding,
-                        top = TestButtonSpacing,
-                    ),
-                    containerColor = Md3Theme.colorScheme.surface,
+                TmdbTextField(
                     label = stringResource(Res.string.tmdb_api_base),
                     value = state.apiBase,
                     onValueChange = actions.setApiBase,
@@ -160,13 +150,7 @@ fun ConfigTmdbScreen(
                 )
             }
             SettingsCard(SettingsCardPosition.MIDDLE) {
-                SettingsTextFieldRow(
-                    modifier = Modifier.padding(
-                        start = CardContentPadding,
-                        end = CardContentPadding,
-                        top = TestButtonSpacing,
-                    ),
-                    containerColor = Md3Theme.colorScheme.surface,
+                TmdbTextField(
                     label = stringResource(Res.string.tmdb_image_base),
                     value = state.imageBase,
                     onValueChange = actions.setImageBase,
@@ -194,7 +178,7 @@ fun ConfigTmdbScreen(
                         ),
                     horizontalArrangement = Arrangement.spacedBy(TestButtonSpacing),
                 ) {
-                    LoadingButton(
+                    TmdbTestButton(
                         text = stringResource(
                             if (testing == TmdbTest.Api) Res.string.tmdb_test_running else Res.string.tmdb_test_api,
                         ),
@@ -203,7 +187,7 @@ fun ConfigTmdbScreen(
                         enabled = tmdbEnabled && testing == TmdbTest.None,
                         modifier = Modifier.weight(1f),
                     )
-                    LoadingButton(
+                    TmdbTestButton(
                         text = stringResource(
                             if (testing == TmdbTest.Image) Res.string.tmdb_test_running else Res.string.tmdb_test_image,
                         ),
@@ -218,6 +202,94 @@ fun ConfigTmdbScreen(
         }
     }
 }
+
+/**
+ * TMDB 输入框：走共享 SettingsTextFieldRow 真源（去指示线/
+ * 聚焦描边/r16），卡面灰上取 surface 白面（深 #0C0C0C 凹面）。
+ */
+@Composable
+private fun TmdbTextField(
+    label: String,
+    topPadding: androidx.compose.ui.unit.Dp = TestButtonSpacing,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String? = null,
+    errorText: String? = null,
+    masked: Boolean = false,
+    clearable: Boolean = false,
+    uriKeyboard: Boolean = false,
+    enabled: Boolean = true,
+    onFocusLost: () -> Unit = {},
+) {
+    SettingsTextFieldRow(
+        label = label,
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.padding(
+            start = CardContentPadding,
+            end = CardContentPadding,
+            top = topPadding,
+        ),
+        placeholder = placeholder,
+        errorText = errorText,
+        enabled = enabled,
+        masked = masked,
+        clearable = clearable,
+        containerColor = Md3Theme.colorScheme.surface,
+        keyboardType = if (uriKeyboard) KeyboardType.Uri else null,
+        onFocusLost = onFocusLost,
+    )
+}
+
+/**
+ * 测试钮（设置27条㉑）：运行中保持本钮容器色（primary/
+ * tonal 不因 disabled 变灰）+ 18dp spinner；另一钮与总关
+ * 时仍走正常禁用灰。一 filled 一 tonal，不再双 primary。
+ */
+@Composable
+private fun TmdbTestButton(
+    text: String,
+    onClick: () -> Unit,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    primary: Boolean = true,
+) {
+    val scheme = Md3Theme.colorScheme
+    val container = if (primary) scheme.primary else scheme.secondaryContainer
+    val content = if (primary) scheme.onPrimary else scheme.onSecondaryContainer
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = if (loading) {
+            // 运行钮 disabled 槽位回填本色，防变灰误读为不可用。
+            ButtonDefaults.buttonColors(
+                color = container,
+                disabledColor = container,
+                contentColor = content,
+                disabledContentColor = content,
+            )
+        } else if (primary) {
+            ButtonDefaults.buttonColorsPrimary()
+        } else {
+            ButtonDefaults.buttonColors(
+                color = container,
+                contentColor = content,
+            )
+        },
+    ) {
+        if (loading) {
+            com.github.avbox.osc.ui.md3.LoadingIndicator(
+                modifier = Modifier.size(18.dp),
+                color = content,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text, style = Md3Theme.textStyles.labelLarge)
+    }
+}
+
 @Composable
 fun TmdbSettingsScreen(
     state: ConfigTmdbState,

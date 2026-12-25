@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
-import com.github.avbox.osc.ui.md3.Button
-import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Icon
@@ -80,7 +80,7 @@ fun RecordsBigCard(
                 } else {
                     Md3Theme.colorScheme.outline
                 },
-                shape = Md3Theme.shapes.extraLarge,
+                shape = RoundedCornerShape(28.dp),
             ),
         cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
@@ -123,7 +123,7 @@ fun RecordsBigCard(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(start = 8.dp, top = if (editMode) 56.dp else 8.dp)
-                            .clip(Md3Theme.shapes.small)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(
                                 if (badgeError) {
                                     Md3Theme.colorScheme.error
@@ -231,7 +231,7 @@ fun RecordsHeroCard(
                 } else {
                     Md3Theme.colorScheme.outline
                 },
-                shape = Md3Theme.shapes.extraLarge,
+                shape = RoundedCornerShape(28.dp),
             ),
         cornerRadius = 28.dp,
         colors = CardDefaults.defaultColors(
@@ -261,8 +261,8 @@ fun RecordsHeroCard(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0.35f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.72f),
+                            0.3f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.82f),
                         ),
                     ),
             )
@@ -301,27 +301,26 @@ fun RecordsHeroCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Box(modifier = Modifier.width(160.dp)) {
-                        RecordsWavyProgress(progress = progress, progressText = null)
-                    }
+                    // 进度全宽至续播圆钮前（旧固定 160dp
+                    // 白轨道压海报亮部对比弱，scrim 同步加深）。
+                    RecordsWavyProgress(progress = progress, progressText = null)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Button(
-                    onClick = onClick,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                    minHeight = 48.dp,
+                // 续播 48 圆钮（整卡同入口，宽钮压标题区
+                // 退役；文案走无障碍名）。
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Md3Theme.colorScheme.primary)
+                        .clickable(onClick = onClick),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
-                        contentDescription = null,
+                        contentDescription = resumeText,
                         tint = Md3Theme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = resumeText,
-                        style = Md3Theme.textStyles.button,
-                        color = Md3Theme.colorScheme.onPrimary,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }

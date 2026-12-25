@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** 顶栏默认（全规范批 3，MD3 small top app bar：
  * 栏高 64、横距 16、钮触控 48，容器 tonal 实色）。 */
@@ -115,6 +116,10 @@ fun Md3TopAppBar(
     // 时展开态不占 64dp 空栏行，大标题贴状态栏下；折叠后
     // 栏行恢复 64dp 承小标题。
     hasBarContent: Boolean = true,
+    // 同行标题（记录页登记偏离）：标题与 actions 同栏行，
+    // 展开 headlineMedium 28 Bold（同各页大标题档）、滚动
+    // 吸顶缩 titleLarge 22，无大标题区；字形 24 与之搭配。
+    inlineTitle: Boolean = false,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
@@ -142,6 +147,7 @@ fun Md3TopAppBar(
         centerObstructionStart = centerObstructionStart,
         titleStartInset = titleStartInset,
         hasBarContent = hasBarContent,
+        inlineTitle = inlineTitle,
         navigationIcon = navigationIcon,
         actions = actions,
         bottomContent = bottomContent,
@@ -241,6 +247,7 @@ private fun Md3TopAppBarImpl(
     centerObstructionStart: Dp,
     titleStartInset: Dp,
     hasBarContent: Boolean,
+    inlineTitle: Boolean,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     bottomContent: @Composable () -> Unit,
@@ -248,16 +255,23 @@ private fun Md3TopAppBarImpl(
     val density = LocalDensity.current
     var largeTitleHeightPx by remember { mutableStateOf(0f) }
     val state = scrollBehavior?.state
-    if (state != null && expandable && largeTitleHeightPx > 0f) {
+    // 同行标题收缩行程 24dp（28→22 字号过渡），无大标题
+    // 区测高；其余页行程 = 大标题区实测高。
+    val collapseRangePx = if (inlineTitle) {
+        with(density) { 24.dp.toPx() }
+    } else {
+        largeTitleHeightPx
+    }
+    if (state != null && expandable && collapseRangePx > 0f) {
         SideEffect {
-            state.heightOffsetLimit = -largeTitleHeightPx
+            state.heightOffsetLimit = -collapseRangePx
         }
     }
     val collapsedFraction = when {
         collapsedFractionOverride != null -> collapsedFractionOverride
         !expandable -> 1f
-        state != null && largeTitleHeightPx > 0f ->
-            (-state.heightOffset / largeTitleHeightPx).coerceIn(0f, 1f)
+        state != null && collapseRangePx > 0f ->
+            (-state.heightOffset / collapseRangePx).coerceIn(0f, 1f)
         else -> 0f
     }
     val largeTitleVisibleHeight = if (expandable) {
@@ -377,16 +391,27 @@ private fun Md3TopAppBarImpl(
                                 // （旧 0.7 起淡入留 f∈[0.5,0.7]
                                 // 双标题全隐死区，恢复/停驻中段
                                 // 即整段空白）。
-                                this.alpha = (
-                                    ((collapsedFraction - 0.5f) / 0.35f)
-                                        .coerceIn(0f, 1f) * titleAlpha()
-                                    ).coerceIn(0f, 1f)
+                                this.alpha = if (inlineTitle) {
+                                    titleAlpha().coerceIn(0f, 1f)
+                                } else {
+                                    (
+                                        ((collapsedFraction - 0.5f) / 0.35f)
+                                            .coerceIn(0f, 1f) * titleAlpha()
+                                        ).coerceIn(0f, 1f)
+                                }
                             },
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = if (inlineTitle) {
+                                MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = (28f - 6f * collapsedFraction).sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            } else {
+                                MaterialTheme.typography.titleLarge
+                            },
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -408,7 +433,7 @@ private fun Md3TopAppBarImpl(
                 // 占高空白）；仅折叠中（f>0 且已测高）才
                 // 钳高收起。测高改 layout 同步回报：与产出
                 // 高度的同一次测量完成，不依赖尺寸变化回调。
-                if (expandable) {
+                if (expandable && !inlineTitle) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

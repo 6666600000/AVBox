@@ -342,8 +342,11 @@ private fun OverlayEntryContent(
         AnimatedVisibility(
             visibleState = visibleState,
             modifier = Modifier.zIndex(entry.zIndex - 0.001f),
-            enter = fadeIn(animationSpec = Md3Motion.slowEffects()),
-            exit = fadeOut(animationSpec = Md3Motion.defaultEffects()),
+            // dim 与面板同 spec 同步（配置管理批）：入 defaultEffects
+            // 对齐 dialog fade、退 fastEffects 对齐 dialog 退场，
+            // 不再 slow 拖尾造成重影感。
+            enter = fadeIn(animationSpec = Md3Motion.defaultEffects()),
+            exit = fadeOut(animationSpec = Md3Motion.fastEffects()),
         ) {
             val baseColor = entry.dimColor ?: Color.Black.copy(alpha = 0.32f)
             val alphaState = entry.dimAlpha

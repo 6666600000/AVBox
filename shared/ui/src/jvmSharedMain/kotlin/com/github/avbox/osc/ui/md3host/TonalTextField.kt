@@ -1,5 +1,7 @@
 package com.github.avbox.osc.ui.md3host
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -35,7 +39,7 @@ class TextFieldColors(
 
 /** 输入框默认（容器 tonal 实色 surfaceContainerHigh）。 */
 object TonalTextFieldDefaults {
-    val CornerRadius: Dp = 4.dp
+    val CornerRadius: Dp = 16.dp
     val InsideMargin: DpSize = DpSize(16.dp, 8.dp)
 
     @Composable
@@ -70,6 +74,7 @@ fun TonalTextField(
     useLabelAsPlaceholder: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    isError: Boolean = false,
     inputTransformation: InputTransformation? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -86,9 +91,20 @@ fun TonalTextField(
     val scheme = MaterialTheme.colorScheme
     val resolvedScrollState = scrollState
         ?: androidx.compose.foundation.rememberScrollState()
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     TextField(
         state = state,
-        modifier = modifier,
+        modifier = modifier.border(
+            width = if (focused || isError) 2.dp else 1.dp,
+            color = when {
+                isError -> scheme.error
+                focused -> colors.borderColor
+                else -> scheme.outlineVariant
+            },
+            shape = RoundedCornerShape(cornerRadius),
+        ),
+        isError = isError,
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle.copy(
@@ -117,14 +133,18 @@ fun TonalTextField(
         lineLimits = lineLimits,
         onTextLayout = onTextLayout,
         scrollState = resolvedScrollState,
-        shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
+        shape = RoundedCornerShape(cornerRadius),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = colors.backgroundColor,
             unfocusedContainerColor = colors.backgroundColor,
             disabledContainerColor = colors.backgroundColor,
-            focusedIndicatorColor = colors.borderColor,
-            unfocusedIndicatorColor = scheme.onSurfaceVariant,
-            disabledIndicatorColor = scheme.onSurface.copy(alpha = 0.38f),
+            // 去指示线同 md3 TextField 真源，聚焦靠外描边。
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            errorIndicatorColor = Color.Transparent,
+            errorContainerColor = colors.backgroundColor,
+            errorLabelColor = scheme.error,
             focusedLabelColor = colors.borderColor,
             unfocusedLabelColor = colors.labelColor,
             focusedPlaceholderColor = colors.labelColor,
@@ -138,6 +158,6 @@ fun TonalTextField(
             horizontal = insideMargin.width,
             vertical = insideMargin.height,
         ),
-        interactionSource = interactionSource,
+        interactionSource = source,
     )
 }

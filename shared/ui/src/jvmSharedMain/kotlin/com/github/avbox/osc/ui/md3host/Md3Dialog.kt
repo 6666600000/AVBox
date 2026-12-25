@@ -184,7 +184,20 @@ private fun DialogPanel(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // IME padding 在面板外（配置管理批）：键盘升起时可用高
+    // 收缩、面板在剩余区居中 shrink-wrap，不再把 padding
+    // 撑进面板背景内造成上跳长高+footer 下空白。
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (defaultWindowInsetsPadding) {
+                    Modifier.windowInsetsPadding(WindowInsets.ime)
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -222,28 +235,13 @@ private fun DialogPanel(
                     detectTapGestures { /* 面板本体消费，不落 scrim */ }
                 }
                 .semantics { if (title != null) paneTitle = title }
-                .then(
-                    if (defaultWindowInsetsPadding) {
-                        Modifier.windowInsetsPadding(WindowInsets.ime)
-                    } else {
-                        Modifier
-                    },
-                )
                 .padding(
                     start = insideMargin.width,
                     end = insideMargin.width,
                     top = insideMargin.height,
                     bottom = insideMargin.height,
-                ),
-            // 面板本体不滚动（双层滚动压扁修复）：外层
-            // verticalScroll 给子项无限高，内容区
-            // SheetRequestContent 的 weight(1f, fill=false)
-            // 滚动列在无限高下压成 0，CENTER 只剩标题/
-            // footer。滚动单层归内容区：面板 heightIn
-            // 封顶，标题/摘要先量，content 以 weight 吃
-            // 剩余有界高（短内容 shrink-wrap），其内滚动
-            // 列/footer 固定语义成立。长标题/摘要各自
-            // 封顶内滚（见下），不挤占内容区。
+                )
+                .verticalScroll(rememberScrollState()),
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides contentColorOn(containerColor),
@@ -254,33 +252,23 @@ private fun DialogPanel(
                         style = MaterialTheme.typography.titleLarge,
                         color = titleColor,
                         textAlign = TextAlign.Start,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = maxPanelHeight * 0.3f)
-                            .verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (summary != null) {
                     if (title != null) Spacer(modifier = Modifier.height(16.dp))
-                    // 长摘要（如更新日志）封顶半屏内滚，
-                    // 内容区与 footer 恒保留剩余高。
                     Text(
                         text = summary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = summaryColor,
                         textAlign = TextAlign.Start,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = maxPanelHeight * 0.5f)
-                            .verticalScroll(rememberScrollState()),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 if (title != null || summary != null) {
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                Box(modifier = Modifier.weight(1f, fill = false)) {
-                    content()
-                }
+                content()
             }
         }
     }

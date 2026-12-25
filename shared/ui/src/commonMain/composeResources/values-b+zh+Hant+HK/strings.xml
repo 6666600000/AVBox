@@ -59,7 +59,11 @@
     <string name="toast_database_recovered_named">本機資料已損壞，已隔離舊資料並重建，歷史與收藏可能遺失（舊檔案已保留為 %1$s）</string>
     <string name="toast_local_tree_denied">沒取得該設定所在文件夾的授權，已取消匯入（可再點一次重試）</string>
     <string name="toast_local_tree_forbidden">該設定在系統不允許授權的目錄裡（儲存根／下載／Android），請將它放進自建文件夾（例如 手機儲存/AVBox/）後再匯入</string>
-    <string name="config_pick_local">從本地選擇</string>
+    <string name="config_pick_local">從本地檔案匯入</string>
+    <string name="config_field_name_optional">名稱（可選）</string>
+    <string name="config_url_save_hint">貼上連結後可儲存</string>
+    <string name="config_guide_title">新增更多配置</string>
+    <string name="config_guide_body">長按配置可多選編輯或刪除；亦可從本地檔案匯入。</string>
     <string name="search_history">搜尋記錄</string>
     <string name="search_history_clear">清除搜尋記錄</string>
     <string name="search_history_empty">暫無搜尋記錄</string>
@@ -107,6 +111,7 @@
     <string name="settings_detail_play_inline">小窗</string>
     <string name="player_fullscreen">全螢幕</string>
     <string name="records_segment_following">追更</string>
+    <string name="common_more_actions">更多操作</string>
     <string name="records_subtitle_history">共 %1$d 條 · 本週更新 %2$d 部</string>
     <string name="records_subtitle_history_plain">共 %1$d 條</string>
     <string name="records_subtitle_collect">收藏 %1$d 部 · %2$d 部源不可用</string>

@@ -15,6 +15,21 @@ const val SUBSCRIBE_SPLIT = "\t"
 fun sanitizeConfigText(value: String): String =
     value.filterNot { it.isISOControl() }.trim()
 
+/** 无名称配置主行标签真源（首页弹窗/配置管理共用）：
+ * name 空或落库为 URL 本身时取 host（去 scheme/userinfo/
+ * 端口后路径），无 host 回退原串。 */
+fun configHostLabel(url: String): String {
+    val afterScheme = url.substringAfter("://", url)
+    val authority = afterScheme.substringBefore('/').substringBefore('?')
+        .substringBefore('#')
+    val host = authority.substringAfter('@').substringBefore(':')
+    return host.ifEmpty { url }
+}
+
+/** 配置显示名：有真名用真名，无名/名即 URL 用 host。 */
+fun configDisplayName(name: String, url: String): String =
+    if (name.isBlank() || name == url) configHostLabel(url) else name
+
 fun parseSubscribe(value: String): SubscribeSource {
     val index = value.indexOf(SUBSCRIBE_SPLIT)
     return if (index < 0) {

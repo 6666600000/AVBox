@@ -29,12 +29,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -74,8 +76,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Checkbox
 import com.github.avbox.osc.ui.md3.RadioButton
 import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3.IconButton
-import com.github.avbox.osc.ui.md3.TabRowDefaults
+import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.TabRowWithContour
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.VerticalScrollBar
@@ -88,12 +89,10 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 
-private fun badgeText(name: String, url: String, emptyText: String): String = when {
-    name.isNotEmpty() -> name
-    url.isEmpty() -> emptyText
-    else -> url.substringAfter("://").substringBefore('/').ifEmpty { url }
-}
+private fun badgeText(name: String, url: String, emptyText: String): String =
+    if (url.isEmpty()) emptyText else configDisplayName(name, url)
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalScrollBarApi::class)
 @Composable
@@ -405,6 +404,47 @@ fun ConfigManageScreen(
                                 },
                             )
                         }
+                        if (ordered.size <= 2 && !state.manageMode) {
+                            item(key = "Config#guide") {
+                                SettingsCard(
+                                    position = SettingsCardPosition.SINGLE,
+                                    modifier = Modifier
+                                        .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.config_guide_title),
+                                            style = Md3Theme.textStyles.titleMediumEmphasized,
+                                            color = Md3Theme.colorScheme.onSurfaceContainer,
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = stringResource(Res.string.config_guide_body),
+                                            style = Md3Theme.textStyles.bodyMedium,
+                                            color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                                        )
+                                        Spacer(Modifier.height(12.dp))
+                                        Button(
+                                            onClick = { addDialogOpen = true },
+                                            minHeight = 48.dp,
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    if (vodMode) {
+                                                        Res.string.config_add_subscribe
+                                                    } else {
+                                                        Res.string.config_add_live_source
+                                                    },
+                                                ),
+                                                style = Md3Theme.textStyles.labelLarge,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     }
                     VerticalScrollBar(
@@ -458,7 +498,8 @@ fun ConfigManageScreen(
     if (deleteConfirmOpen) {
         // 删除确认（设置27条㉒）：摘要列选中名称（数据本身，
         // 无新文案），确认走危险色。
-        val selectedNames = state.selected.map { parseSubscribe(it).name }
+        val selectedNames = state.selected.map { parseSubscribe(it) }
+            .map { configDisplayName(it.name, it.url) }
         AVBoxAlertDialog(
             title = stringResource(Res.string.common_delete_selected),
             summary = selectedNames.take(3).joinToString("、") +
@@ -631,7 +672,7 @@ private fun SubscribeCard(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.name,
+                        text = configDisplayName(item.name, item.url),
                         style = Md3Theme.textStyles.titleMediumEmphasized,
                         // 禁用对比（㉒）：禁用行降到次级文字档
                         // （onSurfaceVariant，仍达可读对比），
@@ -690,7 +731,7 @@ private fun DisabledSourceTag() {
         style = Md3Theme.textStyles.labelSmall,
         color = Md3Theme.colorScheme.onErrorContainer,
         modifier = Modifier
-            .background(Md3Theme.colorScheme.errorContainer, Md3Theme.shapes.small)
+            .background(Md3Theme.colorScheme.errorContainer, RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
@@ -733,8 +774,11 @@ private fun AddSubscribeDialog(
     } else {
         null
     }
-    // 取消 + 保存 footer 在 AVBoxAlertDialog 固定 footer 槽，
-    // 位于内容滚动区之外（设置27条⑮），长内容/键盘下不消失。
+    // 链接首位自动聚焦（配置管理批）：流程先粘链接，
+    // Next 到名字（可选），Done 合法即保存。
+    val urlFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val nameFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { urlFocus.requestFocus() }
     AVBoxAlertDialog(
         title = title,
         confirmText = stringResource(Res.string.common_save),
@@ -744,51 +788,66 @@ private fun AddSubscribeDialog(
         onDismiss = onDismiss,
         onDismissRequest = onDismiss,
     ) {
-        // 官方 title 槽为纯 String，文件选择图标移入 content
-        // 顶部右对齐行（原标题行右端图标语义不变）。
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                IconButton(
-                    onClick = {
-                        onPickFile { pickedName, pickedApi ->
-                            url = pickedApi
-                            if (name.isBlank()) name = pickedName
-                        }
-                    },
-                    backgroundColor = Md3Theme.colorScheme.surfaceContainer,
-                    cornerRadius = 24.dp,
-                    minWidth = 48.dp,
-                    minHeight = 48.dp,
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(Md3Icons.Symbol.Folder),
-                        contentDescription = stringResource(Res.string.config_pick_local),
-                        tint = Md3Theme.colorScheme.onSurface,
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            // 对话框面 background 上输入面 surfaceContainer
-            // 分层（设置27条⑲⑳），走统一输入框封装。
-            SettingsTextFieldRow(
-                label = stringResource(Res.string.config_field_name),
-                value = name,
-                onValueChange = { name = it },
-                clearable = true,
-            )
-            Spacer(Modifier.height(12.dp))
             SettingsTextFieldRow(
                 label = stringResource(Res.string.config_field_url),
                 value = url,
                 onValueChange = { url = it },
+                // 保存置灰说明：空链接 helper 明示原因，
+                // 无效红字，合法后保存转 primary（footer 真源）。
+                placeholder = when {
+                    url.isBlank() -> stringResource(Res.string.config_url_save_hint)
+                    urlSupportingText.isNotEmpty() -> urlSupportingText
+                    else -> null
+                },
                 errorText = urlError,
-                placeholder = urlSupportingText.ifEmpty { null },
                 clearable = true,
-                uriKeyboard = true,
+                containerColor = Md3Theme.colorScheme.surfaceContainer,
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Next,
+                onKeyboardAction =
+                    androidx.compose.foundation.text.input.KeyboardActionHandler {
+                        nameFocus.requestFocus()
+                    },
+                focusRequester = urlFocus,
             )
+            Spacer(Modifier.height(12.dp))
+            SettingsTextFieldRow(
+                label = stringResource(Res.string.config_field_name_optional),
+                value = name,
+                onValueChange = { name = it },
+                clearable = true,
+                containerColor = Md3Theme.colorScheme.surfaceContainer,
+                imeAction = ImeAction.Done,
+                onKeyboardAction =
+                    androidx.compose.foundation.text.input.KeyboardActionHandler {
+                        if (urlValid) onSave(name.trim(), url.trim())
+                    },
+                focusRequester = nameFocus,
+            )
+            Spacer(Modifier.height(16.dp))
+            // 文件夹 tonal 带标签钮（不再无标签圆钮独行）。
+            Button(
+                onClick = {
+                    onPickFile { pickedName, pickedApi ->
+                        url = pickedApi
+                        if (name.isBlank()) name = pickedName
+                    }
+                },
+                minHeight = 48.dp,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Folder),
+                    contentDescription = null,
+                    tint = Md3Theme.colorScheme.onSecondaryVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(Res.string.config_pick_local),
+                    style = Md3Theme.textStyles.labelLarge,
+                )
+            }
         }
     }
 }
