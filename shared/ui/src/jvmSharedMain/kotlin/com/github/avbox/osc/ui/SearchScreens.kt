@@ -113,12 +113,7 @@ fun LayoutSwitchAction(
             anchorOffset = 0.dp,
             horizontalAlignment = Alignment.End,
         ) {
-            Column(
-                modifier = Modifier.widthIn(
-                    min = Md3MenuDefaults.MinWidth,
-                    max = Md3MenuDefaults.MaxWidth,
-                ),
-            ) {
+            Column {
                 Md3MenuItem(
                     text = stringResource(Res.string.search_result_layout_horizontal),
                     icon = Md3Icons.Symbol.HorizontalSplit.toImageVector(),
@@ -160,7 +155,7 @@ internal val SearchDrawerWidth = 320.dp
  * 不同订阅的同名站点无法区分。仅展示层，筛选/跳转仍
  * 用全名。
  */
-internal fun commonSitePrefix(names: List<String>): String? {
+fun commonSitePrefix(names: List<String>): String? {
     if (names.isEmpty()) return null
     val prefixes = names.map { name ->
         val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
@@ -174,7 +169,7 @@ internal fun commonSitePrefix(names: List<String>): String? {
     return first.takeIf { prefix -> prefixes.all { it == prefix } }
 }
 
-internal fun displaySiteName(name: String, commonPrefix: String?): String {
+fun displaySiteName(name: String, commonPrefix: String?): String {
     if (commonPrefix == null) return name
     val sep = name.indexOfFirst { it == '|' || it == '｜' || it == '丨' }
     if (sep <= 0 || name.substring(0, sep).trim() != commonPrefix) return name
@@ -594,11 +589,10 @@ private fun RailSiteFilterField(
     var fieldFocused by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    // 官方 InputField（同主搜索框 SearchField 接线）：栏高
-    // A48 同真源 exact height 钳制（原生内部 min 56），
-    // 胶囊/底色/内边距官方默认，不再自组
-    // Surface+BasicTextField 胶囊；expanded 承接官方
-    // tap-to-expand 聚焦流程，提交清焦点（存量语义）。
+    // InputField 真源（同主搜索框 SearchField）：真 48 自组
+    // BasicTextField 居中，文字不裁（原生 min 56 钳 48 裁字
+    // 已弃用）；聚焦上报展开，提交清焦点（存量语义），
+    // 不截获系统返回。
     InputField(
         query = query,
         onQueryChange = onQueryChange,
@@ -609,8 +603,8 @@ private fun RailSiteFilterField(
         modifier = modifier
             .height(SearchBarDefaults.InputFieldMinHeight)
             .onFocusChanged { fieldFocused = it.isFocused },
-        // leading/trailing 不传自定义：官方默认搜索图标 +
-        // 默认清除钮（start16/end8、trailing 8/16 内距与 tint 全官方）。
+        // leading/trailing 不传自定义：默认搜索图标 22 +
+        // 默认清除钮，内距走 SearchBarDefaults 真源。
     )
 }
 

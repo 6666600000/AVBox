@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -39,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField as M3OutlinedTextField
-import androidx.compose.material3.SearchBarDefaults as M3SearchBarDefaults
 import androidx.compose.material3.TextField as M3TextField
 import androidx.compose.material3.TextFieldDefaults as M3TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -49,11 +49,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -324,14 +328,18 @@ fun SearchBar(
 }
 
 /**
- * 搜索输入体：原生 SearchBarDefaults.InputField（栏高
- * A48 登记偏离 MD3 56，见 SearchBarDefaults 真源；
- * 全胶囊、surfaceContainer（① 与首页栏同档）、占位 15、
- * leading 22 图标）。
+ * 搜索输入体：真 48dp 自组胶囊（BasicTextField 垂直居中）。
+ * 原生 SearchBarDefaults.InputField 内部 min 56，被 exact
+ * height 48 钳制后占位/输入文字上下裁切（订阅源抽屉实机
+ * 截图），故不再钳原生件：容器恒 48、文字行高 24 居中，
+ * 全胶囊、surfaceContainer、占位 15、leading 22 图标。
  * [color] 传 Transparent 时容器透明透出宿主面；其余值作
  * 容器色。trailing 未自定义且有 query 时默认清除钮（48 触控）。
+ * 聚焦只上报展开（true），失焦不上报收起——主搜索提交先
+ * clearFocus 再延迟收起，失焦报 false 会误触发取消清词。
+ * 展开态系统返回由 SearchField 宿主承接（主搜索同取消）；
+ * 抽屉/侧栏筛选不截获，返回归宿主。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InputField(
     query: String,
@@ -349,16 +357,40 @@ fun InputField(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val colors = Md3Theme.colorScheme
-    M3SearchBarDefaults.InputField(
-        query = query,
-        onQueryChange = onQueryChange,
-        onSearch = onSearch,
-        expanded = expanded,
-        onExpandedChange = onExpandedChange,
-        modifier = modifier.fillMaxWidth(),
-        enabled = enabled,
-        placeholder = if (label.isNotEmpty()) {
-            {
+    val focusRequester = remember { FocusRequester() }
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(SearchBarDefaults.InputFieldMinHeight)
+            .clip(RoundedCornerShape(SearchBarDefaults.InputFieldMinHeight / 2))
+            .background(color)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+            ) { focusRequester.requestFocus() }
+            .padding(start = SearchBarDefaults.LeadingIconStartPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            leadingIcon()
+        } else {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
+                contentDescription = null,
+                tint = colors.onSurfaceVariantSummary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (query.isEmpty() && label.isNotEmpty()) {
                 Text(
                     text = label,
                     style = Md3Theme.textStyles.bodyLarge.copy(fontSize = 15.sp),
@@ -367,29 +399,51 @@ fun InputField(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        } else {
-            null
-        },
-        leadingIcon = leadingIcon ?: {
-            Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
-                contentDescription = null,
-                tint = colors.onSurfaceVariantSummary,
-                modifier = Modifier.size(22.dp),
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { state ->
+                        if (state.isFocused && !expanded) {
+                            onExpandedChange(true)
+                        }
+                    },
+                enabled = enabled,
+                textStyle = (textStyle ?: Md3Theme.textStyles.bodyLarge.copy(
+                    fontSize = SearchBarDefaults.InputFieldFontSize,
+                )).copy(
+                    color = if (enabled) {
+                        colors.onSurface
+                    } else {
+                        colors.onSurfaceVariantSummary
+                    },
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = { onSearch(query) },
+                ),
+                singleLine = true,
+                cursorBrush = SolidColor(colors.primary),
+                interactionSource = source,
             )
-        },
-        trailingIcon = trailingIcon ?: if (query.isNotEmpty()) {
-            { SearchClearButton(onClick = { onQueryChange("") }) }
-        } else {
-            null
-        },
-        colors = M3SearchBarDefaults.inputFieldColors(
-            focusedContainerColor = color,
-            unfocusedContainerColor = color,
-            disabledContainerColor = color,
-        ),
-        interactionSource = interactionSource,
-    )
+        }
+        when {
+            trailingIcon != null -> trailingIcon()
+            query.isNotEmpty() -> {
+                SearchClearButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.padding(
+                        end = SearchBarDefaults.TrailingIconEndPadding - 8.dp,
+                    ),
+                )
+            }
+            else -> Spacer(
+                modifier = Modifier.width(SearchBarDefaults.TrailingIconEndPadding),
+            )
+        }
+    }
 }
 
 object SearchBarDefaults {
@@ -398,9 +452,9 @@ object SearchBarDefaults {
     /**
      * 搜索栏高真源 A48（2026-12-24 用户选定，登记偏离
      * MD3 SearchBar 56）：首页入口/搜索页/站点抽屉同高。
-     * 钮面 40、图标 22、触控 48 恰满栏高。原生 InputField
-     * 内部 min 56，调用方须 exact height 本值钳制（内部
-     * heightIn min 被外层 max 约束收至 48），只改 min 无效。
+     * 钮面 40、图标 22、触控 48 恰满栏高。InputField 自组
+     * 真 48 居中（原生件 min 56 钳 48 裁字，已弃用），
+     * 调用方 exact height 本值与内部恒高一致。
      */
     val InputFieldMinHeight = 48.dp
     val InputFieldFontSize = 16.sp

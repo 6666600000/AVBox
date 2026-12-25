@@ -23,19 +23,20 @@ import com.github.avbox.osc.ui.md3.SearchBar
 import com.github.avbox.osc.ui.md3.SearchClearButton
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
 import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.platform.PlatformBackHandler
 
 /**
  * 搜索输入体（全规范批 5 G12）：MD3 SearchBar 形态——高 48
  * （A48 登记偏离 MD3 56，真源 SearchBarDefaults）、
  * 全胶囊、surfaceContainer（① 与首页栏/底栏同档）、
  * leading 22 图标、占位 15
- * （原生 InputField 原语），无第二实心提交钮（cookie 提交钮
+ * （真 48 自组 InputField，文字居中不裁），无第二实心提交钮（cookie 提交钮
  * 已清除，提交走键盘 IME action）；清除钮 48 触控。
  * 主搜索传 [onCancel] 时展开态右侧标准 TextButton「取消」
  * （48 触控、labelLarge、primary 文字+state layer），展开
  * 内容（历史/热搜/建议）由 content 槽承接、divider 分隔。
  * 不传 [onCancel] 的复用方（抽屉内筛选）保持裸 InputField，
- * 不截获系统返回。trailing 槽（布局切换/订阅菜单）跟在
+ * 不截获系统返回；传 [onCancel] 的主搜索展开态返回同取消。trailing 槽（布局切换/订阅菜单）跟在
  * 清除钮之后。[leadingIcon] 默认 null 走放大镜；传自定义
  * （如搜索页返回箭头钮）替代放大镜，其余复用方不变。
  */
@@ -79,6 +80,12 @@ fun SearchField(
             modifier = modifier,
         )
     } else {
+        // 展开态系统返回同取消（原原生 InputField 的
+        // NavigationBackHandler 语义，自组后在此承接；
+        // components↔platform 为存量互导，md3 真源不引平台层）。
+        PlatformBackHandler(enabled = isExpanded) {
+            updateExpanded(false)
+        }
         SearchBar(
             inputField = {
                 SearchInputField(
@@ -133,8 +140,8 @@ private fun SearchInputField(
         label = hint,
         leadingIcon = leadingIcon,
         // SearchBar A48 高 + surfaceContainer（①⑫ 灰面收口）。
-        // exact height 钳制：原生 InputField 内部 min 56，
-        // 只 heightIn(min=48) 缩不下去。
+        // InputField 自组真 48 居中，exact height 与内部恒高一致，
+        // 不再钳原生 min 56 件（占位/输入文字上下裁切）。
         color = colors.surfaceContainer,
         modifier = modifier.height(SearchBarDefaults.InputFieldMinHeight),
         trailingIcon = {

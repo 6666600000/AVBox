@@ -424,12 +424,7 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
                 anchorOffset = (-8).dp,
                 themeWrapper = { content -> PlayerDarkTheme(content) },
             ) {
-                Column(
-                    modifier = Modifier.widthIn(
-                        min = Md3MenuDefaults.MinWidth,
-                        max = Md3MenuDefaults.MaxWidth,
-                    ),
-                ) {
+                Column {
                     SpeedOptions.forEachIndexed { index, option ->
                         Md3MenuItem(
                             text = speedLabel(option),

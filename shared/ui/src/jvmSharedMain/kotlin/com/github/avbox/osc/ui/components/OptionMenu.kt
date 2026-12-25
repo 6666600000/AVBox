@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +49,7 @@ fun AVBoxOptionMenu(
     anchorOffset: Dp = 8.dp,
 ) {
     // Md3MenuPopup（经 AnchoredMenu 根宿主）：tonal 实色容器、
-    // 无 mask、sizing Md3MenuDefaults（宽 224-280dp、
+    // 无 mask、sizing Md3MenuDefaults（宽 160-280dp 按内容、
     // maxHeight 416dp 超出滚动、SafeMargin 12、圆角 16）。
     // 行用 Md3MenuItem（项高 48dp、横内距 12/纵 8、按压
     // 内缩 4dp/圆角 12dp、选中勾 18dp 常驻槽+勾后距 8、
@@ -63,14 +62,10 @@ fun AVBoxOptionMenu(
         anchorOffset = anchorOffset,
         horizontalAlignment = horizontalAlignment,
     ) {
-        Column(
-            // 调用方 modifier 落到菜单面板；sizing 宽度档
-            // （224-280dp）在其后钳制。
-            modifier = modifier.widthIn(
-                min = Md3MenuDefaults.MinWidth,
-                max = Md3MenuDefaults.MaxWidth,
-            ),
-        ) {
+        // 不再内层 widthIn(224,280)：项 fillMaxWidth 会把
+        // 面板恒撑满 280。宽度全交 Md3MenuPopup 真源按
+        // 最长选项固有宽收拢（160-280）。
+        Column(modifier = modifier) {
             options.forEachIndexed { index, option ->
                 Md3MenuItem(
                     text = option,

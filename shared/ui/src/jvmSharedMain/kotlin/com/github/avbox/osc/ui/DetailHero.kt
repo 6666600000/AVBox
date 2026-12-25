@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -931,7 +932,7 @@ private fun LineSwitchMenu(
             null
         },
     ) {
-        Column(modifier = Modifier.width(260.dp)) {
+        Column(modifier = Modifier.widthIn(max = 260.dp)) {
             lines.forEachIndexed { index, flag ->
                 val name = flag.name.orEmpty()
                 GlassPopupItem(

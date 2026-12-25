@@ -1,6 +1,6 @@
 package com.github.avbox.osc.ui.md3host
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,7 +79,7 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.ChevronRight
 import io.github.hlcaptain.symbols.material.rounded.vectors.UnfoldMore
 import kotlin.math.roundToInt
 
-/** 弹窗尺寸（MD3 menu：宽 224-280、高上限 416、安全边 12、
+/** 弹窗尺寸（紧凑宽档 160-280 按内容、高上限 416、安全边 12、
  * 底部预留 96 躲悬浮底栏）。 */
 data class Md3MenuSizing(
     val minWidth: Dp = Md3MenuDefaults.MinWidth,
@@ -102,9 +103,11 @@ class Md3MenuVisuals(
 
 /** 弹窗默认（MD3 menu 数值，容器 tonal 实色）。 */
 object Md3MenuDefaults {
-    // MD3 menu：宽 224-280、圆角 16、item 高 48、
+    // 紧凑宽档：宽 160-280 按最长项内容收拢（旧 min 224
+    // 且内容 fillMaxWidth 把面板恒撑到 max 280，短选项
+    // 菜单过宽——用户多次指出）、圆角 16、item 高 48、
     // 横距 12、图标间距 12、选中容器 secondaryContainer。
-    val MinWidth: Dp = 224.dp
+    val MinWidth: Dp = 160.dp
     val MaxWidth: Dp = 280.dp
     val MaxHeight: Dp = 416.dp
     val SafeMargin: Dp = 12.dp
@@ -269,11 +272,18 @@ fun BoxScope.Md3MenuPopup(
 ) {
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
     var boxPosition by remember { mutableStateOf(Offset.Zero) }
-    val progress by animateFloatAsState(
-        targetValue = if (show) 1f else 0f,
-        animationSpec = if (show) Md3Motion.popupEnter() else Md3Motion.popupExit(),
-        label = "glassPopupProgress",
-    )
+    // 入场动画真播：animateFloatAsState 首帧初值=终值，
+    // 菜单只在展开时才组合，progress 生来 1、从不播入场
+    // （用户指出无弹出动画）。Animatable 恒从 0 起，
+    // show 翻转驱动 scale/fade/位移 morph。
+    val progressAnim = remember { Animatable(0f) }
+    LaunchedEffect(show) {
+        progressAnim.animateTo(
+            targetValue = if (show) 1f else 0f,
+            animationSpec = Md3Motion.popupMorph(),
+        )
+    }
+    val progress = progressAnim.value
     if (!show && progress <= 0.01f) return
 
     Box(
@@ -348,6 +358,7 @@ fun BoxScope.Md3MenuPopup(
                 0.5f
             }.coerceIn(0f, 1f)
             val menuScrollState = rememberScrollState()
+            val slidePx = with(density) { 10.dp.toPx() }
             Column(
                 modifier = modifier
                     .offset {
@@ -358,12 +369,21 @@ fun BoxScope.Md3MenuPopup(
                         panelHeightPx = it.size.height.toFloat()
                         measuredShow = show
                     }
+                    // 按内容收宽（同 M3 DropdownMenu 接法）：
+                    // 面板宽=最长项固有宽钳在 [minWidth,
+                    // maxWidth]，不再被项 fillMaxWidth 撑满
+                    // maxWidth。长项/长摘要仍至上限省略。
+                    .width(IntrinsicSize.Max)
                     .widthIn(min = sizing.minWidth, max = sizing.maxWidth)
                     .heightIn(max = panelMaxHeight)
                     .graphicsLayer {
-                        val scale = 0.92f + 0.08f * progress
+                        val scale = 0.88f + 0.12f * progress
                         scaleX = scale
                         scaleY = scale
+                        // 朝锚点滑入：下开自上 10dp 落下、上开
+                        // 自下 10dp 升起，与 scale/fade 同 morph。
+                        translationY = (1f - progress) *
+                            (if (placeBelow) -slidePx else slidePx)
                         // 首帧藏（⑯）：本次展开尚未测得实尺寸前
                         // alpha=0，避免宽高为 0/旧值时在锚点角
                         // 闪一帧错位面板；退场（show=false）不藏。
@@ -631,7 +651,7 @@ fun Md3DropdownPreference(
     startAction: @Composable (() -> Unit)? = null,
     bottomAction: @Composable (() -> Unit)? = null,
     insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
-    // 与 AnchoredMenu 回退路径同 sizing（宽 224-280、
+    // 与 AnchoredMenu 回退路径同 sizing（宽 160-280 按内容、
     // 高上限 416），两路径菜单尺寸一致（⑯，旧 480 独一份）。
     sizing: Md3MenuSizing = Md3MenuSizing(),
     visuals: Md3MenuVisuals = Md3MenuDefaults.visuals(),

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -63,6 +64,8 @@ import com.github.avbox.osc.util.SiteSearch
 import com.github.avbox.osc.ui.ConfigManageActivity
 import com.github.avbox.osc.ui.PartitionListActivity
 import com.github.avbox.osc.ui.uniqueLazyKeys
+import com.github.avbox.osc.ui.commonSitePrefix
+import com.github.avbox.osc.ui.displaySiteName
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.HeroSpotlight
@@ -79,7 +82,6 @@ import com.github.avbox.osc.ui.components.SearchField
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
-import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardMenu
@@ -189,7 +191,7 @@ fun HomePage(
                         horizontalAlignment = Alignment.End,
                         grouped = true,
                     ) {
-                        Column(modifier = Modifier.width(260.dp)) {
+                        Column(modifier = Modifier.widthIn(max = 260.dp)) {
                             Md3MenuGroup {
                                 if (subscribes.isEmpty()) {
                                     Md3MenuItem(
@@ -417,22 +419,52 @@ fun HomePage(
         }
 
     if (showSourceSheet) {
+        var query by remember { mutableStateOf("") }
+        val filtered = remember(sources, query) { SiteSearch.filter(sources, query) }
+        // B 双列胶囊：全站共享同一「订阅 | 站点」前缀时
+        // 前缀提为组名、胶囊只显短名（同搜索页口径）；
+        // 前缀不一保留全名，避免同名站点无法区分。
+        val commonPrefix = remember(filtered) {
+            commonSitePrefix(filtered.map { it.name ?: it.key.orEmpty() })
+        }
         AVBoxBottomSheet(
             onDismissRequest = { showSourceSheet = false },
-            title = stringResource(Res.string.home_subscription_source),
-            // 第四批统一：同其他底抽屉玻璃采样透海报
-            // （旧注释称同搜索设置口径有误，搜索设置实为采样）。
+            // 标题行自渲染：左标题右计数（B 案），官方标题槽留空。
+            title = null,
+            headerContent = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.home_subscription_source),
+                        style = Md3Theme.textStyles.titleLarge,
+                        color = Md3Theme.colorScheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = listOfNotNull(
+                            commonPrefix,
+                            stringResource(Res.string.home_site_count, filtered.size),
+                        ).joinToString(" · "),
+                        style = Md3Theme.textStyles.bodySmall,
+                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                    )
+                }
+            },
             isScrollable = false,
         ) {
             val dismissAnimated = LocalSheetDismiss.current
             val keyboard = LocalSoftwareKeyboardController.current
             val focusManager = LocalFocusManager.current
-            var query by remember { mutableStateOf("") }
-            val filtered = remember(sources, query) { SiteSearch.filter(sources, query) }
-            val listState = rememberLazyListState()
+            val sheetListState = rememberLazyListState()
             val selectedIndex = filtered.indexOfFirst { it.key == currentSource?.key }
             LaunchedEffect(query.isEmpty()) {
-                if (query.isEmpty() && selectedIndex > 0) listState.scrollToItem(selectedIndex)
+                if (query.isEmpty() && selectedIndex > 0) {
+                    sheetListState.scrollToItem(selectedIndex / 2)
+                }
             }
             SearchField(
                 query = query,
@@ -442,14 +474,19 @@ fun HomePage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
-                    // SearchBar A48 高（真源 SearchBarDefaults）。
                     .height(SearchBarDefaults.InputFieldMinHeight),
-                // 配置切换已收至顶栏右钮小弹窗，站点抽屉只管
-                // 配置内站点（搜索框尾部订阅下拉已删，与小弹窗
-                // 重复、原版亦已删）。
             )
+            if (commonPrefix != null && filtered.isNotEmpty()) {
+                Text(
+                    text = commonPrefix,
+                    style = Md3Theme.textStyles.labelMedium,
+                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
             LazyColumn(
-                state = listState,
+                state = sheetListState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 420.dp)
@@ -458,6 +495,7 @@ fun HomePage(
                         detectTapGestures(onTap = { focusManager.clearFocus() })
                     },
                 contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (filtered.isEmpty()) {
                     item {
@@ -476,32 +514,38 @@ fun HomePage(
                         )
                     }
                 }
-                itemsIndexed(filtered) { index, bean ->
-                    val selected = bean.key == currentSource?.key
-                    SettingsCard(
-                        position = when {
-                            filtered.size == 1 -> SettingsCardPosition.SINGLE
-                            index == 0 -> SettingsCardPosition.FIRST
-                            index == filtered.size - 1 -> SettingsCardPosition.LAST
-                            else -> SettingsCardPosition.MIDDLE
-                        },
-                        // 分组段无行间隙、白卡面（官方 groupedCardItems）。
-                        color = Md3Theme.colorScheme.surfaceContainer,
-                    ) {
-                        SettingsOptionRow(
-                            title = bean.name ?: bean.key.orEmpty(),
-                            selected = selected,
-                            onClick = {
-                                if (!selected) {
-                                    vm.switchSource(bean)
-                                }
-                                dismissAnimated()
-                            },
-                        )
+                // 双列等宽胶囊（B 案）：高 44、列距 8、行距 10，
+                // 选中 secondaryContainer 底+勾（Md3Chip 真源），
+                // 末行单项右列空格占位保等宽。
+                itemsIndexed(filtered.chunked(2)) { _, rowItems ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEach { bean ->
+                            val selected = bean.key == currentSource?.key
+                            Md3Chip(
+                                label = displaySiteName(
+                                    bean.name ?: bean.key.orEmpty(),
+                                    commonPrefix,
+                                ),
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) {
+                                        vm.switchSource(bean)
+                                    }
+                                    dismissAnimated()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp),
+                                capsule = true,
+                            )
+                        }
+                        if (rowItems.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
                 item {
-                    SettingsGroup(title = null, modifier = Modifier.padding(top = 20.dp), cardHorizontalPadding = 0.dp) {
+                    SettingsGroup(title = null, modifier = Modifier.padding(top = 10.dp), cardHorizontalPadding = 0.dp) {
                         SettingsCard(
                             position = SettingsCardPosition.SINGLE,
                         ) {

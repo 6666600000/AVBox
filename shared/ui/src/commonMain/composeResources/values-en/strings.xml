@@ -127,6 +127,7 @@
     <string name="home_subscription_source">Subscriptions</string>
     <string name="home_switch_config">Switch Config</string>
     <string name="home_site_search_hint">Search site name or URL</string>
+    <string name="home_site_count">%1$d sites</string>
     <string name="home_site_search_empty">No matching sites</string>
     <string name="home_no_source">No subscription configured</string>
     <string name="home_load_timeout">Home page timed out. Check your network and try again</string>
