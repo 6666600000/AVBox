@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -451,7 +451,7 @@ private fun DetailInlineHeader(
         info.year.takeIf { it > 0 }?.toString(),
         info.area?.trim().takeIf { !it.isNullOrEmpty() },
     ).joinToString(" · ")
-    val posterShape = Md3Theme.shapes.small
+    val posterShape = RoundedCornerShape(8.dp)
 
     // 白卡流：官方 Card（同 DetailWhiteCard：圆角
     // CardDefaults.CornerRadius、卡面 surfaceContainer、
@@ -540,7 +540,7 @@ private fun DetailInlineHeaderContent(
     onTmdbMatch: (() -> Unit)?,
     cardFlow: Boolean,
     posterUrl: String,
-    posterShape: CornerBasedShape,
+    posterShape: RoundedCornerShape,
     posterAlpha: Float,
     meta: String,
 ) {

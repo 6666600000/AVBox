@@ -42,7 +42,7 @@ import com.github.avbox.osc.bean.TmdbCastMember
 import com.github.avbox.osc.bean.TmdbDetail
 import com.github.avbox.osc.bean.TmdbPerson
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
-import com.github.avbox.osc.ui.components.Md3Chip
+import com.github.avbox.osc.ui.components.MiuixChip
 import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
@@ -195,9 +195,9 @@ private fun TmdbGenreBlock(genres: List<String>, card: Boolean = false) {
 
 @Composable
 private fun TmdbGenreChip(label: String, card: Boolean = false) {
-    // 题材 chip 复用 Md3Chip 展示形态（官方 Card 非点击，
+    // 题材 chip 复用 MiuixChip 展示形态（官方 Card 非点击，
     // 无点击/无选中语义，buttonColors 默认面）。
-    Md3Chip(label = label, selected = false, selectable = false, onClick = null)
+    MiuixChip(label = label, selected = false, selectable = false, onClick = null)
 }
 
 @Composable

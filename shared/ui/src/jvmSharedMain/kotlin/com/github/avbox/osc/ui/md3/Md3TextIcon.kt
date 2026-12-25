@@ -16,11 +16,13 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge as M3Badge
 import androidx.compose.material3.BadgedBox as M3BadgedBox
-import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
+import androidx.compose.material3.FilledIconButton as M3FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton as M3FilledTonalIconButton
 import androidx.compose.material3.Icon as M3Icon
 import androidx.compose.material3.IconButton as M3IconButton
 import androidx.compose.material3.IconButtonDefaults as M3IconButtonDefaults
+import androidx.compose.material3.OutlinedIconButton as M3OutlinedIconButton
 import androidx.compose.material3.LocalContentColor as M3LocalContentColor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -335,6 +337,59 @@ fun IconButton(
         content()
     }
 }
+
+/** Filled IconButton（primary 容器档，全规范批 2 新增变体）。 */
+@Composable
+fun FilledIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    M3FilledIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
+}
+
+/** FilledTonal IconButton（灰面档，全规范批 2 新增变体）。 */
+@Composable
+fun FilledTonalIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    M3FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        colors = M3IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = Md3Theme.colorScheme.surfaceContainerHigh,
+            contentColor = Md3Theme.colorScheme.onSurface,
+        ),
+        content = content,
+    )
+}
+
+/** Outlined IconButton（全规范批 2 新增变体）。 */
+@Composable
+fun OutlinedIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    M3OutlinedIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        content = content,
+    )
+}
+
 object IconButtonDefaults {
     /** MD3 触控目标 48dp。 */
     val MinWidth = 48.dp

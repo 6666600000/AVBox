@@ -36,7 +36,6 @@ import com.github.avbox.osc.player.core.PlayState
 import com.github.avbox.osc.player.state.VideoRect
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.util.PlayerTime
-import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 internal fun PlayerSurfaceHost(controller: VideoPlayerController) {
@@ -175,7 +174,7 @@ private fun SeekPreviewWindow(
             fontSize = 14.sp,
             modifier = Modifier
                 .padding(top = 6.dp)
-                .background(Color.Black.copy(alpha = 0.65f), Md3Theme.shapes.small)
+                .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }

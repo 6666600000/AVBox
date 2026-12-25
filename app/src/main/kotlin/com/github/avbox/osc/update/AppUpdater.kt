@@ -49,9 +49,6 @@ object AppUpdater {
 
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/6666600000/AVBox/releases/latest"
-    private const val RELEASES_URL =
-        "https://api.github.com/repos/6666600000/AVBox/releases?per_page=30"
-    private const val DEV_TAG_PREFIX = "onebox-dev-"
     private const val BASE_VERSION_CODE = 44
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -83,7 +80,7 @@ object AppUpdater {
         checking = true
         scope.launch {
             val release = try {
-                withContext(Dispatchers.IO) { fetchLatest(isDevChannel(activity)) }
+                withContext(Dispatchers.IO) { fetchLatest() }
             } catch (e: Exception) {
                 AppLog.e("AppUpdater", e)
                 null
@@ -104,50 +101,32 @@ object AppUpdater {
 
     private data class Release(val build: Int, val name: String, val notes: String, val apkUrl: String)
 
-    // 双通道：main 正式版只跟 /releases/latest（GitHub 自动跳过
-    // pre-release）；分支构建 versionName 带 -dev 后缀，只跟
-    // onebox-dev-* pre-release。两条线互不推送，版本号共用构建
-    // 序号全局递增，互覆盖安装保留数据。
-    private fun isDevChannel(activity: Activity): Boolean =
-        versionText(activity).endsWith("-dev")
-
-    private fun fetchLatest(devChannel: Boolean): Release? {
+    private fun fetchLatest(): Release? {
         val client = HttpClients.defaultClient ?: return null
         val request = Request.Builder()
-            .url(if (devChannel) RELEASES_URL else LATEST_RELEASE_URL)
+            .url(LATEST_RELEASE_URL)
             .header("Accept", "application/vnd.github+json")
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
             val body = response.body?.string() ?: return null
-            if (!devChannel) return parseRelease(JSONObject(body))
-            val releases = org.json.JSONArray(body)
-            for (i in 0 until releases.length()) {
-                val json = releases.optJSONObject(i) ?: continue
-                if (!json.optBoolean("prerelease")) continue
-                if (!json.optString("tag_name").startsWith(DEV_TAG_PREFIX)) continue
-                return parseRelease(json)
+            val json = JSONObject(body)
+            val tag = json.optString("tag_name")
+            val build = tag.substringAfterLast('-').toIntOrNull() ?: return null
+            val assets = json.optJSONArray("assets") ?: return null
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
+                    return Release(
+                        build = build,
+                        name = json.optString("name", tag),
+                        notes = json.optString("body").trim(),
+                        apkUrl = asset.optString("browser_download_url"),
+                    )
+                }
             }
             return null
         }
-    }
-
-    private fun parseRelease(json: JSONObject): Release? {
-        val tag = json.optString("tag_name")
-        val build = tag.substringAfterLast('-').toIntOrNull() ?: return null
-        val assets = json.optJSONArray("assets") ?: return null
-        for (i in 0 until assets.length()) {
-            val asset = assets.optJSONObject(i) ?: continue
-            if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
-                return Release(
-                    build = build,
-                    name = json.optString("name", tag),
-                    notes = json.optString("body").trim(),
-                    apkUrl = asset.optString("browser_download_url"),
-                )
-            }
-        }
-        return null
     }
 
     private fun showUpdateDialog(activity: Activity, release: Release) {

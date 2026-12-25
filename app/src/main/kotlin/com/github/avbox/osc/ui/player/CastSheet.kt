@@ -176,7 +176,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
         title = stringResource(Res.string.cast_title),
     ) {
         val dismiss = LocalPlayerSheetDismiss.current
-        PlayerSheetPanel(width = playerDim(PlayerDims.VS_520)) {
+        SheetPanel(width = playerDim(PlayerDims.VS_520)) {
                 Text(
                     text = stringResource(Res.string.cast_hint),
                     color = Md3Theme.colorScheme.onSurfaceContainerVariant,

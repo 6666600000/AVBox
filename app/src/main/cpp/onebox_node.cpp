@@ -15,24 +15,6 @@ namespace {
 int pipe_stdout[2];
 int pipe_stderr[2];
 
-// 包名随通道变化（正式版/dev 共存安装），数据目录按进程名推导，
-// 不写死包名。cmdline 形如 <package> 或 <package>:<process>。
-const std::string& files_dir() {
-    static const std::string dir = [] {
-        std::string pkg;
-        if (FILE* f = fopen("/proc/self/cmdline", "r")) {
-            char buf[256] = {0};
-            if (fgets(buf, sizeof(buf), f)) pkg = buf;
-            fclose(f);
-        }
-        auto colon = pkg.find(':');
-        if (colon != std::string::npos) pkg.erase(colon);
-        if (pkg.empty()) pkg = "com.github.avbox.osc.introskip";
-        return "/data/data/" + pkg + "/files/";
-    }();
-    return dir;
-}
-
 void* pump(void* arg) {
     int fd = *static_cast<int*>(arg);
     char buffer[512];
@@ -42,9 +24,9 @@ void* pump(void* arg) {
         for (ssize_t i = 0; i < n; i++) {
             if (buffer[i] == '\n') {
                 __android_log_print(ANDROID_LOG_INFO, "LogVar", "%s", line.c_str());
-                if (FILE* flag = fopen((files_dir() + "log-enabled").c_str(), "r")) {
+                if (FILE* flag = fopen("/data/data/com.github.avbox.osc.introskip/files/log-enabled", "r")) {
                     fclose(flag);
-                    if (FILE* f = fopen((files_dir() + "logvar-node.log").c_str(), "a")) {
+                    if (FILE* f = fopen("/data/data/com.github.avbox.osc.introskip/files/logvar-node.log", "a")) {
                     char ts[32];
                     time_t now = time(nullptr);
                     strftime(ts, sizeof(ts), "%m-%d %H:%M:%S", localtime(&now));

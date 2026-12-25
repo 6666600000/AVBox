@@ -13,8 +13,7 @@ import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.BasicComponent
-import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3host.TonalCard
 import com.github.avbox.osc.ui.md3.SmallTitle
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -96,14 +95,12 @@ fun FollowReminderSheet(
                 .fillMaxWidth()
                 .padding(vertical = 16.dp),
         ) {
-            // 玻璃抽屉内分组卡走 Card tonal 档（批 4 合并）
+            // 玻璃抽屉内分组卡走官方 TonalCard 全默认档
             // （20dp 圆角、半透明填充；不透明回退时宿主经
             // LocalSheetOpaqueCards 给 surfaceContainer），
             // 不再普通 Card + 自压容器色。
-            Card(
+            TonalCard(
                 modifier = Modifier.fillMaxWidth(),
-                insideMargin = CardDefaults.TonalInsideMargin,
-                colors = CardDefaults.tonalColors(),
                 showIndication = true,
                 onClick = { timePickerOpen = !timePickerOpen },
             ) {
@@ -186,12 +183,10 @@ fun FollowReminderSheet(
             }
         }
 
-        Card(
+        TonalCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp),
-            insideMargin = CardDefaults.TonalInsideMargin,
-            colors = CardDefaults.tonalColors(),
         ) {
             BasicComponent(
                 startAction = {
@@ -229,7 +224,7 @@ fun FollowReminderSheet(
 @Composable
 private fun ReminderSectionTitle(titleRes: StringResource) {
     // 文字列对齐官方 28dp：宿主 insideMargin 12 + 标题
-    // 内距 16，与 tonal 卡内 BasicComponent 文字列同列。
+    // 内距 16，与 TonalCard 内 BasicComponent 文字列同列。
     SmallTitle(
         text = stringResource(titleRes),
         insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),

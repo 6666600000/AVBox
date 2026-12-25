@@ -1,4 +1,27 @@
 package com.github.avbox.osc.ui.components
 
-// Neutralized stub: OverlayBlurBox had zero call sites (component-unify batch 2).
-// Kept empty because snapshot pushes cannot delete remote files.
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
+/**
+ * 历史整页模糊层，已停用：底抽屉/对话框切官方
+ * Md3BottomSheet/Md3Dialog 后，遮罩只留官方 dim/Scrim
+ * （黑 20%），不再叠加自研整页 BlurEffect 双重遮罩——旧实现
+ * 与官方 scrim 叠加过暗，且旧进度状态迟到值曾导致首页
+ * 展开只剩整页模糊、面板不出现（该状态与 END 抽屉已删）。
+ *
+ * 本组件保留作直通容器。
+ */
+@Composable
+fun OverlayBlurBox(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        content = content,
+    )
+}

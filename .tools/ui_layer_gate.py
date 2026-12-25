@@ -77,11 +77,7 @@ def main():
     files, per_file, total = collect()
     baseline = load_baseline()
     base_total = baseline.get("total", 0)
-    # 基线 files 值统一为计数 int；旧版 --update 曾写入行号 list，读时归一。
-    base_files = {
-        path: (len(v) if isinstance(v, list) else v)
-        for path, v in baseline.get("files", {}).items()
-    }
+    base_files = baseline.get("files", {})
 
     print(f"ui_layer_gate: composable_files={files} hits={total} baseline={base_total}")
 
@@ -94,17 +90,12 @@ def main():
         if total > base_total:
             print(f"FAIL 基线只允许下调：当前 {total} > 基线 {base_total}")
             return 1
-        for path, lines in per_file.items():
-            if len(lines) > base_files.get(path, 0):
-                print(f"FAIL 基线只允许下调：{path} 当前 {len(lines)} > 基线 {base_files.get(path, 0)}")
+        for path, count in per_file.items():
+            if count > base_files.get(path, 0):
+                print(f"FAIL 基线只允许下调：{path} 当前 {count} > 基线 {base_files.get(path, 0)}")
                 return 1
         BASELINE.write_text(
-            json.dumps(
-                {"total": total, "files": {path: len(v) for path, v in per_file.items()}},
-                ensure_ascii=False,
-                indent=2,
-            )
-            + "\n",
+            json.dumps({"total": total, "files": per_file}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
             newline="\n",
         )

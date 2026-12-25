@@ -75,7 +75,7 @@ fun SubtitleSheet(sheet: SubtitleSheetState, onDismiss: () -> Unit) {
     ) {
         val dismiss = LocalPlayerSheetDismiss.current
         val dismissThen = LocalPlayerSheetDismissThen.current
-        PlayerSheetPanel(width = playerDim(PlayerDims.VS_640)) {
+        SheetPanel(width = playerDim(PlayerDims.VS_640)) {
                 Column(
                     Modifier
                         .align(Alignment.CenterHorizontally)
@@ -351,7 +351,7 @@ fun SubtitleSearchSheet(sheet: SubtitleSearchSheetState, onDismiss: () -> Unit) 
         title = stringResource(Res.string.subtitle_search_title),
     ) {
         val dismiss = LocalPlayerSheetDismiss.current
-        PlayerSheetPanel(
+        SheetPanel(
                 width = playerDim(PlayerDims.VS_960),
                 modifier = Modifier.height(playerDim(PlayerDims.VS_480)),
             ) {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip as M3AssistChip
 import androidx.compose.material3.AssistChipDefaults as M3AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,7 +50,7 @@ internal val Md3ChipCapsuleCornerRadius = 16.dp
  * 无关。供需要预估行高的调用方（选集网格封顶）统一口径。
  * 入参保留签名面（旧 button 字号口径）。
  */
-internal fun md3ChipHeightDp(buttonFontSizeDp: Float): Float = 32f
+internal fun miuixChipHeightDp(buttonFontSizeDp: Float): Float = 32f
 
 /**
  * 全站 chip（筛选/Weekday/历史/首页分类/题材标签同一套，
@@ -86,7 +87,7 @@ fun Md3Chip(
     /** 尾箭头（导航 affordance，首页分类 chip）。 */
     trailingChevron: Boolean = false,
 ) {
-    val shape: Shape = if (capsule) CircleShape else Md3Theme.shapes.small
+    val shape: Shape = if (capsule) CircleShape else RoundedCornerShape(8.dp)
     val contentPadding = if (compact) {
         PaddingValues(horizontal = 4.dp)
     } else {
@@ -247,3 +248,17 @@ private fun ChipLabel(label: String, color: Color = Color.Unspecified) {
         textAlign = TextAlign.Center,
     )
 }
+
+/** 详情页兼容包装（详情本轮不动，非详情走 [Md3Chip]）。 */
+@Composable
+fun MiuixChip(
+    label: String,
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    selectable: Boolean = true,
+    capsule: Boolean = false,
+    compact: Boolean = false,
+    small: Boolean = false,
+) = Md3Chip(label, selected, onClick, modifier, onLongClick, selectable, capsule, compact, small)
