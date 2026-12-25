@@ -169,6 +169,7 @@ fun ConfigManageScreen(
     }
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_config_manage),
+        inlineTitle = true,
         navigationIcon = {
             TopBarActionBox(
                 Md3Icons.Symbol.Back,
@@ -524,6 +525,7 @@ fun ConfigManageScreen(
             title = stringResource(Res.string.dialog_source_disabled_title),
             summary = stringResource(Res.string.dialog_source_disabled_message, pending.item.name),
             confirmText = stringResource(Res.string.dialog_source_disabled_confirm),
+            confirmWarning = true,
             onConfirm = { actions.enableAndSwitch() },
             dismissText = stringResource(Res.string.common_cancel),
             onDismiss = { actions.cancelPendingSwitch() },

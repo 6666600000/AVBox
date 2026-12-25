@@ -170,6 +170,7 @@ private fun LogPageScreen(
     // 首距 12、分组卡外边距 12、卡距 12、尾距 12 + 导航栏 inset。
     AppTopBarScaffold(
         largeTitle = title,
+        inlineTitle = true,
         navigationIcon = {
             TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onBack)
         },

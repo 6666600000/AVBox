@@ -286,7 +286,8 @@ private fun SheetPanel(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         windowHeightPx = with(density) { maxHeight.toPx() }
-        val maxPanelHeight = maxHeight * 0.94f
+        // 占屏收敛（弹窗批3）：内容自适应高，统一上限 0.82 屏高。
+        val maxPanelHeight = maxHeight * 0.82f
         // scrim 外点关闭区（dim 层只消费不回调，关闭在此承接）。
         Box(
             modifier = Modifier

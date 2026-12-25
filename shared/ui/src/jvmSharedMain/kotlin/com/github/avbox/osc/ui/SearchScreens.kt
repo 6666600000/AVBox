@@ -102,10 +102,16 @@ fun LayoutSwitchAction(
         // sizing 全官方（宽 200-288dp、SafeMargin 12dp、morph），
         // 行用官方 Md3MenuItem（图标 + 选中勾/primary），
         // 不再自绘 Card 行/156dp 窄面板。
+        // 锚点对齐 ⋮ 钮底末角（搜索框 trailing 右侧）：
+        // 面板右缘对钮右缘、钮下 4dp，不再从钮左缘向右
+        // 展开越屏被夹紧压钮。
+        Box(modifier = Modifier.align(Alignment.BottomEnd)) {
         AnchoredMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             sizing = Md3MenuSizing(),
+            anchorOffset = 0.dp,
+            horizontalAlignment = Alignment.End,
         ) {
             Column(
                 modifier = Modifier.widthIn(
@@ -134,6 +140,7 @@ fun LayoutSwitchAction(
                     },
                 )
             }
+        }
         }
     }
 }
@@ -278,7 +285,7 @@ fun RailResults(
                         Surface(
                             modifier = Modifier
                                 .heightIn(min = 40.dp)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(999.dp))
                                 .clickable(
                                     interactionSource = remember {
                                         MutableInteractionSource()
@@ -288,7 +295,7 @@ fun RailResults(
                                 ),
                             color = Md3Theme.colorScheme.secondaryContainer,
                             contentColor = Md3Theme.colorScheme.onSecondaryContainer,
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(999.dp),
                         ) {
                             Row(
                                 modifier = Modifier.padding(
@@ -542,7 +549,7 @@ private fun SearchDrawerItem(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(999.dp))
             .then(
                 if (selected) {
                     Modifier.background(Md3Theme.colorScheme.secondaryContainer)
@@ -639,7 +646,7 @@ fun SearchRailItem(
             modifier = Modifier
                 .width(64.dp)
                 .height(32.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(999.dp))
                 .then(
                     if (selected) {
                         Modifier.background(Md3Theme.colorScheme.secondaryContainer)
@@ -708,7 +715,7 @@ fun SearchResultRow(
                 modifier = Modifier
                     .width(64.dp)
                     .height(88.dp)
-                    .clip(Md3Theme.shapes.medium),
+                    .clip(RoundedCornerShape(12.dp)),
             )
             Column(
                 modifier = Modifier

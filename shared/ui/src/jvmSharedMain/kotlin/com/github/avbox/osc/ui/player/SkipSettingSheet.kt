@@ -32,7 +32,7 @@ fun SkipSettingSheet(state: PlayerUiState, actions: PlayerActions, onDismiss: ()
         // 宿主封顶纵滚，防上下行被裁。
         isScrollable = true,
     ) {
-        PlayerSheetPanel(width = PlayerPanelWidth.Medium) {
+        SheetPanel(width = PlayerPanelWidth.Medium) {
             var autoSkip by remember { mutableStateOf(state.introSkip.enabled) }
             var notify by remember { mutableStateOf(state.introSkip.notify) }
             var startText by remember { mutableStateOf(state.timeStartText) }
@@ -136,6 +136,8 @@ private fun SkipManualRow(
             hint = "00:00",
             modifier = Modifier.weight(1f),
             onSubmit = onSubmit,
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
         )
         Spacer(Modifier.width(8.dp))
         SheetTextAction(

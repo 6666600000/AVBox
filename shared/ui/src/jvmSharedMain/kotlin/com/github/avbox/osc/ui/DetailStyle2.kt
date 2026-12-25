@@ -537,7 +537,7 @@ internal fun DetailStyle2TmdbMatchSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(0.82f),
+        // 占屏自适应（弹窗批3）：宿主上限 0.82，短内容收拢。
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         Row(
@@ -657,7 +657,7 @@ internal fun DetailStyle2TmdbMatchSheet(
         androidx.compose.foundation.lazy.LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(1f, fill = false)
                 .padding(top = 16.dp),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -838,7 +838,7 @@ private fun DetailStyle2SourceSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(0.82f),
+        // 占屏自适应（弹窗批3）：宿主上限 0.82，短内容收拢。
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         Row(
@@ -916,7 +916,7 @@ private fun DetailStyle2SourceSheet(
             columns = GridCells.Fixed(3),
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(1f, fill = false)
                 .padding(top = 18.dp),
             contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1066,7 +1066,7 @@ private fun DetailStyle2EpisodeSheet(
         onDismissRequest = onDismiss,
         containerColor = colors.bg,
         isScrollable = false,
-        modifier = Modifier.fillMaxHeight(0.82f),
+        // 占屏自适应（弹窗批3）：宿主上限 0.82，短内容收拢。
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         Row(
@@ -1238,7 +1238,7 @@ private fun DetailStyle2EpisodeSheet(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f, fill = false)
                     .padding(top = 16.dp),
                 contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1527,6 +1527,10 @@ internal fun DetailStyle2Episodes(
                         )
                     }
                 }
+                // 锚点对齐集数范围胶囊底末角：面板右缘对
+                // 胶囊右缘、胶囊下 4dp，不再从胶囊左上向右
+                // 展开压胶囊越屏。
+                Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                 AVBoxOptionMenu(
                     expanded = rangeMenuOpen,
                     options = ranges.map { "${it.first + 1}-${it.second}" },
@@ -1536,7 +1540,10 @@ internal fun DetailStyle2Episodes(
                         rangeMenuOpen = false
                     },
                     onDismissRequest = { rangeMenuOpen = false },
+                    horizontalAlignment = Alignment.End,
+                    anchorOffset = 0.dp,
                 )
+                }
             }
             Style2HeaderIcon(
                 iconRes = Res.drawable.ic_episode_grid_all,

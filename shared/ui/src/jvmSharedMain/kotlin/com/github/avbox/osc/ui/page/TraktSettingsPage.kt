@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -38,7 +40,6 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.ButtonDefaults
-import com.github.avbox.osc.ui.md3.LoadingButton
 import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
 import com.github.avbox.osc.ui.md3.Text
@@ -91,6 +92,7 @@ fun TraktSettingsScreen(
 ) {
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_trakt_title),
+        inlineTitle = true,
         navigationIcon = {
             TopBarActionBox(
                 Md3Icons.Symbol.Back,
@@ -188,7 +190,7 @@ private fun TraktSettingsContent(
                     }
                     if (state.connected) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LoadingButton(
+                            TraktPrimaryButton(
                                 text = stringResource(
                                     if (state.syncing) Res.string.trakt_syncing else Res.string.trakt_sync_now,
                                 ),
@@ -207,7 +209,7 @@ private fun TraktSettingsContent(
                             }
                         }
                     } else {
-                        LoadingButton(
+                        TraktPrimaryButton(
                             text = stringResource(
                                 if (state.connecting) Res.string.trakt_connecting else Res.string.trakt_connect,
                             ),
@@ -289,6 +291,46 @@ private fun TraktSettingsContent(
         }
     }
 }
+
+/**
+ * Trakt 主钮（设置27条㉑）：运行中保持 primary 不变灰 +
+ * 18dp spinner；未配置禁用仍走正常禁用灰。
+ */
+@Composable
+private fun TraktPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    loading: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = Md3Theme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        colors = if (loading) {
+            ButtonDefaults.buttonColors(
+                color = scheme.primary,
+                disabledColor = scheme.primary,
+                contentColor = scheme.onPrimary,
+                disabledContentColor = scheme.onPrimary,
+            )
+        } else {
+            ButtonDefaults.buttonColorsPrimary()
+        },
+    ) {
+        if (loading) {
+            com.github.avbox.osc.ui.md3.LoadingIndicator(
+                modifier = Modifier.size(18.dp),
+                color = scheme.onPrimary,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text = text, style = Md3Theme.textStyles.labelLarge)
+    }
+}
+
 /** 设备码连接抽屉：大字 userCode + 打开授权页，后台轮询自动连上。 */
 @Composable
 private fun TraktDeviceCodeSheet(

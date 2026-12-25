@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -240,8 +238,14 @@ private fun DialogPanel(
                     end = insideMargin.width,
                     top = insideMargin.height,
                     bottom = insideMargin.height,
-                )
-                .verticalScroll(rememberScrollState()),
+                ),
+            // 面板本体不滚动：内容区 SheetRequestContent 已有
+            // weight(1f, fill=false)+verticalScroll 单层滚动。
+            // 此处再叠 verticalScroll 会给内容无限高约束，
+            // 内层 weight 剩余空间无定义而压扁为近零——
+            // 添加订阅弹窗只剩标题+按钮、输入框消失即此因。
+            // 面板高由 heightIn(max) 封顶，标题/footer 固定，
+            // 长内容只滚内容区。
         ) {
             CompositionLocalProvider(
                 LocalContentColor provides contentColorOn(containerColor),
@@ -268,7 +272,12 @@ private fun DialogPanel(
                 if (title != null || summary != null) {
                     Spacer(modifier = Modifier.height(16.dp))
                 }
-                content()
+                // 内容区吃标题之下的剩余高（fill=false 短内容
+                // shrink-wrap）：给内层 weight 滚动区有限高
+                // 约束，长内容滚内容区、footer 不被顶出面板。
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    content()
+                }
             }
         }
     }

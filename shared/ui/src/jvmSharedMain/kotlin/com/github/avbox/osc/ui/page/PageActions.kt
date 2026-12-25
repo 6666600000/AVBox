@@ -51,14 +51,18 @@ fun ConfirmDeleteDialog(
     text: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    // 确认词参数化（批4）：动词与标题对齐（清空/取消收藏/
+    // 删除），可逆动作 destructive=false 不红。
+    confirmText: String? = null,
+    destructive: Boolean = true,
 ) {
     AVBoxAlertDialog(
         title = title,
         summary = text,
-        confirmText = stringResource(Res.string.common_delete),
+        confirmText = confirmText ?: stringResource(Res.string.common_delete),
         // 存量语义：确认回调后紧跟 onDismiss 关宿主状态。
         onConfirm = { onConfirm(); onDismiss() },
-        confirmDestructive = true,
+        confirmDestructive = destructive,
         dismissText = stringResource(Res.string.common_cancel),
         onDismiss = onDismiss,
         onDismissRequest = onDismiss,

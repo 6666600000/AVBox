@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,6 +80,7 @@ fun ThemeSettingsScreen(
 
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_theme),
+        inlineTitle = true,
         navigationIcon = {
             TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
@@ -224,7 +226,7 @@ private fun ThemeModePreview(
             .border(
                 width = if (isSelected) 2.dp else 1.dp,
                 color = borderColor,
-                shape = Md3Theme.shapes.extraLarge,
+                shape = RoundedCornerShape(28.dp),
             )
             .semantics(mergeDescendants = true) {
                 role = Role.RadioButton
@@ -266,7 +268,7 @@ private fun ThemeModeIllustration(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(4f / 3f)
-            .clip(Md3Theme.shapes.largeIncreased)
+            .clip(RoundedCornerShape(20.dp))
             .drawWithCache {
                 val bgBrush = Brush.verticalGradient(
                     if (dark) ThemeIllustrationDarkColors else ThemeIllustrationLightColors,

@@ -71,9 +71,6 @@ fun HeroSpotlight(
     modifier: Modifier = Modifier,
     fadeToBackdrop: Boolean = false,
     cardHeight: Dp = heroSpotlightHeight(screenHeightDp()),
-    // B 全幅到顶：顶角直角贴屏顶、仅底角 28，裁切避顶部
-    // 大字，顶部 scrim 保状态栏/搜索浮层可读。
-    fullBleed: Boolean = false,
 ) {
     if (videos.isEmpty()) return
     val count = videos.size
@@ -120,13 +117,7 @@ fun HeroSpotlight(
         modifier = Modifier
             .fillMaxWidth()
             .height(heroHeight)
-            .clip(
-                if (fullBleed) {
-                    RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
-                } else {
-                    RoundedCornerShape(28.dp)
-                },
-            ),
+            .clip(RoundedCornerShape(28.dp)),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -147,7 +138,7 @@ fun HeroSpotlight(
                     year = video.year,
                     sourceKey = video.sourceKey,
                     tmdbCacheOnly = true,
-                    alignment = BiasAlignment(0f, if (fullBleed) 0.10f else -0.30f),
+                    alignment = BiasAlignment(0f, -0.30f),
                     altName = video.en,
                     onImage = { image ->
                         val pic = video.pic
@@ -175,21 +166,6 @@ fun HeroSpotlight(
                         ),
                 )
             }
-        }
-        if (fullBleed) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.Black.copy(alpha = 0.35f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
-            )
         }
         // cookie 播放钮 48dp 右下卡内，点按同卡片进详情。
         CookieBadge(

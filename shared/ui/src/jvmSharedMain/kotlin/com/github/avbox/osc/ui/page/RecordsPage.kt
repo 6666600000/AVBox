@@ -57,6 +57,7 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.TabRowWithContour
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
@@ -334,9 +335,19 @@ fun RecordsPage(
                                 ),
                                 onClick = { showMoreMenu = true },
                             )
+                            // 锚点对齐 ⋯ 钮底末角：面板右缘对钮右缘、
+                            // 钮下 4dp（内部间隙，anchorOffset 0），
+                            // 不再左偏压标题；单项危险操作宽 180 紧凑档，
+                            // 不撑满真源上限 280。
+                            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                             AnchoredMenu(
                                 expanded = showMoreMenu,
                                 onDismissRequest = { showMoreMenu = false },
+                                sizing = Md3MenuSizing(
+                                    minWidth = 180.dp,
+                                    maxWidth = 180.dp,
+                                ),
+                                anchorOffset = 0.dp,
                                 horizontalAlignment = Alignment.End,
                             ) {
                                 Md3MenuItem(
@@ -367,7 +378,9 @@ fun RecordsPage(
                                                 RecordsDialog.ClearFollowing
                                         }
                                     },
+                                    contentColor = Md3Theme.colorScheme.error,
                                 )
+                            }
                             }
                         }
                     }
@@ -631,6 +644,7 @@ fun RecordsPage(
 
         RecordsDialog.ClearHistory -> ConfirmDeleteDialog(
             title = stringResource(Res.string.history_clear),
+            confirmText = stringResource(Res.string.common_clear),
             text = stringResource(Res.string.history_clear_message),
             onConfirm = { actions.clearHistory() },
             onDismiss = { dialog = null },
@@ -638,6 +652,7 @@ fun RecordsPage(
 
         RecordsDialog.ClearCollect -> ConfirmDeleteDialog(
             title = stringResource(Res.string.collect_clear),
+            confirmText = stringResource(Res.string.common_clear),
             text = stringResource(Res.string.collect_clear_message),
             onConfirm = { actions.clearCollect() },
             onDismiss = { dialog = null },
@@ -645,6 +660,7 @@ fun RecordsPage(
 
         RecordsDialog.ClearFollowing -> ConfirmDeleteDialog(
             title = stringResource(Res.string.following_clear),
+            confirmText = stringResource(Res.string.common_clear),
             text = stringResource(Res.string.following_clear_message),
             onConfirm = { actions.clearFollowing() },
             onDismiss = { dialog = null },
@@ -697,6 +713,8 @@ fun RecordsPage(
 
         is RecordsDialog.DeleteCollectItem -> ConfirmDeleteDialog(
             title = stringResource(Res.string.detail_uncollect),
+            confirmText = stringResource(Res.string.detail_uncollect),
+            destructive = false,
             text = stringResource(
                 Res.string.collect_uncollect_message,
                 current.item.name ?: stringResource(Res.string.common_unnamed),

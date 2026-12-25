@@ -66,6 +66,7 @@ class LogVarAdminActivity : ComponentActivity() {
                 // 随 topPad（展开栏高），不压栏。
                 AppTopBarScaffold(
                     largeTitle = stringResource(Res.string.settings_danmu_local_admin),
+                    inlineTitle = true,
                     navigationIcon = {
                         TopBarActionBox(
                             Md3Icons.Symbol.Back,

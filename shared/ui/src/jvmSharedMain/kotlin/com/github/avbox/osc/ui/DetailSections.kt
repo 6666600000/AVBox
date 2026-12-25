@@ -187,6 +187,11 @@ internal fun DetailSourceCapsule(
                     }
                 },
                 onDismissRequest = { expanded = false },
+                // 锚点已在胶囊底末角，面板须 End 右缘对齐
+                // 胶囊右缘（原 Start 从胶囊右缘向右展开越屏）；
+                // anchorOffset 0 = 胶囊下 4dp 内部间隙。
+                horizontalAlignment = Alignment.End,
+                anchorOffset = 0.dp,
             )
         }
     }

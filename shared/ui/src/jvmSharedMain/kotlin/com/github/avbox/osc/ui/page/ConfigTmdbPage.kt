@@ -299,6 +299,7 @@ fun TmdbSettingsScreen(
 ) {
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_tmdb_title),
+        inlineTitle = true,
         navigationIcon = {
             TopBarActionBox(
                 Md3Icons.Symbol.Back,

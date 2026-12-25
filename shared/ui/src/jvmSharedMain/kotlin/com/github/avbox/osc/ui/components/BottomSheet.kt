@@ -26,7 +26,9 @@ import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -54,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3host.Scaffold
 import com.github.avbox.osc.ui.md3host.BottomSheetDefaults
 import com.github.avbox.osc.ui.md3host.DialogDefaults
@@ -225,6 +228,66 @@ fun OverlayRequest(
         }
     }
 }
+
+@Composable
+fun AVBoxOptionSheet(
+    onDismissRequest: () -> Unit,
+    title: String?,
+    options: List<String>,
+    selected: String?,
+    modifier: Modifier = Modifier,
+    // M13 动作菜单（海报长按）：动作行无勾选钮，走官方
+    // BasicComponent 标题行；勾只表单选选中。默认单选形态。
+    action: Boolean = false,
+    onSelect: (String) -> Unit,
+) {
+    AVBoxBottomSheet(
+        onDismissRequest = onDismissRequest,
+        title = title,
+        // 宿主背景色官方（灰/黑画布），选项卡为白/深卡浮于其上。
+        modifier = modifier,
+    ) {
+        val dismissAnimated = LocalSheetDismiss.current
+        var accepted by remember { mutableStateOf(false) }
+        SettingsGroup(
+            title = null,
+            modifier = Modifier.padding(bottom = 16.dp),
+            cardHorizontalPadding = 0.dp,
+            glass = true,
+        ) {
+            options.forEachIndexed { index, option ->
+                SettingsCard(
+                    position = optionCardPosition(index, options.size),
+                ) {
+                    val onRowClick = {
+                        if (!accepted) {
+                            accepted = true
+                            onSelect(option)
+                            dismissAnimated()
+                        }
+                    }
+                    if (action) {
+                        BasicComponent(title = option, onClick = onRowClick)
+                    } else {
+                        SettingsOptionRow(
+                            title = option,
+                            selected = option == selected,
+                            onClick = onRowClick,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun optionCardPosition(index: Int, size: Int): SettingsCardPosition = when {
+    size <= 1 -> SettingsCardPosition.SINGLE
+    index == 0 -> SettingsCardPosition.FIRST
+    index == size - 1 -> SettingsCardPosition.LAST
+    else -> SettingsCardPosition.MIDDLE
+}
+
 // 官方 DialogDefaults.MaxWidth=420dp。
 private val DialogMaxWidth = DialogDefaults.MaxWidth
 
@@ -556,7 +619,7 @@ private fun SheetSelfTitle(title: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp),
+            .padding(bottom = 4.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
@@ -833,20 +896,36 @@ private fun SheetRequestContent(state: SheetHostState, req: SheetRequest) {
     // 与容器/标题同主题，横竖、BOTTOM/CENTER/RIGHT 全覆盖。
     SheetThemed(req) {
     SheetRequestLocals(state, req) {
-        // weight 前提是宿主给有界高：BOTTOM 底抽屉封顶、
-        // RIGHT 面板 weight Box、CENTER Md3Dialog 面板
-        // heightIn 封顶 + content weight（面板本体不滚，
-        // 否则无限高把本列压成 0）。isScrollable=false
-        // 时本列同样吃有界剩余高，自带 Lazy/定高内容
-        // 在此封顶内布局。
         Column {
             if (req.isScrollable) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    content = req.content,
-                )
+                // 渐隐宿主统一（弹窗批3）：可滚时底渐隐提示，
+                // 终点取容器色，滚到底消失；调用点不再各自拼。
+                val scrollState = rememberScrollState()
+                val fadeColor = req.containerColor ?: when (req.variant) {
+                    SheetVariant.BOTTOM -> Md3BottomSheetDefaults.containerColor()
+                    SheetVariant.CENTER -> Md3DialogDefaults.containerColor()
+                    SheetVariant.RIGHT ->
+                        androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                }
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    Column(
+                        modifier = Modifier.verticalScroll(scrollState),
+                        content = req.content,
+                    )
+                    if (scrollState.canScrollForward) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(36.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, fadeColor),
+                                    ),
+                                ),
+                        )
+                    }
+                }
             } else {
                 Column(modifier = Modifier.weight(1f, fill = false), content = req.content)
             }

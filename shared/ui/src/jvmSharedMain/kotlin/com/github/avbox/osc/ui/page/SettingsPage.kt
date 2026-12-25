@@ -58,6 +58,12 @@ import com.github.avbox.osc.ui.components.settingsPageScroll
 import kotlinx.coroutines.delay
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.PlatformNavigator
 import com.github.avbox.osc.ui.platform.PlatformToast
@@ -574,6 +580,7 @@ private fun AboutPage(
     AppTopBarScaffold(
         topBarStartInset = navStart,
         largeTitle = stringResource(Res.string.settings_about),
+        inlineTitle = true,
         navigationIcon = {
             TopBarActionBox(
                 Md3Icons.Symbol.Back,
@@ -711,21 +718,35 @@ fun TextEditDialog(
     initialText: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    // 批4补全：label/键盘参数化、取消钮、自动聚焦、空禁用、
+    // Done 提交，与添加订阅标杆同语言。
+    label: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Uri,
 ) {
     var text by rememberSaveable { mutableStateOf(initialText) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     AVBoxAlertDialog(
         title = title,
         confirmText = stringResource(Res.string.common_confirm),
-        onConfirm = { onConfirm(text.trim()) },
+        confirmEnabled = text.isNotBlank(),
+        onConfirm = { if (text.isNotBlank()) onConfirm(text.trim()) },
+        dismissText = stringResource(Res.string.common_cancel),
+        onDismiss = onDismiss,
         onDismissRequest = onDismiss,
     ) {
-        // 对话框玻璃面用官方 TonalTextField（state 版，浮动标签），
-        // 不用已弃用 String 版 TextField。
         TonalTextField(
             state = rememberHoistedTextFieldState(text) { text = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
             lineLimits = TextFieldLineLimits.SingleLine,
-            label = stringResource(Res.string.dialog_api_url_hint),
+            label = label ?: stringResource(Res.string.dialog_api_url_hint),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                imeAction = ImeAction.Done,
+            ),
+            onKeyboardAction = KeyboardActionHandler {
+                if (text.isNotBlank()) onConfirm(text.trim())
+            },
         )
     }
 }

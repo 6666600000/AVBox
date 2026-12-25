@@ -61,6 +61,7 @@ fun AVBoxAlertDialog(
     dismissText: String? = null,
     onDismiss: (() -> Unit)? = null,
     confirmDestructive: Boolean = false,
+    confirmWarning: Boolean = false,
     confirmEnabled: Boolean = true,
     onDismissRequest: () -> Unit = { onDismiss?.invoke() },
     dismissible: Boolean = true,
@@ -98,6 +99,12 @@ fun AVBoxAlertDialog(
                     colors = if (confirmDestructive) {
                         ButtonDefaults.textButtonColors(
                             textColor = Md3Theme.colorScheme.error,
+                        )
+                    } else if (confirmWarning) {
+                        // 风险确认警告色（批4）：amber 不鼓励高风险，
+                        // 浅深同值在两档容器上均可读。
+                        ButtonDefaults.textButtonColors(
+                            textColor = Color(0xFFD97706),
                         )
                     } else {
                         ButtonDefaults.textButtonColors()

@@ -71,7 +71,7 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
-import com.github.avbox.osc.ui.components.SettingsSwitchRow
+import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.shared.ui.resources.*
 import java.util.ArrayList
@@ -84,6 +84,7 @@ import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.Slider
 import com.github.avbox.osc.ui.md3.Surface
+import com.github.avbox.osc.ui.md3.SmallTitle
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -674,7 +675,7 @@ private fun EpgBriefRow(label: String, time: String, title: String, emphasized: 
             text = label,
             style = Md3Theme.textStyles.labelMedium,
             color = if (emphasized) {
-                Md3Theme.colorScheme.primary
+                Md3Theme.colorScheme.onSecondaryContainer
             } else {
                 Md3Theme.colorScheme.onSurfaceVariantSummary
             },
@@ -813,7 +814,7 @@ private fun ChannelWallSection(
                         text = channel.channelNum.toString(),
                         style = Md3Theme.textStyles.labelMedium,
                         color = if (selected) {
-                            Md3Theme.colorScheme.primary
+                            Md3Theme.colorScheme.onSecondaryContainer
                         } else {
                             Md3Theme.colorScheme.onSurfaceVariantSummary
                         },
@@ -876,12 +877,8 @@ private fun EpgSheet(
             stringResource(Res.string.live_epg_of, channelNameStr)
         },
         // 不覆盖 containerColor，走官方画布色。高度内容
-        // 自适应：上限 0.9 屏高（同首页订阅抽屉先例），
-        // 节目少时收拢、不再固定 0.6 屏高留空。
+        // 自适应，宿主统一上限 0.82 屏高（弹窗批3）。
         isScrollable = false,
-        modifier = Modifier.heightIn(
-            max = (LocalConfiguration.current.screenHeightDp * 0.9f).dp,
-        ),
     ) {
         val dismissAnimated = LocalSheetDismiss.current
         val epgList = epg.epgList
@@ -998,54 +995,149 @@ private fun SettingsSheet(
         // 不覆盖 containerColor，走官方画布色。
         isScrollable = false,
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 16.dp),
-        ) {
-            settings.groups.forEach { group ->
-                item(key = "sg" + group.groupIndex) {
-                    SettingsGroup(
-                        cardHorizontalPadding = 0.dp,
-                        // 抽屉 insideMargin 12 + 标题内距 16 = 文字列 28。
-                        titleInsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        title = if (group.longPressDelete) {
-                            stringResource(Res.string.live_group_long_press_delete, group.title)
+        // B 分段 chip（2026-12-25 用户选）：线路/比例/解码/
+        // 超时短选项横排 chip（选中 secondaryContainer+勾，
+        // Md3Chip 分段 A 同语言），偏好开关紧凑行，多源/
+        // 配置切换长名保留列表行（配置长按删除标题提示）。
+        // 组卡圆角走 SettingsGroup 真源 r20；底渐隐提示可滚。
+        val listState = rememberLazyListState()
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
+            ) {
+                settings.groups.forEach { group ->
+                    item(key = "sg" + group.groupIndex) {
+                        if (group.groupIndex in 0..3) {
+                            LiveSettingsChipGroup(
+                                group = group,
+                                onItemClick = onItemClick,
+                            )
                         } else {
-                            group.title
-                        },
-                    ) {
-                        group.items.forEachIndexed { index, item ->
-                            val position = when {
-                                group.items.size == 1 -> SettingsCardPosition.SINGLE
-                                index == 0 -> SettingsCardPosition.FIRST
-                                index == group.items.size - 1 -> SettingsCardPosition.LAST
-                                else -> SettingsCardPosition.MIDDLE
-                            }
-                            // 不显式给色：走 SettingsGroup 官方卡面
-                            // surfaceContainer（白卡），旧
-                            // surfaceContainerHighest 深两档灰段退役。
-                            SettingsCard(position = position) {
-                                if (group.switchRow) {
-                                    SettingsSwitchRow(
-                                        title = item.title,
-                                        checked = item.checked,
-                                        onCheckedChange = { onItemClick(group.groupIndex, item.itemIndex) },
-                                    )
+                            SettingsGroup(
+                                cardHorizontalPadding = 0.dp,
+                                titleInsideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                title = if (group.longPressDelete) {
+                                    stringResource(Res.string.live_group_long_press_delete, group.title)
                                 } else {
-                                    SettingsOptionRow(
-                                        title = item.title,
-                                        selected = item.selected,
-                                        onClick = { onItemClick(group.groupIndex, item.itemIndex) },
-                                        onLongClick = if (group.groupIndex == LiveSettingsSnapshot.CONFIG_GROUP_INDEX && item.itemIndex > 0) {
-                                            { onItemLongClick(item.itemIndex - 1) }
+                                    group.title
+                                },
+                            ) {
+                                group.items.forEachIndexed { index, item ->
+                                    val position = when {
+                                        group.items.size == 1 -> SettingsCardPosition.SINGLE
+                                        index == 0 -> SettingsCardPosition.FIRST
+                                        index == group.items.size - 1 -> SettingsCardPosition.LAST
+                                        else -> SettingsCardPosition.MIDDLE
+                                    }
+                                    SettingsCard(position = position) {
+                                        if (group.switchRow) {
+                                            // 偏好开关紧凑行 48（原 56）：
+                                            // 整行点击切换，开关同真源色。
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(48.dp)
+                                                    .clickable {
+                                                        onItemClick(group.groupIndex, item.itemIndex)
+                                                    }
+                                                    .padding(horizontal = 16.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    text = item.title,
+                                                    style = Md3Theme.textStyles.bodyLarge,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = Md3Theme.colorScheme.onBackground,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                SettingsSwitch(
+                                                    checked = item.checked,
+                                                    onCheckedChange = {
+                                                        onItemClick(group.groupIndex, item.itemIndex)
+                                                    },
+                                                )
+                                            }
                                         } else {
-                                            null
-                                        },
-                                    )
+                                            SettingsOptionRow(
+                                                title = item.title,
+                                                selected = item.selected,
+                                                onClick = { onItemClick(group.groupIndex, item.itemIndex) },
+                                                onLongClick = if (group.groupIndex == LiveSettingsSnapshot.CONFIG_GROUP_INDEX && item.itemIndex > 0) {
+                                                    { onItemLongClick(item.itemIndex - 1) }
+                                                } else {
+                                                    null
+                                                },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
+                    }
+                }
+            }
+            if (listState.canScrollForward) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(36.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    // 终点取抽屉容器色（弹窗批3），
+                                    // 不再 background 显色带边。
+                                    com.github.avbox.osc.ui.md3host
+                                        .Md3BottomSheetDefaults.containerColor(),
+                                ),
+                            ),
+                        ),
+                )
+            }
+        }
+    }
+}
+
+/** 短选项 chip 组：标题 + 横排等宽胶囊 chip（2/3 列）。 */
+@Composable
+private fun LiveSettingsChipGroup(
+    group: LiveSettingsGroupUi,
+    onItemClick: (Int, Int) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SmallTitle(
+            text = group.title,
+            textColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
+            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        )
+        val columns = when {
+            group.items.size <= 2 -> 2
+            group.items.any { it.title.length > 8 } -> 2
+            else -> 3
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            group.items.chunked(columns).forEach { rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems.forEach { item ->
+                        Md3Chip(
+                            label = item.title,
+                            selected = item.selected,
+                            onClick = { onItemClick(group.groupIndex, item.itemIndex) },
+                            modifier = Modifier.weight(1f),
+                            capsule = true,
+                        )
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

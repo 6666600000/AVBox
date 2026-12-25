@@ -27,6 +27,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
@@ -73,7 +78,6 @@ import io.github.hlcaptain.symbols.material.rounded.vectors.Check
 import io.github.hlcaptain.symbols.material.rounded.vectors.ChevronRight
 import io.github.hlcaptain.symbols.material.rounded.vectors.UnfoldMore
 import kotlin.math.roundToInt
-import com.github.avbox.osc.ui.md3.Md3Theme
 
 /** 弹窗尺寸（MD3 menu：宽 224-280、高上限 416、安全边 12、
  * 底部预留 96 躲悬浮底栏）。 */
@@ -344,6 +348,7 @@ fun BoxScope.Md3MenuPopup(
             } else {
                 0.5f
             }.coerceIn(0f, 1f)
+            val menuScrollState = rememberScrollState()
             Column(
                 modifier = modifier
                     .offset {
@@ -395,7 +400,24 @@ fun BoxScope.Md3MenuPopup(
                     .pointerInput(Unit) {
                         detectTapGestures { /* 面板本体消费 */ }
                     }
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(menuScrollState)
+                    .drawWithContent {
+                        drawContent()
+                        // 渐隐宿主统一（弹窗批3）：菜单可滚时底
+                        // 渐隐，终点取容器色，滚到底消失。
+                        if (menuScrollState.canScrollForward) {
+                            val fadeH = 36.dp.toPx()
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color.Transparent, containerColor),
+                                    startY = size.height - fadeH,
+                                    endY = size.height,
+                                ),
+                                topLeft = Offset(0f, size.height - fadeH),
+                                size = Size(size.width, fadeH),
+                            )
+                        }
+                    }
                     .padding(if (grouped) PaddingValues(0.dp) else contentPadding),
                 verticalArrangement = Arrangement.spacedBy(
                     if (grouped) {
@@ -670,7 +692,10 @@ fun Md3DropdownPreference(
                     Text(
                         text = summary,
                         // 同 BasicComponent 摘要 13/18、最多 2 行（①②）。
-                        style = Md3Theme.textStyles.summary13,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                        ),
                         color = if (rowEnabled) {
                             summaryColor.summaryColor
                         } else {

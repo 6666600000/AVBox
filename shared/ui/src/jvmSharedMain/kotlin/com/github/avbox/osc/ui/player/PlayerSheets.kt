@@ -7,8 +7,8 @@ import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.components.OverlayRequest
 import com.github.avbox.osc.ui.components.SheetVariant
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -113,17 +114,13 @@ fun PlayerDialog(
     panelWidth: Dp = PlayerPanelWidth.Medium,
     content: @Composable () -> Unit,
 ) {
-    val rightPanel = rightInLandscape && screenOrientationLandscape()
     OverlayRequest(
         onDismissRequest = onDismiss,
-        // IME 单层避让：CENTER 由 Md3Dialog 面板
-        // windowInsetsPadding(ime) 承担，此处再叠
-        // imePadding 会双倍吃高；RIGHT 自创面板无 IME
-        // insets，保留 imePadding 抬内容。
-        modifier = if (rightPanel) Modifier.imePadding() else Modifier,
+        // 批4：删 imePadding 双重避让，宿主 insets 单层承接。
+        modifier = Modifier,
         // S4：横屏大面板靠屏幕右侧（自创容器，官方无右侧
         // 抽屉；行内官方组件），竖屏保持官方 Md3Dialog。
-        variant = if (rightPanel) {
+        variant = if (rightInLandscape && screenOrientationLandscape()) {
             SheetVariant.RIGHT
         } else {
             SheetVariant.CENTER
@@ -158,12 +155,8 @@ fun PlayerDialog(
     }
 }
 
-/**
- * 播放器面板容器（批 4 改名消歧：与 md3host 宿主内私有
- * SheetPanel 同名不同物；本件只钳宽 + 恒深主题，不绘表面）。
- */
 @Composable
-fun PlayerSheetPanel(
+fun SheetPanel(
     width: Dp,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -221,22 +214,11 @@ fun SheetButton(
     LaunchedEffect(pressed) { onPressChange?.invoke(pressed) }
     Button(
         onClick = onClick,
-        modifier = modifier
-            .then(
-                if (selected) {
-                    Modifier.border(
-                        1.5.dp,
-                        Md3Theme.colorScheme.primary,
-                        Md3Theme.shapes.large,
-                    )
-                } else {
-                    Modifier
-                },
-            )
-            .semantics { this.selected = selected },
+        // 选中收敛底+勾（弹窗批3）：删主色描边三重强调。
+        modifier = modifier.semantics { this.selected = selected },
         colors = colors,
         // A 深化：面板 chip/集数格圆角 16，选中 secondaryContainer
-        // + 主色描边 + 勾（同选集抽屉/线路弹窗选中语言）。
+        // + 勾（弹窗批3 收敛，同全站选中语言）。
         cornerRadius = 16.dp,
         minWidth = 48.dp,
         minHeight = 40.dp,
@@ -475,7 +457,7 @@ fun SheetLabelRow(label: String, content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-fun SheetButtonRow(
+fun SheetChipRow(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
@@ -524,6 +506,9 @@ fun SheetInput(
     hint: String,
     modifier: Modifier = Modifier,
     onSubmit: (() -> Unit)? = null,
+    // IME 参数化（批4）：搜索默认 Search，跳过时间传数字+Done。
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Search,
 ) {
     // 官方 Miuix TextField(state)：底 secondaryContainer、
     // 聚焦 2dp primary 边框、label 作 placeholder，不自组
@@ -540,7 +525,7 @@ fun SheetInput(
         useLabelAsPlaceholder = true,
         textStyle = Md3Theme.textStyles.bodyLarge
             .copy(color = Md3Theme.colorScheme.onSurface),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         onKeyboardAction = onSubmit?.let { submit ->
             KeyboardActionHandler { submit() }
         },
