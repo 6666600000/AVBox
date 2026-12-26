@@ -66,6 +66,11 @@ jobs:
           if [ "${{ github.ref }}" != "refs/heads/main" ]; then VERSION="$VERSION-dev"; DEV_FLAG="-PoneboxDev=true"; fi
           ./gradlew :app:assembleDebug -PoneboxBuild=${{ github.run_number }} -PavboxVersion=$VERSION $DEV_FLAG --max-workers=2 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
+      - name: Build benchmark APK (release-form, dev only)
+        if: github.ref != 'refs/heads/main'
+        run: |
+          ./gradlew :app:assembleBenchmark -PoneboxDev=true -PoneboxBuild=${{ github.run_number }} -PavboxVersion=1.4.${{ github.run_number }}-dev --max-workers=2 2>&1 | tee build-bench.log; exit ${PIPESTATUS[0]}
+
       - name: Upload build log
         continue-on-error: true
         if: always()
@@ -88,7 +93,8 @@ jobs:
               --notes-file UPDATE_NOTES.md
           else
             cp app/build/outputs/apk/debug/*.apk "OneBox-$VERSION-dev.apk"
-            gh release create "onebox-dev-${{ github.run_number }}" "OneBox-$VERSION-dev.apk" \
+            cp app/build/outputs/apk/benchmark/*.apk "OneBox-$VERSION-dev-bench.apk"
+            gh release create "onebox-dev-${{ github.run_number }}" "OneBox-$VERSION-dev.apk" "OneBox-$VERSION-dev-bench.apk" \
               --title "OneBox $VERSION-dev" \
               --prerelease \
               --notes-file UPDATE_NOTES.md
