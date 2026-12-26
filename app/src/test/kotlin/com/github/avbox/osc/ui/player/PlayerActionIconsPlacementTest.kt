@@ -252,6 +252,72 @@ class PlayerActionIconsPlacementTest {
         rule.onNodeWithText("Line", useUnmergedTree = true).assertExists()
     }
 
+    // A+3：横屏运输簇左下同行（上集/−10/暂停/+10/下集），
+    // 电量/时间挂底栏倍速旁（去百分比只显时间）。
+    @Test
+    @Config(qualifiers = "w1280dp-h840dp-land-xxhdpi")
+    fun landscapeBottomBarTransportClusterAndSysInfo() {
+        val state = visibleChromeState().apply {
+            updateBatteryPercent(21)
+            updateSysTime("20:44")
+        }
+        rule.setContent {
+            Box(Modifier.fillMaxSize()) {
+                PlayerBottomBar(state, NoopPlacementActions())
+            }
+        }
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        val prevX = rule.onNodeWithContentDescription("Previous episode", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center.x
+        val backX = rule.onNodeWithContentDescription("Back 10 seconds", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center.x
+        val playX = rule.onNodeWithTag(TOOL_PLAY_PAUSE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center.x
+        val fwdX = rule.onNodeWithContentDescription("Forward 10 seconds", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center.x
+        val nextX = rule.onNodeWithContentDescription("Next episode", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center.x
+        assertTrue(
+            "运输簇顺序上集<−10<暂停<+10<下集: $prevX<$backX<$playX<$fwdX<$nextX",
+            prevX < backX && backX < playX && playX < fwdX && fwdX < nextX,
+        )
+        rule.onNodeWithTag(BOTTOM_SYS_INFO_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("20:44", useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("21%", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    // A+3：竖屏 360dp 运输簇+右组拆两行不溢出，弹幕入口保留。
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xxhdpi")
+    fun portraitBottomBarTransportClusterFitsWidth() {
+        val state = visibleChromeState().apply {
+            updateBatteryPercent(21)
+            updateSysTime("20:44")
+        }
+        rule.setContent {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .testTag("root"),
+            ) {
+                PlayerBottomBar(state, NoopPlacementActions())
+            }
+        }
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        val width = rule.onNodeWithTag("root").fetchSemanticsNode().size.width.toFloat()
+        val playBounds = rule.onNodeWithTag(TOOL_PLAY_PAUSE_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val sysBounds = rule.onNodeWithTag(BOTTOM_SYS_INFO_TAG, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("暂停钮须完整落在屏内: $playBounds / 屏宽=$width",
+            playBounds.left >= 0f && playBounds.right <= width)
+        assertTrue("电量时间须完整落在屏内: $sysBounds / 屏宽=$width",
+            sysBounds.left >= 0f && sysBounds.right <= width)
+        rule.onNodeWithContentDescription("Danmaku", useUnmergedTree = true).assertExists()
+    }
+
     private fun castLabel(): String = rule.activity.getString(R.string.common_cast)
 
     private fun videoLabel(): String = rule.activity.getString(R.string.player_menu_video_track)

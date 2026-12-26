@@ -276,9 +276,9 @@ private fun BoxScope.SideButton(
 ) {
     val sideAlpha = playerSideAlpha(visible)
     val sideScale = playerSideScale(visible)
-    // 触控面扩到官方 >=40dp 档：box 放大、offset 向边缘回收
-    // 一半差值，图标中心与视觉位置不变。
-    val touchSize = maxOf(iconSize, 40.dp)
+    // 触控面扩到官方 48dp 档（修复批第 11 项，原 40）：
+    // box 放大、offset 向边缘回收一半差值，图标中心不变。
+    val touchSize = maxOf(iconSize, 48.dp)
     val touchOffset = (touchSize - iconSize) / 2
     Box(
         modifier = Modifier
@@ -296,10 +296,10 @@ private fun BoxScope.SideButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Image(
-            painter = painterResource(iconRes),
+        ShadowedPlayerIcon(
+            iconRes = iconRes,
             contentDescription = if (visible) contentDescription else null,
-            modifier = Modifier.size(iconSize),
+            size = iconSize,
         )
     }
 }

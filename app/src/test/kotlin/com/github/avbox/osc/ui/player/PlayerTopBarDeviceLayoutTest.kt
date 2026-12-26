@@ -101,14 +101,19 @@ class PlayerTopBarDeviceLayoutTest {
         val title = rule.onNodeWithTag(TOP_BAR_TITLE_TAG).fetchSemanticsNode().boundsInRoot
         val meta = rule.onNodeWithTag(TOP_BAR_META_TAG).fetchSemanticsNode().boundsInRoot
         val actions = rule.onNodeWithTag(TOP_BAR_ACTIONS_TAG).fetchSemanticsNode().boundsInRoot
-        val sysInfo = rule.onNodeWithTag(TOP_BAR_SYS_INFO_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue(
             "右侧图标必须与标题同中心线, 图标中心=${actions.center.y} 标题中心=${title.center.y}",
             kotlin.math.abs(actions.center.y - title.center.y) <= 2f,
         )
+        // A+3：电量/时间移底栏，顶栏不再显；摘要标题下左对齐，
+        // 关闭钮中心对标题行（修复批第 2/7 项）。
         assertTrue(
-            "时间/电量必须与分辨率行同中心线, 系统信息中心=${sysInfo.center.y} 分辨率中心=${meta.center.y}",
-            kotlin.math.abs(sysInfo.center.y - meta.center.y) <= 2f,
+            "摘要必须与标题左对齐, 摘要左=${meta.left} 标题左=${title.left}",
+            kotlin.math.abs(meta.left - title.left) <= 2f,
+        )
+        assertTrue(
+            "关闭钮必须与标题同中心线, 关闭中心=$backCenter 标题中心=${title.center.y}",
+            kotlin.math.abs(backCenter - title.center.y) <= 2f,
         )
     }
 }

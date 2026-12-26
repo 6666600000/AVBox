@@ -1,6 +1,5 @@
 package com.github.avbox.osc.ui.player
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,21 +36,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.PlayerActions
 import com.github.avbox.osc.player.state.PlayerUiState
-import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
+import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.platform.screenWidthDp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val PreviewTopPadding = 4.dp
 
 private val FullscreenTopPadding = 12.dp
-
-private val TopBarSysInfoMinHeight = 16.dp
-
-private val TopBarBatteryIconSize = 16.dp
 
 private const val TopBarTitleLineHeight = 34f
 
@@ -161,11 +155,26 @@ private fun RowScope.PlayerActionIconButton(
                 style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-        } else {
-            Image(
-                painter = painterResource(iconSet.iconRes(icon)),
+        } else if (iconSet == PlayerIconSet.Default &&
+            (icon == PlayerIcon.Audio || icon == PlayerIcon.Video)
+        ) {
+            // 修复批第 6 项：默认集音轨/视频轨换 audiotrack/
+            // movie 同族功能字形（库直接引用），替文档式图标；
+            // 用户自选线性集保留各自字形（例外口径不变）。
+            ShadowedPlayerSymbol(
+                symbol = if (icon == PlayerIcon.Audio) {
+                    Md3Icons.Symbol.Audiotrack
+                } else {
+                    Md3Icons.Symbol.Movie
+                },
                 contentDescription = contentDescription,
-                modifier = Modifier.size(iconSize),
+                size = iconSize,
+            )
+        } else {
+            ShadowedPlayerIcon(
+                iconRes = iconSet.iconRes(icon),
+                contentDescription = contentDescription,
+                size = iconSize,
             )
         }
     }
@@ -181,19 +190,12 @@ const val TOP_BAR_META_TAG = "playerTopBarMeta"
 
 const val TOP_BAR_ACTIONS_TAG = "playerTopBarActions"
 
-const val TOP_BAR_SYS_INFO_TAG = "playerTopBarSysInfo"
-
 @Composable
 fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean = true) {
     val showActionsInTopBar = screenOrientationLandscape()
     val rightVisible = state.topRightVisible && !state.previewMode
     val edge = playerEdgePadding()
     val topPad = if (state.previewMode) PreviewTopPadding else FullscreenTopPadding
-    val batteryIconSize = if (platformSmallestWidthDp() >= 600) {
-        playerDim(PlayerDims.VS_24)
-    } else {
-        TopBarBatteryIconSize
-    }
     val density = LocalDensity.current
     val topInset = if (screenWidthDp() >= 600) {
         WindowInsets.displayCutout
@@ -210,17 +212,9 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
     val titleLineHeight = playerDim(TopBarTitleLineHeight * density.fontScale)
     val metaLineHeight = playerDim(TopBarMetaLineHeight * density.fontScale)
     val actionBoxHeight = maxOf(48.dp, playerDim(PlayerDims.VS_60))
-    val sysInfoTextHeight = if (state.batteryPercent in 0..100 || state.sysTime.isNotBlank()) {
-        playerDim(22f * density.fontScale)
-    } else {
-        0.dp
-    }
-    val sysInfoBatteryHeight = if (state.batteryPercent in 0..100) batteryIconSize else 0.dp
-    val sysInfoHeight = maxOf(TopBarSysInfoMinHeight, sysInfoTextHeight, sysInfoBatteryHeight)
-    // 右侧仍保留「图标行 + 系统信息行」的原始布局高度，只用 offset 把两行中心
-    // 分别对到标题行与分辨率行，避免顶栏总高度和图标触控区发生变化。
+    // 电量/时间已移底栏倍速旁（A+3 第 3 案），顶栏只剩
+    // 标题/摘要 + 六动作；动作行中心对标题行。
     val actionOffsetY = titleLineHeight / 2 - actionBoxHeight / 2
-    val sysInfoOffsetY = titleLineHeight + metaLineHeight / 2 - actionBoxHeight - sysInfoHeight / 2
     Box(
         Modifier
             .fillMaxWidth()
@@ -254,19 +248,22 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                     verticalAlignment = Alignment.Top,
                 ) {
                     if (state.topLeftVisible) {
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.Top) {
+                        val closeBox = maxOf(48.dp, playerDim(PlayerDims.VS_50))
                         Box(
                             Modifier
-                                .size(maxOf(48.dp, playerDim(PlayerDims.VS_50)))
+                                // 修复批第 7 项：关闭钮中心对标题行
+                                // 中心（原对两行列居中卡中间）。
+                                .offset(y = (titleLineHeight - closeBox) / 2)
+                                .size(closeBox)
                                 .playerPressEffect(onTap = { actions.onBackClicked() }),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Image(
-                                painter = painterResource(LocalPlayerIconSet.current.iconRes(PlayerIcon.Close)),
+                            ShadowedPlayerIcon(
+                                iconRes = LocalPlayerIconSet.current.iconRes(PlayerIcon.Close),
                                 contentDescription = stringResource(Res.string.common_back),
-                                modifier = Modifier
-                                    .size(playerDim(PlayerDims.VS_40))
-                                    .testTag(TOP_BAR_BACK_TAG),
+                                size = playerDim(PlayerDims.VS_40),
+                                modifier = Modifier.testTag(TOP_BAR_BACK_TAG),
                             )
                         }
                         Column(
@@ -289,7 +286,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 Text(
                                     text = titleLine,
                                     color = Color.White,
-                                    style = playerTextStyle(PlayerDims.TS_26).copy(fontWeight = FontWeight.Medium),
+                                    style = playerTextStyle(PlayerDims.TS_26).copy(fontWeight = FontWeight.Bold),
                                     lineHeight = playerTextSize(TopBarTitleLineHeight),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -313,15 +310,16 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 if (sizeLine.isNotBlank()) {
                                     Text(
                                         text = sizeLine,
-                                        color = Color.White.copy(alpha = 0.72f),
+                                        color = Color.White.copy(alpha = 0.85f),
                                         style = playerTextStyle(PlayerDims.TS_18).copy(fontWeight = FontWeight.Medium),
                                         lineHeight = playerTextSize(TopBarMetaLineHeight),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .testTag(TOP_BAR_META_TAG),
+                                        // 修复批第 2/3 项：摘要标题下
+                                        // 左对齐（原居中悬空），alpha
+                                        // 0.85 落渐变最深处可读。
+                                        textAlign = TextAlign.Start,
+                                        modifier = Modifier.testTag(TOP_BAR_META_TAG),
                                     )
                                 }
                             }
@@ -341,37 +339,6 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 showCast = showCast,
                             )
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .offset(y = if (showActionsInTopBar) sysInfoOffsetY else 0.dp)
-                                .height(sysInfoHeight)
-                                .testTag(TOP_BAR_SYS_INFO_TAG),
-                        ) {
-                            if (state.batteryPercent in 0..100) {
-                                Text(
-                                    text = "${state.batteryPercent}%",
-                                    color = Color.White,
-                                    style = playerTextStyle(PlayerDims.TS_18).copy(fontWeight = FontWeight.Medium),
-                                    lineHeight = playerTextSize(TopBarMetaLineHeight),
-                                    maxLines = 1,
-                                )
-                                Image(
-                                    painter = painterResource(batteryIcon(state)),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .padding(start = 4.dp, end = playerDim(PlayerDims.VS_10))
-                                        .size(batteryIconSize),
-                                )
-                            }
-                            Text(
-                                text = state.sysTime,
-                                color = Color.White,
-                                style = playerTextStyle(PlayerDims.TS_18).copy(fontWeight = FontWeight.Medium),
-                                lineHeight = playerTextSize(TopBarMetaLineHeight),
-                                maxLines = 1,
-                            )
-                        }
                     }
                 }
             }
@@ -379,7 +346,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
     }
 }
 
-private fun batteryIcon(state: PlayerUiState): DrawableResource = when {
+internal fun batteryIcon(state: PlayerUiState): DrawableResource = when {
     state.batteryCharging -> Res.drawable.ic_battery_charging
     state.batteryPercent <= 16 -> Res.drawable.ic_battery_1
     state.batteryPercent <= 33 -> Res.drawable.ic_battery_2

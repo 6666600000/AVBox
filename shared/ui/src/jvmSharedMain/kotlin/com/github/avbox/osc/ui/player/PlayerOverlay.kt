@@ -51,7 +51,6 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
-import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
@@ -60,7 +59,6 @@ import com.github.avbox.osc.ui.md3host.TonalDefaults
 import com.github.avbox.osc.ui.md3host.EdgeStrokes
 import com.github.avbox.osc.ui.md3host.TonalShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -122,81 +120,10 @@ fun PlayerOverlay(
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
         }
-        // 中央簇（纯规范版批 6 屏 18）：replay10 + 异形大
-        // 播放/暂停钮（84dp inverseSurface 面 + primary 图标，
-        // 视频面恒深字口径）+ forward10，间距 44；上/下集
-        // 移底栏工具行。横竖全屏控制层可见时出现，预览/
-        // 内嵌/锁定不加；点按走既有 actions，不改手势语义。
-        if (state.controlsVisible && !state.previewMode &&
-            !state.inlineMode && !state.locked
-        ) {
-            val playing = state.playbackActive
-            val cookieScale = androidx.compose.animation.core.animateFloatAsState(
-                targetValue = 1f,
-                animationSpec = com.github.avbox.osc.ui.components.motionSpatialSpec(),
-                label = "centerCookieScale",
-            ).value
-            Row(
-                modifier = Modifier.align(Alignment.Center),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(44.dp),
-            ) {
-                Box(
-                    Modifier
-                        .size(56.dp)
-                        .playerPressEffect(onTap = { actions.onSeekRelative(-10_000L) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(
-                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Replay10),
-                        ),
-                        contentDescription = stringResource(Res.string.player_seek_back),
-                        modifier = Modifier.size(34.dp),
-                    )
-                }
-                CookieBadge(
-                    size = 84.dp,
-                    containerColor = Md3Theme.colorScheme.inverseSurface,
-                    modifier = Modifier
-                        .scale(cookieScale)
-                        .semantics { role = Role.Button },
-                    onClick = actions::onPlayPauseClicked,
-                    contentDescription = stringResource(
-                        if (playing) Res.string.common_pause else Res.string.common_play,
-                    ),
-                ) {
-                    Image(
-                        painter = painterResource(
-                            LocalPlayerIconSet.current.iconRes(
-                                if (playing) PlayerIcon.Pause else PlayerIcon.Play,
-                            ),
-                        ),
-                        contentDescription = stringResource(
-                            if (playing) Res.string.common_pause else Res.string.common_play,
-                        ),
-                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                            Md3Theme.colorScheme.primary,
-                        ),
-                        modifier = Modifier.size(44.dp),
-                    )
-                }
-                Box(
-                    Modifier
-                        .size(56.dp)
-                        .playerPressEffect(onTap = { actions.onSeekRelative(10_000L) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(
-                        painter = painterResource(
-                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Forward10),
-                        ),
-                        contentDescription = stringResource(Res.string.player_seek_forward),
-                        modifier = Modifier.size(34.dp),
-                    )
-                }
-            }
-        }
+        // A+3（2026-12-26 用户选定）：中央簇删除，运输簇
+        // 移底栏左下（PlayerBottomBar TransportCluster），
+        // 屏幕中央完全空出。双击/单击手势走 videoGestureLayer
+        // 不变，中央无控件遮挡后手势区反而完整。
         var dismissedSkipKey by remember { mutableStateOf<String?>(null) }
         state.introSkip.activeKind?.let { kind ->
             val segment = state.introSkip.segments.firstOrNull { it.kind == kind }

@@ -16,7 +16,20 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.md3.Symbol
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3host.Md3Motion
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 
 class PlayerPressState {
 
@@ -96,4 +109,55 @@ private fun playerPressScaleValue(pressed: Boolean): Float {
         label = "playerPressScale",
     )
     return scale.value
+}
+
+/**
+ * 视频面白图标阴影保护（播放器修复批第 5 项）：同字形黑影
+ * 副本下偏 1dp 垫底，亮色画面上边缘不发虚。影子副本不带
+ * contentDescription，语义仍只有正身一份。
+ */
+@Composable
+fun ShadowedPlayerIcon(
+    iconRes: DrawableResource,
+    contentDescription: String?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.55f)),
+            modifier = Modifier.size(size).offset(y = 1.dp),
+        )
+        Image(
+            painter = painterResource(iconRes),
+            contentDescription = contentDescription,
+            modifier = Modifier.size(size),
+        )
+    }
+}
+
+/** 库字形版阴影保护（音轨/视频轨 audiotrack/movie）。 */
+@Composable
+fun ShadowedPlayerSymbol(
+    symbol: VariableSymbol,
+    contentDescription: String?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Symbol(
+            symbol = symbol,
+            contentDescription = null,
+            tint = Color.Black.copy(alpha = 0.55f),
+            modifier = Modifier.size(size).offset(y = 1.dp),
+        )
+        Symbol(
+            symbol = symbol,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(size),
+        )
+    }
 }

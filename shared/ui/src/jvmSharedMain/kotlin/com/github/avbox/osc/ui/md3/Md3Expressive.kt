@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -68,6 +69,7 @@ fun CookieBadge(
     size: Dp,
     containerColor: Color,
     modifier: Modifier = Modifier,
+    shadowElevation: Dp = 0.dp,
     onClick: (() -> Unit)? = null,
     contentDescription: String? = null,
     content: @Composable () -> Unit,
@@ -77,6 +79,9 @@ fun CookieBadge(
         modifier = modifier
             .width(size)
             .height(size)
+            // 播放器修复批：cookie 落影（mockup drop-shadow），
+            // 默认 0 不影响评分章等存量调用。
+            .shadow(shadowElevation, CookieShape, clip = false)
             .clip(CookieShape)
             .background(containerColor)
             .then(

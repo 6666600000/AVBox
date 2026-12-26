@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.hlcaptain.symbols.material.Icons
 import io.github.hlcaptain.symbols.material.rounded.vectors.AddCircle
+import io.github.hlcaptain.symbols.material.rounded.vectors.Audiotrack
 import io.github.hlcaptain.symbols.material.rounded.vectors.Add
 import io.github.hlcaptain.symbols.material.rounded.vectors.ArrowBack
 import io.github.hlcaptain.symbols.material.rounded.vectors.Article
@@ -242,6 +243,9 @@ object Md3Icons {
         val More = VariableSymbol("More") { Icons.Rounded.Filled.MoreHoriz }
         val MoreVert = VariableSymbol("MoreVert") { Icons.Rounded.Filled.MoreVert }
         val Movie = VariableSymbol("Movie", SymbolCategory.Content) { Icons.Rounded.Filled.Movie }
+        // 播放器修复批：音轨换 audiotrack 与视频轨 movie 同族
+        // 功能字形（jar 内 getAudiotrack 已核），替文档式图标。
+        val Audiotrack = VariableSymbol("Audiotrack", SymbolCategory.Content) { Icons.Rounded.Filled.Audiotrack }
         val NoContent = VariableSymbol("NoContent", SymbolCategory.Content) { Icons.Rounded.Filled.Inbox }
         val NotesFill = VariableSymbol("NotesFill", SymbolCategory.Content) { Icons.Rounded.Filled.Description }
         val Ok = VariableSymbol("Ok") { Icons.Rounded.Filled.Check }

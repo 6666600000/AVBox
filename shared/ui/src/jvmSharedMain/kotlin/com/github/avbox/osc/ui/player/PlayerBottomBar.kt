@@ -118,8 +118,9 @@ fun PlayerBottomBar(
     } else {
         8.dp
     }
+    Box(modifier.fillMaxWidth()) {
     Column(
-        modifier
+        Modifier
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
@@ -130,28 +131,6 @@ fun PlayerBottomBar(
             )
             .padding(start = edge, end = edge, top = 8.dp, bottom = bottomPad)
     ) {
-        if (!state.previewMode && !state.inlineMode) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp)
-            ) {
-                if (state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank()) {
-                    PlayerInfoPill(modifier = Modifier.align(Alignment.CenterEnd)) {
-                        Text(
-                            text = state.netSpeedTopRight,
-                            color = seekOnSurface,
-                            style = playerTextStyle(PlayerDims.TS_20).copy(
-                                fontWeight = FontWeight.Medium,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-        }
-
         // 竖屏顶栏不显六动作（PlayerTopBar 横屏才显），
         // 弹幕/字幕等入口由底栏此图标行承接（第39条保
         // 入口）；横屏此行不显，顶栏六动作承接。
@@ -277,7 +256,33 @@ fun PlayerBottomBar(
             }
         }
     }
+    // 修复批第 4 项：网速 pill 绝对定位浮底栏右上（seek
+    // 右上），不占布局行，无网速时底栏不跳动。
+    if (!state.previewMode && !state.inlineMode &&
+        state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank()
+    ) {
+        PlayerInfoPill(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = -edge, y = (-40).dp),
+        ) {
+            Text(
+                text = state.netSpeedTopRight,
+                color = seekOnSurface,
+                style = playerTextStyle(PlayerDims.TS_20).copy(
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum",
+                ),
+                maxLines = 1,
+            )
+        }
+    }
+    }
 }
+
+const val BOTTOM_SYS_INFO_TAG = "playerBottomSysInfo"
+
+const val TOOL_PLAY_PAUSE_TAG = "playerToolPlayPause"
 
 @Composable
 private fun PlayerActionRow(
@@ -285,33 +290,111 @@ private fun PlayerActionRow(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    // 底栏工具行定版（第39条+第40条）：左=上集/下集图标，
-    // 右=选集/线路/参数/倍速/全屏。横屏删弹幕/字幕文字钮
-    // （顶栏六动作保留承接）、横屏全屏隐藏全屏钮（本行
-    // 仅全屏播放器渲染，预览/内嵌小窗不显本行，横屏即
-    // 全屏态，小窗线路入口在 seek 行）；竖屏保留全屏钮，
-    // 弹幕/字幕入口在上方底栏图标行（顶栏竖屏不显动作），
-    // 工具行不重复文字钮。本底栏只点播 PlayContainer 渲染，
-    // 直播走 ComposeLiveController 独立控制层不共用本行，
-    // 故线路钮天然只点播出现（直播换源走第22条顶栏）。
-    // 竖屏宽度（360dp 标准机）：边距 32 + 上下集 44×2 +
-    // 三文字钮（文案约 25 + 内距 6×2）×3 + 倍速只显数值
-    // （约 30 + 内距 12）+ 全屏 44 ≈ 321dp，不溢出；
-    // 横屏内距 12、倍速带「倍速」前缀、触控盒 56 不变。
+    // 底栏工具行定版（A+3，2026-12-26 用户选定，替第39/40
+    // 条左组形态）：中央簇删除，左组一排上集/−10/暂停/+10/
+    // 下集（cookie 56 微凸出行高 48、深蓝图标+落影，屏幕
+    // 中央完全空出）；右组选集/线路/参数/倍速，电量图标+
+    // 时间弱化挂倍速旁（去百分比、72% 白，顶栏不再显）。
+    // 横屏删弹幕/字幕文字钮（顶栏六动作承接）、横屏隐藏
+    // 全屏钮；竖屏弹幕/字幕入口在上方底栏图标行（第39条
+    // 口径不变）。本底栏只点播渲染，直播独立控制层不共用，
+    // 线路钮天然只点播出现。
+    // 竖屏 360dp 一行放不下运输簇+右组，拆两行：行1 运输
+    // 簇+全屏，行2 选集/线路/参数/倍速（只数值）+电量时间；
+    // 运输钮盒 40、cookie 48（触控 48），行2 文字钮内距 6，
+    // 总宽约 208+40 / 111+42+64 + 边距 32 < 360 不溢出。
     val landscape = screenOrientationLandscape()
-    val box = if (landscape) 56.dp else 44.dp
-    val iconSize = if (landscape) 26.dp else 24.dp
-    val textPadding = if (landscape) 12.dp else 6.dp
-    Row(
-        modifier.fillMaxWidth().testTag(TOOL_ROW_TAG),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    if (landscape) {
+        Row(
+            modifier.fillMaxWidth().testTag(TOOL_ROW_TAG),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TransportCluster(state, actions, box = 48.dp, iconSize = 26.dp, cookieSize = 56.dp)
+            Spacer(Modifier.weight(1f))
+            ToolTextGroup(state, actions, box = 48.dp, textPadding = 12.dp, compactSpeed = false)
+            BottomSysInfo(state, endPadding = 11.dp)
+        }
+    } else {
+        Column(modifier.fillMaxWidth().testTag(TOOL_ROW_TAG)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TransportCluster(state, actions, box = 40.dp, iconSize = 22.dp, cookieSize = 48.dp)
+                Spacer(Modifier.weight(1f))
+                TransportButton(
+                    icon = PlayerIcon.Fullscreen,
+                    contentDescription = stringResource(Res.string.player_fullscreen),
+                    box = 48.dp,
+                    iconSize = 24.dp,
+                    onClick = actions::onFullscreenClicked,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ToolTextGroup(state, actions, box = 48.dp, textPadding = 6.dp, compactSpeed = true)
+                Spacer(Modifier.weight(1f))
+                BottomSysInfo(state, endPadding = 6.dp)
+            }
+        }
+    }
+}
+
+/** 左下运输簇：上集/−10/暂停 cookie/+10/下集一排。 */
+@Composable
+private fun TransportCluster(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    box: Dp,
+    iconSize: Dp,
+    cookieSize: Dp,
+) {
+    val playing = state.playbackActive
+    Row(verticalAlignment = Alignment.CenterVertically) {
         TransportButton(
             icon = PlayerIcon.Prev,
             contentDescription = stringResource(Res.string.player_prev_episode),
             box = box,
             iconSize = iconSize,
             onClick = actions::onPreClicked,
+        )
+        TransportButton(
+            icon = PlayerIcon.Replay10,
+            contentDescription = stringResource(Res.string.player_seek_back),
+            box = box,
+            iconSize = iconSize,
+            onClick = { actions.onSeekRelative(-10_000L) },
+        )
+        CookieBadge(
+            size = cookieSize,
+            containerColor = Md3Theme.colorScheme.inverseSurface,
+            shadowElevation = 8.dp,
+            modifier = Modifier
+                .padding(horizontal = 2.dp)
+                .testTag(TOOL_PLAY_PAUSE_TAG),
+            onClick = actions::onPlayPauseClicked,
+            contentDescription = stringResource(
+                if (playing) Res.string.common_pause else Res.string.common_play,
+            ),
+        ) {
+            Image(
+                painter = painterResource(
+                    LocalPlayerIconSet.current.iconRes(
+                        if (playing) PlayerIcon.Pause else PlayerIcon.Play,
+                    ),
+                ),
+                contentDescription = stringResource(
+                    if (playing) Res.string.common_pause else Res.string.common_play,
+                ),
+                // 修复批第 1 项：inverseSurface 浅底配
+                // inversePrimary 深蓝图标（原 primary 浅蓝
+                // 对比度 1.33:1 几乎看不见）。
+                colorFilter = ColorFilter.tint(Md3Theme.colorScheme.inversePrimary),
+                modifier = Modifier.size(cookieSize * 0.54f),
+            )
+        }
+        TransportButton(
+            icon = PlayerIcon.Forward10,
+            contentDescription = stringResource(Res.string.player_seek_forward),
+            box = box,
+            iconSize = iconSize,
+            onClick = { actions.onSeekRelative(10_000L) },
         )
         TransportButton(
             icon = PlayerIcon.Next,
@@ -321,40 +404,79 @@ private fun PlayerActionRow(
             testTag = TOOL_NEXT_TAG,
             onClick = actions::onNextClicked,
         )
-        Spacer(Modifier.weight(1f))
-        val textBox = if (landscape) box else 48.dp
+    }
+}
+
+/** 右组文字钮：选集/线路/参数/倍速（顺序第 40 条定版）。 */
+@Composable
+private fun ToolTextGroup(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    box: Dp,
+    textPadding: Dp,
+    compactSpeed: Boolean,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         PlayerTextToolButton(
             text = stringResource(Res.string.detail_episodes),
-            box = textBox,
+            box = box,
             horizontalPadding = textPadding,
             onClick = actions::onEpisodeClicked,
         )
         PlayerTextToolButton(
             text = stringResource(Res.string.detail_line),
-            box = textBox,
+            box = box,
             horizontalPadding = textPadding,
             onClick = actions::onSourceClicked,
         )
         PlayerTextToolButton(
             text = stringResource(Res.string.player_text_params),
-            box = textBox,
+            box = box,
             horizontalPadding = textPadding,
             onClick = actions::onParamsClicked,
         )
         SpeedButton(
             state = state,
             actions = actions,
-            box = textBox,
+            box = box,
             horizontalPadding = textPadding,
-            compactLabel = !landscape,
+            compactLabel = compactSpeed,
         )
-        if (!landscape) {
-            TransportButton(
-                icon = PlayerIcon.Fullscreen,
-                contentDescription = stringResource(Res.string.player_fullscreen),
-                box = box,
-                iconSize = iconSize,
-                onClick = actions::onFullscreenClicked,
+    }
+}
+
+/**
+ * 电量/时间（A+3 第 3 案）：倍速旁弱化，只电量图标+时间、
+ * 去百分比、72% 白。endPadding 与左组首图标光学边距对齐
+ * （修复批第 10 项）。
+ */
+@Composable
+private fun BottomSysInfo(state: PlayerUiState, endPadding: Dp) {
+    if (state.batteryPercent !in 0..100 && state.sysTime.isBlank()) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(start = 14.dp, end = endPadding)
+            .testTag(BOTTOM_SYS_INFO_TAG),
+    ) {
+        if (state.batteryPercent in 0..100) {
+            Image(
+                painter = painterResource(batteryIcon(state)),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(Color.White.copy(alpha = 0.72f)),
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        if (state.sysTime.isNotBlank()) {
+            Text(
+                text = state.sysTime,
+                color = Color.White.copy(alpha = 0.72f),
+                style = playerTextStyle(PlayerDims.TS_18).copy(
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum",
+                ),
+                maxLines = 1,
+                modifier = Modifier.padding(start = 4.dp),
             )
         }
     }
@@ -417,10 +539,10 @@ private fun TransportButton(
                 style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-        } else Image(
-            painter = painterResource(iconSet.iconRes(icon)),
+        } else ShadowedPlayerIcon(
+            iconRes = iconSet.iconRes(icon),
             contentDescription = contentDescription,
-            modifier = Modifier.size(iconSize),
+            size = iconSize,
         )
     }
 }
@@ -587,9 +709,10 @@ private fun PlayerSeekRow(
     // 松手随直径回落淡出。旧实现算了半径却从未绘制（死变量）。
     val thumbNormalDp = playerDim(SEEK_THUMB_DIM)
     val thumbActiveDp = playerDim(SEEK_THUMB_ACTIVE_DIM)
-    // 竖 pill thumb：高 24 拖动 32（批 6 E3），宽 4。
+    // 竖 pill thumb：高 16 拖动 24（修复批第 9 项，原
+    // 24/32 相对波浪轨过大抢眼），宽 4。
     val thumbDiameterDp = animateFloatAsState(
-        targetValue = if (thumbActive) 32f else 24f,
+        targetValue = if (thumbActive) 24f else 16f,
         animationSpec = motionFastSpatialSpec<Float>(),
         label = "seekThumbDiameter",
     ).value
@@ -725,14 +848,14 @@ private fun PlayerSeekRow(
         val centerY = size.height / 2
         val corner = androidx.compose.ui.geometry.CornerRadius(trackHeight / 2, trackHeight / 2)
         drawRoundRect(
-            color = seekOnSurface.copy(alpha = 0.3f),
+            color = seekOnSurface.copy(alpha = 0.25f),
             topLeft = Offset(0f, centerY - trackHeight / 2),
             size = androidx.compose.ui.geometry.Size(size.width, trackHeight),
             cornerRadius = corner,
         )
         if (buffered > 0f) {
             drawRoundRect(
-                color = seekOnSurface.copy(alpha = 0.4f),
+                color = seekOnSurface.copy(alpha = 0.55f),
                 topLeft = Offset(0f, centerY - trackHeight / 2),
                 size = androidx.compose.ui.geometry.Size(
                     size.width * (buffered / SEEK_MAX), trackHeight,
@@ -785,7 +908,7 @@ private fun PlayerSeekRow(
                 style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
             )
         }
-        // 竖 pill thumb 4×24（拖动 32），固定中线不跟波浪。
+        // 竖 pill thumb 4×16（拖动 24），固定中线不跟波浪。
         val thumbWidthPx = 4.dp.toPx()
         val thumbHeightPx = thumbDiameterDp.dp.toPx()
         val thumbCenterX = progressX
