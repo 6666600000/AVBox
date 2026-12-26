@@ -137,7 +137,10 @@ fun HeroSpotlight(
                     year = video.year,
                     sourceKey = video.sourceKey,
                     tmdbCacheOnly = true,
-                    alignment = BiasAlignment(0f, -0.30f),
+                    // 矮横幅裁竖版海报只露约三成纵向，
+                    // 偏上取景保人脸/标题字主体（-0.55
+                    // 露出约 14%–45% 纵向带）。
+                    alignment = BiasAlignment(0f, -0.55f),
                     altName = video.en,
                     onImage = { image ->
                         val pic = video.pic
@@ -159,17 +162,27 @@ fun HeroSpotlight(
                             // ⑤ scrim 0.55→黑 80%：亮海报下
                             // caption 白字更稳，上半更透。
                             Brush.verticalGradient(
-                                0.55f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.80f),
+                                0.30f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.78f),
                             ),
                         ),
                 )
             }
         }
-        // cookie 播放钮 48dp 右下卡内，点按同卡片进详情。
+        // 更新状态 pill 左上（设计稿 .pill：黑 42% 底、
+        // 11sp、top14/left16）；文案用源备注原样，
+        // 无更新状态字段不硬造「今日更新」。
+        HeroUpdatePill(
+            video = current,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(start = 16.dp, top = 14.dp),
+        )
+        // cookie 播放钮 56dp 白底右下（设计稿 .cookie），
+        // 点按同卡片进详情。
         CookieBadge(
-            size = 48.dp,
-            containerColor = Md3Theme.colorScheme.primary,
+            size = 56.dp,
+            containerColor = Color.White,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp),
@@ -178,15 +191,15 @@ fun HeroSpotlight(
             Icon(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
                 contentDescription = null,
-                tint = Md3Theme.colorScheme.onPrimary,
-                modifier = Modifier.size(20.dp),
+                tint = Md3Theme.colorScheme.primary,
+                modifier = Modifier.size(28.dp),
             )
         }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 76.dp, bottom = 16.dp),
+                .padding(start = 20.dp, end = 88.dp, bottom = 18.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
@@ -198,6 +211,32 @@ fun HeroSpotlight(
             selected = pagerState.currentPage % count,
         )
     }
+    }
+}
+
+// 更新状态提取：源备注短串含集/期/完结才算更新状态
+// （i18n: keep 源备注更新状态提取），其余备注不进 Hero。
+private fun heroUpdateStatus(video: Movie.Video): String? =
+    video.note?.trim()?.takeIf { note ->
+        note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结")) // i18n: keep(源备注更新状态提取)
+    }
+
+@Composable
+private fun HeroUpdatePill(video: Movie.Video, modifier: Modifier = Modifier) {
+    val updateStatus = heroUpdateStatus(video) ?: return
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.42f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = updateStatus,
+            style = Md3Theme.textStyles.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = Color.White,
+            maxLines = 1,
+        )
     }
 }
 
@@ -215,8 +254,9 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     val logo = logoPath
     if (!logo.isNullOrEmpty()) {
         var logoAspect by remember(logo) { mutableStateOf(3f) }
-        val logoWidth = kotlin.math.sqrt(200f * 56f * logoAspect).coerceIn(128f, 220f)
-        val logoHeight = (logoWidth / logoAspect).coerceIn(32f, 56f)
+        // 矮横幅内标题艺术字压到 40 高内，不与左上 pill 抢位。
+        val logoWidth = kotlin.math.sqrt(160f * 40f * logoAspect).coerceIn(112f, 176f)
+        val logoHeight = (logoWidth / logoAspect).coerceIn(28f, 40f)
         AsyncImage(
             model = TmdbImages.logoUrl(logo),
             contentDescription = video.name,
@@ -234,80 +274,30 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = Md3Theme.textStyles.headlineMedium.copy(fontWeight = FontWeight.Bold), // 强调标题（系统字体加粗，偏差 D-字体）
+            // 设计稿大标题 32/850 = headlineLarge 32 加粗。
+            style = Md3Theme.textStyles.headlineLarge.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
-    // C 案：简介一行 + 更新状态 pill/元信息行，评分不再显示。
-    // 字段有啥显啥、空整项隐藏（首页接口 des/type/area 可能为空）。
-    val description = remember(video.des) {
-        video.des.orEmpty()
-            .replace(Regex("<[^>]+>"), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
-    }
-    if (description.isNotEmpty()) {
-        Text(
-            text = description,
-            style = Md3Theme.textStyles.summary13,
-            color = Color.White.copy(alpha = 0.75f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-    }
-    val updateStatus = video.note?.trim()?.takeIf { note ->
-        note.length <= 12 && (note.contains("集") || note.contains("期") || note.contains("完结")) // i18n: keep(源备注更新状态提取)
-    }
-    val meta = listOfNotNull(
-        video.year.takeIf { it > 0 }?.toString(),
+    // 副标题（设计稿 .ps 12.5）：类型 · 年份 · 地区，
+    // 字段有啥显啥、空整行隐藏；画质/总集数无现成字段
+    // 不硬造，更新集数在左上 pill。
+    val subtitle = listOfNotNull(
         video.type?.trim()?.takeIf { it.isNotEmpty() },
+        video.year.takeIf { it > 0 }?.toString(),
         video.area?.trim()?.takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
-    // meta 行恒预留 26 高：字段全空时 logo 形态回退标题
-    // 文字，不再只剩 logo、左下整行缺失左右失衡。
-    run {
-        Row(
-            modifier = Modifier.padding(top = 8.dp).height(26.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!updateStatus.isNullOrEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .height(26.dp)
-                        .clip(CircleShape)
-                        .background(Md3Theme.colorScheme.primary)
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = updateStatus,
-                        style = Md3Theme.textStyles.bodySmall.copy(fontWeight = FontWeight.Bold),
-                        color = Md3Theme.colorScheme.onPrimary,
-                        maxLines = 1,
-                    )
-                }
-            }
-            val metaText = meta.ifEmpty {
-                if (!logo.isNullOrEmpty() && updateStatus.isNullOrEmpty()) {
-                    video.name.orEmpty()
-                } else {
-                    ""
-                }
-            }
-            if (metaText.isNotEmpty()) {
-                Text(
-                    text = metaText,
-                    style = Md3Theme.textStyles.bodySmall,
-                    color = Color.White.copy(alpha = 0.78f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
+    if (subtitle.isNotEmpty()) {
+        Text(
+            text = subtitle,
+            style = Md3Theme.textStyles.summary13.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White.copy(alpha = 0.90f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 

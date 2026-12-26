@@ -819,7 +819,8 @@ private fun GroupChipsRow(
                 onSelectGroupFilter(groups[index - 1].groupIndex)
             }
         },
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+        scrollable = true,
     )
 }
 

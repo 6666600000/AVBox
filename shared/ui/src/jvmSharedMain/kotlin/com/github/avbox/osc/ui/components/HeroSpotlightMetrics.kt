@@ -3,10 +3,14 @@ package com.github.avbox.osc.ui.components
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-// hero B 案加长（2026-12-24 用户选定）：0.49 屏高，393×852dp
-// 机型约 417dp。竖版海报（2:3）进卡可见量由约 54% 提到约 78%，
-// 裁剪仍横向居中、纵向偏上 35%（BiasAlignment(0,-0.30)）。
-private const val HERO_SPOTLIGHT_HEIGHT_RATIO = 0.49f
+// Hero 矮横幅（2026-12-26 用户实机后定）：设计稿
+// home-continue-category-compare-v1 .hero height:154
+// （cookie 播放钮版，现行合同）；纯规范稿屏 05 为 196
+// 但含已被第 5 条裁掉的继续播放+详情双钮，取 154。
+// 此前 0.49 屏高（钳制 240–480）是旧分支 hero B 案
+// 遗留，436dp 把分类连接组挤出首屏，整段删除。
+// 固定高度不随屏高变：横屏/宽窗同为矮横幅，不多占屏。
+private val HeroSpotlightHeight = 154.dp
 
 val HeroSpotlightFadeStops = arrayOf(
     0.45f to 0f,
@@ -18,12 +22,4 @@ val HeroSpotlightFadeStops = arrayOf(
     1f to 1f,
 )
 
-// 钳制 240–480dp：下限与加长前一致，横屏/小屏（屏高约 400dp）
-// 仍取 240dp 不多占屏；上限防平板长屏 hero 过高挤掉分区露出。
-private val HeroSpotlightMinHeight = 240.dp
-
-private val HeroSpotlightMaxHeight = 480.dp
-
-fun heroSpotlightHeight(screenHeightDp: Int): Dp =
-    (screenHeightDp * HERO_SPOTLIGHT_HEIGHT_RATIO).dp
-        .coerceIn(HeroSpotlightMinHeight, HeroSpotlightMaxHeight)
+fun heroSpotlightHeight(screenHeightDp: Int): Dp = HeroSpotlightHeight

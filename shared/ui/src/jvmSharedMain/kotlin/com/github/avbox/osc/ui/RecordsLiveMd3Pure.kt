@@ -1,12 +1,17 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -24,17 +29,24 @@ import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.md3.toImageVector
+import kotlinx.coroutines.launch
 
 /**
  * 直播/EPG/记录/收藏/追更纯规范官方组件隔离文件
@@ -152,8 +164,15 @@ data class ConnectedSegmentOption(
 /**
  * 连接按钮组（设计稿 bgroup）：官方 ButtonGroup +
  * ToggleButton，首/中/尾 connected shapes，选中胶囊
- * 变宽与溢出菜单由官方组件承担。选项多于可容纳数时
- * 溢出进菜单（直播频道组名长/组多同口径）。
+ * 变宽与溢出菜单由官方组件承担。
+ *
+ * scrollable=true（首页分类/直播分组，段数随站点变）：
+ * 设计稿 5 段等宽成立，实机 8 段等宽每段约 44dp，
+ * 分类名全截成「…」（2026-12-26 实机）。改横向滚动
+ * + 段宽按内容（最小 64dp、选中最小 88dp 变宽实心），
+ * 名字完整不截断；官方 ButtonGroup 非懒加载且等宽，
+ * 滚动形态用 ToggleButton 自组（同选集连接组口径）。
+ * 记录/设置段数固定少，保持等宽填满。
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -162,8 +181,13 @@ fun ConnectedSegmentGroup(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    scrollable: Boolean = false,
 ) {
     if (options.isEmpty()) return
+    if (scrollable) {
+        ScrollableConnectedSegmentGroup(options, selectedIndex, onSelect, modifier)
+        return
+    }
     ButtonGroup(
         overflowIndicator = { menuState ->
             ButtonGroupDefaults.OverflowIndicator(menuState)
@@ -182,16 +206,7 @@ fun ConnectedSegmentGroup(
                             if (checked) onSelect(index)
                         },
                         modifier = Modifier.weight(1f),
-                        shapes = when {
-                            options.size == 1 ->
-                                ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            index == 0 ->
-                                ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            index == options.lastIndex ->
-                                ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else ->
-                                ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
+                        shapes = connectedShapes(index, options.size),
                         icon = option.icon?.let { symbol ->
                             {
                                 Icon(
@@ -215,6 +230,73 @@ fun ConnectedSegmentGroup(
                     )
                 },
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun connectedShapes(index: Int, count: Int) = when {
+    count == 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+    index == count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ScrollableConnectedSegmentGroup(
+    options: List<ConnectedSegmentOption>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val itemOffsets = remember(options.size) { IntArray(options.size) }
+    // 选中段滚进可视区（点选后变宽、外部切换同理）。
+    LaunchedEffect(selectedIndex, options.size) {
+        val target = itemOffsets.getOrNull(selectedIndex) ?: return@LaunchedEffect
+        if (target > 0) {
+            scope.launch { scrollState.animateScrollTo((target - 16).coerceAtLeast(0)) }
+        }
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+            .padding(end = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(
+            ButtonGroupDefaults.ConnectedSpaceBetween,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEachIndexed { index, option ->
+            val selected = selectedIndex == index
+            ToggleButton(
+                checked = selected,
+                onCheckedChange = { checked ->
+                    if (checked) onSelect(index)
+                },
+                modifier = Modifier
+                    .onGloballyPositioned { coordinates ->
+                        itemOffsets[index] = coordinates.positionInParent().x.toInt()
+                    }
+                    .animateContentSize(animationSpec = motionSpatialSpec())
+                    .widthIn(min = if (selected) 88.dp else 64.dp),
+                shapes = connectedShapes(index, options.size),
+                icon = option.icon?.let { symbol ->
+                    {
+                        Icon(
+                            imageVector = symbol.toImageVector(),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
+            ) {
+                Text(option.label, maxLines = 1, softWrap = false)
+            }
         }
     }
 }

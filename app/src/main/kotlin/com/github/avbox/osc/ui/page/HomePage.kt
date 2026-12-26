@@ -1008,9 +1008,9 @@ private fun HomeCategoryChips(
         },
         modifier = modifier.padding(
             start = Md3Spacing.pageMargin,
-            end = Md3Spacing.pageMargin,
             top = Md3Spacing.lg,
         ),
+        scrollable = true,
     )
 }
 
