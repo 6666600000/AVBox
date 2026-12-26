@@ -26,11 +26,10 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 
 /**
- * 搜索输入体（全规范批 5 G12）：MD3 SearchBar 形态——高 48
- * （A48 登记偏离 MD3 56，真源 SearchBarDefaults）、
- * 全胶囊、surfaceContainer（① 与首页栏/底栏同档）、
- * leading 22 图标、占位 15
- * （真 48 自组 InputField，文字居中不裁），无第二实心提交钮（cookie 提交钮
+ * 搜索输入体（纯规范版批 2 屏 05/14）：官方 MD3
+ * SearchBar 形态——高 56（真源 SearchBarDefaults）、
+ * 全胶囊、surfaceContainerHigh、leading 24 图标、
+ * 占位 bodyLarge，无第二实心提交钮（cookie 提交钮
  * 已清除，提交走键盘 IME action）；清除钮 48 触控。
  * 主搜索传 [onCancel] 时展开态右侧标准 TextButton「取消」
  * （48 触控、labelLarge、primary 文字+state layer），展开
@@ -139,10 +138,8 @@ private fun SearchInputField(
         onExpandedChange = onExpandedChange,
         label = hint,
         leadingIcon = leadingIcon,
-        // SearchBar A48 高 + surfaceContainer（①⑫ 灰面收口）。
-        // InputField 自组真 48 居中，exact height 与内部恒高一致，
-        // 不再钳原生 min 56 件（占位/输入文字上下裁切）。
-        color = colors.surfaceContainer,
+        // 官方 SearchBar 56 高 + surfaceContainerHigh 容器。
+        color = colors.surfaceContainerHigh,
         modifier = modifier.height(SearchBarDefaults.InputFieldMinHeight),
         trailingIcon = {
             Row(

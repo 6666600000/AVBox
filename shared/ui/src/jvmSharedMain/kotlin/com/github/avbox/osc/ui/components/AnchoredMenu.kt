@@ -6,16 +6,16 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -89,8 +89,6 @@ fun AnchoredMenu(
     // 留间隙，上开菜单（如倍速锚点在钮顶）传 -8.dp 对称留间隙。
     anchorOffset: Dp = 8.dp,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    // 分组模式透传 Md3MenuPopup：content 放 Md3MenuGroup 多组。
-    grouped: Boolean = false,
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -130,7 +128,6 @@ fun AnchoredMenu(
                     anchorBounds = bounds,
                     sizing = sizing,
                     horizontalAlignment = horizontalAlignment,
-                    grouped = grouped,
                     themeWrapper = themeWrapper,
                     content = content,
                 ),
@@ -163,8 +160,7 @@ fun AnchoredMenu(
                         anchorBounds = anchorBounds.translate(0f, anchorOffsetPx),
                         sizing = sizing,
                         horizontalAlignment = horizontalAlignment,
-                        grouped = grouped,
-                        themeWrapper = themeWrapper,
+                            themeWrapper = themeWrapper,
                         content = content,
                     ),
                 )
@@ -190,7 +186,6 @@ class MenuRequest(
     val anchorBounds: Rect,
     val sizing: Md3MenuSizing,
     val horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    val grouped: Boolean = false,
     val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
 )
@@ -221,7 +216,6 @@ fun BoxScope.MenuOverlay(request: MenuRequest, backEnabled: Boolean = request.sh
                 ),
                 cornerRadius = Md3MenuDefaults.CornerRadius,
                 horizontalAlignment = request.horizontalAlignment,
-                grouped = request.grouped,
                 // 内容 lambda 在根 popupHost 组合，注册位 wrapper
                 // 的 CompositionLocal 不随行（同 BottomSheet
                 // SheetThemed 双包）：内容再包一层，行色与

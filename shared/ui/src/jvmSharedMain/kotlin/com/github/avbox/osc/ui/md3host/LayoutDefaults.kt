@@ -23,7 +23,8 @@ object BottomSheetDefaults {
     fun dragHandleColor(): Color =
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
 
-    val cornerRadius: Dp = 28.dp
+    // 底抽屉顶圆角 extraLargeIncreased 32（屏 25）。
+    val cornerRadius: Dp = 32.dp
     val maxWidth: Dp = 640.dp
     val outsideMargin: DpSize = DpSize(0.dp, 0.dp)
     val insideMargin: DpSize = DpSize(24.dp, 0.dp)
@@ -50,7 +51,7 @@ object DialogDefaults {
 
     val MaxWidth: Dp = 560.dp
     val MinWidth: Dp = 280.dp
-    val CornerRadius: Dp = 28.dp
+    val CornerRadius: Dp = 32.dp
     val outsideMargin: DpSize = DpSize(24.dp, 24.dp)
     val insideMargin: DpSize = DpSize(24.dp, 24.dp)
 }

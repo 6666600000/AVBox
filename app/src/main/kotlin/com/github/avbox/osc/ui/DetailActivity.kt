@@ -203,6 +203,16 @@ class DetailActivity : BaseActivity(), PageHost {
         if (vm.vodInfo != null) vm.showEpisodeSheet()
     }
 
+    override fun showSourceSheet() {
+        if (vm.vodInfo != null) vm.showPlayerSourceSheet()
+    }
+
+    override fun cancelSourceSwitch() {
+        vm.cancelPlayerSourceSwitch()
+    }
+
+    override fun onPlaybackTerminalError(): Boolean = vm.onPlayerSwitchTerminalError()
+
     fun playCurrent() {
         val container = ensurePlayContainer()
         container.cancelCastWait()

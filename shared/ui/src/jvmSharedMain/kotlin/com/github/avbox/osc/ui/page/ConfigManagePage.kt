@@ -61,12 +61,12 @@ import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.PlatformToast
+import com.github.avbox.osc.ui.configSyncRelativeText
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Checkbox
-import com.github.avbox.osc.ui.md3.RadioButton
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.TabRowWithContour
@@ -214,7 +214,7 @@ fun ConfigManageScreen(
                                 )
                             }
                             TopBarActionBox(
-                                icon = Md3Icons.Symbol.AddCircle,
+                                icon = Md3Icons.Symbol.Add,
                                 contentDescription = if (isVod) {
                                     stringResource(Res.string.config_add_subscribe)
                                 } else {
@@ -357,6 +357,7 @@ fun ConfigManageScreen(
                             val segmentCount = ordered.size + if (vodMode) 0 else 1
                             val segmentIndex = index + if (vodMode) 0 else 1
                             SubscribeCard(
+                                index = index,
                                 position = when {
                                     segmentCount <= 1 -> SettingsCardPosition.SINGLE
                                     segmentIndex == 0 -> SettingsCardPosition.FIRST
@@ -371,6 +372,22 @@ fun ConfigManageScreen(
                                         fadeOutSpec = motionEffectsSpec(),
                                     ),
                                 item = item,
+                                // 摘要选A（第9条）：点播行有同步记录显
+                                // 「N 个站点 · 同步时间」，从未同步回落
+                                // URL；直播行无站点数口径恒显 URL。
+                                subtitle = if (vodMode) {
+                                    state.syncMeta[item.url]?.let { meta ->
+                                        stringResource(
+                                            Res.string.config_sites_count,
+                                            meta.siteCount,
+                                        ) + " · " + configSyncRelativeText(
+                                            meta.syncAtMs,
+                                            System.currentTimeMillis(),
+                                        )
+                                    } ?: item.url
+                                } else {
+                                    item.url
+                                },
                                 active = inUse,
                                 disabled = item.url in state.disabledUrls,
                                 manageMode = state.manageMode,
@@ -621,8 +638,10 @@ private fun FollowVodCard(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SubscribeCard(
+    index: Int,
     position: SettingsCardPosition,
     item: SubscribeSource,
+    subtitle: String,
     active: Boolean,
     disabled: Boolean,
     manageMode: Boolean,
@@ -631,9 +650,12 @@ private fun SubscribeCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    // 整行选中底（设置27条㉒）：管理多选选中 / 非管理在用
-    // 整段 secondaryContainer（同 SettingsOptionRow 选中档），
-    // 不只靠勾选钮。拼卡段首/末圆角、接缝外延同 SettingsCard。
+    // 配置行（纯规范版批 2 屏 07 + 第9条选A）：dns 图标
+    // 容器（42、medium 圆角、primary/secondary/tertiary
+    // container 三色轮换）、名称 + 摘要（站点数·同步
+    // 时间，未同步回落 URL）、当前 check_circle primary、
+    // 其余 chevron；管理多选保留 Checkbox。整行选中底
+    // secondaryContainer。
     val highlighted = if (manageMode) selected else active
     val scheme = Md3Theme.colorScheme
     val disabledTagText = stringResource(Res.string.config_source_disabled_tag)
@@ -657,6 +679,25 @@ private fun SubscribeCard(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val (iconContainer, iconContent) = when (index % 3) {
+                1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
+                2 -> scheme.tertiaryContainer to scheme.onTertiaryContainer
+                else -> scheme.primaryContainer to scheme.onPrimaryContainer
+            }
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(iconContainer, Md3Theme.shapes.medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Wlan),
+                    contentDescription = null,
+                    tint = iconContent,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -682,8 +723,8 @@ private fun SubscribeCard(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = item.url,
-                    style = Md3Theme.textStyles.bodyMedium,
+                    text = subtitle,
+                    style = Md3Theme.textStyles.summary13,
                     color = if (highlighted && !disabled) {
                         scheme.onSecondaryContainer
                     } else {
@@ -694,18 +735,31 @@ private fun SubscribeCard(
                 )
             }
             Spacer(Modifier.width(16.dp))
-            // 在用=Radio 单选、管理多选=Checkbox，纯呈现；
-            // 点击/长按全在整行（见上单交互节点）。
+            // 当前=check_circle primary、其余 chevron
+            // （屏 07）；管理多选=Checkbox 纯呈现，点击/
+            // 长按全在整行（见上单交互节点）。
             if (manageMode) {
                 Checkbox(
                     state = if (selected) ToggleableState.On else ToggleableState.Off,
                     onClick = null,
                 )
+            } else if (active) {
+                Icon(
+                    painter = rememberSymbolPainter(
+                        Md3Icons.Symbol.CheckCircle,
+                    ),
+                    contentDescription = null,
+                    tint = scheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
             } else {
-                RadioButton(
-                    selected = active,
-                    onClick = null,
-                    enabled = !disabled || active,
+                Icon(
+                    painter = rememberSymbolPainter(
+                        Md3Icons.Symbol.ChevronForward,
+                    ),
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

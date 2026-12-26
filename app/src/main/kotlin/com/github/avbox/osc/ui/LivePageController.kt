@@ -600,7 +600,7 @@ internal class LivePageController(
                 loadChannelGroupDataAndPlay(groupIndex, target.second)
             }
         } else {
-            PlatformToast.show(activity.getString(R.string.live_wrong_password))
+            PlatformToast.showError(activity.getString(R.string.live_wrong_password))
         }
     }
 
@@ -774,6 +774,17 @@ internal class LivePageController(
                 vm.updatePasswordDialogTarget(null)
                 vm.pendingSourceIndex = 0
             },
+            // 顶栏换源（第 22 条）：开弹窗前刷新配置
+            // 列表，点选复用设置组 6 切换链（页内切换
+            // +重载频道，当前播放中断重连同存量口径）。
+            onOpenConfigMenu = {
+                ApiConfig.get().refreshLiveApiHistoryItems()
+                vm.refreshLiveConfigs()
+            },
+            onSwitchLiveConfig = { position ->
+                clickSettingItem(LiveSettingsSnapshot.CONFIG_GROUP_INDEX, position)
+            },
+            onOpenConfigManage = { ConfigManageActivity.start(activity) },
         ),
         player = LivePlayerActions(
             videoView = { kernelView },

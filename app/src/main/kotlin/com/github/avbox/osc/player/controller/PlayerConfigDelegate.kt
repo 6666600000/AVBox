@@ -13,6 +13,7 @@ import com.github.avbox.osc.player.state.PictureParamsState
 import com.github.avbox.osc.player.state.SelectDialogState
 import com.github.avbox.osc.player.thirdparty.PlayerCatalog
 import com.github.avbox.osc.util.AppLog
+import com.github.avbox.osc.util.PlaybackSpeed
 import com.github.avbox.osc.util.PlayerUtils
 import com.github.avbox.osc.player.PlayerTextFormat
 import kotlinx.coroutines.flow.Flow
@@ -54,7 +55,8 @@ internal class PlayerConfigDelegate(private val host: VideoPlayerController) {
         }
     }
 
-    private val speedOptions = floatArrayOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f)
+    // 档位单源 PlaybackSpeed（第33条），与底栏/默认倍速设置共用。
+    private val speedOptions = PlaybackSpeed.OPTIONS
 
     private fun speedIndex(value: Float): Int {
         val idx = speedOptions.indexOfFirst { it == value }

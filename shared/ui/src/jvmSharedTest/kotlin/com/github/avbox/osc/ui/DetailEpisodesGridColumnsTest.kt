@@ -83,3 +83,26 @@ class DetailEpisodesGridColumnsTest {
         assertTrue(textBudget >= widestAllowedName * FontMetricsTolerance)
     }
 }
+
+class EpisodeStillsVisibleTest {
+
+    private fun ep(still: String) =
+        com.github.avbox.osc.bean.TmdbEpisode(name = "集", stillPath = still)
+
+    @Test
+    fun tmdbModeWithAnyStill_showsCards() {
+        assertTrue(episodeStillsVisible(true, listOf(ep(""), ep("/a.jpg"))))
+    }
+
+    @Test
+    fun noStills_fallsBackToConnectedGroup() {
+        assertTrue(!episodeStillsVisible(true, listOf(ep(""), ep("  "))))
+        assertTrue(!episodeStillsVisible(true, emptyList()))
+        assertTrue(!episodeStillsVisible(true, null))
+    }
+
+    @Test
+    fun originalMode_neverShowsCards() {
+        assertTrue(!episodeStillsVisible(false, listOf(ep("/a.jpg"))))
+    }
+}

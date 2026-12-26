@@ -76,6 +76,43 @@ object EpisodeMatcher {
         return Math.max(0, Math.min(fallbackIndex, targetList.size - 1))
     }
 
+    /**
+     * 严格同集对齐（第 40 条播放器内换源）：按集名/集号在目标
+     * 列表找同一集，找不到返回 -1（调用方报错不切换），不做
+     * [sameEpisodeIndex] 的序号钳制兜底——钳到邻集会播错集。
+     * 例外：当前与目标都是单集（电影）直接对齐；当前集名无
+     * 集号可对（名称不相等也不包含）时按序号对齐，序号越界
+     * 即缺集返回 -1。当前多集而目标只有单集视为缺集。
+     */
+    @JvmStatic
+    fun strictSameEpisodeIndex(
+        currentSeries: VodInfo.VodSeries?,
+        currentIndex: Int,
+        currentCount: Int,
+        targetList: List<VodInfo.VodSeries>?,
+    ): Int {
+        if (targetList.isNullOrEmpty()) return -1
+        if (targetList.size == 1) return if (currentCount <= 1) 0 else -1
+        if (currentSeries == null || currentSeries.name.isNullOrBlank()) {
+            return currentIndex.takeIf { it in targetList.indices } ?: -1
+        }
+        val currentEpisode = extractEpisodeNumber(currentSeries.name)
+        var matchedIndex = -1
+        var bestScore = 0
+        for (i in targetList.indices) {
+            val score = episodeMatchScore(currentSeries.name, currentEpisode, targetList[i].name)
+            if (score > bestScore) {
+                bestScore = score
+                matchedIndex = i
+            }
+        }
+        if (matchedIndex >= 0) return matchedIndex
+        if (currentEpisode < 0) {
+            return currentIndex.takeIf { it in targetList.indices } ?: -1
+        }
+        return -1
+    }
+
     @JvmStatic
     fun episodeMatchScore(currentName: String?, currentEpisode: Int, targetName: String?): Int {
         if (currentName.isNullOrBlank() || targetName.isNullOrBlank()) {

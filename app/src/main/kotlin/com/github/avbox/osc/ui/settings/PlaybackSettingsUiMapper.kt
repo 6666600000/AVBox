@@ -22,6 +22,7 @@ internal fun PlaybackSettingsSnapshot.toUi(): PlaybackSettingsUi = PlaybackSetti
     autoSkipIntro = autoSkipIntro,
     autoSkipOutro = autoSkipOutro,
     hlsAdblock = hlsAdblock,
+    defaultSpeed = defaultSpeed,
 )
 
 internal fun playbackSettingsActions(): PlaybackSettingsActions = PlaybackSettingsActions(
@@ -48,4 +49,5 @@ internal fun playbackSettingsActions(): PlaybackSettingsActions = PlaybackSettin
     setAutoSkipIntro = PlaybackSettingsStore::setAutoSkipIntro,
     setAutoSkipOutro = PlaybackSettingsStore::setAutoSkipOutro,
     setHlsAdblock = PlaybackSettingsStore::setHlsAdblock,
+    setDefaultSpeed = PlaybackSettingsStore::setDefaultSpeed,
 )

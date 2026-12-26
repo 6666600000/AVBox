@@ -23,12 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,6 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LiveChannelGroup
 import com.github.avbox.osc.player.core.PlayState
+import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LoadStateBox
@@ -72,7 +70,14 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionRow
 import com.github.avbox.osc.ui.components.SettingsSwitch
+import com.github.avbox.osc.ui.ConnectedSegmentGroup
+import com.github.avbox.osc.ui.ConnectedSegmentOption
+import com.github.avbox.osc.ui.GroupRowChevron
+import com.github.avbox.osc.ui.GroupRowIconContainer
+import com.github.avbox.osc.ui.GroupRowPlayCircle
+import com.github.avbox.osc.ui.SegmentedGroupRow
 import com.github.avbox.osc.ui.components.Md3Chip
+import com.github.avbox.osc.ui.md3.WavyProgressIndicator
 import com.github.avbox.shared.ui.resources.*
 import java.util.ArrayList
 import java.util.Date
@@ -92,8 +97,12 @@ import com.github.avbox.osc.ui.components.tonalBar
 import com.github.avbox.osc.ui.player.PlayerDarkTheme
 import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
 import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.toImageVector
+import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
+import com.github.avbox.osc.ui.md3host.Md3MenuDivider
+import com.github.avbox.osc.ui.md3host.Md3MenuItem
+import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
-import com.github.avbox.osc.ui.md3.BasicComponent
 import com.github.avbox.osc.ui.md3host.TonalIconButton
 
 @Composable
@@ -106,12 +115,12 @@ internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
     ) {
         when (state.frame.pageState) {
             PageState.LOADING -> Column(modifier = Modifier.fillMaxSize()) {
-                LiveHeader(subtitle = stringResource(Res.string.live_loading_channels))
+                LiveHeader(state, actions, subtitle = stringResource(Res.string.live_loading_channels))
                 RowListSkeleton(modifier = Modifier.fillMaxSize())
             }
 
             PageState.EMPTY -> Column(modifier = Modifier.fillMaxSize()) {
-                LiveHeader(subtitle = stringResource(Res.string.live_no_channels))
+                LiveHeader(state, actions, subtitle = stringResource(Res.string.live_no_channels))
                 LoadStateBox(
                 state = LoadState.Empty,
                 emptyText = stringResource(Res.string.live_empty_channels),
@@ -184,8 +193,7 @@ private fun LivePasswordDialog(
         onDismissRequest = onDismiss,
     ) {
         val dismissThen = LocalSheetDismissThen.current
-        // 第四批统一：对话框玻璃面官方 TonalTextField
-        // （state 版，同配置添加对话框）；掩码走官方
+        // 对话框输入走 TonalTextField（state 版）；掩码走
         // outputTransformation 等长圆点，真值不变。
         TonalTextField(
             state = rememberHoistedTextFieldState(password) { password = it },
@@ -208,28 +216,104 @@ private fun LivePasswordDialog(
 }
 
 @Composable
-private fun LiveHeader(subtitle: String) {
+private fun LiveHeader(
+    state: LivePlayUiState,
+    actions: LivePlayActions,
+    subtitle: String,
+) {
     // WmBox 适配版：标题 28 与全站统一（headlineMedium），
     // 计数右置同行，不再 Display 大标题+副标题占高。
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.common_live),
-            style = Md3Theme.textStyles.headlineMedium,
-            color = Md3Theme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = subtitle,
-            style = Md3Theme.textStyles.bodyMedium,
-            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 1,
-        )
+    // 第 22 条：计数后加 swap_horiz 换源钮（40dp），点开
+    // 锚定弹窗列直播配置（复用首页配置 AnchoredMenu
+    // 形态），点选页内切换+重载频道；不做频道搜索。
+    // 加载/空态同顶栏（空态正需换源），全屏不显顶栏。
+    var showConfigMenu by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.common_live),
+                style = Md3Theme.textStyles.headlineMedium,
+                color = Md3Theme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = subtitle,
+                style = Md3Theme.textStyles.bodyMedium,
+                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                maxLines = 1,
+            )
+            IconButton(
+                onClick = {
+                    actions.page.onOpenConfigMenu()
+                    showConfigMenu = true
+                },
+                minWidth = 40.dp,
+                minHeight = 40.dp,
+                cornerRadius = 20.dp,
+            ) {
+                Icon(
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Replace),
+                    contentDescription = stringResource(Res.string.live_switch_config),
+                    tint = Md3Theme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        // 配置小弹窗锚点：贴顶栏右下（同首页配置弹窗）。
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
+                AnchoredMenu(
+                    expanded = showConfigMenu,
+                    onDismissRequest = { showConfigMenu = false },
+                    sizing = Md3MenuSizing(),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Column(modifier = Modifier.widthIn(max = 260.dp)) {
+                        val configs = state.liveConfigs
+                        configs.forEachIndexed { index, item ->
+                            Md3MenuItem(
+                                text = item.name,
+                                summary = item.url.takeIf { it.isNotEmpty() },
+                                icon = Md3Icons.Symbol.Wlan.toImageVector(),
+                                selected = item.selected,
+                                trailingCheck = true,
+                                position = Md3MenuDefaults.itemPosition(
+                                    index,
+                                    configs.size + 1,
+                                ),
+                                onClick = {
+                                    showConfigMenu = false
+                                    if (!item.selected) {
+                                        actions.page.onSwitchLiveConfig(item.position)
+                                    }
+                                },
+                            )
+                        }
+                        Md3MenuDivider()
+                        Md3MenuItem(
+                            text = stringResource(Res.string.settings_config_manage),
+                            icon = Md3Icons.Symbol.Settings.toImageVector(),
+                            showArrow = true,
+                            selected = false,
+                            position = Md3MenuDefaults.itemPosition(
+                                configs.size,
+                                configs.size + 1,
+                            ),
+                            onClick = {
+                                showConfigMenu = false
+                                actions.page.onOpenConfigManage()
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -249,14 +333,17 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
     val channelCount = groups.sumOf { it.liveChannels?.size ?: 0 }
     Column(modifier = Modifier.fillMaxSize()) {
         LiveHeader(
+            state,
+            actions,
             subtitle = stringResource(
                 Res.string.live_channel_group_count,
                 channelCount,
                 groups.size,
             ),
         )
-        // 预览收进 20 圆角卡，信息叠层贴底渐变（直播中/
-        // 回看中徽章、频道号名、当前节目·线路），EPG/设置钮右上。
+        // 预览卡 extraLarge 28（屏 09），信息叠层贴底渐变
+        // （直播中/回看中徽标、频道名、当前/下一节目、
+        // 波浪进度），EPG/设置钮右上（存量入口）。
         // 卡高定死 previewHeight：叠层 matchParentSize 只贴卡，
         // 不参与父测量（fillMaxSize 会把无高约束的父 Box 撑满
         // Column 剩余高，渐变巨区挤走 chip/频道列表）。
@@ -265,7 +352,7 @@ private fun LiveReadyContent(state: LivePlayUiState, actions: LivePlayActions) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .height(previewHeight)
-                .clip(RoundedCornerShape(20.dp)),
+                .clip(RoundedCornerShape(28.dp)),
         ) {
             PlayerArea(
                 state = state,
@@ -438,9 +525,8 @@ private fun PlayerCornerButtons(actions: LivePlayerActions, modifier: Modifier) 
 
 @Composable
 private fun PlayerCornerButton(icon: @Composable () -> Unit, onClick: () -> Unit) {
-    // 官方 TonalIconButton 一体（玻璃面/描边/阴影/按压），
-    // 小预览卡上收 40dp、字形 20dp；视频之上不采样
-    // SurfaceView，fill 走播放器深色面保白字可读。
+    // 小预览卡角钮 40dp、字形 20dp；视频之上 fill 走
+    // 播放器深色面保白字可读（播放器 chrome 批 6 定）。
     TonalIconButton(
         onClick = onClick,
         size = 40.dp,
@@ -527,13 +613,13 @@ private fun PreviewInfoOverlay(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(
+                    text = "\u25CF " + stringResource(
                         if (state.timeshift.isBackState) Res.string.live_replaying else Res.string.live_on_air,
                     ),
                     style = Md3Theme.textStyles.labelMedium,
-                    color = Color.White,
+                    color = Md3Theme.colorScheme.onError,
                     modifier = Modifier
-                        .background(Md3Theme.colorScheme.primary, RoundedCornerShape(999.dp))
+                        .background(Md3Theme.colorScheme.error, RoundedCornerShape(999.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -545,8 +631,12 @@ private fun PreviewInfoOverlay(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val sub = listOf(info.currentEpgTitle, info.sourceText)
-                .filter { it.isNotEmpty() }.joinToString(" · ")
+            val sub = listOf(
+                listOf(info.currentEpgTime, info.currentEpgTitle)
+                    .filter { it.isNotEmpty() }.joinToString(" "),
+                listOf(info.nextEpgTime, info.nextEpgTitle)
+                    .filter { it.isNotEmpty() }.joinToString(" "),
+            ).filter { it.isNotEmpty() }.joinToString(" · ")
             if (sub.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -555,6 +645,17 @@ private fun PreviewInfoOverlay(
                     color = Color.White.copy(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // 正在播节目波浪进度（屏 09）：由当前节目时段
+            // 与当前时刻推算，时段不可解析时不显（不假造）。
+            epgTimeFraction(info.currentEpgTime)?.let { fraction ->
+                Spacer(modifier = Modifier.height(10.dp))
+                WavyProgressIndicator(
+                    progress = fraction,
+                    color = Color.White,
+                    trackColor = Color.White.copy(alpha = 0.35f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             if (state.timeshift.isBackState) {
@@ -587,19 +688,41 @@ private fun PreviewInfoOverlay(
     }
 }
 
+/** "HH:mm-HH:mm" 时段内当前时刻占比；不可解析返回 null。 */
+private fun epgTimeFraction(range: String): Float? {
+    val parts = range.split("-")
+    if (parts.size != 2) return null
+    fun minutes(text: String): Int? {
+        val hm = text.trim().split(":")
+        if (hm.size != 2) return null
+        val h = hm[0].toIntOrNull() ?: return null
+        val m = hm[1].toIntOrNull() ?: return null
+        return h * 60 + m
+    }
+    val start = minutes(parts[0]) ?: return null
+    var end = minutes(parts[1]) ?: return null
+    if (end <= start) end += 24 * 60
+    val now = java.util.Calendar.getInstance()
+    var nowMin = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 +
+        now.get(java.util.Calendar.MINUTE)
+    if (nowMin < start) nowMin += 24 * 60
+    if (nowMin !in start..end) return null
+    return (nowMin - start).toFloat() / (end - start)
+}
+
 @Composable
 private fun ChannelInfoSection(
     info: ChannelInfoUi,
     overlay: LiveOverlayUi,
     onEnterFullscreen: () -> Unit,
 ) {
-    // 节目名+全屏观看钮一行；EPG 简表现/下一两行带标签；
+    // 当前节目 + 线路摘要 + 全屏观看钮一行；现/下一节目
+    // 已在预览卡叠层（屏 09），此处不重复 EPG 简表。
     // 时间/网速（开启时）尾行。无内容整段不占位。
     val hasProgram = info.currentEpgTitle.isNotEmpty()
-    val hasNext = info.nextEpgTitle.isNotEmpty()
     val hasOverlay = (overlay.showTimeOn && overlay.timeText.isNotEmpty()) ||
         (overlay.showNetSpeedOn && overlay.netSpeedText.isNotEmpty())
-    if (!hasProgram && !hasNext && !hasOverlay) return
+    if (!hasProgram && !hasOverlay) return
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (hasProgram) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -633,25 +756,6 @@ private fun ChannelInfoSection(
                 }
             }
         }
-        if (hasProgram || hasNext) {
-            Spacer(modifier = Modifier.height(8.dp))
-            if (hasProgram) {
-                EpgBriefRow(
-                    label = stringResource(Res.string.live_epg_now),
-                    time = info.currentEpgTime,
-                    title = info.currentEpgTitle,
-                    emphasized = true,
-                )
-            }
-            if (hasNext) {
-                EpgBriefRow(
-                    label = stringResource(Res.string.live_epg_next),
-                    time = info.nextEpgTime,
-                    title = info.nextEpgTitle,
-                    emphasized = false,
-                )
-            }
-        }
         if (hasOverlay) {
             val parts = ArrayList<String>()
             if (overlay.showTimeOn && overlay.timeText.isNotEmpty()) parts.add(overlay.timeText)
@@ -666,50 +770,6 @@ private fun ChannelInfoSection(
 }
 
 @Composable
-private fun EpgBriefRow(label: String, time: String, title: String, emphasized: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = Md3Theme.textStyles.labelMedium,
-            color = if (emphasized) {
-                Md3Theme.colorScheme.onSecondaryContainer
-            } else {
-                Md3Theme.colorScheme.onSurfaceVariantSummary
-            },
-            modifier = Modifier
-                .background(
-                    if (emphasized) {
-                        Md3Theme.colorScheme.secondaryContainer
-                    } else {
-                        Md3Theme.colorScheme.surfaceContainer
-                    },
-                    RoundedCornerShape(999.dp),
-                )
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-        if (time.isNotEmpty()) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = time,
-                style = Md3Theme.textStyles.bodySmall,
-                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-            )
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = Md3Theme.textStyles.bodyMedium,
-            color = Md3Theme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
 private fun GroupChipsRow(
     channelList: LiveChannelListUi,
     groups: List<LiveChannelGroup>,
@@ -717,39 +777,50 @@ private fun GroupChipsRow(
     onSelectGroupFilter: (Int?) -> Unit,
 ) {
     if (groups.isEmpty()) return
-    // 分类单选筛选 chip 带计数：全部=展开全部未锁定组，
+    // 频道组连接按钮组（屏 09）：全部=展开全部未锁定组，
     // 单组=只展开该组；切组不打断播放，锁定组走密码。
+    // 组多/名长时官方溢出菜单承接。
     val unlocked = groups.filter { !channelList.lockedGroups.contains(it.groupIndex) }
     val allSelected = unlocked.isNotEmpty() &&
         channelList.expandedGroups.containsAll(unlocked.map { it.groupIndex })
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
-    ) {
-        item(key = "all") {
-            Md3Chip(
+    val selectedGroupIndex = if (allSelected) {
+        -1
+    } else {
+        groups.indexOfFirst { channelList.expandedGroups == setOf(it.groupIndex) }
+    }
+    val options = buildList {
+        add(
+            ConnectedSegmentOption(
                 label = stringResource(Res.string.common_all) + " " + totalCount,
-                selected = allSelected,
-                selectable = true,
-                capsule = false,
-                onClick = { onSelectGroupFilter(null) },
-            )
-        }
-        items(groups, key = { it.groupIndex }) { group ->
+            ),
+        )
+        groups.forEach { group ->
             val locked = channelList.lockedGroups.contains(group.groupIndex)
             val count = group.liveChannels?.size ?: 0
-            Md3Chip(
-                label = (group.groupName ?: "") + " " + count +
-                    if (locked) " · " + stringResource(Res.string.live_need_password) else "",
-                selected = !allSelected &&
-                    channelList.expandedGroups == setOf(group.groupIndex),
-                selectable = true,
-                capsule = false,
-                onClick = { onSelectGroupFilter(group.groupIndex) },
+            add(
+                ConnectedSegmentOption(
+                    label = (group.groupName ?: "") + " " + count +
+                        if (locked) {
+                            " · " + stringResource(Res.string.live_need_password)
+                        } else {
+                            ""
+                        },
+                ),
             )
         }
     }
+    ConnectedSegmentGroup(
+        options = options,
+        selectedIndex = selectedGroupIndex + 1,
+        onSelect = { index ->
+            if (index == 0) {
+                onSelectGroupFilter(null)
+            } else {
+                onSelectGroupFilter(groups[index - 1].groupIndex)
+            }
+        },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -772,92 +843,88 @@ private fun ChannelWallSection(
         return
     }
     val rowKeys = remember(channels) { channels.uniqueLazyKeys { it.key } }
-    // 双列密卡 68 高两行：序号+台名 / 真实副信息（播放中
-    // 显当前节目，其余显线路数或分组），选中只填充+均衡器。
-    // 底部预留悬浮底栏胶囊位（64+边距），末行不被盖。
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+    // 频道分组列表（屏 09）：live_tv 图标容器三色轮换、
+    // 台号+台名、摘要（播放中显当前节目，其余显线路数
+    // 或分组）；正在播整行 primaryContainer + 波浪进度 +
+    // play_circle，其余 chevron。底部预留导航栏位。
+    LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             start = 16.dp, end = 16.dp, top = 8.dp, bottom = navBarInset + 96.dp,
         ),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        gridItemsIndexed(channels, key = { index, _ -> rowKeys.getOrElse(index) { "__idx_$index" } }) { _, row ->
-            val channel = row.channel ?: return@gridItemsIndexed
+        itemsIndexed(
+            channels,
+            key = { index, _ -> rowKeys.getOrElse(index) { "__idx_$index" } },
+        ) { index, row ->
+            val channel = row.channel ?: return@itemsIndexed
             val group = row.group
             val selected = group != null &&
                 group.groupIndex == channelList.playingGroupIndex &&
                 channel.channelIndex == channelList.playingChannelIndex
             val subtitle = when {
                 selected && state.channelInfo.currentEpgTitle.isNotEmpty() ->
-                    state.channelInfo.currentEpgTitle
+                    listOf(
+                        state.channelInfo.currentEpgTitle,
+                        state.channelInfo.currentEpgTime,
+                    ).filter { it.isNotEmpty() }.joinToString(" · ")
                 channel.sourceNum > 1 ->
                     stringResource(Res.string.live_lines_count, channel.sourceNum)
                 else -> row.group?.groupName ?: ""
             }
-            Column(
-                modifier = Modifier
-                    .height(68.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        if (selected) Md3Theme.colorScheme.secondaryContainer
-                        else Md3Theme.colorScheme.surfaceContainer,
+            SegmentedGroupRow(
+                index = index,
+                count = channels.size,
+                headline = channel.channelNum.toString() + "  " +
+                    (channel.channelName ?: ""),
+                selected = selected,
+                leading = {
+                    GroupRowIconContainer(
+                        index = index,
+                        symbol = Md3Icons.Symbol.ShortVideo,
+                        contentDescription = null,
                     )
-                    .clickable { onSelectChannel(row.group?.groupIndex ?: 0, row.channelPos) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = channel.channelNum.toString(),
-                        style = Md3Theme.textStyles.labelMedium,
-                        color = if (selected) {
-                            Md3Theme.colorScheme.onSecondaryContainer
-                        } else {
-                            Md3Theme.colorScheme.onSurfaceVariantSummary
-                        },
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = channel.channelName ?: "",
-                        style = if (selected) {
-                            Md3Theme.textStyles.bodyLargeEmphasized
-                        } else {
-                            Md3Theme.textStyles.bodyLarge
-                        },
-                        color = Md3Theme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (selected) {
-                        Icon(
-                            painter = rememberSymbolPainter(Md3Icons.Symbol.Equalizer),
-                            contentDescription = stringResource(Res.string.live_now_playing),
-                            tint = Md3Theme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        if (state.timeshift.isBackState) {
-                            Spacer(modifier = Modifier.width(4.dp))
+                },
+                supporting = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (subtitle.isNotEmpty()) {
                             Text(
-                                text = stringResource(Res.string.live_replaying),
-                                style = Md3Theme.textStyles.labelSmall,
-                                color = Md3Theme.colorScheme.primary,
+                                text = subtitle,
+                                style = Md3Theme.textStyles.bodySmall,
+                                color = if (selected) {
+                                    Md3Theme.colorScheme.onPrimaryContainer
+                                        .copy(alpha = 0.85f)
+                                } else {
+                                    Md3Theme.colorScheme.onSurfaceVariantSummary
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        if (selected) {
+                            epgTimeFraction(state.channelInfo.currentEpgTime)
+                                ?.let { fraction ->
+                                    WavyProgressIndicator(
+                                        progress = fraction,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            if (state.timeshift.isBackState) {
+                                Text(
+                                    text = stringResource(Res.string.live_replaying),
+                                    style = Md3Theme.textStyles.labelSmall,
+                                    color = Md3Theme.colorScheme.primary,
+                                )
+                            }
+                        }
                     }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = Md3Theme.textStyles.bodySmall,
-                    color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                },
+                trailing = {
+                    if (selected) GroupRowPlayCircle() else GroupRowChevron()
+                },
+                onClick = { onSelectChannel(row.group?.groupIndex ?: 0, row.channelPos) },
+            )
         }
     }
 }
@@ -871,13 +938,9 @@ private fun EpgSheet(
     val channelNameStr = epg.channelName
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
-        title = if (channelNameStr.isEmpty()) {
-            stringResource(Res.string.live_epg)
-        } else {
-            stringResource(Res.string.live_epg_of, channelNameStr)
-        },
-        // 不覆盖 containerColor，走官方画布色。高度内容
-        // 自适应，宿主统一上限 0.82 屏高（弹窗批3）。
+        title = stringResource(Res.string.live_epg),
+        // 节目单走底抽屉承接（屏 10 为整页，偏差
+        // D-EPG形态）；不覆盖 containerColor，走官方画布色。
         isScrollable = false,
     ) {
         val dismissAnimated = LocalSheetDismiss.current
@@ -894,89 +957,125 @@ private fun EpgSheet(
         }
         val canCatchup = epg.canCatchup
         val now = Date()
+        // 频道 · 日期头（屏 10）。
+        val dateText = java.text.SimpleDateFormat(
+            "M月d日", // i18n: keep(日期格式)
+            java.util.Locale.getDefault(),
+        ).format(now)
+        Text(
+            text = listOf(channelNameStr, dateText)
+                .filter { it.isNotEmpty() }.joinToString(" · "),
+            style = Md3Theme.textStyles.labelLarge,
+            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
         LazyColumn(
             // fill=false：短列表按内容高收拢，长列表吃满
             // 上限滚动，不被 weight 撑到上限高。
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-            contentPadding = PaddingValues(bottom = 16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp, end = 16.dp, bottom = 16.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            itemsIndexed(epgList, key = { i, item -> i.toString() + "_" + item.start.orEmpty() }) { index, item ->
-                // EPG 分组卡：段位拼一张官方 TonalCard 面
-                // （TonalCardDefaults 色 + 段位圆角），行本体
-                // 官方 BasicComponent；文字列 = 宿主 12 + 行
-                // 内距 16 = 28。
-                val position = when {
-                    epgList.size == 1 -> SettingsCardPosition.SINGLE
-                    index == 0 -> SettingsCardPosition.FIRST
-                    index == epgList.lastIndex -> SettingsCardPosition.LAST
-                    else -> SettingsCardPosition.MIDDLE
-                }
-                SettingsCard(
-                    position = position,
-                    glass = true,
-                ) {
+            itemsIndexed(
+                epgList,
+                key = { i, item -> i.toString() + "_" + item.start.orEmpty() },
+            ) { index, item ->
                 val isNow = item.startdateTime != null && item.enddateTime != null &&
-                        !now.before(item.startdateTime) && !now.after(item.enddateTime)
-                val clickable = item.startdateTime != null && !now.before(item.startdateTime) &&
-                        (canCatchup || (item.enddateTime != null && !now.after(item.enddateTime)))
+                    !now.before(item.startdateTime) && !now.after(item.enddateTime)
+                val finished = item.enddateTime != null && now.after(item.enddateTime)
+                val clickable = item.startdateTime != null &&
+                    !now.before(item.startdateTime) &&
+                    (canCatchup ||
+                        (item.enddateTime != null && !now.after(item.enddateTime)))
                 val selected = index == epg.lookBackIndex
-                // 官方 BasicComponent 行 + 徽标 pill 官方档
-                // （primaryContainer 胶囊底 + primary 字）。
-                BasicComponent(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = { if (onRowClicked(index)) dismissAnimated() },
+                // 分组列表行（屏 10）：当前行 primaryContainer
+                // + 波浪进度，已播降透明，回看入口在行尾；
+                // 未来节目无预约提醒功能，不自创入口。
+                SegmentedGroupRow(
+                    index = index,
+                    count = epgList.size,
+                    headline = listOf(item.start.orEmpty(), item.title.orEmpty())
+                        .filter { it.isNotEmpty() }.joinToString(" "),
+                    selected = isNow || selected,
+                    dimmed = finished && !selected,
                     enabled = clickable,
-                    startAction = {
-                        Text(
-                            text = item.start + "-" + item.end,
-                            style = Md3Theme.textStyles.bodySmall,
-                            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
+                    supporting = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            val support = when {
+                                selected -> stringResource(Res.string.live_replaying)
+                                isNow -> {
+                                    val remainMin = item.enddateTime?.let {
+                                        ((it.time - now.time) / 60000L).toInt()
+                                    } ?: 0
+                                    stringResource(
+                                        Res.string.live_epg_remaining,
+                                        remainMin.coerceAtLeast(0),
+                                    )
+                                }
+                                finished -> stringResource(Res.string.live_epg_finished)
+                                else -> item.end?.let { "- " + it }.orEmpty()
+                            }
+                            if (support.isNotEmpty()) {
+                                Text(
+                                    text = support,
+                                    style = Md3Theme.textStyles.bodySmall,
+                                    color = if (isNow || selected) {
+                                        Md3Theme.colorScheme.onPrimaryContainer
+                                            .copy(alpha = 0.85f)
+                                    } else {
+                                        Md3Theme.colorScheme.onSurfaceVariantSummary
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
+                            val startTime = item.startdateTime
+                            val endTime = item.enddateTime
+                            if (isNow && startTime != null && endTime != null) {
+                                val total = endTime.time - startTime.time
+                                if (total > 0) {
+                                    WavyProgressIndicator(
+                                        progress = ((now.time -
+                                            startTime.time).toFloat() / total)
+                                            .coerceIn(0f, 1f),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        }
                     },
-                    endActions = {
+                    trailing = {
                         when {
                             selected -> Text(
                                 text = stringResource(Res.string.live_replaying),
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
+                                    .background(
+                                        Md3Theme.colorScheme.secondaryContainer,
+                                        RoundedCornerShape(999.dp),
+                                    )
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
-                            isNow -> Text(
-                                text = stringResource(Res.string.live_now_playing),
-                                style = Md3Theme.textStyles.labelMedium,
-                                color = Md3Theme.colorScheme.primary,
-                                modifier = Modifier
-                                    .background(Md3Theme.colorScheme.secondaryContainer, RoundedCornerShape(999.dp))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
+                            isNow -> GroupRowPlayCircle()
                             clickable && canCatchup -> Text(
                                 text = stringResource(Res.string.live_catchup),
                                 style = Md3Theme.textStyles.labelMedium,
                                 color = Md3Theme.colorScheme.primary,
                                 modifier = Modifier
-                                    .border(1.dp, Md3Theme.colorScheme.primary, RoundedCornerShape(999.dp))
+                                    .border(
+                                        1.dp,
+                                        Md3Theme.colorScheme.primary,
+                                        RoundedCornerShape(999.dp),
+                                    )
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             )
+                            else -> GroupRowChevron()
                         }
                     },
-                ) {
-                    Text(
-                        text = item.title.orEmpty(),
-                        style = Md3Theme.textStyles.bodyMedium,
-                        color = when {
-                            selected -> Md3Theme.colorScheme.primary
-                            isNow -> Md3Theme.colorScheme.onSurfaceContainer
-                            clickable -> Md3Theme.colorScheme.onSurfaceContainer
-                            else -> Md3Theme.colorScheme.onSurfaceContainerVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                }
+                    onClick = { if (onRowClicked(index)) dismissAnimated() },
+                )
             }
         }
     }

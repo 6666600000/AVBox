@@ -7,5 +7,7 @@ data class ThemeSettingsActions(
     val setMode: (Int) -> Unit = {},
     val setSeed: (Int) -> Unit = {},
     val setStyle: (PaletteStyle) -> Unit = {},
-    val setPureBlack: (Boolean) -> Unit = {},
+    val setContrast: (Int) -> Unit = {},
+    val setSpecVersion: (Int) -> Unit = {},
+    val setSecondarySeed: (Int) -> Unit = {},
 )

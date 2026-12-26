@@ -652,8 +652,13 @@ class PlaybackController {
     private fun showTerminalError() {
         val bridge = view ?: return
         if (!bridge.isPageAlive()) return
+        // 第 40 条：换源重播终局失败先回退旧源，不显错误 tip。
+        if (bridge.onTerminalPlaybackError()) return
         bridge.showTip(terminalErrorText(str(R.string.player_error_play), playbackError = true), false, true)
     }
+
+    /** 当前播放位置（第 40 条换源续播点捕获）。 */
+    fun currentPositionMs(): Long = view?.currentPosition() ?: 0L
 
     fun onPlaybackCompleted() {
         if (!st.skipEndPending) return

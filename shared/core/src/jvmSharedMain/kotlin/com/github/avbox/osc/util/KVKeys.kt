@@ -77,6 +77,8 @@ object KVKeys {
     const val SEARCH_THREADS = "search_threads"
     const val SEARCH_THREADS_DEFAULT = 32
     const val LONG_PRESS_SPEED = "long_press_speed"
+    const val DEFAULT_SPEED = "default_speed"
+    const val DEFAULT_SPEED_DEFAULT = 1.0f
     const val LONG_PRESS_SPEED_DEFAULT = 3
     const val BUFFER_TIMES = "buffer_times"
     const val BUFFER_TIMES_DEFAULT = 3
@@ -108,12 +110,17 @@ object KVKeys {
     const val DANMU_LOCAL_ENABLED = "danmu_local_enabled"
     const val SOURCE_NAME_CACHE = "source_name_cache"
     const val SUBSCRIBE_LIST = "subscribe_list"
+    // 配置同步元数据（第9/32条）：url -> "站点数|同步时间戳ms"，
+    // 非设置域（同 SOURCE_NAME_CACHE），不进 SettingsKeys。
+    const val CONFIG_SYNC_META = "config_sync_meta"
     const val LIVE_SUBSCRIBE_LIST = "live_subscribe_list"
     const val THEME_SOURCE = "theme_source"
     const val THEME_MODE = "theme_mode"
     const val THEME_SEED = "theme_seed"
     const val THEME_PALETTE_STYLE = "theme_palette_style"
-    const val THEME_PURE_BLACK = "theme_pure_black"
+    const val THEME_CONTRAST = "theme_contrast"
+    const val THEME_SPEC_VERSION = "theme_spec_version"
+    const val THEME_SECONDARY_SEED = "theme_secondary_seed"
     const val THUNDER_IMEI = "thunder_imei"
     const val THUNDER_MAC = "thunder_mac"
     const val LOCAL_SOURCE_TREES = "local_source_trees"
@@ -133,7 +140,6 @@ object KVKeys {
 
     const val TMDB_ENABLE = "tmdb_enable"
     const val TMDB_POSTER_STYLE = "tmdb_poster_style"
-    const val DETAIL_STYLE = "detail_style"
     const val PLAYER_ICON_SET = "player_icon_set"
     const val TMDB_API_KEY = "tmdb_api_key"
     const val TMDB_API_KEY_DEFAULT = "7507cde1025c02b8cf583894e7b30cc4"

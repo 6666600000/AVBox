@@ -132,6 +132,59 @@ class EpisodeMatcherTest {
         assertEquals(2, EpisodeMatcher.sameEpisodeIndex(VodInfo.VodSeries(), targets, 9))
     }
 
+    // 第 40 条严格对齐：缺集返回 -1 不钳邻集。
+    @Test
+    fun strictSameEpisodeIndex_matchesByEpisodeNumber() {
+        val targets = seriesList("EP1", "EP2", "EP3")
+        assertEquals(
+            2,
+            EpisodeMatcher.strictSameEpisodeIndex(series("第3集"), 2, 30, targets),
+        )
+    }
+
+    @Test
+    fun strictSameEpisodeIndex_missingEpisode_isMinusOne() {
+        val targets = seriesList("第1集", "第2集")
+        assertEquals(
+            -1,
+            EpisodeMatcher.strictSameEpisodeIndex(series("第18集"), 17, 30, targets),
+        )
+        assertEquals(
+            -1,
+            EpisodeMatcher.strictSameEpisodeIndex(series("第18集"), 17, 30, null),
+        )
+        assertEquals(
+            -1,
+            EpisodeMatcher.strictSameEpisodeIndex(series("第18集"), 17, 30, seriesList()),
+        )
+    }
+
+    @Test
+    fun strictSameEpisodeIndex_singleEpisodeMovie() {
+        assertEquals(
+            0,
+            EpisodeMatcher.strictSameEpisodeIndex(series("正片"), 0, 1, seriesList("HD")),
+        )
+        // 当前多集而目标只有单集 = 缺集。
+        assertEquals(
+            -1,
+            EpisodeMatcher.strictSameEpisodeIndex(series("第18集"), 17, 30, seriesList("第1集")),
+        )
+    }
+
+    @Test
+    fun strictSameEpisodeIndex_noEpisodeNumber_fallsBackToIndexWithinRange() {
+        val targets = seriesList("上", "中", "下")
+        assertEquals(
+            1,
+            EpisodeMatcher.strictSameEpisodeIndex(series("抢先版"), 1, 3, targets),
+        )
+        assertEquals(
+            -1,
+            EpisodeMatcher.strictSameEpisodeIndex(series("抢先版"), 5, 9, targets),
+        )
+    }
+
     @Test
     fun lineFlags_seriesFlagsFirstThenRemainingMapKeys() {
         val info = vod(

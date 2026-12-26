@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- HyperOS/Miuix 深色色板（HyperOsDarkColors）：纯黑画布、提亮主蓝。 -->
-    <color name="hyperos_primary">#4D94FF</color>
-    <color name="hyperos_primary_dark">#4D94FF</color>
-    <color name="hyperos_accent">#4D94FF</color>
+    <!-- MD3 纯规范版默认种子深色生成值：primary 与 surface。 -->
+    <color name="md3_primary">#B4C7ED</color>
+    <color name="md3_primary_dark">#B4C7ED</color>
+    <color name="md3_accent">#B4C7ED</color>
 
-    <color name="window_background">#0C0C0C</color>
+    <color name="window_background">#0D0E12</color>
 
 </resources>

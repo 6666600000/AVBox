@@ -3,9 +3,9 @@
 <string name="app_name">OneBox</string>
 <string name="logvar_service_not_started">LogVar 服务未启动</string>
 <string name="logvar_no_log">(无日志)</string>
-<string name="splash_slogan">一站式影视聚合播放器 · 自建内核</string>
-<string name="splash_chip_sources">多源聚合</string>
-<string name="splash_chip_danmaku">实时弹幕</string>
-<string name="splash_chip_trakt">Trakt 同步</string>
+<string name="splash_slogan">你的片源，你的影院</string>
+<string name="splash_chip_sources">订阅源</string>
+<string name="splash_chip_live">直播</string>
+<string name="splash_chip_following">追更</string>
 <string name="splash_restoring">正在恢复播放进度</string>
 </resources>

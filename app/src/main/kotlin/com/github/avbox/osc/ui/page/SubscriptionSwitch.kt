@@ -6,8 +6,11 @@ import com.github.avbox.osc.api.ApiConfig
 import com.github.avbox.osc.boot.AppBootstrap
 import com.github.avbox.osc.data.CurrentSubscription
 import com.github.avbox.osc.ui.platform.PlatformToast
+import com.github.avbox.osc.util.SubscribeList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val SWITCH_SUBSCRIBE_TIMEOUT_MS = 20_000L
@@ -64,3 +67,42 @@ private suspend fun awaitBoot(generation: Long): AppBootstrap.Boot? =
                 (it is AppBootstrap.Boot.Error && it.epoch == generation)
         }
     }
+
+/**
+ * 记录类条目打开详情单真源（记录页三段 + 首页继续观看共用）：
+ * 同订阅直达详情；跨订阅且目标订阅仍在列表时临时切换打开
+ * （退出恢复）；订阅已不在列表则跳搜索找同名。
+ */
+internal fun openRecordDetail(
+    context: Context,
+    scope: CoroutineScope,
+    cid: String?,
+    sourceKey: String?,
+    vodId: String?,
+    name: String?,
+    pic: String?,
+    collect: Boolean = false,
+) {
+    val targetCid = cid.orEmpty()
+    val currentCid = CurrentSubscription.cid()
+    when {
+        targetCid.isEmpty() || targetCid == currentCid ->
+            context.jumpToDetail(vodId, sourceKey, name, pic, collect = collect)
+
+        SubscribeList.vodUrls().contains(targetCid) ->
+            scope.launch {
+                reopenViaSubscription(
+                    context = context,
+                    cid = targetCid,
+                    sourceKey = sourceKey,
+                    vodId = vodId,
+                    name = name,
+                    pic = pic,
+                    collect = collect,
+                    restoreCid = currentCid,
+                )
+            }
+
+        else -> context.jumpToSearch(name.orEmpty())
+    }
+}

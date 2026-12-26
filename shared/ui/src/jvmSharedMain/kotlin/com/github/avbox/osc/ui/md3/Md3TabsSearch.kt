@@ -328,11 +328,11 @@ fun SearchBar(
 }
 
 /**
- * 搜索输入体：真 48dp 自组胶囊（BasicTextField 垂直居中）。
- * 原生 SearchBarDefaults.InputField 内部 min 56，被 exact
- * height 48 钳制后占位/输入文字上下裁切（订阅源抽屉实机
- * 截图），故不再钳原生件：容器恒 48、文字行高 24 居中，
- * 全胶囊、surfaceContainer、占位 15、leading 22 图标。
+ * 搜索输入体：官方 SearchBar 形态 token 自组胶囊
+ * （BasicTextField 垂直居中）：容器恒 56、全胶囊、
+ * surfaceContainerHigh、占位 bodyLarge、leading 24 图标。
+ * 官方 SearchBarState 全屏展开未接入（偏差
+ * D-SearchBar实现），展开/取消语义由宿主承接。
  * [color] 传 Transparent 时容器透明透出宿主面；其余值作
  * 容器色。trailing 未自定义且有 query 时默认清除钮（48 触控）。
  * 聚焦只上报展开（true），失焦不上报收起——主搜索提交先
@@ -351,7 +351,7 @@ fun InputField(
     label: String = "",
     enabled: Boolean = true,
     textStyle: TextStyle? = null,
-    color: Color = Md3Theme.colorScheme.surfaceContainer,
+    color: Color = Md3Theme.colorScheme.surfaceContainerHigh,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -380,7 +380,7 @@ fun InputField(
                 painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
                 contentDescription = null,
                 tint = colors.onSurfaceVariantSummary,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -393,7 +393,7 @@ fun InputField(
             if (query.isEmpty() && label.isNotEmpty()) {
                 Text(
                     text = label,
-                    style = Md3Theme.textStyles.bodyLarge.copy(fontSize = 15.sp),
+                    style = Md3Theme.textStyles.bodyLarge,
                     color = colors.onSurfaceVariantSummary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -450,13 +450,14 @@ object SearchBarDefaults {
     val InsideMargin = DpSize(16.dp, 0.dp)
 
     /**
-     * 搜索栏高真源 A48（2026-12-24 用户选定，登记偏离
-     * MD3 SearchBar 56）：首页入口/搜索页/站点抽屉同高。
-     * 钮面 40、图标 22、触控 48 恰满栏高。InputField 自组
-     * 真 48 居中（原生件 min 56 钳 48 裁字，已弃用），
-     * 调用方 exact height 本值与内部恒高一致。
+     * 搜索栏高真源：官方 MD3 SearchBar 56（纯规范版批 2
+     * 屏 05/14，旧 A48 偏离已删）：首页入口/搜索页/站点
+     * 抽屉同高，图标 24、占位 bodyLarge、容器
+     * surfaceContainerHigh。InputField 为 token 自组面
+     * （官方 SearchBarState 全屏展开与搜索页单副本主体
+     * 冲突，偏差 D-SearchBar实现登记），形态数值全官方。
      */
-    val InputFieldMinHeight = 48.dp
+    val InputFieldMinHeight = 56.dp
     val InputFieldFontSize = 16.sp
     val LeadingIconStartPadding = 16.dp
     val LeadingIconEndPadding = 8.dp

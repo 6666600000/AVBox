@@ -343,7 +343,7 @@ object CardDefaults {
 
     /**
      * tonal 卡色（原 md3host TonalCardDefaults.colors，批 4 合并）：
-     * 内容色按容器明度派生（暗面白字/亮面 #111111），与
+     * 内容色按容器明度派生（暗面白字/亮面黑字），与
      * [defaultColors] 的 onSurfaceContainer 角色色在深色下
      * 差一档（纯白 vs #F5F5F5），存量 tonal 调用点走此工厂
      * 保持原样。
@@ -354,7 +354,7 @@ object CardDefaults {
         contentColor: Color = if (color.luminance() < 0.5f) {
             Color.White
         } else {
-            Color(0xFF111111)
+            Color.Black
         },
     ): CardColors = remember(color, contentColor) {
         CardColors(color = color, contentColor = contentColor)

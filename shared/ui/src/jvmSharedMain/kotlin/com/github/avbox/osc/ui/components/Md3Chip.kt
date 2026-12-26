@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip as M3AssistChip
-import androidx.compose.material3.AssistChipDefaults as M3AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip as M3FilterChip
 import androidx.compose.material3.FilterChipDefaults as M3FilterChipDefaults
@@ -53,15 +51,19 @@ internal val Md3ChipCapsuleCornerRadius = 16.dp
 internal fun miuixChipHeightDp(buttonFontSizeDp: Float): Float = 32f
 
 /**
- * 全站 chip（筛选/Weekday/历史/首页分类/题材标签同一套，
- * 全规范批 2 D3）：原生 MD3 FilterChip——高 32、labelLarge 14、
- * 圆角 8、未选中透明 + outline、选中 secondaryContainer
- * + check 18 + onSecondaryContainer（不再 primary 实心）。
- * [capsule] 时全胶囊形（搜索历史/站点/分类底保留）；
+ * 全站 chip（筛选/Weekday/历史/题材标签同一套，纯规范版
+ * 批 2 屏 06/07/14）：官方 FilterChip 本体、全默认色——
+ * 高 32、labelLarge 14、圆角 small 8、未选中透明 +
+ * outlineVariant 描边、选中 secondaryContainer +
+ * check 18 + onSecondaryContainer。旧 container 灰面/
+ * 去描边自创形态已删。
+ * [capsule] 时全胶囊形（历史词等无选中语义 chip）；
  * [compact] 等宽窄格（星期格）横内距收 4dp；
  * [small] 旧小号档并入规范 32 高（触控不再不足）；
- * 无选中语义的可点 chip 走 AssistChip；长按/纯展示走
- * 同几何自组面（原生 chip 无长按/无点击形态）。
+ * 无选中语义的可点 chip 走官方 AssistChip 全默认；
+ * 长按/纯展示走同几何 token 自组面（官方 chip 无长按/
+ * 无点击形态）：透明 + outlineVariant 描边，选中同
+ * secondaryContainer。
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -87,7 +89,7 @@ fun Md3Chip(
     /** 尾箭头（导航 affordance，首页分类 chip）。 */
     trailingChevron: Boolean = false,
 ) {
-    val shape: Shape = if (capsule) CircleShape else RoundedCornerShape(8.dp)
+    val shape: Shape = if (capsule) CircleShape else Md3Theme.shapes.small
     val contentPadding = if (compact) {
         PaddingValues(horizontal = 4.dp)
     } else {
@@ -101,20 +103,6 @@ fun Md3Chip(
                 label = { ChipLabel(label) },
                 modifier = modifier,
                 shape = shape,
-                colors = M3FilterChipDefaults.filterChipColors(
-                    containerColor = Md3Theme.colorScheme.surfaceContainer,
-                    labelColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    iconColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    selectedContainerColor = Md3Theme.colorScheme.secondaryContainer,
-                    selectedLabelColor = Md3Theme.colorScheme.onSecondaryContainer,
-                    selectedLeadingIconColor = Md3Theme.colorScheme.onSecondaryContainer,
-                ),
-                border = M3FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    borderColor = Color.Transparent,
-                    selectedBorderColor = Color.Transparent,
-                ),
                 contentPadding = contentPadding,
                 leadingIcon = if (selected) {
                     {
@@ -131,9 +119,7 @@ fun Md3Chip(
             )
         }
         onClick != null && onLongClick == null -> {
-            // ③⑫ 精致化：container 面 + 次级灰字、去描边
-            // （登记偏离 MD3 assist 透明+outline 形态），
-            // 灰面与搜索栏/底栏统一 container 一档。
+            // 官方 AssistChip 全默认：透明面 + outline 描边。
             Box(
                 modifier = modifier.height(
                     if (chipHeight > 32.dp) 48.dp else chipHeight,
@@ -144,10 +130,7 @@ fun Md3Chip(
                 onClick = onClick,
                 label = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ChipLabel(
-                            label,
-                            color = Md3Theme.colorScheme.onSurfaceVariant,
-                        )
+                        ChipLabel(label)
                         if (trailingChevron) {
                             Icon(
                                 painter = rememberSymbolPainter(
@@ -163,26 +146,20 @@ fun Md3Chip(
                 },
                 modifier = Modifier.height(chipHeight),
                 shape = shape,
-                colors = M3AssistChipDefaults.assistChipColors(
-                    containerColor = Md3Theme.colorScheme.surfaceContainer,
-                    labelColor = Md3Theme.colorScheme.onSurfaceVariant,
-                ),
-                border = null,
                 contentPadding = contentPadding,
             )
             }
         }
         else -> {
-            val container = when {
-                selected && selectable -> Md3Theme.colorScheme.secondaryContainer
-                onClick == null -> Md3Theme.colorScheme.surfaceContainerHigh
-                // 历史词等可点无选中 chip 同 ③：container 面。
-                else -> Md3Theme.colorScheme.surfaceContainer
+            val container = if (selected && selectable) {
+                Md3Theme.colorScheme.secondaryContainer
+            } else {
+                Color.Transparent
             }
             val content = if (selected && selectable) {
                 Md3Theme.colorScheme.onSecondaryContainer
             } else {
-                Md3Theme.colorScheme.onSurfaceVariantSummary
+                Md3Theme.colorScheme.onSurfaceVariant
             }
             val interactionSource = remember { MutableInteractionSource() }
             Box(
@@ -192,7 +169,7 @@ fun Md3Chip(
                     .background(container, shape)
                     .then(
                         if (container == Color.Transparent) {
-                            Modifier.border(1.dp, Md3Theme.colorScheme.outline, shape)
+                            Modifier.border(1.dp, Md3Theme.colorScheme.dividerLine, shape)
                         } else {
                             Modifier
                         },
@@ -248,17 +225,3 @@ private fun ChipLabel(label: String, color: Color = Color.Unspecified) {
         textAlign = TextAlign.Center,
     )
 }
-
-/** 详情页兼容包装（详情本轮不动，非详情走 [Md3Chip]）。 */
-@Composable
-fun MiuixChip(
-    label: String,
-    selected: Boolean,
-    onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    onLongClick: (() -> Unit)? = null,
-    selectable: Boolean = true,
-    capsule: Boolean = false,
-    compact: Boolean = false,
-    small: Boolean = false,
-) = Md3Chip(label, selected, onClick, modifier, onLongClick, selectable, capsule, compact, small)

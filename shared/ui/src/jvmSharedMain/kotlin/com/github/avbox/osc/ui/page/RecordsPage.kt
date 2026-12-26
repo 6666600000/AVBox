@@ -6,9 +6,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -35,7 +37,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.ui.components.AnchoredMenu
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
@@ -45,14 +46,15 @@ import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.RowListSkeleton
 import com.github.avbox.osc.ui.components.fadeThroughTransition
 import com.github.avbox.osc.ui.components.sharedAxisXTransition
+import com.github.avbox.osc.ui.ConnectedSegmentGroup
+import com.github.avbox.osc.ui.ConnectedSegmentOption
+import com.github.avbox.osc.ui.FabMenuEntry
+import com.github.avbox.osc.ui.RecordsFabMenu
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.TabRowWithContour
-import com.github.avbox.osc.ui.md3.toImageVector
-import com.github.avbox.osc.ui.md3host.Md3MenuItem
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
+import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -143,9 +145,11 @@ data class RecordsUiActions(
 )
 
 /**
- * 记录页统一档：标题 28 Bold 与右钮同行、吸顶缩 22，
- * 计数并入分段（副标题删），记录/收藏/追更三段合并，
- * 编辑态选中色操作条（已选/全选/删除），删除走 MD3 Dialog。
+ * 记录页统一档：顶栏只留标题「我的视频」（偏差第 25 条，
+ * 编辑/清空走 FAB 菜单），吸顶缩 22，计数并入分段
+ * （副标题删），记录/收藏/追更三段合并，编辑态顶栏
+ * check+delete 与选中色操作条（已选/全选/删除）不变，
+ * 删除走 MD3 Dialog。
  */
 @Composable
 fun RecordsPage(
@@ -156,13 +160,16 @@ fun RecordsPage(
     collectLookup: TmdbPosterCache? = null,
     followingLookup: TmdbPosterCache? = null,
     scrollToTopSignal: Int = 0,
+    // 本页为当前页时才注册 FAB 的 Snackbar 底部避让
+    // （Pager 预载邻页不串扰，偏差第 35 条）。
+    fabSnackbarAvoidance: Boolean = true,
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
 
     var mode by rememberSaveable { mutableStateOf(RecordsMode.History) }
     var dialog by remember { mutableStateOf<RecordsDialog?>(null) }
-    var showMoreMenu by remember { mutableStateOf(false) }
+    var fabExpanded by rememberSaveable { mutableStateOf(false) }
 
     // 偏好设置关追更后三段收为两段，停在追更段时回记录段。
     LaunchedEffect(state.showFollowing) {
@@ -269,7 +276,7 @@ fun RecordsPage(
 
     AppTopBarScaffold(
         topBarStartInset = navStart,
-        largeTitle = stringResource(Res.string.tab_records),
+        largeTitle = stringResource(Res.string.records_my_videos),
         inlineTitle = true,
         actions = {
             AnimatedContent(
@@ -301,76 +308,6 @@ fun RecordsPage(
                                 }
                             },
                         )
-                    } else if (canEdit) {
-                        ManageActionIcon(
-                            icon = Md3Icons.Symbol.Edit,
-                            contentDescription = stringResource(Res.string.common_edit),
-                            onClick = {
-                                when (mode) {
-                                    RecordsMode.History -> actions.enterHistoryEdit()
-                                    RecordsMode.Collect -> actions.enterCollectEdit()
-                                    RecordsMode.Following -> actions.enterFollowingEdit()
-                                }
-                            },
-                        )
-                        // 清空降 ⋯ 溢出菜单：危险操作不与编辑
-                        // 同权重常驻顶栏。
-                        Box {
-                            ManageActionIcon(
-                                icon = Md3Icons.Symbol.More,
-                                contentDescription = stringResource(
-                                    Res.string.common_more_actions,
-                                ),
-                                onClick = { showMoreMenu = true },
-                            )
-                            // 锚点对齐 ⋯ 钮底末角：面板右缘对钮右缘、
-                            // 钮下 4dp（内部间隙，anchorOffset 0），
-                            // 不再左偏压标题；单项危险操作宽 180 紧凑档，
-                            // 不撑满真源上限 280。
-                            Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                            AnchoredMenu(
-                                expanded = showMoreMenu,
-                                onDismissRequest = { showMoreMenu = false },
-                                sizing = Md3MenuSizing(
-                                    minWidth = 180.dp,
-                                    maxWidth = 180.dp,
-                                ),
-                                anchorOffset = 0.dp,
-                                horizontalAlignment = Alignment.End,
-                            ) {
-                                Md3MenuItem(
-                                    text = when (mode) {
-                                        RecordsMode.History -> stringResource(
-                                            Res.string.history_clear,
-                                        )
-
-                                        RecordsMode.Collect -> stringResource(
-                                            Res.string.collect_clear,
-                                        )
-
-                                        RecordsMode.Following -> stringResource(
-                                            Res.string.following_clear,
-                                        )
-                                    },
-                                    icon = Md3Icons.Symbol.Delete.toImageVector(),
-                                    onClick = {
-                                        showMoreMenu = false
-                                        dialog = when (mode) {
-                                            RecordsMode.History ->
-                                                RecordsDialog.ClearHistory
-
-                                            RecordsMode.Collect ->
-                                                RecordsDialog.ClearCollect
-
-                                            RecordsMode.Following ->
-                                                RecordsDialog.ClearFollowing
-                                        }
-                                    },
-                                    contentColor = Md3Theme.colorScheme.error,
-                                )
-                            }
-                            }
-                        }
                     }
                 }
             }
@@ -379,34 +316,41 @@ fun RecordsPage(
         // 选中色操作条（已选计数/全选/删除）。
         bottomContent = {
             Column {
-                // 计数并入分段（副标题删）：记录 1 / 收藏 n。
-                val tabs = if (state.showFollowing) {
-                    listOf(
-                        stringResource(Res.string.tab_records) +
-                            " " + state.historyItems.size,
-                        stringResource(Res.string.common_collect) +
-                            " " + state.collectItems.size,
-                        stringResource(Res.string.records_segment_following) +
-                            " " + state.followingItems.size,
+                // 分段连接按钮组（屏 11/12/13）：图标 + 名称 +
+                // 计数进段内，官方 ButtonGroup+ToggleButton。
+                val segmentOptions = buildList {
+                    add(
+                        ConnectedSegmentOption(
+                            label = stringResource(Res.string.tab_records) +
+                                " " + state.historyItems.size,
+                            icon = Md3Icons.Symbol.History,
+                        ),
                     )
-                } else {
-                    listOf(
-                        stringResource(Res.string.tab_records) +
-                            " " + state.historyItems.size,
-                        stringResource(Res.string.common_collect) +
-                            " " + state.collectItems.size,
+                    add(
+                        ConnectedSegmentOption(
+                            label = stringResource(Res.string.common_collect) +
+                                " " + state.collectItems.size,
+                            icon = Md3Icons.Symbol.Favorites,
+                        ),
                     )
+                    if (state.showFollowing) {
+                        add(
+                            ConnectedSegmentOption(
+                                label = stringResource(
+                                    Res.string.records_segment_following,
+                                ) + " " + state.followingItems.size,
+                                icon = Md3Icons.Symbol.Bookmark,
+                            ),
+                        )
+                    }
                 }
-                TabRowWithContour(
-                    tabs = tabs,
-                    selectedTabIndex = mode.ordinal.coerceAtMost(tabs.lastIndex),
-                    onTabSelected = { index ->
-                        mode = RecordsMode.entries[index]
-                    },
+                ConnectedSegmentGroup(
+                    options = segmentOptions,
+                    selectedIndex = mode.ordinal.coerceAtMost(segmentOptions.lastIndex),
+                    onSelect = { index -> mode = RecordsMode.entries[index] },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                    cornerRadius = 22.dp,
                 )
                 if (editing && canEdit) {
                     Row(
@@ -513,10 +457,6 @@ fun RecordsPage(
                                 onOpenItem = actions.openHistoryItem,
                                 navStart = navStart,
                                 navBottom = navBottom,
-                                recommendCollect = state.collectItems,
-                                recommendFollowing = state.followingItems,
-                                onOpenCollect = actions.openCollectItem,
-                                onOpenFollowing = actions.openFollowingItem,
                             )
                         }
                         OfficialPullToRefresh(
@@ -623,6 +563,80 @@ fun RecordsPage(
                 )
             },
         )
+        // 官方 FAB 菜单（屏 11/24）：菜单项映射存量真实
+        // 动作（去首页发现/编辑当前段/清空当前段）；设计稿
+        // 添加追更/导入配置/扫码添加无对应功能，不自创
+        // 入口（偏差 D-FAB菜单项）。编辑态隐藏，避免与
+        // 操作条同权重。
+        if (!editing) {
+            // Snackbar 避让 FAB（偏差第 35 条）：FAB 底边在
+            // navBottom+16、官方 ToggleFAB 默认高 56，避让
+            // 注册值是系统导航栏之上的高度，故扣掉系统栏
+            // inset（navBottom 已含它，宿主还会再加一遍）。
+            // 编辑态 FAB 隐藏，不注册、消息回导航栏上方。
+            if (fabSnackbarAvoidance) {
+                val systemNavBottom = WindowInsets.navigationBars
+                    .asPaddingValues()
+                    .calculateBottomPadding()
+                AppSnackbar.BottomAvoidance(
+                    navBottom - systemNavBottom + 16.dp + 56.dp,
+                )
+            }
+            RecordsFabMenu(
+                expanded = fabExpanded,
+                onExpandedChange = { fabExpanded = it },
+                addContentDescription = stringResource(Res.string.records_fab_actions),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = navBottom + 16.dp),
+                entries = buildList {
+                    add(
+                        FabMenuEntry(
+                            label = stringResource(Res.string.records_go_home),
+                            icon = Md3Icons.Symbol.Search,
+                            onClick = actions.goHome,
+                        ),
+                    )
+                    if (canEdit) {
+                        add(
+                            FabMenuEntry(
+                                label = stringResource(Res.string.common_edit),
+                                icon = Md3Icons.Symbol.Edit,
+                                onClick = {
+                                    when (mode) {
+                                        RecordsMode.History -> actions.enterHistoryEdit()
+                                        RecordsMode.Collect -> actions.enterCollectEdit()
+                                        RecordsMode.Following ->
+                                            actions.enterFollowingEdit()
+                                    }
+                                },
+                            ),
+                        )
+                        add(
+                            FabMenuEntry(
+                                label = when (mode) {
+                                    RecordsMode.History ->
+                                        stringResource(Res.string.history_clear)
+                                    RecordsMode.Collect ->
+                                        stringResource(Res.string.collect_clear)
+                                    RecordsMode.Following ->
+                                        stringResource(Res.string.following_clear)
+                                },
+                                icon = Md3Icons.Symbol.Delete,
+                                onClick = {
+                                    dialog = when (mode) {
+                                        RecordsMode.History -> RecordsDialog.ClearHistory
+                                        RecordsMode.Collect -> RecordsDialog.ClearCollect
+                                        RecordsMode.Following ->
+                                            RecordsDialog.ClearFollowing
+                                    }
+                                },
+                            ),
+                        )
+                    }
+                },
+            )
+        }
     }
 
     when (val current = dialog) {

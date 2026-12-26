@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,15 +35,12 @@ import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.md3.Card
 import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.WavyProgressIndicator
-import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 
 /**
- * 记录小卡 C 满卡叠字（记录/收藏/追更/推荐填充共用）：
+ * 收藏海报墙卡（屏 13）：
  * 封面满卡（宽:高 5:6，半屏宽约 173dp 时高约 208dp），
  * 灰 caption 区删除，标题/meta/波浪进度叠底渐变白字，
  * 与续播 hero 同语言；竖图源同首页 VodCard（TMDB 竖版
@@ -85,9 +79,9 @@ fun RecordsBigCard(
                 } else {
                     Md3Theme.colorScheme.outline
                 },
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(16.dp),
             ),
-        cornerRadius = 20.dp,
+        cornerRadius = 16.dp,
         colors = CardDefaults.defaultColors(
             color = Md3Theme.colorScheme.surfaceContainer,
             contentColor = Md3Theme.colorScheme.onSurfaceContainer,
@@ -99,7 +93,7 @@ fun RecordsBigCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(5f / 6f),
+                .aspectRatio(2f / 3f),
         ) {
             VodPoster(
                 name = name,
@@ -231,134 +225,6 @@ fun RecordsWavyProgress(progress: Float, progressText: String?, onDark: Boolean 
                 color = if (onDark) Color.White else Md3Theme.colorScheme.primary,
                 maxLines = 1,
             )
-        }
-    }
-}
-
-/**
- * 记录段 hero 继续观看大卡：全宽海报面 + 底部 scrim，
- * 左标题/集数/波浪，右实心「续播」钮（primary 只用于主操作）。
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun RecordsHeroCard(
-    title: String,
-    meta: String,
-    pic: String?,
-    sourceKey: String?,
-    year: Int,
-    altName: String?,
-    progress: Float,
-    resumeText: String,
-    editMode: Boolean,
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(
-                width = if (editMode && selected) 2.dp else 1.dp,
-                color = if (editMode && selected) {
-                    Md3Theme.colorScheme.primary
-                } else {
-                    Md3Theme.colorScheme.outline
-                },
-                shape = RoundedCornerShape(28.dp),
-            ),
-        cornerRadius = 28.dp,
-        colors = CardDefaults.defaultColors(
-            color = Md3Theme.colorScheme.surfaceContainer,
-            contentColor = Md3Theme.colorScheme.onSurfaceContainer,
-        ),
-        showIndication = true,
-        onClick = onClick,
-        onLongPress = onLongClick,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(196.dp),
-        ) {
-            VodPoster(
-                name = title,
-                pic = pic,
-                year = year,
-                sourceKey = sourceKey,
-                tmdbCacheOnly = true,
-                altName = altName,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.3f to Color.Transparent,
-                            1f to Color.Black.copy(alpha = 0.82f),
-                        ),
-                    ),
-            )
-            if (editMode) {
-                SelectCheckbox(
-                    selected = selected,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp),
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = title,
-                        style = Md3Theme.textStyles.section,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (meta.isNotEmpty()) {
-                        Text(
-                            text = meta,
-                            style = Md3Theme.textStyles.bodyMedium,
-                            color = Color.White.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    // 进度全宽至续播圆钮前（旧固定 160dp
-                    // 白轨道压海报亮部对比弱，scrim 同步加深）。
-                    RecordsWavyProgress(progress = progress, progressText = null)
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                // 续播 48 圆钮（整卡同入口，宽钮压标题区
-                // 退役；文案走无障碍名）。
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(Md3Theme.colorScheme.primary)
-                        .clickable(onClick = onClick),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(Md3Icons.Symbol.Play),
-                        contentDescription = resumeText,
-                        tint = Md3Theme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
         }
     }
 }

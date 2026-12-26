@@ -3,9 +3,9 @@
 <string name="app_name">OneBox</string>
 <string name="logvar_service_not_started">LogVar service is not running</string>
 <string name="logvar_no_log">(No logs)</string>
-<string name="splash_slogan">All-in-one video player · Own engine</string>
-<string name="splash_chip_sources">Multi-source</string>
-<string name="splash_chip_danmaku">Live danmaku</string>
-<string name="splash_chip_trakt">Trakt sync</string>
+<string name="splash_slogan">Your sources, your cinema</string>
+<string name="splash_chip_sources">Sources</string>
+<string name="splash_chip_live">Live</string>
+<string name="splash_chip_following">Following</string>
 <string name="splash_restoring">Restoring playback progress</string>
 </resources>

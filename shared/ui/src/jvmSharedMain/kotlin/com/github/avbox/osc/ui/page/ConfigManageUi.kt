@@ -43,6 +43,11 @@ fun parseSubscribe(value: String): SubscribeSource {
     }
 }
 
+/** 配置行同步摘要（第9条）：站点数 + 同步时间戳，
+ * 按配置 URL 键控；无记录的配置不在表内，行摘要回落 URL。 */
+@Immutable
+data class ConfigSyncInfo(val siteCount: Int, val syncAtMs: Long)
+
 @Immutable
 data class ConfigManageUiState(
     val vodItems: List<String> = emptyList(),
@@ -66,6 +71,7 @@ data class ConfigManageUiState(
     val tmdbTesting: TmdbTest = TmdbTest.None,
     val liveApiLineMode: Boolean = false,
     val loadError: Boolean = false,
+    val syncMeta: Map<String, ConfigSyncInfo> = emptyMap(),
 )
 
 @Immutable

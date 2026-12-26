@@ -17,7 +17,6 @@ data class UiSettingsSnapshot(
     val longPressSpeed: Int = KVKeys.LONG_PRESS_SPEED_DEFAULT,
     val detailPlayEntryMode: Int = 1,
     val dohIndex: Int = 0,
-    val detailStyleCode: Int = 0,
     val playerIconSetCode: Int = 0,
 )
 
@@ -96,12 +95,6 @@ object UiSettingsStore {
             transform = { it.copy(detailPlayEntryMode = value) },
         )
 
-    fun setDetailStyleCode(value: Int) =
-        slot.set(
-            persist = { KV.put(KVKeys.DETAIL_STYLE, it.detailStyleCode) },
-            transform = { it.copy(detailStyleCode = value) },
-        )
-
     fun setPlayerIconSetCode(value: Int) =
         slot.set(
             persist = { KV.put(KVKeys.PLAYER_ICON_SET, it.playerIconSetCode) },
@@ -129,7 +122,6 @@ object UiSettingsStore {
         longPressSpeed = KV.get(KVKeys.LONG_PRESS_SPEED, KVKeys.LONG_PRESS_SPEED_DEFAULT),
         detailPlayEntryMode = KV.get(KVKeys.DETAIL_PLAY_MODE, 1),
         dohIndex = KV.get(KVKeys.DOH_URL, 0),
-        detailStyleCode = KV.get(KVKeys.DETAIL_STYLE, 0),
         playerIconSetCode = KV.get(KVKeys.PLAYER_ICON_SET, 0),
     )
 }

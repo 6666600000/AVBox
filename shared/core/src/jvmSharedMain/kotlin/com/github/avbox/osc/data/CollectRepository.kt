@@ -19,6 +19,12 @@ interface CollectRepository {
 
     suspend fun deleteVodCollect(id: Int)
 
+    /** 按 id 批量删除并返回删前原始行快照（撤销用，含 cid/updateTime 原值）。 */
+    suspend fun deleteVodCollectsWithSnapshot(ids: List<Int>): List<VodCollect>
+
+    /** 写回快照；同 cid/源/片已有行则跳过（防窗口内重加成双份）。 */
+    suspend fun restoreVodCollects(records: List<VodCollect>)
+
     suspend fun deleteVodCollectAll()
 }
 
@@ -62,6 +68,28 @@ internal class RoomCollectRepository(
         val record = dao.getVodCollect(CurrentSubscription.cid(), sourceKey, vodInfo.id)
         if (record != null) {
             dao.delete(record)
+        }
+    }
+
+    override suspend fun deleteVodCollectsWithSnapshot(ids: List<Int>): List<VodCollect> {
+        val dao = collects()
+        val snapshot = ArrayList<VodCollect>()
+        ids.forEach { id ->
+            val record = dao.getVodCollect(id)
+            if (record != null) {
+                snapshot.add(record)
+                dao.delete(record)
+            }
+        }
+        return snapshot
+    }
+
+    override suspend fun restoreVodCollects(records: List<VodCollect>) {
+        val dao = collects()
+        records.forEach { record ->
+            if (dao.getVodCollect(record.cid, record.sourceKey, record.vodId) == null) {
+                dao.insert(record)
+            }
         }
     }
 

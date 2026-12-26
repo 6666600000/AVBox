@@ -5,14 +5,14 @@ import androidx.compose.ui.unit.dp
 
 const val FlatHeroMinSmallestWidthDp = 600
 
-// 沉浸式详情（样式一，照参考图）：全屏大海报占屏高约六成，
-// 艺术字/元信息胶囊/播放行压在海报下段渐变上，下方选集/演职员
-// 随滚动进入海报取色深色画布。
-const val DetailHeroImageHeightRatio = 0.60f
+// 详情海报头（纯规范版批 3，屏 17）：标准机 360x800
+// 海报头 330dp，约 0.42 屏高，钳制 300..420dp；
+// 标题/元信息压海报左下，海报以下跟随浅/深主题。
+const val DetailHeroImageHeightRatio = 0.42f
 
-val DetailHeroImageMinHeight = 400.dp
+val DetailHeroImageMinHeight = 300.dp
 
-val DetailHeroImageMaxHeight = 600.dp
+val DetailHeroImageMaxHeight = 420.dp
 
 fun detailHeroImageHeight(screenHeightDp: Int): Dp =
     (screenHeightDp * DetailHeroImageHeightRatio).dp.coerceIn(

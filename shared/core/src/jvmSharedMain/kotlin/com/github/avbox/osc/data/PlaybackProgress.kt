@@ -50,14 +50,33 @@ object PlaybackProgress {
 
     val percents: StateFlow<Map<String, Int>> get() = percentsFlow
 
+    /** 单集进度明细：百分比 + 该集时长（旧条目无时长为 0）。 */
+    data class ProgressDetail(val percent: Int, val durationMs: Int)
+
+    private val detailsFlow: MutableStateFlow<Map<String, ProgressDetail>> by lazy {
+        MutableStateFlow(detailSnapshot())
+    }
+
+    /** 首页继续观看用：由百分比与时长推导看到位置/剩余时长。 */
+    val details: StateFlow<Map<String, ProgressDetail>> get() = detailsFlow
+
     private fun percentSnapshot(): Map<String, Int> = read()
         .mapNotNull { (key, value) ->
             decodePercent(value)?.takeIf { it in 0..100 }?.let { key to it }
         }
         .toMap()
 
+    private fun detailSnapshot(): Map<String, ProgressDetail> = read()
+        .mapNotNull { (key, value) ->
+            decodePercent(value)?.takeIf { it in 0..100 }?.let {
+                key to ProgressDetail(it, decodeDuration(value))
+            }
+        }
+        .toMap()
+
     private fun refreshPercents() {
         percentsFlow.value = percentSnapshot()
+        detailsFlow.value = detailSnapshot()
     }
 
     fun key(sourceKey: String?, vodId: String?): String = VodKeys.of(sourceKey, vodId)
@@ -158,6 +177,16 @@ object PlaybackProgress {
             JsonParser.parseString(raw).asJsonObject.get("p")?.asInt
         } catch (e: Exception) {
             null
+        }
+    }
+
+    internal fun decodeDuration(raw: String?): Int {
+        if (raw.isNullOrEmpty()) return 0
+        if (raw.toIntOrNull() != null) return 0
+        return try {
+            JsonParser.parseString(raw).asJsonObject.get("d")?.asInt ?: 0
+        } catch (e: Exception) {
+            0
         }
     }
 

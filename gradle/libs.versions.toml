@@ -45,6 +45,7 @@ androidxActivityCompose = "1.13.0"
 androidxLifecycleRuntime = "2.11.0"
 coil = "3.6.3"
 symbolsMaterial = "2.2.0"
+materialColorUtilities = "6.1.0"
 
 [libraries]
 nanohttpd = { group = "org.nanohttpd", name = "nanohttpd", version.ref = "nanohttpd" }
@@ -107,6 +108,8 @@ coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref 
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 # 官方 Material Symbols Rounded 实心图标库（Apache-2.0），图标走库直接引用不手抄 path
 symbols-material-vectors-rounded = { group = "io.github.hlcaptain", name = "symbols-material-vectors-rounded", version.ref = "symbolsMaterial" }
+# 官方 Material Color Utilities（materialkolor 移植，纯算法）：种子色生成完整 MD3 色角色
+material-color-utilities = { group = "com.materialkolor", name = "material-color-utilities", version.ref = "materialColorUtilities" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

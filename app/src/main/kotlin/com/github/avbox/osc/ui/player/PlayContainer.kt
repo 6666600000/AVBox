@@ -141,6 +141,12 @@ class PlayContainer(activity: Activity) : FrameLayout(activity), CustomAdapt, Pl
         if (playerController != null) playerController.getUiState().episodeSheetOpen = open
     }
 
+    fun setSourceSwitching(switching: Boolean) {
+        if (::playerController.isInitialized) {
+            playerController.getUiState().updateSourceSwitching(switching)
+        }
+    }
+
     fun setInlineMode(inline: Boolean) {
         if (::playerController.isInitialized) {
             playerController.getUiState().updateInlineMode(inline)

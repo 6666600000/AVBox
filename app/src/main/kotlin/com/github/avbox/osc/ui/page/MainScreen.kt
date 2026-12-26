@@ -5,7 +5,6 @@ import com.github.avbox.osc.boot.AppBootstrap
 import android.app.Activity
 import android.content.Intent
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -20,6 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text as M3Text
 import com.github.avbox.osc.ui.md3host.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,7 +67,6 @@ import com.github.avbox.osc.ui.components.OverlayBlurSuppressionState
 import com.github.avbox.osc.ui.components.SheetHost
 import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
-import com.github.avbox.osc.ui.navbar.FloatingNavBar
 import com.github.avbox.osc.ui.navbar.NavRailOverlay
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
@@ -74,7 +76,8 @@ import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3host.NavigationItem
-import com.github.avbox.osc.ui.md3host.rememberMd3NavigationRailState
+import androidx.compose.material3.WideNavigationRailValue
+import androidx.compose.material3.rememberWideNavigationRailState
 import com.github.avbox.osc.ui.md3.Md3Theme
 import kotlinx.coroutines.launch
 import com.github.avbox.osc.ui.md3.VariableSymbol
@@ -85,13 +88,18 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 // pager 四页与底栏顺序一致：首页/直播/记录/设置。
 // 直播内嵌 pager 页（LivePageController 宿主），不再跳独立
 // Activity；记录页 B 深化追更合并三段，底栏无追剧 tab。
-// 图标全实心字形：Tv 本身描边形，故直播用实心 ShortVideo
-// （实心屏+播放三角），与首页/记录/设置实心字形统一。
-private enum class AppTab(val labelRes: StringResource, val icon: VariableSymbol) {
-    HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen),
-    LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo),
-    RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks),
-    SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings),
+// 图标字形：直播用 ShortVideo（屏+播放三角）。选中实心
+// （Rounded FILL=1）/ 未选中描边（同 jar Icons.Rounded
+// FILL=0，批 6 核 jar 定案 D-图标族关闭）配对。
+private enum class AppTab(
+    val labelRes: StringResource,
+    val icon: VariableSymbol,
+    val unselectedIcon: VariableSymbol,
+) {
+    HOME(Res.string.tab_home, Md3Icons.Symbol.HomeScreen, Md3Icons.Symbol.HomeScreenOutline),
+    LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo, Md3Icons.Symbol.ShortVideoOutline),
+    RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks, Md3Icons.Symbol.RecentTasksOutline),
+    SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings, Md3Icons.Symbol.SettingsOutline),
 }
 
 @Composable
@@ -279,28 +287,30 @@ private fun MainContent(bootErrorMsg: String?) {
     val navAxis = NavMetrics.axisFor(currentWindowWidthClass())
     val railMode = navAxis == NavAxis.Vertical
     val navBarsPadding = WindowInsets.navigationBars.asPaddingValues()
-    // 宽屏竖轨官方 Md3NavigationRail：窗宽 >= 1200dp 展开
-    // 面板、以下收起为顶部胶囊（example
-    // shouldExpandNavigationRail 同款；跨阈值时回到该默认，
-    // 阈值内用户手动展开/收起保留）。
+    // 展开窗口官方 WideNavigationRail（批 6 屏 27）：窗宽
+    // >= 1200dp 默认展开、以下收起，跨阈值回到该默认，
+    // 阈值内用户手动展开/收起保留。内容起始预留取 rail
+    // 实测宽（onWidthChanged 回报），不手抄官方宽数值；
+    // morph 期间页面随预留重组（本地页架构取舍同批 2）。
     val windowWidthDp = LocalConfiguration.current.screenWidthDp
     val railExpandedDefault = NavMetrics.railExpandedForWidth(windowWidthDp)
-    val railState = rememberMd3NavigationRailState(
-        initialExpanded = railExpandedDefault,
+    val railState = rememberWideNavigationRailState(
+        initialValue = if (railExpandedDefault) {
+            WideNavigationRailValue.Expanded
+        } else {
+            WideNavigationRailValue.Collapsed
+        },
     )
     LaunchedEffect(railExpandedDefault) {
-        railState.expanded = railExpandedDefault
+        railState.snapTo(
+            if (railExpandedDefault) {
+                WideNavigationRailValue.Expanded
+            } else {
+                WideNavigationRailValue.Collapsed
+            },
+        )
     }
-    // 内容起始预留随展开/收起动画（300ms 同官方 rail morph
-    // 时长）：展开预留 Margin+ExpandedWidth，收起胶囊压顶栏
-    // 行不预留。PaddingValues 架构下预留值在组合期读取，
-    // morph 期间页面随预留重组（example 以 layout 期 inset
-    // 避免，本地页架构不支持，见汇报取舍）。
-    val railReserve by animateDpAsState(
-        targetValue = NavMetrics.railReserveDp(railState.expanded).dp,
-        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
-        label = "railReserve",
-    )
+    var railReserve by remember { mutableStateOf(NavMetrics.RAIL_COLLAPSED_DP.dp) }
     val pageContentPadding: PaddingValues = when {
         railMode -> PaddingValues(
             start = railReserve + navBarsPadding.calculateStartPadding(layoutDirection),
@@ -318,10 +328,17 @@ private fun MainContent(bootErrorMsg: String?) {
     val entryIconVectors = remember {
         AppTab.entries.associateWith { entry -> entry.icon.toImageVector() }
     }
+    val entryUnselectedIconVectors = remember {
+        AppTab.entries.associateWith { entry -> entry.unselectedIcon.toImageVector() }
+    }
     val searchIconVector = remember { Md3Icons.Symbol.Search.toImageVector() }
     val navItems = remember(visibleTabs, entryLabels) {
         visibleTabs.mapIndexed { index, entry ->
-            NavigationItem(icon = entryIconVectors.getValue(entry), label = entryLabels[index])
+            NavigationItem(
+                icon = entryIconVectors.getValue(entry),
+                unselectedIcon = entryUnselectedIconVectors.getValue(entry),
+                label = entryLabels[index],
+            )
         }
     }
     val openSearch: () -> Unit = remember(context) {
@@ -400,6 +417,7 @@ private fun MainContent(bootErrorMsg: String?) {
                                     }
                                     AppTab.RECORDS -> RecordsPageHost(
                                         contentPadding = pageContentPadding,
+                                        isActivePage = page == pagerState.targetPage,
                                         showFollowing = !uiSettings.navFollowingHidden,
                                         onGoHome = {
                                             selectTab(
@@ -415,30 +433,47 @@ private fun MainContent(bootErrorMsg: String?) {
                         }
                     }
                 }
-                // 窄屏悬浮底栏 D 案：导航胶囊 + 独立搜索圆钮，
-                // 直播与其他 tab 同列，搜索钮走既有 openSearch
-                // （与首页 SearchBar 并存同动作）；宽屏竖轨
-                // Md3NavigationRail 不套悬浮，直播同列入轨，
-                // 搜索独立钮右下锚定。偏好设置导航栏自定义
-                // 开关过滤 visibleTabs 两形态共用。二级页
-                // （详情/直播/搜索/设置子页）为独立 Activity，
-                // 无底栏，显隐规则不变。
+                // 窄屏官方 NavigationBar（纯规范版批 2 屏 05）：
+                // 高 80、贴底全宽、指示器 secondaryContainer
+                // （组件默认）、标签恒显；旧悬浮胶囊 + 外挂
+                // 搜索圆钮已删，搜索入口按设计稿只在首页
+                // SearchBar。图标选中实心 / 未选中描边配对
+                // （批 6 D-图标族定案）。展开窗口官方
+                // WideNavigationRail（屏 27），header
+                // FAB 承接搜索。偏好设置导航栏自定义开关过滤
+                // visibleTabs 两形态共用。二级页（详情/直播/
+                // 搜索/设置子页）为独立 Activity，无底栏，
+                // 显隐规则不变。
                 if (liveFullBox) {
                     // 直播全屏：底栏/竖轨全藏，播放面占满。
                 } else if (!railMode) {
-                    // Snackbar 避让悬浮导航占位（官方 bottomBar 槽语义）。
-                    AppSnackbar.BottomAvoidance(NavMetrics.FLOATING_OVERLAY_DP.dp)
-                    FloatingNavBar(
-                        items = navItems,
-                        selectedIndex = selectedEntryIndex,
-                        onSelect = selectEntry,
-                        searchIcon = searchIconVector,
-                        searchContentDescription = searchActionLabel,
-                        onSearchClick = openSearch,
+                    // Snackbar 避让导航栏占位（官方 bottomBar 槽语义）。
+                    AppSnackbar.BottomAvoidance(NavMetrics.BAR_HEIGHT_DP.dp)
+                    NavigationBar(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth(),
-                    )
+                    ) {
+                        navItems.forEachIndexed { index, item ->
+                            NavigationBarItem(
+                                selected = index == selectedEntryIndex,
+                                onClick = { selectEntry(index) },
+                                icon = {
+                                    M3Icon(
+                                        imageVector = if (index == selectedEntryIndex) {
+                                            item.icon
+                                        } else {
+                                            item.unselectedIcon ?: item.icon
+                                        },
+                                        contentDescription = item.label,
+                                    )
+                                },
+                                label = item.label?.let { label ->
+                                    { M3Text(text = label, maxLines = 1) }
+                                },
+                            )
+                        }
+                    }
                 } else {
                     NavRailOverlay(
                         items = navItems,
@@ -450,6 +485,8 @@ private fun MainContent(bootErrorMsg: String?) {
                         onSearchClick = openSearch,
                         expandContentDescription = stringResource(Res.string.detail_expand),
                         collapseContentDescription = stringResource(Res.string.detail_collapse),
+                        onWidthChanged = { width -> railReserve = width },
+                        modifier = Modifier.align(Alignment.CenterStart),
                     )
                 }
             SheetHost(sheetHost)

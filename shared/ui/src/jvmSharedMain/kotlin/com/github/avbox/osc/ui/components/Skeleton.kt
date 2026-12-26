@@ -169,8 +169,10 @@ fun RowListSkeleton(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Md3Theme.colorScheme.surfaceContainer)
+                    // 骨架同形（屏 02）：largeIncreased 20
+                    // 圆角 + surfaceContainerLow 面。
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Md3Theme.colorScheme.surfaceContainerLow)
                     .padding(16.dp),
             ) {
                 SkeletonBlock(modifier = Modifier.size(width = 56.dp, height = 72.dp), cornerRadius = 12.dp)

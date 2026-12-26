@@ -13,7 +13,7 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 @Composable
 private fun AVBoxThemeLightPreview() {
     AVBoxTheme(
-        config = ThemeConfig(ThemeSource.CUSTOM, ThemeMode.LIGHT, DefaultThemeSeedArgb, PaletteStyle.TonalSpot, pureBlack = false),
+        config = ThemeConfig(ThemeSource.CUSTOM, ThemeMode.LIGHT, DefaultThemeSeedArgb, PaletteStyle.TonalSpot),
     ) {
         Surface(color = Md3Theme.colorScheme.surfaceContainer) {
             Text("AVBox")
@@ -25,7 +25,7 @@ private fun AVBoxThemeLightPreview() {
 @Composable
 private fun AVBoxThemeDarkPreview() {
     AVBoxTheme(
-        config = ThemeConfig(ThemeSource.CUSTOM, ThemeMode.DARK, DefaultThemeSeedArgb, PaletteStyle.TonalSpot, pureBlack = false),
+        config = ThemeConfig(ThemeSource.CUSTOM, ThemeMode.DARK, DefaultThemeSeedArgb, PaletteStyle.TonalSpot),
     ) {
         Surface(color = Md3Theme.colorScheme.surfaceContainer) {
             Text("AVBox")

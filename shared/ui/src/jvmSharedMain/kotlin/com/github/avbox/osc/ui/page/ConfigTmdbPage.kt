@@ -111,16 +111,6 @@ fun ConfigTmdbScreen(
                 )
             }
             SettingsCard(SettingsCardPosition.MIDDLE) {
-                // 详情页样式是界面偏好、非 TMDB 下游，总关不禁用。
-                SettingsOptionMenuRow(
-                    title = stringResource(Res.string.detail_style),
-                    valueText = stringResource(state.detailStyle.labelRes()),
-                    options = DetailStyleOption.entries.map { stringResource(it.labelRes()) },
-                    selectedIndex = state.detailStyle.ordinal,
-                    onSelect = { index -> actions.setDetailStyle(DetailStyleOption.of(index)) },
-                )
-            }
-            SettingsCard(SettingsCardPosition.MIDDLE) {
                 TmdbTextField(
                     topPadding = CardContentPadding,
                     label = stringResource(Res.string.tmdb_api_key),

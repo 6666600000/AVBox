@@ -104,7 +104,7 @@ fun PlayerOverlay(
             ),
     ) {
         val iconBox = playerIconBox(maxWidth - playerEdgePadding() * 2)
-        PlayerTipLayer(state)
+        PlayerTipLayer(state, actions)
         PlayerSlideVisibility(
             visible = state.topLeftVisible || (state.topRightVisible && !state.previewMode),
             fromTop = true,
@@ -122,9 +122,11 @@ fun PlayerOverlay(
         ) {
             PlayerBottomBar(state, actions, showCast = showCast)
         }
-        // A 深化中央簇：上集 + cookie 播放/暂停（96dp 主色实心）
-        // + 下集，横竖全屏控制层可见时出现，预览/内嵌/锁定不加；
-        // 点按走既有 actions，不改手势层语义。
+        // 中央簇（纯规范版批 6 屏 18）：replay10 + 异形大
+        // 播放/暂停钮（84dp inverseSurface 面 + primary 图标，
+        // 视频面恒深字口径）+ forward10，间距 44；上/下集
+        // 移底栏工具行。横竖全屏控制层可见时出现，预览/
+        // 内嵌/锁定不加；点按走既有 actions，不改手势语义。
         if (state.controlsVisible && !state.previewMode &&
             !state.inlineMode && !state.locked
         ) {
@@ -137,25 +139,25 @@ fun PlayerOverlay(
             Row(
                 modifier = Modifier.align(Alignment.Center),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(44.dp),
             ) {
                 Box(
                     Modifier
                         .size(56.dp)
-                        .playerPressEffect(onTap = actions::onPreClicked),
+                        .playerPressEffect(onTap = { actions.onSeekRelative(-10_000L) }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(
-                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Prev),
+                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Replay10),
                         ),
-                        contentDescription = stringResource(Res.string.player_prev_episode),
-                        modifier = Modifier.size(32.dp),
+                        contentDescription = stringResource(Res.string.player_seek_back),
+                        modifier = Modifier.size(34.dp),
                     )
                 }
                 CookieBadge(
-                    size = 96.dp,
-                    containerColor = Md3Theme.colorScheme.primary,
+                    size = 84.dp,
+                    containerColor = Md3Theme.colorScheme.inverseSurface,
                     modifier = Modifier
                         .scale(cookieScale)
                         .semantics { role = Role.Button },
@@ -173,21 +175,24 @@ fun PlayerOverlay(
                         contentDescription = stringResource(
                             if (playing) Res.string.common_pause else Res.string.common_play,
                         ),
-                        modifier = Modifier.size(40.dp),
+                        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                            Md3Theme.colorScheme.primary,
+                        ),
+                        modifier = Modifier.size(44.dp),
                     )
                 }
                 Box(
                     Modifier
                         .size(56.dp)
-                        .playerPressEffect(onTap = actions::onNextClicked),
+                        .playerPressEffect(onTap = { actions.onSeekRelative(10_000L) }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(
-                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Next),
+                            LocalPlayerIconSet.current.iconRes(PlayerIcon.Forward10),
                         ),
-                        contentDescription = stringResource(Res.string.player_next_episode),
-                        modifier = Modifier.size(32.dp),
+                        contentDescription = stringResource(Res.string.player_seek_forward),
+                        modifier = Modifier.size(34.dp),
                     )
                 }
             }

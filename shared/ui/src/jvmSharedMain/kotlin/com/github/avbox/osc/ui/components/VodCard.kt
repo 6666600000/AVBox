@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -31,8 +31,8 @@ fun VodCard(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     style: VodCardStyle = VodCardStyle.Overlay,
-    // 海报卡圆角统一 16（A 案，用户 2026-12-24 选定），
-    // 全站同组件单真源，调用点不再显式传角。
+    // 海报卡圆角 = 形状阶梯 large 16（设计稿 poster
+    // r-l），全站同组件单真源，调用点不再显式传角。
     cornerRadius: Dp = 16.dp,
 ) {
     if (style == VodCardStyle.Stacked) {
@@ -54,7 +54,7 @@ fun VodCard(
                 text = video.name ?: "",
                 // titleSmall 14 Medium、左对齐与分区标题同左线。
                 style = Md3Theme.textStyles.titleSmallEmphasized,
-                color = Md3Theme.colorScheme.onBackground,
+                color = Md3Theme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Start,
@@ -156,7 +156,7 @@ private fun VodStatusPill(note: String?, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .height(22.dp)
-            .background(Color.Black.copy(alpha = 0.48f), RoundedCornerShape(999.dp))
+            .background(Color.Black.copy(alpha = 0.48f), CircleShape)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {

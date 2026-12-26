@@ -128,7 +128,9 @@ internal fun DanmuThemeHost(content: @Composable () -> Unit) {
             mode = themeSnapshot.mode,
             seedArgb = themeSnapshot.seedArgb,
             style = paletteStyleByName(themeSnapshot.styleName),
-            pureBlack = themeSnapshot.pureBlack,
+            contrast = themeSnapshot.contrast,
+            specVersion = themeSnapshot.specVersion,
+            secondarySeedArgb = themeSnapshot.secondarySeedArgb,
         ),
     ) {
         // 官方 Snackbar 接法同 AppThemeHost：挂根 Scaffold 的

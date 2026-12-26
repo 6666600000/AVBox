@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,10 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -57,9 +54,6 @@ import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.player.CastSheet
 import com.github.avbox.osc.ui.components.HomeBackdrop
 import com.github.avbox.osc.ui.components.ImagePalette
-import com.github.avbox.osc.ui.components.LocalGlassBackdrop
-import com.github.avbox.osc.ui.components.LocalSheetBackdrop
-import com.github.avbox.osc.ui.components.PosterBackdrop
 import com.github.avbox.osc.ui.components.RegisterOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.motionFastSpatialSpec
@@ -71,8 +65,6 @@ import com.github.avbox.osc.ui.theme.rememberSeedColors
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.theme.isDark
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import com.github.avbox.osc.ui.md3glass.layerBackdrop
-import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -80,21 +72,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import com.github.avbox.osc.ui.page.jumpToSearch
-import com.github.avbox.osc.ui.md3.CardDefaults
 
 private const val ContentSlideRatio = 0.2f
 // 复位落位时飞行海报淡出的进度跨度：与 hero 同图同位置，淡出过程画面本身无变化，
 // 只是把 hero 的标题 logo / 渐变平滑溶出来；起飞方向不淡入（实体交接，见 alpha 分支）。
 private const val MorphPosterFadeIn = DetailHeroImageRetireProgress
-
-// 样式二保留原海报渐隐转场，不随样式一 A 白卡流改直切。
-private val DetailStyle2MorphFadeStops = arrayOf(
-    0.75f to 0.05f,
-    0.84f to 0.40f,
-    0.90f to 0.72f,
-    0.96f to 0.92f,
-    1f to 1f,
-)
 
 @Composable
 fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
@@ -102,15 +84,10 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val pageState by vm.pageState.collectAsState()
     val full by vm.fullScreen.collectAsState()
     val playMode by vm.playMode.collectAsState()
-    val detailStyle2 by vm.detailStyleCode.collectAsState()
-    val style2 = detailStyle2 == 1 && !flatHeroLayout(
-        LocalConfiguration.current.smallestScreenWidthDp,
-        LocalConfiguration.current.screenWidthDp,
-        LocalConfiguration.current.screenHeightDp,
-    )
     val fullscreenOrigin by vm.fullscreenOrigin.collectAsState()
     val rotating by vm.rotating.collectAsState()
     val playSignal by vm.playSignal.collectAsState()
+    val playerSourceSheet by vm.playerSourceSheet.collectAsState()
     val enteringFullscreen by vm.enteringFullscreen.collectAsState()
     val exitingFullscreen by vm.exitingFullscreen.collectAsState()
     val vodMenu = rememberVodCardMenuState(
@@ -128,8 +105,12 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         configuration.screenWidthDp,
         configuration.screenHeightDp,
     )
-    LaunchedEffect(heroGone, flatHero, playMode, style2) {
-        activity.setStatusBarIconsLight(style2 || (heroGone && !flatHero && playMode != DetailPlayMode.Inline))
+    val themeConfig = LocalThemeConfig.current
+    val darkTheme = themeConfig.isDark(isSystemDarkTheme())
+    LaunchedEffect(heroGone, flatHero, playMode, darkTheme) {
+        // 海报头在场时状态栏白图标压海报；滚过海报/小窗时
+        // 按主题画布明暗（浅色深图标、深色白图标）。
+        activity.setStatusBarIconsLight(!darkTheme && !flatHero && (heroGone || playMode == DetailPlayMode.Inline))
     }
 
     val isLandscapeNow = screenOrientationLandscape()
@@ -169,26 +150,17 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         left = 0f,
         top = 0f,
         width = configuration.screenWidthDp.toFloat(),
-        height = if (style2) {
-            detailStyle2PosterHeight(configuration.screenHeightDp).value
-        } else {
-            detailHeroImageHeight(configuration.screenHeightDp).value
-        },
+        height = detailHeroImageHeight(configuration.screenHeightDp).value,
     )
     // 与 DetailInlineHeader 的 offset + padding 用同一套 px 取整：round(a+b) 与
     // round(a)+round(b) 在非整数 density 下会差 1px，交棒时看起来是边缘抖一下。
     val targetTop = with(LocalDensity.current) {
         (inlineInset.roundToPx() + DetailInlineHeaderVerticalPadding.roundToPx()).toDp().value
     }
-    // 白卡流海报左坐标 = 卡外边距 16 + 卡内边距 16；样式二/
-    // flat 仍为原 16（与 DetailInlineHeader 同口径）。
-    val cardFlow = !style2 && !flatHero
+    // 小窗头部卡海报左坐标 = 卡外边距 + 卡内边距
+    // （与 DetailInlineHeader 同口径）。
     val targetRect = DpRect(
-        left = if (cardFlow) {
-            DetailInlineCardPosterLeft.value
-        } else {
-            DetailInlineHeaderHorizontalPadding.value
-        },
+        left = DetailInlineCardPosterLeft.value,
         top = targetTop,
         width = DetailInlinePosterWidth.value,
         height = DetailInlinePosterHeight.value,
@@ -202,23 +174,14 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
     val pendingPic = vm.pendingPicture
     val backdropSource = backdropPic.ifEmpty { pendingPic }
     val backdropSeedArgb = backdropSeed ?: HomeBackdrop.seedOf(pendingPic)
-    val themeConfig = LocalThemeConfig.current
-    // 沉浸式详情恒深色：海报取色深色画布不随浅色主题变浅
-    // （参考图深色沉浸）；样式二/flat 原本即深色档。
-    val darkTheme = true
     val schemeSeed = backdropSeedArgb ?: themeConfig.seedArgb
-    // 海报种子色走 Miuix Monet，只喂页底/录制底/海报渐隐 surface，
-    // 不整页换色（样式二自有配色与全站 HyperOS 色板不变）。
+    // 详情跟随浅/深主题（批 3 删恒深画布）：海报种子色按
+    // 批 1 已统一的风格/规范生成，只喂画布 surface 与
+    // SplitButton 容器色显式用色点，不整页换色。
     val seedColors = schemeSeed?.let { argb ->
-        rememberSeedColors(argb, darkTheme, themeConfig.style)
+        rememberSeedColors(argb, darkTheme, themeConfig.style, themeConfig.specVersion, themeConfig.secondarySeedArgb)
     }
-    // 沉浸式画布取种子色 surfaceContainer（深棕档，照参考图），
-    // surface 过暗去饱和会发黑绿；样式二/flat 维持 surface 不动。
-    val surfaceColor = if (!style2 && !flatHero) {
-        seedColors?.surfaceContainer ?: Md3Theme.colorScheme.surface
-    } else {
-        seedColors?.surface ?: Md3Theme.colorScheme.surface
-    }
+    val surfaceColor = seedColors?.surface ?: Md3Theme.colorScheme.surface
 
     val uiState = detailUiState(vm)
     val morphImage = backdropSource.ifEmpty { uiState.info?.pic.orEmpty() }
@@ -330,6 +293,7 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                 is PlaybackCommand.StopForSourceSwitch -> c.stopForSourceSwitch(command.tip)
                 is PlaybackCommand.ClearSourceSwitchTip -> c.clearSourceSwitchTip()
                 is PlaybackCommand.SetEpisodeSheetOpen -> c.setEpisodeSheetOpen(command.open)
+                is PlaybackCommand.SetSourceSwitching -> c.setSourceSwitching(command.switching)
                 is PlaybackCommand.SelectQuality -> c.selectQuality(command.position)
             }
         }
@@ -395,17 +359,8 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
         }
     }
 
-    // 宿主录制（miuix）：只录背景层（flatHero 的 DetailFlatBackdrop、
-    // 样式一的 PosterBackdrop 模糊海报），DetailPage 的顶栏
-    // 在录制层之外采样真实模糊，与全站玻璃统一（A 白卡流信息卡为
-    // 实色官方 Card，不采样）；播放
-    // 容器是兄弟节点、不在注入子树内，视频 SurfaceView 永不被采样。
-    // 样式二不注入，维持其自有配色不变。此前样式一在 DetailHero 内
-    // 录制海报层，海报的 DstIn 渐隐离屏层使录制结果为黑，顶栏两
-    // 控件成黑块——录制必须在页级背景层做。
-    val pageBackdrop = key(surfaceColor) {
-        rememberLayerBackdrop(backgroundColor = surfaceColor)
-    }
+    // 详情不再录制玻璃 backdrop（批 3 删玻璃顶栏/恒深画布）；
+    // flat 展开窗口保留全屏海报底，批 6 对屏 27。
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -417,7 +372,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     state = uiState,
                     host = host,
                     listState = listState,
-                    layerModifier = Modifier.layerBackdrop(pageBackdrop),
                     onImage = { image ->
                         scope.launch {
                             val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
@@ -425,19 +379,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                         }
                     },
                     onBackdropPic = { backdropPic = it },
-                )
-            } else {
-                PosterBackdrop(
-                    pic = backdropSource,
-                    modifier = Modifier.layerBackdrop(pageBackdrop),
-                    scrimColor = surfaceColor,
-                    immersiveFade = !style2 && !flatHero,
-                    onImage = { image ->
-                        scope.launch {
-                            val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
-                            if (seed != null && backdropSeed == null) backdropSeed = seed
-                        }
-                    },
                 )
             }
 
@@ -457,8 +398,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     ),
             ) {
                 CompositionLocalProvider(
-                    LocalGlassBackdrop provides if (style2) null else pageBackdrop,
-                    LocalSheetBackdrop provides if (style2 || full || fullBox) null else pageBackdrop,
                     LocalDetailPlayProgress provides morphProgress,
                     LocalDetailHeroImage provides morphImage,
                 ) {
@@ -542,7 +481,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     target = targetRect,
                     imageUrl = morphImage,
                     entering = playMode == DetailPlayMode.Inline,
-                    style2 = style2,
                 )
             }
 
@@ -561,18 +499,18 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
             }
         }
 
-        // 弹窗/菜单宿主捕获位：页级背景录制（海报/扁平背景层）
-        // 经 LocalSheetBackdrop 注入，EpisodeSheet/VodCardMenu
-        // 发起的请求捕获后交 SheetHost 真采样；录制层只有背景
-        // 层，播放容器是兄弟节点，视频 SurfaceView 永不进录制。
-        // 样式二不注入（自有配色）；全屏播放时不注入，避免菜单
-        // 采样海报层盖在视频之上（END 抽屉恒不透明，见宿主）。
-        CompositionLocalProvider(
-            LocalSheetBackdrop provides if (style2 || full || fullBox) null else pageBackdrop,
-        ) {
-            EpisodeSheet(uiState, host, showQuality = full)
-            VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
+        EpisodeSheet(uiState, host, showQuality = full)
+        // 第 40 条：播放器内选源面板（横屏右侧深色/竖屏底抽屉），
+        // 面板开着背景继续播。
+        if (playerSourceSheet) {
+            PlayerSourceSheet(
+                state = uiState,
+                info = uiState.info,
+                host = host,
+                onDismiss = { vm.dismissPlayerSourceSheet() },
+            )
         }
+        VodCardMenu(vodMenu) { menuContext.jumpToSearch(it) }
 }
 
 private data class DpRect(
@@ -592,7 +530,6 @@ private fun DetailMorphPoster(
     target: DpRect,
     imageUrl: String,
     entering: Boolean,
-    style2: Boolean,
 ) {
     val density = LocalDensity.current
     val context = LocalPlatformContext.current
@@ -630,57 +567,23 @@ private fun DetailMorphPoster(
                     else -> (p / MorphPosterFadeIn).coerceIn(0f, 1f)
                 }
                 clip = true
-                if (style2) {
-                    shape = RoundedCornerShape(10.dp * inlineSettleProgress(p))
-                    compositingStrategy = if (p < DetailHeroFadeOutProgress) {
-                        CompositingStrategy.Offscreen
-                    } else {
-                        CompositingStrategy.Auto
-                    }
-                } else {
-                    // 起始帧与详情海报同为底部 28dp 圆角直切，落位时四角
-                    // 一并收敛到内联缩略图官方 Card 圆角，避免接管瞬间边缘跳变。
-                    val settle = inlineSettleProgress(p)
-                    val topRadius = CardDefaults.CornerRadius * settle
-                    val bottomRadius = DetailHeroBottomCornerRadius +
-                        (CardDefaults.CornerRadius - DetailHeroBottomCornerRadius) * settle
-                    shape = RoundedCornerShape(
-                        topStart = topRadius,
-                        topEnd = topRadius,
-                        bottomEnd = bottomRadius,
-                        bottomStart = bottomRadius,
-                    )
-                }
+                // 起始帧与海报头同为直边，落位收敛到小窗
+                // 头部卡 large 16 圆角（形状 token）。
+                val radius = 16.dp * inlineSettleProgress(p)
+                shape = RoundedCornerShape(radius)
             }
             .drawWithContent {
                 drawContent()
                 val fade = (1f - progress() / DetailHeroFadeOutProgress).coerceIn(0f, 1f)
                 if (fade > 0f) {
-                    if (style2) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                *DetailStyle2MorphFadeStops
-                                    .map { (position, value) ->
-                                        position to Color.White.copy(alpha = 1f - value)
-                                    }
-                                    .toTypedArray(),
-                            ),
-                            alpha = fade,
-                            blendMode = BlendMode.DstIn,
-                        )
-                    } else {
-                        // 同步详情海报的深色压暗并随转场退场，不再做白色渐隐。
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                *DetailHeroScrimStops
-                                    .map { (position, alpha) ->
-                                        position to Color.Black.copy(alpha = alpha)
-                                    }
-                                    .toTypedArray(),
-                            ),
-                            alpha = fade,
-                        )
-                    }
+                    // 同步海报头底部 scrim 压暗并随转场退场。
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0.58f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.62f),
+                        ),
+                        alpha = fade,
+                    )
                 }
             },
     ) {
@@ -707,7 +610,6 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
     val fullScreen by vm.fullScreen.collectAsState()
     val playMode by vm.playMode.collectAsState()
     val posterStyleCode by vm.tmdbPosterStyleCode.collectAsState()
-    val detailStyleCode by vm.detailStyleCode.collectAsState()
     val tmdbDetail by vm.tmdbDetail.collectAsState()
     val tmdbLogoPath by vm.tmdbLogoPath.collectAsState()
     val tmdbEpisodeMeta by vm.tmdbEpisodeMeta.collectAsState()
@@ -734,7 +636,6 @@ private fun detailUiState(vm: DetailViewModel): DetailUiState {
         fullScreen = fullScreen,
         playMode = playMode,
         posterStyleCode = posterStyleCode,
-        detailStyleCode = detailStyleCode,
         tmdbDetail = tmdbDetail,
         tmdbLogoPath = tmdbLogoPath,
         tmdbEpisodeMeta = tmdbEpisodeMeta,
@@ -804,6 +705,18 @@ private fun rememberDetailHost(
 
         override fun onSourceSwitch(sourceKey: String, vodId: String) {
             vm.candidateFor(sourceKey, vodId)?.let { vm.switchSource(it) }
+        }
+
+        override fun onPlayerSourceSheetOpen() {
+            vm.ensureSourceSearch()
+        }
+
+        override fun onPlayerFlagClick(flag: String) {
+            vm.playerSwitchFlag(flag)
+        }
+
+        override fun onPlayerSourceSwitch(sourceKey: String, vodId: String) {
+            vm.playerSwitchSource(sourceKey, vodId)
         }
 
         override fun onToggleReverse() {

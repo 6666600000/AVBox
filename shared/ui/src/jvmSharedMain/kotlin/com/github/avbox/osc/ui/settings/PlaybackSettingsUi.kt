@@ -18,6 +18,7 @@ data class PlaybackSettingsUi(
     val autoSkipIntro: Boolean = true,
     val autoSkipOutro: Boolean = true,
     val hlsAdblock: Boolean = true,
+    val defaultSpeed: Float = 1.0f,
 )
 
 data class PlaybackSettingsActions(
@@ -38,4 +39,5 @@ data class PlaybackSettingsActions(
     val setAutoSkipIntro: (Boolean) -> Unit = {},
     val setAutoSkipOutro: (Boolean) -> Unit = {},
     val setHlsAdblock: (Boolean) -> Unit = {},
+    val setDefaultSpeed: (Float) -> Unit = {},
 )

@@ -1,67 +1,86 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
-import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
-import com.github.avbox.osc.ui.components.settingsCardColor
 import com.github.avbox.osc.ui.components.settingsPageScroll
-import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.SmallTitle
-import com.github.avbox.osc.ui.md3.Text
+import com.github.avbox.osc.ui.md3.Md3Spacing
+import com.github.avbox.osc.ui.md3.VariableSymbol
+import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
+import com.github.avbox.osc.ui.theme.PaletteStyle
+import com.github.avbox.osc.ui.theme.paletteStylesForSpec
 import com.github.avbox.osc.ui.theme.ThemeConfig
+import com.github.avbox.osc.util.ThemeContrast
 import com.github.avbox.osc.util.ThemeMode
+import com.github.avbox.osc.util.ThemeSource
+import com.github.avbox.osc.util.ThemeSpecVersion
 import com.github.avbox.shared.ui.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * 主题页：Light/Dark 双预览卡（selectableGroup + RadioButton
- * 语义，描边包整体含标签）+ 自动开关卡 + 深色组（纯黑）。
- * 色板固定混合版，不再提供种子色/主题色设置，存储层
- * source/seed/style 字段保留兼容旧数据、不再消费。
- * 设置精致化（27 条 ⑥–⑩）：内容 max 640 居中、预览卡封顶
- * 168 且插图 4:3、自动时选中描边中性、单行开关卡圆角 20。
+ * 外观设置页（MD3 纯规范版批 1，设计稿屏 22）：深浅色连接
+ * 按钮组（官方 ButtonGroup + ToggleButton，浅/深/跟随系统
+ * 带图标）+ 动态色开关行（wallpaper 图标 + 摘要，官方
+ * ListItem + Switch）+ 种子色色板行（预置 8 色圆点、选中
+ * 勾、动态色开时禁用）+ 配色风格/色彩规范选择行（标题 +
+ * 「仅自定义配色时生效」+ 当前值 + 上下箭头，官方
+ * DropdownMenu 选择，动态色开时禁用；默认保真 + SPEC_2021；
+ * 风格菜单按所选规范过滤，没有的选项不显示）
+ * + 对比度连接按钮组（标准/中/高，动态色开时禁用变灰 +
+ * 「仅自定义配色时生效」副标题，与配色风格/色彩规范两行
+ * 同形态；官方动态色无对比度参数，关动态恢复可选）+
+ * 实时预览卡（导航指示器 secondaryContainer、选中图标
+ * 实心演示，全部读当前 MaterialTheme 角色实时变化）。
+ * 间距读 Md3Spacing，形状读 MaterialTheme.shapes。
  */
 @Composable
 fun ThemeSettingsScreen(
@@ -70,13 +89,7 @@ fun ThemeSettingsScreen(
     onNavigateBack: () -> Unit,
 ) {
     val listState = rememberScrollState()
-    val isSystem = theme.mode == ThemeMode.FOLLOW_SYSTEM
-    val systemDark = isSystemInDarkTheme()
-    val isDark = when (theme.mode) {
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-        else -> systemDark
-    }
+    val dynamicColor = theme.source == ThemeSource.SYSTEM
 
     AppTopBarScaffold(
         largeTitle = stringResource(Res.string.settings_theme),
@@ -85,19 +98,16 @@ fun ThemeSettingsScreen(
             TopBarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back), onClick = onNavigateBack)
         },
     ) { topPad, _ ->
-        // 轨道顶与内容垫高同取展开高（非实时 topPad）。
         val expandedTopPad = rememberExpandedTopPad(topPad)
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .settingsPageScroll(
                     listState,
-                    PaddingValues(top = expandedTopPad, bottom = 16.dp),
-                )
-                .padding(bottom = 16.dp),
+                    PaddingValues(top = expandedTopPad, bottom = Md3Spacing.lg),
+                ),
         ) {
             Spacer(Modifier.height(expandedTopPad))
-            // ⑨ 宽屏内容封顶 640 居中，不随窗口拉满。
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter,
@@ -105,95 +115,437 @@ fun ThemeSettingsScreen(
                 Column(
                     modifier = Modifier
                         .widthIn(max = 640.dp)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .padding(horizontal = Md3Spacing.pageMargin),
                 ) {
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        // ⑨ 预览卡封顶 168：窄屏两卡均分（边距 16×2
-                        // + 间距 12），宽屏不再长大、整行居中。
-                        val cardWidth = minOf((maxWidth - 44.dp) / 2, 168.dp)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 16.dp)
-                                .selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                12.dp,
-                                Alignment.CenterHorizontally,
+                    SectionLabel(stringResource(Res.string.theme_mode))
+                    ConnectedToggleGroup(
+                        options = listOf(
+                            ToggleOption(ThemeMode.LIGHT, Res.string.theme_mode_light, Md3Icons.Symbol.LightMode),
+                            ToggleOption(ThemeMode.DARK, Res.string.theme_mode_dark, Md3Icons.Symbol.DarkMode),
+                            ToggleOption(
+                                ThemeMode.FOLLOW_SYSTEM,
+                                Res.string.theme_mode_follow_system,
+                                Md3Icons.Symbol.BrightnessAuto,
                             ),
-                        ) {
-                            ThemeModePreview(
-                                title = stringResource(Res.string.theme_mode_light),
-                                dark = false,
-                                isSelected = !isDark,
-                                // ⑦ 自动（跟随系统）时选中只是
-                                // 系统结果、非用户手选：描边/标签
-                                // 走中性色，不冒充手动选中。
-                                neutralSelection = isSystem,
-                                onClick = { themeActions.setMode(ThemeMode.LIGHT) },
-                                modifier = Modifier.width(cardWidth),
-                            )
-                            ThemeModePreview(
-                                title = stringResource(Res.string.theme_mode_dark),
-                                dark = true,
-                                isSelected = isDark,
-                                neutralSelection = isSystem,
-                                onClick = { themeActions.setMode(ThemeMode.DARK) },
-                                modifier = Modifier.width(cardWidth),
-                            )
-                        }
-                    }
+                        ),
+                        selected = theme.mode,
+                        onSelect = themeActions.setMode,
+                    )
 
-                    // ⑩ 单行开关卡圆角 20（分组多行卡仍 28）。
+                    Spacer(Modifier.height(Md3Spacing.groupGap))
+                    SectionLabel(stringResource(Res.string.theme_color))
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .padding(bottom = 16.dp),
-                        cornerRadius = 20.dp,
-                        colors = CardDefaults.defaultColors(
-                            color = settingsCardColor(),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         ),
                     ) {
-                        SettingsSwitchRow(
-                            title = stringResource(Res.string.theme_mode_auto),
-                            checked = isSystem,
-                            onCheckedChange = { followSystem ->
-                                themeActions.setMode(
-                                    when {
-                                        followSystem -> ThemeMode.FOLLOW_SYSTEM
-                                        isDark -> ThemeMode.DARK
-                                        else -> ThemeMode.LIGHT
+                        ListItem(
+                            headlineContent = { Text(stringResource(Res.string.theme_dynamic_color)) },
+                            supportingContent = {
+                                Text(stringResource(Res.string.theme_dynamic_color_subtitle))
+                            },
+                            leadingContent = {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Md3Icons.Symbol.Wallpaper.toImageVector(),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    }
+                                }
+                            },
+                            trailingContent = {
+                                Switch(
+                                    checked = dynamicColor,
+                                    onCheckedChange = { enabled ->
+                                        themeActions.setSource(
+                                            if (enabled) ThemeSource.SYSTEM else ThemeSource.CUSTOM,
+                                        )
+                                    },
+                                    thumbContent = if (dynamicColor) {
+                                        {
+                                            Icon(
+                                                imageVector = Md3Icons.Symbol.Check.toImageVector(),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
                                     },
                                 )
                             },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable {
+                                themeActions.setSource(
+                                    if (dynamicColor) ThemeSource.CUSTOM else ThemeSource.SYSTEM,
+                                )
+                            },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = Md3Spacing.lg),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        SeedColorSection(
+                            title = stringResource(Res.string.theme_seed_color),
+                            subtitle = stringResource(Res.string.theme_seed_color_subtitle),
+                            selectedArgb = theme.seedArgb,
+                            enabled = !dynamicColor,
+                            onSelect = themeActions.setSeed,
+                        )
+                        // 次种子色仅 CMF 双种子风格显示，其余风格不出现。
+                        if (theme.style == PaletteStyle.Cmf) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = Md3Spacing.lg),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                            SeedColorSection(
+                                title = stringResource(Res.string.theme_secondary_seed_color),
+                                subtitle = stringResource(
+                                    Res.string.theme_secondary_seed_color_subtitle,
+                                ),
+                                selectedArgb = theme.secondarySeedArgb,
+                                enabled = !dynamicColor,
+                                onSelect = themeActions.setSecondarySeed,
+                            )
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = Md3Spacing.lg),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        ChoiceRow(
+                            title = stringResource(Res.string.theme_palette_style),
+                            subtitle = stringResource(Res.string.theme_custom_only_subtitle),
+                            options = PaletteStyleOptions
+                                .filter { it.first in paletteStylesForSpec(theme.specVersion) }
+                                .map { it.first to stringResource(it.second) },
+                            selected = theme.style,
+                            enabled = !dynamicColor,
+                            onSelect = themeActions.setStyle,
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = Md3Spacing.lg),
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        ChoiceRow(
+                            title = stringResource(Res.string.theme_spec_version),
+                            subtitle = stringResource(Res.string.theme_custom_only_subtitle),
+                            options = SpecVersionOptions,
+                            selected = ThemeSpecVersion.normalize(theme.specVersion),
+                            enabled = !dynamicColor,
+                            onSelect = themeActions.setSpecVersion,
                         )
                     }
 
-                    // ⑥ 组名由「主题颜色」改「深色」：组内只有
-                    // 纯黑一项，与颜色无关。单行卡圆角 20 故不走
-                    // SettingsGroup（其卡圆角固定 28），SmallTitle
-                    // 间距与 SettingsGroup 内一致（16/8/8）。
-                    // 纯黑摘要「仅深色生效」无现有 string 资源，
-                    // 待 strings 新增 theme_pure_black_subtitle
-                    // 后挂 subtitle（见汇报，不硬编码文案）。
-                    SmallTitle(
-                        text = stringResource(Res.string.theme_mode_dark),
-                        insideMargin = PaddingValues(start = 16.dp, top = 8.dp, bottom = 8.dp),
+                    Spacer(Modifier.height(Md3Spacing.groupGap))
+                    SectionLabel(
+                        text = stringResource(Res.string.theme_contrast),
+                        subtitle = stringResource(Res.string.theme_custom_only_subtitle),
+                        enabled = !dynamicColor,
                     )
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        cornerRadius = 20.dp,
-                        colors = CardDefaults.defaultColors(
-                            color = settingsCardColor(),
+                    ConnectedToggleGroup(
+                        options = listOf(
+                            ToggleOption(ThemeContrast.STANDARD, Res.string.theme_contrast_standard, null),
+                            ToggleOption(ThemeContrast.MEDIUM, Res.string.theme_contrast_medium, null),
+                            ToggleOption(ThemeContrast.HIGH, Res.string.theme_contrast_high, null),
                         ),
+                        selected = theme.contrast,
+                        enabled = !dynamicColor,
+                        onSelect = themeActions.setContrast,
+                    )
+
+                    Spacer(Modifier.height(Md3Spacing.groupGap))
+                    SectionLabel(stringResource(Res.string.theme_preview))
+                    ThemePreviewCard()
+                    Spacer(Modifier.height(Md3Spacing.lg))
+                }
+            }
+        }
+    }
+}
+
+private val PaletteStyleOptions: List<Pair<PaletteStyle, StringResource>> = listOf(
+    PaletteStyle.Fidelity to Res.string.theme_style_fidelity,
+    PaletteStyle.TonalSpot to Res.string.theme_style_tonal_spot,
+    PaletteStyle.Vibrant to Res.string.theme_style_vibrant,
+    PaletteStyle.Expressive to Res.string.theme_style_expressive,
+    PaletteStyle.Content to Res.string.theme_style_content,
+    PaletteStyle.Neutral to Res.string.theme_style_neutral,
+    PaletteStyle.Monochrome to Res.string.theme_style_monochrome,
+    PaletteStyle.Rainbow to Res.string.theme_style_rainbow,
+    PaletteStyle.FruitSalad to Res.string.theme_style_fruit_salad,
+    PaletteStyle.Cmf to Res.string.theme_style_cmf,
+)
+
+private val SpecVersionOptions: List<Pair<Int, String>> = listOf(
+    ThemeSpecVersion.SPEC_2021 to "SPEC_2021",
+    ThemeSpecVersion.SPEC_2025 to "SPEC_2025",
+    ThemeSpecVersion.SPEC_2026 to "SPEC_2026",
+)
+
+/**
+ * 分组卡选择行（用户截图形态）：标题 + 副标题，右侧当前值
+ * + 上下箭头，点开官方 DropdownMenu，选中项带勾。
+ * 动态取色开时禁用（与种子色板同口径，整行降透明）。
+ */
+@Composable
+private fun <T> ChoiceRow(
+    title: String,
+    subtitle: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    enabled: Boolean,
+    onSelect: (T) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selected }?.second.orEmpty()
+    Box {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = { Text(subtitle) },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = selectedLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(
+                        imageVector = Md3Icons.Symbol.UnfoldMore.toImageVector(),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier
+                .alpha(if (enabled) 1f else 0.38f)
+                .clickable(enabled = enabled) { expanded = true },
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    leadingIcon = if (value == selected) {
+                        {
+                            Icon(
+                                imageVector = Md3Icons.Symbol.Check.toImageVector(),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 分组标题，可带副标题；禁用时整组降透明（与种子色行/
+ * 选择行同口径 0.38，动态色开时对比度组用）。
+ */
+@Composable
+private fun SectionLabel(
+    text: String,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+) {
+    Column(modifier = Modifier.padding(bottom = Md3Spacing.sm)) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+                .copy(alpha = if (enabled) 1f else 0.38f),
+        )
+        if (subtitle != null) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    .copy(alpha = if (enabled) 1f else 0.38f),
+            )
+        }
+    }
+}
+
+private data class ToggleOption(
+    val value: Int,
+    val label: StringResource,
+    val icon: VariableSymbol?,
+)
+
+/**
+ * 官方连接按钮组：ButtonGroup + ToggleButton，首/中/尾
+ * connected shapes，选中胶囊变宽（animateWidth 由
+ * ButtonGroup 按压交互承担），溢出菜单同官方形态。
+ */
+@Composable
+private fun ConnectedToggleGroup(
+    options: List<ToggleOption>,
+    selected: Int,
+    enabled: Boolean = true,
+    onSelect: (Int) -> Unit,
+) {
+    // ButtonGroup content 非 @Composable 上下文，文案先在此解析。
+    val labels = options.map { stringResource(it.label) }
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        options.forEachIndexed { index, option ->
+            val label = labels[index]
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = selected == option.value,
+                        onCheckedChange = { checked ->
+                            if (checked) onSelect(option.value)
+                        },
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f),
+                        shapes = when (index) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        icon = option.icon?.let { symbol ->
+                            {
+                                Icon(
+                                    imageVector = symbol.toImageVector(),
+                                    contentDescription = null,
+                                )
+                            }
+                        },
                     ) {
-                        SettingsSwitchRow(
-                            title = stringResource(Res.string.theme_pure_black),
-                            subtitle = stringResource(Res.string.theme_pure_black_subtitle),
-                            checked = theme.pureBlack,
-                            onCheckedChange = themeActions.setPureBlack,
+                        Text(label, maxLines = 1)
+                    }
+                },
+                menuContent = { state ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        enabled = enabled,
+                        onClick = {
+                            onSelect(option.value)
+                            state.dismiss()
+                        },
+                    )
+                },
+            )
+        }
+    }
+}
+
+private data class SeedPreset(val argb: Int, val label: StringResource)
+
+private val SeedPresets = listOf(
+    SeedPreset(0xFF0F6FD8.toInt(), Res.string.theme_seed_blue),
+    SeedPreset(0xFFE53935.toInt(), Res.string.theme_seed_red),
+    SeedPreset(0xFFFB8C00.toInt(), Res.string.theme_seed_orange),
+    SeedPreset(0xFFF9A825.toInt(), Res.string.theme_seed_yellow),
+    SeedPreset(0xFF2E7D32.toInt(), Res.string.theme_seed_green),
+    SeedPreset(0xFF00838F.toInt(), Res.string.theme_seed_cyan),
+    SeedPreset(0xFF6750A4.toInt(), Res.string.theme_seed_purple),
+    SeedPreset(0xFFC2185B.toInt(), Res.string.theme_seed_pink),
+)
+
+/** 种子色/次种子色行：标题 + 副标题 + 八色盘，动态色开时禁用。 */
+@Composable
+private fun SeedColorSection(
+    title: String,
+    subtitle: String,
+    selectedArgb: Int,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Md3Spacing.lg, vertical = Md3Spacing.md),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+                .copy(alpha = if (enabled) 1f else 0.38f),
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+                .copy(alpha = if (enabled) 1f else 0.38f),
+        )
+        Spacer(Modifier.height(Md3Spacing.md))
+        SeedColorRow(
+            selectedArgb = selectedArgb,
+            enabled = enabled,
+            onSelect = onSelect,
+        )
+    }
+}
+
+@Composable
+private fun SeedColorRow(
+    selectedArgb: Int,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup()
+            .alpha(if (enabled) 1f else 0.38f),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        SeedPresets.forEach { preset ->
+            val color = Color(preset.argb)
+            val isSelected = preset.argb == selectedArgb
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .selectable(
+                        selected = isSelected,
+                        enabled = enabled,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(preset.argb) },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(color),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isSelected) {
+                        Icon(
+                            imageVector = Md3Icons.Symbol.Check.toImageVector(),
+                            contentDescription = stringResource(preset.label),
+                            tint = if (color.luminance() > 0.5f) Color.Black else Color.White,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
@@ -203,122 +555,134 @@ fun ThemeSettingsScreen(
 }
 
 /**
- * 预览卡（⑦⑧）：描边包整体（插图 + 标签），手动选中 2dp
- * primary、自动选中 2dp outline 中性、未选中 1dp dividerLine；
- * 标签色与描边同档。透明卡面，圆角 28。
+ * 实时预览卡：迷你应用骨架（顶栏/主容器卡/chip/底导航），
+ * 全部读当前 MaterialTheme 角色，改深浅/动态/种子/对比度
+ * 即时变化。导航选中指示器 secondaryContainer + 实心图标，
+ * 未选中 onSurfaceVariant（描边字形缺口见清单 D-图标族）。
  */
 @Composable
-private fun ThemeModePreview(
-    title: String,
-    dark: Boolean,
-    isSelected: Boolean,
-    neutralSelection: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val borderColor = when {
-        isSelected && !neutralSelection -> Md3Theme.colorScheme.primary
-        isSelected -> Md3Theme.colorScheme.outline
-        else -> Md3Theme.colorScheme.dividerLine
-    }
+private fun ThemePreviewCard() {
+    val scheme = MaterialTheme.colorScheme
     Card(
-        modifier = modifier
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(28.dp),
-            )
-            .semantics(mergeDescendants = true) {
-                role = Role.RadioButton
-                selected = isSelected
-            },
-        cornerRadius = 28.dp,
-        insideMargin = PaddingValues(8.dp),
-        colors = CardDefaults.defaultColors(color = Color.Transparent),
-        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
     ) {
-        ThemeModeIllustration(dark = dark)
-        Text(
-            text = title,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
-            color = when {
-                isSelected && !neutralSelection -> Md3Theme.colorScheme.primary
-                isSelected -> Md3Theme.colorScheme.onSurface
-                else -> Md3Theme.colorScheme.onSurfaceSecondary
-            },
-            style = Md3Theme.textStyles.labelLarge,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/**
- * 预览插图（⑧⑨）：4:3，680 基准网格。色阶拉开——浅：底
- * 白→#F5F5F5、面板 #EEEEEE + #DEDEDE 描边、线条主色不降
- * 透明；深：底 #0C0C0C→#1C1C1E、面板 #2C2C2E + #3A3A3C
- * 描边、线条 #4D94FF 不降透明。面板/底色不再同值糊成一片。
- */
-@Composable
-private fun ThemeModeIllustration(
-    dark: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Spacer(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(4f / 3f)
-            .clip(RoundedCornerShape(20.dp))
-            .drawWithCache {
-                val bgBrush = Brush.verticalGradient(
-                    if (dark) ThemeIllustrationDarkColors else ThemeIllustrationLightColors,
+        Column(modifier = Modifier.padding(Md3Spacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(scheme.primary),
                 )
-                val panelColor = if (dark) Color(0xFF2C2C2E) else Color(0xFFEEEEEE)
-                val panelStroke = if (dark) Color(0xFF3A3A3C) else Color(0xFFDEDEDE)
-                val lineColor = if (dark) Color(0xFF4D94FF) else Color(0xFF0066FF)
-                onDrawBehind {
-                    drawRect(brush = bgBrush)
-                    val unitX = size.width / 680f
-                    val unitY = size.height / 680f
-                    val cornerUnit = minOf(unitX, unitY)
-                    val panelSize = Size(584f * unitX, 176f * unitY)
-                    val panelCorner = CornerRadius(44f * cornerUnit)
-                    val lineCorner = CornerRadius(12f * cornerUnit)
-                    val lineX = 112f * unitX
-                    val lineH = 24f * unitY
-                    for (i in ThemeIllustrationRowTops.indices) {
-                        val top = ThemeIllustrationRowTops[i]
-                        val panelTopLeft = Offset(48f * unitX, top * unitY)
-                        drawRoundRect(
-                            color = panelColor,
-                            topLeft = panelTopLeft,
-                            size = panelSize,
-                            cornerRadius = panelCorner,
-                        )
-                        drawRoundRect(
-                            color = panelStroke,
-                            topLeft = panelTopLeft,
-                            size = panelSize,
-                            cornerRadius = panelCorner,
-                            style = Stroke(width = 1.dp.toPx()),
-                        )
-                        for (j in ThemeIllustrationLineOffsets.indices) {
-                            drawRoundRect(
-                                color = lineColor,
-                                topLeft = Offset(lineX, (top + ThemeIllustrationLineOffsets[j]) * unitY),
-                                size = Size(ThemeIllustrationLineWidths[j] * unitX, lineH),
-                                cornerRadius = lineCorner,
+                Spacer(Modifier.size(Md3Spacing.md))
+                Column {
+                    Text(
+                        text = stringResource(Res.string.settings_theme),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(Res.string.settings_theme_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(Md3Spacing.lg))
+            Surface(
+                shape = MaterialTheme.shapes.largeIncreased,
+                color = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(Md3Spacing.lg)) {
+                    Text(
+                        text = stringResource(Res.string.theme_preview),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Spacer(Modifier.height(Md3Spacing.sm))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm)) {
+                        Surface(
+                            shape = CircleShape,
+                            color = scheme.secondaryContainer,
+                            contentColor = scheme.onSecondaryContainer,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    horizontal = Md3Spacing.md,
+                                    vertical = Md3Spacing.xs,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Md3Icons.Symbol.Check.toImageVector(),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.size(Md3Spacing.xs))
+                                Text(
+                                    text = stringResource(Res.string.theme_dynamic_color),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = scheme.tertiaryContainer,
+                            contentColor = scheme.onTertiaryContainer,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.theme_seed_color),
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(
+                                    horizontal = Md3Spacing.md,
+                                    vertical = Md3Spacing.xs,
+                                ),
                             )
                         }
                     }
                 }
-            },
-    )
+            }
+            Spacer(Modifier.height(Md3Spacing.lg))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceAround,
+            ) {
+                PreviewNavItem(Md3Icons.Symbol.HomeScreen, Res.string.tab_home, selected = true)
+                PreviewNavItem(Md3Icons.Symbol.Movie, Res.string.tab_records, selected = false)
+                PreviewNavItem(Md3Icons.Symbol.ShortVideo, Res.string.tab_following, selected = false)
+                PreviewNavItem(Md3Icons.Symbol.Settings, Res.string.settings_title, selected = false)
+            }
+        }
+    }
 }
 
-// 混合配色预览：浅白灰 + #0066FF、深 #0C0C0C + #4D94FF。
-private val ThemeIllustrationLightColors = listOf(Color(0xFFFFFFFF), Color(0xFFF5F5F5))
-private val ThemeIllustrationDarkColors = listOf(Color(0xFF0C0C0C), Color(0xFF1C1C1E))
-private val ThemeIllustrationRowTops = floatArrayOf(148f, 356f)
-private val ThemeIllustrationLineOffsets = floatArrayOf(52f, 100f)
-private val ThemeIllustrationLineWidths = floatArrayOf(460f, 312f)
+@Composable
+private fun PreviewNavItem(symbol: VariableSymbol, label: StringResource, selected: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            shape = CircleShape,
+            color = if (selected) scheme.secondaryContainer else Color.Transparent,
+            contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+        ) {
+            Box(
+                modifier = Modifier.padding(horizontal = Md3Spacing.lg, vertical = Md3Spacing.xs),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = symbol.toImageVector(),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+        )
+    }
+}

@@ -4,39 +4,45 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
-import com.github.avbox.osc.ui.WindowSize
+import com.github.avbox.osc.ui.CookiePlayButton
+import com.github.avbox.osc.ui.SegmentedGroupRow
+import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.util.TimeAgoUnit
 import com.github.avbox.osc.util.VodKeys
 import com.github.avbox.osc.util.timeAgoValueOf
 import com.github.avbox.shared.ui.resources.*
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,10 +55,12 @@ private data class HistoryContent(
 fun historyKey(item: VodInfo): String = item.sourceKey + "|" + item.id
 
 /**
- * 记录段 B 深化：首项 hero 继续观看大卡（全宽），其余两列
- * 大卡（宽屏按目标卡宽增列）；波浪续播进度 + 已看百分比。
+ * 记录段（屏 11）：按日期分组的分组列表行（海报缩略
+ * 46×62、标题、集数/进度摘要、波浪进度贴行底、行尾
+ * 异形续播钮）。纯列表（偏差第 26 条：删 1–2 条时
+ * 收藏/追更「推荐」填充整段；0 条空态由宿主 overlay
+ * 承接，编辑态不变）。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HistoryTab(
     items: List<VodInfo>,
@@ -61,7 +69,7 @@ fun HistoryTab(
     playedPercents: Map<String, Int>,
     incognito: Boolean,
     placementAnim: Boolean,
-    listState: LazyGridState,
+    listState: androidx.compose.foundation.lazy.grid.LazyGridState,
     editMode: Boolean,
     selected: Set<String>,
     onToggleSelected: (String) -> Unit,
@@ -69,15 +77,20 @@ fun HistoryTab(
     onOpenItem: (VodInfo) -> Unit,
     navStart: Dp,
     navBottom: Dp,
-    // 少量记录时推荐填充：收藏/追更真实数据（无新数据管线）。
-    recommendCollect: List<CollectRowModel> = emptyList(),
-    recommendFollowing: List<FollowEntry> = emptyList(),
-    onOpenCollect: (CollectRowModel) -> Unit = {},
-    onOpenFollowing: (FollowRowModel) -> Unit = {},
 ) {
     val nowMsState = rememberMinuteTickState()
     val effectsSpec = motionEffectsSpec<Float>()
     val spatialSpec = motionSpatialSpec<IntOffset>()
+    val columnState = rememberLazyListState()
+    // 宿主回顶信号走 grid state（存量接口）；列表形态下
+    // 同步滚动到顶，保持回顶行为不丢。
+    LaunchedEffect(listState.firstVisibleItemIndex) {
+        if (listState.firstVisibleItemIndex == 0 &&
+            columnState.firstVisibleItemIndex > 0
+        ) {
+            columnState.animateScrollToItem(0)
+        }
+    }
 
     when {
         incognito -> Box(modifier = Modifier.fillMaxSize())
@@ -93,33 +106,38 @@ fun HistoryTab(
             },
             label = "historyContent",
         ) { content ->
-            val itemKeys = remember(content.items) { content.items.uniqueLazyKeys(::historyKey) }
             if (content.items.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize())
             } else {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = WindowSize.gridColumns(
-                        availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
-                        minColumns = 2,
-                    )
-                    LazyVerticalGrid(
-                        state = listState,
-                        columns = GridCells.Fixed(columns),
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp + navStart,
-                            end = 16.dp,
-                            top = 16.dp,
-                            bottom = 16.dp + navBottom,
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
+                val groups = remember(content.items, nowMsState.value) {
+                    historyDateGroups(content.items, nowMsState.value)
+                }
+                LazyColumn(
+                    state = columnState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 16.dp + navStart,
+                        end = 16.dp,
+                        top = 16.dp,
+                        // FAB 菜单悬浮位：末行不被盖。
+                        bottom = 96.dp + navBottom,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    groups.forEach { group ->
+                        item(key = "history-group-" + group.bucket) {
+                            Text(
+                                text = historyGroupLabel(group),
+                                style = Md3Theme.textStyles.labelLarge,
+                                color = Md3Theme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                            )
+                        }
+                        val groupKeys = group.items.uniqueLazyKeys(::historyKey)
                         itemsIndexed(
-                            content.items,
-                            key = { index, _ -> itemKeys.getOrElse(index) { "__idx_$index" } },
-                            span = { index, _ ->
-                                if (index == 0) GridItemSpan(maxLineSpan) else GridItemSpan(1)
+                            group.items,
+                            key = { index, _ ->
+                                "h-" + groupKeys.getOrElse(index) { "__idx_$index" }
                             },
                         ) { index, item ->
                             val itemKey = historyKey(item)
@@ -132,129 +150,77 @@ fun HistoryTab(
                             val onClick = {
                                 if (editMode) onToggleSelected(itemKey) else onOpenItem(item)
                             }
-                            val onLongClick = {
-                                if (editMode) onToggleSelected(itemKey) else onRequestDelete(item)
-                            }
-                            val animModifier = Modifier.animateItem(
-                                fadeInSpec = effectsSpec,
-                                placementSpec = if (placementAnim) spatialSpec else null,
-                                fadeOutSpec = effectsSpec,
+                            SegmentedGroupRow(
+                                index = index,
+                                count = group.items.size,
+                                headline = item.name.orEmpty(),
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = effectsSpec,
+                                    placementSpec = if (placementAnim) spatialSpec else null,
+                                    fadeOutSpec = effectsSpec,
+                                ),
+                                leading = {
+                                    VodPoster(
+                                        name = item.name,
+                                        pic = item.pic,
+                                        year = item.year,
+                                        sourceKey = item.sourceKey,
+                                        tmdbCacheOnly = true,
+                                        altName = item.en,
+                                        modifier = Modifier
+                                            .size(width = 46.dp, height = 62.dp)
+                                            .clip(RoundedCornerShape(12.dp)),
+                                    )
+                                },
+                                supporting = {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = historyMeta(
+                                                item,
+                                                playedPercent,
+                                                nowMsState.value,
+                                            ),
+                                            style = Md3Theme.textStyles.bodySmall,
+                                            color = Md3Theme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                        RecordsWavyProgress(
+                                            progress = historyProgress(
+                                                item,
+                                                totalEpisodes,
+                                                playedPercent,
+                                            ),
+                                            progressText = historyProgressText(
+                                                item,
+                                                totalEpisodes,
+                                                playedPercent,
+                                            ),
+                                        )
+                                    }
+                                },
+                                trailing = {
+                                    if (editMode) {
+                                        SelectCheckbox(selected = itemKey in selected)
+                                    } else {
+                                        CookiePlayButton(
+                                            contentDescription = stringResource(
+                                                Res.string.records_resume,
+                                            ),
+                                            onClick = onClick,
+                                        )
+                                    }
+                                },
+                                onClick = onClick,
+                                onLongClick = {
+                                    if (editMode) {
+                                        onToggleSelected(itemKey)
+                                    } else {
+                                        onRequestDelete(item)
+                                    }
+                                },
                             )
-                            if (index == 0) {
-                                RecordsHeroCard(
-                                    title = stringResource(
-                                        Res.string.records_continue_watching,
-                                    ) + " · " + item.name.orEmpty(),
-                                    meta = historyMeta(item, playedPercent, nowMsState.value),
-                                    pic = item.pic,
-                                    sourceKey = item.sourceKey,
-                                    year = item.year,
-                                    altName = item.en,
-                                    progress = historyProgress(item, totalEpisodes, playedPercent),
-                                    resumeText = stringResource(Res.string.records_resume),
-                                    editMode = editMode,
-                                    selected = itemKey in selected,
-                                    modifier = animModifier,
-                                    onClick = onClick,
-                                    onLongClick = onLongClick,
-                                )
-                            } else {
-                                RecordsBigCard(
-                                    name = item.name,
-                                    pic = item.pic,
-                                    sourceKey = item.sourceKey,
-                                    year = item.year,
-                                    altName = item.en,
-                                    meta = historyMeta(item, playedPercent, nowMsState.value),
-                                    progress = historyProgress(item, totalEpisodes, playedPercent),
-                                    progressText = historyProgressText(
-                                        item,
-                                        totalEpisodes,
-                                        playedPercent,
-                                    ),
-                                    badge = null,
-                                    editMode = editMode,
-                                    selected = itemKey in selected,
-                                    modifier = animModifier,
-                                    onClick = onClick,
-                                    onLongClick = onLongClick,
-                                )
-                            }
-                        }
-                        // 少量（≤2 条）时推荐填充，避免 hero 下
-                        // 大面积纯空白；编辑态不显。
-                        val recommend = if (!editMode && content.items.size <= 2) {
-                            val historyNames = content.items.mapNotNull { it.name }.toSet()
-                            buildList {
-                                recommendCollect.forEach { item ->
-                                    if (item.name !in historyNames) {
-                                        add(
-                                            RecommendEntry(
-                                                key = "collect-" + item.id,
-                                                name = item.name,
-                                                pic = item.pic,
-                                                sourceKey = item.sourceKey,
-                                                fromCollect = true,
-                                                onClick = { onOpenCollect(item) },
-                                            ),
-                                        )
-                                    }
-                                }
-                                recommendFollowing.forEach { entry ->
-                                    if (entry.follow.name !in historyNames) {
-                                        add(
-                                            RecommendEntry(
-                                                key = "following-" + entry.follow.id,
-                                                name = entry.follow.name,
-                                                pic = entry.follow.pic,
-                                                sourceKey = entry.follow.sourceKey,
-                                                fromCollect = false,
-                                                onClick = {
-                                                    onOpenFollowing(entry.follow)
-                                                },
-                                            ),
-                                        )
-                                    }
-                                }
-                            }.take(6)
-                        } else {
-                            emptyList()
-                        }
-                        if (recommend.isNotEmpty()) {
-                            item(
-                                key = "records-recommend-header",
-                                span = { GridItemSpan(maxLineSpan) },
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.home_recommend),
-                                    style = Md3Theme.textStyles.section,
-                                    color = Md3Theme.colorScheme.onSurface,
-                                )
-                            }
-                            items(
-                                recommend,
-                                key = { it.key },
-                            ) { entry ->
-                                RecordsBigCard(
-                                    name = entry.name,
-                                    pic = entry.pic,
-                                    sourceKey = entry.sourceKey,
-                                    meta = stringResource(
-                                        if (entry.fromCollect) {
-                                            Res.string.common_collect
-                                        } else {
-                                            Res.string.records_segment_following
-                                        },
-                                    ),
-                                    progress = null,
-                                    progressText = null,
-                                    badge = null,
-                                    editMode = false,
-                                    selected = false,
-                                    onClick = entry.onClick,
-                                    onLongClick = entry.onClick,
-                                )
-                            }
                         }
                     }
                 }
@@ -263,14 +229,53 @@ fun HistoryTab(
     }
 }
 
-private data class RecommendEntry(
-    val key: String,
-    val name: String?,
-    val pic: String?,
-    val sourceKey: String?,
-    val fromCollect: Boolean,
-    val onClick: () -> Unit,
+private data class HistoryDateGroup(
+    val bucket: Int,
+    val dateMs: Long,
+    val items: List<VodInfo>,
 )
+
+/** 日期分桶：0 今天 / 1 昨天 / 2 更早（按本地日历日）。 */
+private fun historyDateGroups(items: List<VodInfo>, nowMs: Long): List<HistoryDateGroup> {
+    fun dayStart(ms: Long): Long = Calendar.getInstance().apply {
+        timeInMillis = ms
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+    val todayStart = dayStart(nowMs)
+    val yesterdayStart = todayStart - 24L * 60 * 60 * 1000
+    val buckets = items.groupBy { item ->
+        when {
+            item.updateTime >= todayStart -> 0
+            item.updateTime >= yesterdayStart -> 1
+            else -> 2
+        }
+    }
+    return buckets.entries.sortedBy { it.key }.map { (bucket, groupItems) ->
+        HistoryDateGroup(
+            bucket = bucket,
+            dateMs = groupItems.firstOrNull()?.updateTime ?: nowMs,
+            items = groupItems,
+        )
+    }
+}
+
+@Composable
+private fun historyGroupLabel(group: HistoryDateGroup): String {
+    val label = stringResource(
+        when (group.bucket) {
+            0 -> Res.string.records_today
+            1 -> Res.string.records_yesterday
+            else -> Res.string.records_earlier
+        },
+    )
+    if (group.bucket == 2) return label
+    val date = SimpleDateFormat("M月d日", Locale.getDefault()) // i18n: keep(日期格式)
+        .format(Date(group.dateMs))
+    return label + " · " + date
+}
 
 @Composable
 private fun historyEpisodeLabel(item: VodInfo): String {

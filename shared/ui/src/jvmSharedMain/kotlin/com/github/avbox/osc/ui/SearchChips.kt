@@ -18,10 +18,9 @@ import com.github.avbox.shared.ui.resources.search_sites_selected_hint
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.components.Md3Chip
 
-/** 历史词 chip：胶囊形（用户拍板保留），无选中语义走
- * [Md3Chip] 未选中档（官方 buttonColors 默认面）；长按删除
- * 由 Md3Chip 内官方 Card onLongPress 承接。搜索联想词同走
- * 此 chip，形态一致。 */
+/** 历史/热搜词 chip（纯规范版批 2 屏 14）：官方 chip
+ * small 圆角、透明 + outlineVariant 描边，无选中语义；
+ * 长按删除由 Md3Chip 自组面 combinedClickable 承接。 */
 @Composable
 fun HistoryChip(
     word: String,
@@ -34,14 +33,12 @@ fun HistoryChip(
         selectable = false,
         onClick = onClick,
         onLongClick = onLongClick,
-        capsule = true,
     )
 }
 
 /**
- * 筛选 chip：统一走 [Md3Chip]（官方 Button 本体：选中
- * buttonColorsPrimary、未选中 buttonColors 默认，默认圆角
- * 16dp/InsideMargin/MinHeight）。
+ * 筛选 chip：统一走 [Md3Chip]（官方 FilterChip 本体：
+ * 选中 secondaryContainer + 勾、未选中透明 + 描边）。
  */
 @Composable
 internal fun Md3FilterChip(
@@ -52,9 +49,8 @@ internal fun Md3FilterChip(
     capsule: Boolean = false,
     compact: Boolean = false,
 ) {
-    // 几何由 Md3Chip 官方 Button 默认规格恒定一档；capsule
-    // 仅搜索结果站点筛选传 true（胶囊用户拍板保留），详情
-    // 选集等存量调用保持 16dp 圆角。
+    // 几何由官方 FilterChip 默认规格恒定一档；capsule
+    // 仅存量调用保留，批 2 屏内已清零。
     Md3Chip(
         label = label,
         selected = selected,
@@ -64,16 +60,6 @@ internal fun Md3FilterChip(
         compact = compact,
     )
 }
-
-/** 详情页兼容包装（详情本轮不动，非详情走 [Md3FilterChip]）。 */
-@Composable
-internal fun MiuixFilterChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    capsule: Boolean = false,
-) = Md3FilterChip(selected, onClick, label, modifier, capsule)
 
 /**
  * 选项行：范围 n/n｜精准｜分组｜列表短名一屏全显
@@ -110,28 +96,24 @@ fun SearchOptionChipRow(
             selected = false,
             selectable = false,
             onClick = onOpenSites,
-            capsule = true,
             compact = true,
         )
         Md3FilterChip(
             selected = exactMatch,
             onClick = { onExactMatchChange(!exactMatch) },
             label = stringResource(Res.string.search_exact_short),
-            capsule = true,
             compact = true,
         )
         Md3FilterChip(
             selected = resultLayout == SearchLayout.Horizontal,
             onClick = { onSelectLayout(SearchLayout.Horizontal) },
             label = stringResource(Res.string.search_layout_group),
-            capsule = true,
             compact = true,
         )
         Md3FilterChip(
             selected = resultLayout == SearchLayout.Vertical,
             onClick = { onSelectLayout(SearchLayout.Vertical) },
             label = stringResource(Res.string.search_layout_sites),
-            capsule = true,
             compact = true,
         )
     }

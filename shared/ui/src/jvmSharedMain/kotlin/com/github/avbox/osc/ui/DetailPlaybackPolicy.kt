@@ -7,6 +7,9 @@ enum class DetailPlaybackEntry {
     Cast,
     ExitFullscreen,
     SwitchRollback,
+
+    /** 第 40 条：播放器内换源选定后原地重播，不改播放模式。 */
+    PlayerSourceSwitch,
 }
 
 enum class DetailPlayEntryMode {
@@ -63,6 +66,12 @@ object DetailPlaybackPolicy {
 
         DetailPlaybackEntry.SwitchRollback -> DetailPlaybackPlan(
             startPlayback = resumable,
+            targetMode = null,
+            stopPlayback = false,
+        )
+
+        DetailPlaybackEntry.PlayerSourceSwitch -> DetailPlaybackPlan(
+            startPlayback = true,
             targetMode = null,
             stopPlayback = false,
         )

@@ -187,16 +187,16 @@ fun SearchScreen(
             onQueryChange = { query = it },
             onSearch = { submit(query) },
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            // B 案：返回箭头进 leading 替代放大镜，48 触控、
-            // 图标 22（A48 栏高）；恒离开页面，展开态亦然，清词回空闲
+            // 返回箭头进 leading 替代放大镜（屏 14 激活态），
+            // 48 触控、图标 24；恒离开页面，展开态亦然，清词回空闲
             // 是右端「取消」。栏全宽（393 机型 361dp）。
             leadingIcon = {
                 IconButton(onClick = { onClose() }) {
                     Icon(
                         painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
                         contentDescription = stringResource(Res.string.common_back),
-                        tint = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.size(22.dp),
+                        tint = Md3Theme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             },
@@ -312,6 +312,11 @@ fun SearchScreen(
                                 selectedSource = null
                                 vm.setExactMatch(false)
                             },
+                            onEnableExact = {
+                                selectedSource = null
+                                vm.setExactMatch(true)
+                            },
+                            onOpenSites = { showSitesSheet = true },
                             onSearchWord = { submit(it) },
                             // 结果区已在 SearchBar 下方，
                             // 顶距只剩组件自带 8dp，不再

@@ -90,7 +90,6 @@ fun SearchListResults(
                                     selected = selectedSource == null,
                                     onClick = { onSelectSource(null) },
                                     label = stringResource(Res.string.common_all),
-                                    capsule = true,
                                 )
                             }
                             itemsIndexed(done, key = { index, _ -> chipKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
@@ -102,7 +101,6 @@ fun SearchListResults(
                                         )
                                     },
                                     label = displaySiteName(result.sourceName, commonPrefix),
-                                    capsule = true,
                                 )
                             }
                         }
@@ -132,7 +130,6 @@ fun SearchListResults(
                         label = stringResource(Res.string.common_all),
                         selected = false,
                         selectable = false,
-                        capsule = true,
                         onClick = { onOpenAll(result.videos, result.sourceName) },
                     )
                 }

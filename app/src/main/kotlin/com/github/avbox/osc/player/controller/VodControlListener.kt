@@ -37,6 +37,12 @@ interface VodControlListener {
 
     fun showEpisodes()
 
+    /** 第 40 条：开播放器内选源面板。 */
+    fun showSourceSheet() = Unit
+
+    /** 第 40 条：取消进行中的换源，回退旧源。 */
+    fun cancelSourceSwitch() = Unit
+
     fun toggleDanmu(): Boolean
 
     fun searchDanmuUi(longClick: Boolean)

@@ -12,7 +12,9 @@ internal fun ThemeSettingsSnapshot.toUi(): ThemeConfig = ThemeConfig(
     mode = mode,
     seedArgb = seedArgb,
     style = paletteStyleByName(styleName),
-    pureBlack = pureBlack,
+    contrast = contrast,
+    specVersion = specVersion,
+    secondarySeedArgb = secondarySeedArgb,
 )
 
 internal fun themeSettingsActions(): ThemeSettingsActions = ThemeSettingsActions(
@@ -20,7 +22,9 @@ internal fun themeSettingsActions(): ThemeSettingsActions = ThemeSettingsActions
     setMode = ThemeSettingsStore::setMode,
     setSeed = ThemeSettingsStore::setSeed,
     setStyle = { ThemeSettingsStore.setStyle(it.name) },
-    setPureBlack = ThemeSettingsStore::setPureBlack,
+    setContrast = ThemeSettingsStore::setContrast,
+    setSpecVersion = ThemeSettingsStore::setSpecVersion,
+    setSecondarySeed = ThemeSettingsStore::setSecondarySeed,
 )
 
 internal object ThemeSettingsFlows {

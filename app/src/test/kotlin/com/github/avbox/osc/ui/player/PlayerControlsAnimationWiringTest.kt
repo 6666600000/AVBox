@@ -40,9 +40,10 @@ class PlayerControlsAnimationWiringTest {
     private class NoopActions : PlayerActions {
         var playPause = 0
         var seekRelativeMs = 0L
+        var next = 0
         override fun toggleControls() = Unit
         override fun keepControlsAlive() = Unit
-        override fun onNextClicked() = Unit
+        override fun onNextClicked() { next++ }
         override fun onPreClicked() = Unit
         override fun onPlayPauseClicked() { playPause++ }
         override fun onScaleClicked() = Unit
@@ -192,11 +193,11 @@ class PlayerControlsAnimationWiringTest {
         state.updateControlsVisible(true)
         composeBottomOverlay(state, NoopActions(), Recorder())
         settle()
-        rule.onNodeWithTag(TOOL_REPLAY_TAG).assertExists()
+        rule.onNodeWithTag(TOOL_NEXT_TAG).assertExists()
         state.updateControlsVisible(false)
         settle()
         val screenHeight = rule.onNodeWithTag("overlay").fetchSemanticsNode().size.height
-        val bounds = rule.onNodeWithTag(TOOL_REPLAY_TAG).fetchSemanticsNode().boundsInRoot
+        val bounds = rule.onNodeWithTag(TOOL_NEXT_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue(
             "收起后控件必须整体移出屏幕, 实际 top=${bounds.top} / 屏高=$screenHeight",
             bounds.top >= screenHeight,
@@ -204,15 +205,15 @@ class PlayerControlsAnimationWiringTest {
     }
 
     @Test
-    fun toolCapsuleButtonStillFiresItsAction() {
+    fun toolRowButtonStillFiresItsAction() {
         val state = PlayerUiState()
         val actions = NoopActions()
         state.updateControlsVisible(true)
         composeBottomOverlay(state, actions, Recorder())
         settle()
-        rule.onNodeWithTag(TOOL_REPLAY_TAG).performClick()
+        rule.onNodeWithTag(TOOL_NEXT_TAG).performClick()
         rule.waitForIdle()
-        assertEquals(-10_000L, actions.seekRelativeMs)
+        assertEquals(1, actions.next)
     }
 
     @Test

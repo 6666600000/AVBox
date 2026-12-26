@@ -128,7 +128,7 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                 RemoteTVBox.post("http://" + device.id + "/action", params, object : okhttp3.Callback {
                     override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
                         mainHandler.post {
-                            PlatformToast.show(context.getString(R.string.toast_cast_tvbox_failed))
+                            PlatformToast.showError(context.getString(R.string.toast_cast_tvbox_failed))
                         }
                     }
 
@@ -142,28 +142,28 @@ private fun CastSheetContent(sheet: CastSheetState, onDismiss: () -> Unit) {
                             if (ok) {
                                 RemoteTVBox.avalible = requireNotNull(device.id)
                                 PlayerCatalog.invalidateCache()
-                                PlatformToast.show(context.getString(R.string.toast_cast_success))
+                                PlatformToast.showSuccess(context.getString(R.string.toast_cast_success))
                                 sheet.onCastSuccess()
                                 dismiss()
                             } else {
-                                PlatformToast.show(context.getString(R.string.toast_cast_tvbox_failed))
+                                PlatformToast.showError(context.getString(R.string.toast_cast_tvbox_failed))
                             }
                         }
                     }
                 })
             } catch (e: Exception) {
-                PlatformToast.show(context.getString(R.string.toast_cast_tvbox_failed))
+                PlatformToast.showError(context.getString(R.string.toast_cast_tvbox_failed))
             }
         } else {
             DLNACastManager.get().cast(device, sheet.video, object : DLNACastManager.CastCallback {
                 override fun onResult(success: Boolean, msg: String?) {
                     mainHandler.post {
                         if (success) {
-                            PlatformToast.show(context.getString(R.string.toast_cast_success))
+                            PlatformToast.showSuccess(context.getString(R.string.toast_cast_success))
                             sheet.onCastSuccess()
                             dismiss()
                         } else {
-                            PlatformToast.show(if (msg.isNullOrEmpty()) context.getString(R.string.toast_cast_failed) else msg)
+                            PlatformToast.showError(if (msg.isNullOrEmpty()) context.getString(R.string.toast_cast_failed) else msg)
                         }
                     }
                 }

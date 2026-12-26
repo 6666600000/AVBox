@@ -59,7 +59,6 @@ data class DetailUiState(
     val fullScreen: Boolean = false,
     val playMode: DetailPlayMode = DetailPlayMode.Detail,
     val posterStyleCode: Int = 0,
-    val detailStyleCode: Int = 0,
     val tmdbDetail: TmdbDetail? = null,
     val tmdbLogoPath: String? = null,
     val tmdbEpisodeMeta: List<TmdbEpisode>? = null,
@@ -98,6 +97,15 @@ interface DetailHost {
     fun onSourceSwitch(sourceKey: String, vodId: String = "") = Unit
 
     fun onSourceSheetOpen() = Unit
+
+    /** 第 40 条：播放器内选源面板打开（触发站源搜索，同详情抽屉）。 */
+    fun onPlayerSourceSheetOpen() = Unit
+
+    /** 第 40 条：播放器内切线路，原地重播续进度。 */
+    fun onPlayerFlagClick(flag: String) = Unit
+
+    /** 第 40 条：播放器内切站源，原地重播续进度。 */
+    fun onPlayerSourceSwitch(sourceKey: String, vodId: String = "") = Unit
 
     fun onToggleReverse() = Unit
 

@@ -132,6 +132,9 @@
     <string name="home_no_source">No subscription configured</string>
     <string name="home_load_timeout">Home page timed out. Check your network and try again</string>
     <string name="home_recommend">Recommended</string>
+    <string name="home_continue_remaining_minutes">%1$d min left</string>
+    <string name="home_continue_remaining_hours">%1$dh %2$dm left</string>
+    <string name="home_continue_watched_at">At %1$s</string>
     <string name="home_all_categories">All Categories</string>
 
     <string name="search_settings">Search Settings</string>
@@ -337,7 +340,6 @@
     <string name="following_clear">Clear following</string>
     <string name="following_clear_message">This will remove all followed shows and cannot be undone</string>
     <string name="records_segment_following">Following</string>
-    <string name="common_more_actions">More actions</string>
     <string name="records_subtitle_history">%1$d records · %2$d updated this week</string>
     <string name="records_subtitle_history_plain">%1$d records</string>
     <string name="records_subtitle_collect">%1$d favorites · %2$d source unavailable</string>
@@ -429,6 +431,9 @@
     <string name="detail_order_asc">Ascending</string>
     <string name="detail_order_desc">Descending</string>
     <string name="detail_switch_source">Switch source</string>
+    <string name="detail_current_source_hint">Current source: %1$s · Tap the arrow to switch</string>
+    <string name="detail_play_episode">Play %1$s</string>
+    <string name="detail_select_source">Select source</string>
     <string name="detail_finding_source">Finding sources…</string>
     <string name="detail_recommend">Related</string>
 
@@ -459,12 +464,22 @@
     <string name="theme_mode_auto">Auto</string>
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
-    <string name="theme_pure_black">Pure black</string>
-    <string name="theme_pure_black_subtitle">Only applies in dark mode</string>
     <string name="settings_danmu_group_display">Display parameters</string>
     <string name="common_show">Show</string>
     <string name="common_hide">Hide</string>
+    <string name="theme_mode_follow_system">Follow system</string>
+    <string name="theme_dynamic_color">Dynamic color</string>
+    <string name="theme_dynamic_color_subtitle">Colors from your wallpaper (Android 12+)</string>
+    <string name="theme_seed_color">Seed color</string>
+    <string name="theme_seed_color_subtitle">Applies when dynamic color is off</string>
+    <string name="theme_contrast">Contrast</string>
+    <string name="theme_contrast_standard">Standard</string>
+    <string name="theme_contrast_medium">Medium</string>
+    <string name="theme_contrast_high">High</string>
+    <string name="theme_preview">Preview</string>
     <string name="theme_palette_style">Color Style</string>
+    <string name="theme_spec_version">Color Spec</string>
+    <string name="theme_custom_only_subtitle">Applies to custom colors only</string>
     <string name="theme_seed_red">Red</string>
     <string name="theme_seed_orange">Orange</string>
     <string name="theme_seed_yellow">Yellow</string>
@@ -482,6 +497,9 @@
     <string name="theme_style_content">Content</string>
     <string name="theme_style_rainbow">Rainbow</string>
     <string name="theme_style_fruit_salad">Fruit Salad</string>
+    <string name="theme_style_cmf">CMF</string>
+    <string name="theme_secondary_seed_color">Secondary seed color</string>
+    <string name="theme_secondary_seed_color_subtitle">Second CMF seed, applies when dynamic color is off</string>
 
     <string name="settings_play_kernel">Player Engine</string>
     <string name="settings_play_render">Rendering</string>
@@ -492,6 +510,8 @@
     <string name="settings_play_kernel_prewarm">Player Engine Prewarm</string>
     <string name="settings_play_kernel_prewarm_subtitle">Pre-create the player engine and keep it resident for faster start-up</string>
     <string name="settings_play_prefer_aac">Prefer AAC</string>
+    <string name="settings_play_default_speed">Default speed</string>
+    <string name="settings_play_default_speed_subtitle">New titles start at this speed; in-player changes do not overwrite it</string>
     <string name="settings_auto_skip_intro">Auto-skip intro</string>
     <string name="settings_auto_skip_intro_subtitle">Data from TheIntroDB / IntroDB community databases; manual marks take priority</string>
     <string name="settings_auto_skip_outro">Auto-skip credits</string>
@@ -540,9 +560,6 @@
     <string name="tmdb_poster_style_fixed">Fixed</string>
     <string name="tmdb_poster_style_random">Random</string>
     <string name="tmdb_poster_style_roll">Rotate</string>
-    <string name="detail_style">Detail page style</string>
-    <string name="detail_style_one">Style one</string>
-    <string name="detail_style_two">Style two</string>
     <string name="detail_available_sources">Available sources</string>
     <string name="detail_current_resource">Current resource</string>
     <string name="detail_searching_sources">Searching all sources…</string>
@@ -577,6 +594,7 @@
     <string name="config_guide_body">Long-press a source to select, edit or delete. You can also import from a local file.</string>
     <string name="config_field_name">Name</string>
     <string name="config_field_url">URL</string>
+    <string name="live_switch_config">Switch Live Source</string>
     <string name="live_follow_vod_source">Follow VOD source</string>
 
     <string name="settings_config_manage">Config Management</string>
@@ -604,6 +622,12 @@
     <string name="settings_status_loaded">OneBox · v%1$s · Config loaded</string>
     <string name="settings_status_not_loaded">OneBox · v%1$s · No config loaded</string>
     <string name="settings_tile_config_subtitle">Subscriptions · %1$d</string>
+    <string name="config_sites_count">%1$d sites</string>
+    <string name="config_sync_just_now">synced just now</string>
+    <string name="config_sync_minutes">synced %1$d minutes ago</string>
+    <string name="config_sync_hours">synced %1$d hours ago</string>
+    <string name="config_sync_days">synced %1$d days ago</string>
+    <string name="config_sync_months">synced %1$d months ago</string>
     <string name="settings_tile_play_subtitle">Kernel &amp; decoding</string>
     <string name="settings_tile_danmu_subtitle">LogVar · %1$s</string>
     <string name="settings_summary_line">%1$d configs · Cache %2$s · Trakt %3$s</string>
@@ -849,4 +873,22 @@
     <string name="trakt_remove_on_unfollow_subtitle">Remove from Trakt Watchlist when unfollowing</string>
     <string name="trakt_schedule_note">Trakt shows official air schedules, not whether your source site has it yet. Following works locally when not connected.</string>
     <string name="trakt_next_episode">Trakt S%1$dE%2$d · %3$s</string>
+    <string name="records_my_videos">My videos</string>
+    <string name="records_today">Today</string>
+    <string name="records_yesterday">Yesterday</string>
+    <string name="records_earlier">Earlier</string>
+    <string name="following_go_watch">Watch</string>
+    <string name="following_watching_now">Following</string>
+    <string name="live_epg_finished">Finished</string>
+    <string name="live_epg_remaining">On air · %1$d min left</string>
+    <string name="records_fab_actions">Quick actions</string>
+    <string name="player_speed_label">Speed %1$s</string>
+    <string name="player_source_current">Current: %1$s</string>
+    <string name="player_source_switched">Switched to “%1$s” · Resuming at %2$s</string>
+    <string name="player_source_switch_failed">Switching to “%1$s” failed. Back to the previous source</string>
+    <string name="player_source_switch_cancelled">Switch cancelled. Keeping the current source</string>
+    <string name="player_source_missing_episode">“%1$s” has no %2$s. Not switched</string>
+    <string name="snackbar_undo">Undo</string>
+    <string name="records_deleted_count">Deleted %1$d records</string>
+    <string name="collect_deleted_count">Deleted %1$d favorites</string>
 </resources>

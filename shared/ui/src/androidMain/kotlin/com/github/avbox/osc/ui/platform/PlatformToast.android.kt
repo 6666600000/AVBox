@@ -20,4 +20,12 @@ actual object PlatformToast {
     actual fun show(message: CharSequence, long: Boolean) {
         AppSnackbar.show(message, long = long)
     }
+
+    actual fun showSuccess(message: CharSequence, long: Boolean) {
+        AppSnackbar.showSuccess(message, long = long)
+    }
+
+    actual fun showError(message: CharSequence, long: Boolean) {
+        AppSnackbar.showError(message, long = long)
+    }
 }

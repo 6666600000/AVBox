@@ -11,6 +11,9 @@ sealed interface PlaybackCommand {
     data class SetEpisodeSheetOpen(val open: Boolean) : PlaybackCommand
 
     data class SelectQuality(val position: Int) : PlaybackCommand
+
+    /** 第 40 条：播放器内换源进行中（tip 层显取消钮）。 */
+    data class SetSourceSwitching(val switching: Boolean) : PlaybackCommand
 }
 
 data class DetailPlaybackFacts(

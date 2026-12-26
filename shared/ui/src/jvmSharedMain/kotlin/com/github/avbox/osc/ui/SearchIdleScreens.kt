@@ -1,26 +1,29 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -28,23 +31,22 @@ import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3.CardDefaults
+import com.github.avbox.osc.ui.md3.Md3Spacing
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.BasicComponent
-import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3.IconButton
-import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.toImageVector
 
 /**
- * 搜索空闲/输入页（A 深化）：选项芯片行外露置顶；空闲态
- * 分区标题外置（历史+清空、热搜+无痕注记、联想 chip），
- * 列表收进 surfaceContainer 圆角卡；输入态联想改行式
- * 列表（搜索图标+关键词主色高亮+尾随箭头），不再 chip
- * 流式。历史行式 56+可见删除钮、热搜双列前三主色保留。
+ * 搜索空闲/联想页（纯规范版批 2 屏 14）：联想为官方
+ * ListItem 行（search 前导、关键词主色高亮、north_west
+ * 尾箭头填充），热搜与历史为 chip 群（不做排行榜编号
+ * 列表），历史组头带清空、历史 chip 长按删除（存量
+ * 功能）。联想数据只有词串、无类型·年份字段，行内
+ * 不自创摘要（偏差 D-联想摘要登记）。选项 chip 行
+ * （范围/精准/布局）为存量功能保留置顶（设计稿未画，
+ * 偏差 D-搜索选项行登记）。
  */
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -86,46 +88,68 @@ fun SearchIdleContent(
             SearchSectionTitle(
                 text = stringResource(Res.string.search_suggest_title),
             )
-            SearchIdleCard {
-                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    suggest.forEach { word ->
-                        BasicComponent(
-                            startAction = {
-                                Icon(
-                                    painter = rememberSymbolPainter(
-                                        Md3Icons.Symbol.Search,
-                                    ),
-                                    contentDescription = null,
-                                    tint = Md3Theme.colorScheme
-                                        .onSurfaceVariantSummary,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            },
-                            endActions = {
-                                Icon(
-                                    painter = rememberSymbolPainter(
-                                        Md3Icons.Symbol.ChevronForward,
-                                    ),
-                                    contentDescription = null,
-                                    tint = Md3Theme.colorScheme
-                                        .onSurfaceVariantSummary,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            },
+            suggest.forEach { word ->
+                ListItem(
+                    headlineContent = {
+                        M3Text(
+                            text = highlightedSuggest(word, query.trim()),
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    leadingContent = {
+                        M3Icon(
+                            imageVector = Md3Icons.Symbol.Search.toImageVector(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    trailingContent = {
+                        M3Icon(
+                            imageVector = Md3Icons.Symbol.NorthWest.toImageVector(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    },
+                    modifier = Modifier.clickable { onSearch(word) },
+                )
+            }
+        } else {
+            SearchSectionTitle(
+                text = stringResource(Res.string.search_hot_rank),
+                trailing = {
+                    if (incognito) {
+                        Text(
+                            text = stringResource(Res.string.search_incognito),
+                            style = Md3Theme.textStyles.labelMedium,
+                            color = Md3Theme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                },
+            )
+            if (hotSearch.isEmpty()) {
+                SearchIdleHint(stringResource(Res.string.search_hot_empty))
+            } else {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Md3Spacing.pageMargin),
+                    horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                ) {
+                    hotSearch.forEach { word ->
+                        HistoryChip(
+                            word = word,
                             onClick = { onSearch(word) },
-                        ) {
-                            Text(
-                                text = highlightedSuggest(word, query.trim()),
-                                style = Md3Theme.textStyles.bodyLarge,
-                                color = Md3Theme.colorScheme.onSurfaceContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                            onLongClick = {},
+                        )
                     }
                 }
             }
-        } else {
             SearchSectionTitle(
                 text = stringResource(Res.string.search_history),
                 trailing = {
@@ -138,139 +162,26 @@ fun SearchIdleContent(
                     }
                 },
             )
-            SearchIdleCard {
-                if (incognito) {
-                    Text(
-                        text = stringResource(Res.string.search_incognito),
-                        style = Md3Theme.textStyles.bodyMedium,
-                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    )
-                } else if (history.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.search_history_empty),
-                        style = Md3Theme.textStyles.bodyMedium,
-                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    )
-                } else {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        history.forEach { word ->
-                            BasicComponent(
-                                startAction = {
-                                    Icon(
-                                        painter = rememberSymbolPainter(
-                                            Md3Icons.Symbol.Recent,
-                                        ),
-                                        contentDescription = null,
-                                        tint = Md3Theme.colorScheme
-                                            .onSurfaceVariantSummary,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                                endActions = {
-                                    IconButton(
-                                        onClick = { onRemoveHistory(word) },
-                                    ) {
-                                        Icon(
-                                            painter = rememberSymbolPainter(
-                                                Md3Icons.Symbol.Close1,
-                                            ),
-                                            contentDescription = stringResource(
-                                                Res.string.common_delete,
-                                            ),
-                                            tint = Md3Theme.colorScheme
-                                                .onSurfaceVariantSummary,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    }
-                                },
-                                onClick = { onSearch(word) },
-                            ) {
-                                Text(
-                                    text = word,
-                                    style = Md3Theme.textStyles.bodyLarge,
-                                    color = Md3Theme.colorScheme
-                                        .onSurfaceContainer,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            SearchSectionTitle(
-                text = stringResource(Res.string.search_hot_rank),
-                trailing = {
-                    if (incognito) {
-                        Text(
-                            text = stringResource(Res.string.search_incognito),
-                            style = Md3Theme.textStyles.labelMedium,
-                            color = Md3Theme.colorScheme
-                                .onSurfaceVariantSummary,
-                            maxLines = 1,
+            when {
+                incognito -> SearchIdleHint(
+                    stringResource(Res.string.search_incognito),
+                )
+                history.isEmpty() -> SearchIdleHint(
+                    stringResource(Res.string.search_history_empty),
+                )
+                else -> FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Md3Spacing.pageMargin),
+                    horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                ) {
+                    history.forEach { word ->
+                        HistoryChip(
+                            word = word,
+                            onClick = { onSearch(word) },
+                            onLongClick = { onRemoveHistory(word) },
                         )
-                    }
-                },
-            )
-            SearchIdleCard {
-                if (hotSearch.isEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.search_hot_empty),
-                        style = Md3Theme.textStyles.bodyMedium,
-                        color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    )
-                } else {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        hotSearch.chunked(2).forEachIndexed { rowIdx, pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                pair.forEachIndexed { colIdx, title ->
-                                    val rank = rowIdx * 2 + colIdx + 1
-                                    BasicComponent(
-                                        modifier = Modifier.weight(1f),
-                                        startAction = {
-                                            Text(
-                                                text = rank.toString(),
-                                                style = Md3Theme.textStyles
-                                                    .labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (rank <= 3) {
-                                                    Md3Theme.colorScheme.primary
-                                                } else {
-                                                    Md3Theme.colorScheme
-                                                        .onSurfaceContainerVariant
-                                                },
-                                                modifier = Modifier.width(24.dp),
-                                            )
-                                        },
-                                        onClick = { onSearch(title) },
-                                    ) {
-                                        Text(
-                                            text = title,
-                                            style = Md3Theme.textStyles.bodyLarge,
-                                            color = Md3Theme.colorScheme
-                                                .onSurfaceContainer,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
-                                if (pair.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -281,9 +192,9 @@ fun SearchIdleContent(
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = Md3Spacing.pageMargin),
+                    horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
                 ) {
                     suggest.forEach { word ->
                         HistoryChip(
@@ -295,8 +206,20 @@ fun SearchIdleContent(
                 }
             }
         }
-        Spacer(modifier = Modifier.padding(bottom = 16.dp))
+        Spacer(modifier = Modifier.height(Md3Spacing.lg))
     }
+}
+
+@Composable
+private fun SearchIdleHint(text: String) {
+    Text(
+        text = text,
+        style = Md3Theme.textStyles.bodyMedium,
+        color = Md3Theme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Md3Spacing.pageMargin),
+    )
 }
 
 @Composable
@@ -307,7 +230,12 @@ private fun SearchSectionTitle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+            .padding(
+                start = Md3Spacing.pageMargin,
+                end = Md3Spacing.pageMargin,
+                top = Md3Spacing.xl,
+                bottom = Md3Spacing.sm,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -317,23 +245,6 @@ private fun SearchSectionTitle(
             modifier = Modifier.weight(1f),
         )
         trailing()
-    }
-}
-
-@Composable
-private fun SearchIdleCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        cornerRadius = CardDefaults.CornerRadius,
-        insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(
-            color = Md3Theme.colorScheme.surfaceContainer,
-            contentColor = Md3Theme.colorScheme.onSurfaceContainer,
-        ),
-    ) {
-        content()
     }
 }
 

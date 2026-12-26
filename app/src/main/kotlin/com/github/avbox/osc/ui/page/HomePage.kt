@@ -1,7 +1,11 @@
 package com.github.avbox.osc.ui.page
 
 import com.github.avbox.osc.ui.platform.PlatformToast
-import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -9,6 +13,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,33 +32,29 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +85,13 @@ import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.VodCard
+import com.github.avbox.osc.ui.components.VodPoster
+import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.ConnectedSegmentGroup
+import com.github.avbox.osc.ui.ConnectedSegmentOption
+import com.github.avbox.osc.ui.WindowSize
+import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
@@ -94,12 +102,10 @@ import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Button
-import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuGroup
+import com.github.avbox.osc.ui.md3host.Md3MenuDivider
 import com.github.avbox.osc.ui.md3host.Md3MenuItem
 import com.github.avbox.osc.ui.md3host.Md3MenuSizing
-import com.github.avbox.osc.ui.md3.CircularProgressIndicator
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
@@ -115,6 +121,8 @@ import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3.Md3Spacing
+import com.github.avbox.osc.ui.md3.WavyProgressIndicator
 
 
 @Composable
@@ -131,12 +139,44 @@ fun HomePage(
     val rec by vm.rec.collectAsStateWithLifecycle()
     val partitions by vm.partitions.collectAsStateWithLifecycle()
     val sorts by vm.sorts.collectAsStateWithLifecycle()
+    val selectedCategoryId by vm.selectedCategoryId.collectAsStateWithLifecycle()
+    val continueWatching by vm.continueWatching.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    // 继续观看行收起动画期间保留末次非空内容，避免空壳跳变。
+    var lastContinueWatching by remember {
+        mutableStateOf<List<HomeViewModel.ContinueItem>>(emptyList())
+    }
+    LaunchedEffect(continueWatching) {
+        if (continueWatching.isNotEmpty()) lastContinueWatching = continueWatching
+    }
+    val selectedPartition = partitions.firstOrNull { it.sort.id == selectedCategoryId }
+    // 分类海报墙列数：与分区页 VideoGrid 同口径
+    // （WindowSize.gridColumns，宽窗自动多列）。
+    val wallColumns = WindowSize.gridColumns(
+        availableWidthDp = LocalConfiguration.current.screenWidthDp -
+            navStart.value.toInt() - (Md3Spacing.pageMargin * 2).value.toInt(),
+        minColumns = 3,
+    )
     val vodMenu = rememberVodCardMenuState(
         lookupCollected = vm::isVideoCollected,
         onCollectToggle = vm::toggleVideoCollect,
     )
 
     val listState = rememberLazyListState()
+
+    // 分类海报墙分页预取：与分区页同口径（接近底部提前
+    // 续载，尾项触发兜底）；推荐段分区行续载不变。
+    LaunchedEffect(selectedCategoryId, selectedPartition?.videos?.size) {
+        val partition = selectedPartition ?: return@LaunchedEffect
+        if (partition.videos.isEmpty()) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo }
+            .first { info ->
+                val last = info.visibleItemsInfo.lastOrNull()?.index
+                    ?: return@first false
+                shouldPrefetchNextPage(last, info.totalItemsCount, wallColumns)
+            }
+        vm.loadMorePartition(partition)
+    }
 
     val pageLoading by vm.pageLoading.collectAsStateWithLifecycle()
     val sortLoadFailed by vm.sortLoadFailed.collectAsStateWithLifecycle()
@@ -159,8 +199,10 @@ fun HomePage(
     val activeSubscribeIndex by vm.activeSubscribeIndex.collectAsStateWithLifecycle()
     val surfaceColor = Md3Theme.colorScheme.surface
 
-        // 首页头 A 双图标钮：SearchBar 48 全宽，右端站点+配置
-        // 双钮，下方 chip 行已删。
+        // 首页头（纯规范版批 2 屏 05）：官方 SearchBar 56
+        // 全宽，尾部站点+配置双钮（设计稿 swap_horiz+头像，
+        // 头像无现存功能不自创，站点钮为存量功能保留，
+        // 偏差 D-首页尾钮登记）。
         // 「首页和搜索」入口已删（2026-12-24）：精准/站点选择
         // 迁搜索页，海报样式分段删除、首页固定沉浸。
         Column(
@@ -182,70 +224,73 @@ fun HomePage(
                     showConfigMenu = true
                 },
                 configMenu = {
-                    // MD3ex 分组菜单：配置组 + 管理组独立分组面，
-                    // 组间 8 空隙无分隔线，首尾项圆角分段。
+                    // 配置小弹窗（屏 23，批 5 单面化）：锚定
+                    // swap_horiz、dns 前导、当前
+                    // secondaryContainer 底 + 尾勾、分隔线
+                    // 后配置管理项，单面 surfaceContainer。
                     AnchoredMenu(
                         expanded = showConfigMenu,
                         onDismissRequest = { showConfigMenu = false },
                         sizing = Md3MenuSizing(),
                         horizontalAlignment = Alignment.End,
-                        grouped = true,
                     ) {
                         Column(modifier = Modifier.widthIn(max = 260.dp)) {
-                            Md3MenuGroup {
-                                if (subscribes.isEmpty()) {
-                                    Md3MenuItem(
-                                        text = stringResource(Res.string.config_empty_subscribe),
-                                        selected = false,
-                                        onClick = { showConfigMenu = false },
-                                    )
-                                }
-                                subscribes.forEachIndexed { index, item ->
-                                    // 无名称（空或落库为 URL 本身）主行
-                                    // 显 host、副行完整 URL 单行中间
-                                    // 省略，不再主副重复同一 URL。
-                                    val unnamed = item.name.isEmpty() ||
-                                        item.name == item.url
-                                    Md3MenuItem(
-                                        text = if (unnamed) {
-                                            configHostLabel(item.url)
-                                        } else {
-                                            item.name
-                                        },
-                                        summary = item.url,
-                                        selected = index == activeSubscribeIndex,
-                                        position = Md3MenuDefaults.itemPosition(
-                                            index,
-                                            subscribes.size,
-                                        ),
-                                        onClick = {
-                                            showConfigMenu = false
-                                            when {
-                                                vm.isSubscribeDisabled(item) ->
-                                                    PlatformToast.show(
-                                                        context.getString(R.string.toast_source_auto_disabled),
-                                                        true,
-                                                    )
-                                                index != activeSubscribeIndex ->
-                                                    vm.switchSubscribe(item)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(Md3MenuDefaults.GroupSpacing))
-                            Md3MenuGroup {
+                            if (subscribes.isEmpty()) {
                                 Md3MenuItem(
-                                    text = stringResource(Res.string.settings_config_manage),
-                                    icon = Md3Icons.Symbol.AppSettings.toImageVector(),
-                                    showArrow = true,
+                                    text = stringResource(Res.string.config_empty_subscribe),
                                     selected = false,
+                                    onClick = { showConfigMenu = false },
+                                )
+                            }
+                            subscribes.forEachIndexed { index, item ->
+                                // 无名称（空或落库为 URL 本身）主行
+                                // 显 host、副行完整 URL 单行中间
+                                // 省略，不再主副重复同一 URL。
+                                val unnamed = item.name.isEmpty() ||
+                                    item.name == item.url
+                                Md3MenuItem(
+                                    text = if (unnamed) {
+                                        configHostLabel(item.url)
+                                    } else {
+                                        item.name
+                                    },
+                                    summary = item.url,
+                                    icon = Md3Icons.Symbol.Wlan.toImageVector(),
+                                    selected = index == activeSubscribeIndex,
+                                    trailingCheck = true,
+                                    position = Md3MenuDefaults.itemPosition(
+                                        index,
+                                        subscribes.size + 1,
+                                    ),
                                     onClick = {
                                         showConfigMenu = false
-                                        ConfigManageActivity.start(context)
+                                        when {
+                                            vm.isSubscribeDisabled(item) ->
+                                                PlatformToast.show(
+                                                    context.getString(R.string.toast_source_auto_disabled),
+                                                    true,
+                                                )
+                                            index != activeSubscribeIndex ->
+                                                vm.switchSubscribe(item)
+                                        }
                                     },
                                 )
                             }
+                            Md3MenuDivider()
+                            Md3MenuItem(
+                                text = stringResource(Res.string.settings_config_manage),
+                                icon = Md3Icons.Symbol.Settings.toImageVector(),
+                                showArrow = true,
+                                selected = false,
+                                position = Md3MenuDefaults.itemPosition(
+                                    subscribes.size,
+                                    subscribes.size + 1,
+                                ),
+                                onClick = {
+                                    showConfigMenu = false
+                                    ConfigManageActivity.start(context)
+                                },
+                            )
                         }
                     }
                 },
@@ -290,7 +335,7 @@ fun HomePage(
                     contentPadding = PaddingValues(
                         start = 0.dp,
                         top = 0.dp,
-                        bottom = 16.dp + navBottom,
+                        bottom = Md3Spacing.lg + navBottom,
                     ),
                 ) {
                     item(key = "hero") {
@@ -305,9 +350,9 @@ fun HomePage(
                                         onCardClick = { video -> handleCardClick(vm, video, context) },
                                         cardHeight = heroSpotlightHeight(screenHeightDp),
                                         modifier = Modifier.padding(
-                                            start = 16.dp,
-                                            end = 16.dp,
-                                            top = 12.dp,
+                                            start = Md3Spacing.pageMargin,
+                                            end = Md3Spacing.pageMargin,
+                                            top = Md3Spacing.md,
                                         ),
                                     )
                                 }
@@ -319,7 +364,7 @@ fun HomePage(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp))
-                                        .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                                        .padding(start = Md3Spacing.pageMargin, end = Md3Spacing.pageMargin, top = Md3Spacing.md),
                                 )
                             }
                             rec.state == HomePartitionState.Error -> {
@@ -328,7 +373,7 @@ fun HomePage(
                                         .fillParentMaxWidth()
                                         .height(heroSpotlightHeight(screenHeightDp))
                                         .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-                                        .clip(RoundedCornerShape(28.dp))
+                                        .clip(Md3Theme.shapes.extraLarge)
                                         .background(Md3Theme.colorScheme.surfaceContainer),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -347,38 +392,50 @@ fun HomePage(
                             }
                         }
                     }
-                    item(key = "cats") {
-                        HomeCategoryChips(
-                            sorts = sorts,
-                            onOpenSort = { sort -> PartitionListActivity.startForPartition(context, sort) },
-                        )
+                    // 继续观看行（偏差第 6 条）：只在「推荐」段
+                    // 显示；切其他分类收起、连接组上移贴 Hero
+                    // （官方 spatial spring 展开/收起 + effects
+                    // 淡入淡出）；无记录整行含标题隐藏。
+                    item(key = "continue") {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = selectedCategoryId == null &&
+                                continueWatching.isNotEmpty(),
+                            enter = expandVertically(
+                                animationSpec = motionSpatialSpec(),
+                            ) + fadeIn(animationSpec = motionEffectsSpec()),
+                            exit = shrinkVertically(
+                                animationSpec = motionSpatialSpec(),
+                            ) + fadeOut(animationSpec = motionEffectsSpec()),
+                        ) {
+                            ContinueWatchingSection(
+                                items = lastContinueWatching,
+                                onOpenItem = { item ->
+                                    openRecordDetail(
+                                        context = context,
+                                        scope = scope,
+                                        cid = item.info.cid,
+                                        sourceKey = item.info.sourceKey,
+                                        vodId = item.info.id,
+                                        name = item.info.name,
+                                        pic = item.info.pic,
+                                    )
+                                },
+                            )
+                        }
                     }
-                    if (rec.state != HomePartitionState.Empty &&
-                        (rec.state == HomePartitionState.Loading ||
-                            rec.videos.size > HomeViewModel.HERO_VIDEO_COUNT)
-                    ) {
-                        item(key = "rec") {
-                            ProvideTmdbPosterLookup(vm) {
-                                val recommendTitle =
-                                    stringResource(Res.string.home_recommend)
-                                PartitionSection(
-                                    title = recommendTitle,
-                                    state = rec.state,
-                                    videos = rec.videos.drop(HomeViewModel.HERO_VIDEO_COUNT),
-                                    onLoadMore = {},
-                                    onCardClick = { video -> handleCardClick(vm, video, context) },
-                                    onCardLongClick = { video -> vodMenu.show(video) },
-                                    // 推荐补「全部」与分区同 affordance：
-                                    // 打开推荐全量网格（hero 五张一并）。
-                                    onOpenAll = {
-                                        PartitionListActivity.startForSearch(
-                                            context,
-                                            rec.videos,
-                                            recommendTitle,
-                                        )
-                                    },
-                                )
-                            }
+                    item(key = "cats") {
+                        Box(
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = motionEffectsSpec(),
+                                placementSpec = motionSpatialSpec(),
+                                fadeOutSpec = motionEffectsSpec(),
+                            ),
+                        ) {
+                            HomeCategoryChips(
+                                sorts = sorts,
+                                selectedCategoryId = selectedCategoryId,
+                                onSelectCategory = { vm.selectCategory(it) },
+                            )
                         }
                     }
                     if (sortLoadFailed) {
@@ -395,20 +452,203 @@ fun HomePage(
                             )
                         }
                     }
-                    itemsIndexed(partitions, key = { index, p -> index.toString() + "_" + p.sort.id.orEmpty() }) { _, p ->
-                        ProvideTmdbPosterLookup(vm) {
-                            PartitionSection(
-                                title = p.sort.name ?: "",
-                                state = p.state,
-                                videos = p.videos,
-                                onLoadMore = { vm.loadMorePartition(p) },
-                                onCardClick = { video -> handleCardClick(vm, video, context) },
-                                onCardLongClick = { video -> vodMenu.show(video) },
-                                onOpenAll = {
-                                    PartitionListActivity.startForPartition(context, p.sort)
-                                },
-                                onRetry = { vm.retryPartition(p) },
-                            )
+                    if (selectedCategoryId == null) {
+                        // 「推荐」段内容：推荐分区 + 各站点分区
+                        // 横滑行（现有分区形态不变，宽窗轮播
+                        // 同口径）。
+                        if (rec.state != HomePartitionState.Empty &&
+                            (rec.state == HomePartitionState.Loading ||
+                                rec.videos.size > HomeViewModel.HERO_VIDEO_COUNT)
+                        ) {
+                            item(key = "rec") {
+                                ProvideTmdbPosterLookup(vm) {
+                                    val recommendTitle =
+                                        stringResource(Res.string.home_recommend)
+                                    PartitionSection(
+                                        title = recommendTitle,
+                                        state = rec.state,
+                                        videos = rec.videos.drop(HomeViewModel.HERO_VIDEO_COUNT),
+                                        onLoadMore = {},
+                                        onCardClick = { video -> handleCardClick(vm, video, context) },
+                                        onCardLongClick = { video -> vodMenu.show(video) },
+                                        // 推荐补「全部」与分区同 affordance：
+                                        // 打开推荐全量网格（hero 五张一并）。
+                                        onOpenAll = {
+                                            PartitionListActivity.startForSearch(
+                                                context,
+                                                rec.videos,
+                                                recommendTitle,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        itemsIndexed(partitions, key = { index, p -> index.toString() + "_" + p.sort.id.orEmpty() }) { _, p ->
+                            ProvideTmdbPosterLookup(vm) {
+                                PartitionSection(
+                                    title = p.sort.name ?: "",
+                                    state = p.state,
+                                    videos = p.videos,
+                                    onLoadMore = { vm.loadMorePartition(p) },
+                                    onCardClick = { video -> handleCardClick(vm, video, context) },
+                                    onCardLongClick = { video -> vodMenu.show(video) },
+                                    onOpenAll = {
+                                        PartitionListActivity.startForPartition(context, p.sort)
+                                    },
+                                    onRetry = { vm.retryPartition(p) },
+                                )
+                            }
+                        }
+                    } else if (selectedPartition != null) {
+                        // 分类段内容（偏差第 4/7 条）：二级筛选
+                        // FilterChip 行页内（分类内容上方）+
+                        // 该分类海报墙，分页续载同分区页口径
+                        // （预取 + 尾项触发）。
+                        val partition = selectedPartition
+                        val sort = partition.sort
+                        if (sort.filters.isNotEmpty()) {
+                            item(key = "filters_" + selectedCategoryId) {
+                                CategoryFilterRows(
+                                    sort = sort,
+                                    onApplyFilter = { selection ->
+                                        vm.applyCategoryFilter(sort, selection)
+                                    },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = motionSpatialSpec(),
+                                        fadeOutSpec = motionEffectsSpec(),
+                                    ),
+                                )
+                            }
+                        }
+                        item(key = "wall_header_" + selectedCategoryId) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(
+                                        top = if (sort.filters.isNotEmpty()) {
+                                            Md3Spacing.lg
+                                        } else {
+                                            Md3Spacing.groupGap
+                                        },
+                                    )
+                                    .animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = motionSpatialSpec(),
+                                        fadeOutSpec = motionEffectsSpec(),
+                                    ),
+                            ) {
+                                SectionHeader(
+                                    title = sort.name ?: "",
+                                    onOpenAll = {
+                                        PartitionListActivity.startForPartition(context, sort)
+                                    },
+                                )
+                            }
+                        }
+                        when (partition.state) {
+                            HomePartitionState.Idle -> Unit
+
+                            HomePartitionState.Loading -> item(
+                                key = "wall_loading_" + selectedCategoryId,
+                            ) {
+                                PosterRowSkeleton(
+                                    cardWidth = 112.dp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = Md3Spacing.md),
+                                )
+                            }
+
+                            HomePartitionState.Empty -> item(
+                                key = "wall_empty_" + selectedCategoryId,
+                            ) {
+                                LoadStateBox(
+                                    state = LoadState.Empty,
+                                    emptyText = stringResource(Res.string.common_empty_content),
+                                    errorText = "",
+                                    retryText = "",
+                                    compact = true,
+                                    modifier = Modifier
+                                        .fillParentMaxWidth()
+                                        .padding(
+                                            start = Md3Spacing.pageMargin,
+                                            end = Md3Spacing.pageMargin,
+                                            top = Md3Spacing.md,
+                                        ),
+                                )
+                            }
+
+                            HomePartitionState.Error -> item(
+                                key = "wall_error_" + selectedCategoryId,
+                            ) {
+                                LoadStateBox(
+                                    state = LoadState.Error(),
+                                    emptyText = "",
+                                    errorText = stringResource(Res.string.common_load_failed_network),
+                                    retryText = stringResource(Res.string.common_retry),
+                                    onRetry = { vm.retryPartition(partition) },
+                                    compact = true,
+                                    modifier = Modifier
+                                        .fillParentMaxWidth()
+                                        .padding(
+                                            start = Md3Spacing.pageMargin,
+                                            end = Md3Spacing.pageMargin,
+                                            top = Md3Spacing.md,
+                                        ),
+                                )
+                            }
+
+                            HomePartitionState.Ready -> {
+                                itemsIndexed(
+                                    partition.videos.chunked(wallColumns),
+                                    key = { rowIndex, _ ->
+                                        "wall_" + selectedCategoryId + "_" + rowIndex
+                                    },
+                                ) { rowIndex, rowVideos ->
+                                    ProvideTmdbPosterLookup(vm) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(
+                                                    start = Md3Spacing.pageMargin,
+                                                    end = Md3Spacing.pageMargin,
+                                                    top = if (rowIndex == 0) {
+                                                        Md3Spacing.md
+                                                    } else {
+                                                        Md3Spacing.cardGap
+                                                    },
+                                                )
+                                                .animateItem(
+                                                    fadeInSpec = motionEffectsSpec(),
+                                                    placementSpec = motionSpatialSpec(),
+                                                    fadeOutSpec = motionEffectsSpec(),
+                                                ),
+                                            horizontalArrangement = Arrangement.spacedBy(
+                                                Md3Spacing.cardGap,
+                                            ),
+                                        ) {
+                                            rowVideos.forEachIndexed { colIndex, video ->
+                                                VodCard(
+                                                    video = video,
+                                                    onClick = { handleCardClick(vm, video, context) },
+                                                    onLongClick = { vodMenu.show(video) },
+                                                    modifier = Modifier.weight(1f),
+                                                    style = VodCardStyle.Stacked,
+                                                )
+                                            }
+                                            repeat(wallColumns - rowVideos.size) {
+                                                Spacer(modifier = Modifier.weight(1f))
+                                            }
+                                        }
+                                    }
+                                }
+                                item(key = "wall_more_" + selectedCategoryId) {
+                                    LaunchedEffect(partition.videos.size) {
+                                        vm.loadMorePartition(partition)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -494,8 +734,8 @@ fun HomePage(
                     .pointerInput(focusManager) {
                         detectTapGestures(onTap = { focusManager.clearFocus() })
                     },
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = Md3Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
             ) {
                 if (filtered.isEmpty()) {
                     item {
@@ -514,11 +754,13 @@ fun HomePage(
                         )
                     }
                 }
-                // 双列等宽胶囊（B 案）：高 44、列距 8、行距 10，
-                // 选中 secondaryContainer 底+勾（Md3Chip 真源），
-                // 末行单项右列空格占位保等宽。
+                // 站点双列等宽官方 FilterChip（屏 07 站点
+                // chip 形态）：高 32、small 圆角、选中
+                // secondaryContainer + 勾，未选中透明+描边；
+                // 单选切换站点（存量语义），末行单项右列
+                // 空格占位保等宽。
                 itemsIndexed(filtered.chunked(2), key = { i, row -> i.toString() + "_" + row.first().key.orEmpty() }) { _, rowItems ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm)) {
                         rowItems.forEach { bean ->
                             val selected = bean.key == currentSource?.key
                             Md3Chip(
@@ -533,10 +775,7 @@ fun HomePage(
                                     }
                                     dismissAnimated()
                                 },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp),
-                                capsule = true,
+                                modifier = Modifier.weight(1f),
                             )
                         }
                         if (rowItems.size == 1) {
@@ -545,7 +784,7 @@ fun HomePage(
                     }
                 }
                 item {
-                    SettingsGroup(title = null, modifier = Modifier.padding(top = 10.dp), cardHorizontalPadding = 0.dp) {
+                    SettingsGroup(title = null, modifier = Modifier.padding(top = Md3Spacing.sm), cardHorizontalPadding = 0.dp) {
                         SettingsCard(
                             position = SettingsCardPosition.SINGLE,
                         ) {
@@ -590,42 +829,15 @@ private fun PartitionSection(
     // 对齐层次：② 分区上距 24dp（组间节奏），标题/卡首张左 inset
     // 统一 16dp 一条线，「全部」右 inset 同为 16dp；
     // 卡剧名左对齐与标题同 16 左线（VodCard Stacked）。
-    BoxWithConstraints(modifier = modifier.padding(top = 24.dp)) {
+    BoxWithConstraints(modifier = modifier.padding(top = Md3Spacing.groupGap)) {
     // ⑧ 卡宽多扣 20（393 机型约 106）：第 4 张露约 20dp
     // peek 明确可横滑，不再 4dp 碎边；窄屏下限 96、
     // 宽屏上限 128。
     val cardWidth = ((maxWidth - 32.dp - 24.dp - 20.dp) / 3f).coerceIn(96.dp, 128.dp)
+    // Column 接收者会遮蔽 BoxWithConstraintsScope，先捕获宽度。
+    val sectionMaxWidth = maxWidth
     Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                // end 4 + TextButton 横内距 12 = 文字右缘 16，
-                // 与卡右缘/标题左 16 同线；⑦ 行高 44→40
-                // （去 bottom 4，40 按钮承接）。
-                .padding(end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // ⑦ 分区标题 20 SemiBold/26 onBackground，与
-            // hero 28、卡名 14 拉开层次不抢。
-            Text(
-                text = title,
-                style = Md3Theme.textStyles.sectionRefined,
-                color = Md3Theme.colorScheme.onBackground,
-                maxLines = 1,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp),
-            )
-            if (onOpenAll != null) {
-                // 胶囊尾箭头全站去除（M9）：「全部」只留文字；
-                // 下沉 3 与 20 标题基线齐（13 字居中补偿）。
-                HomeCapsule(
-                    text = stringResource(Res.string.common_all),
-                    onClick = onOpenAll,
-                    modifier = Modifier.padding(top = 3.dp),
-                )
-            }
-        }
+        SectionHeader(title = title, onOpenAll = onOpenAll)
         // 标题-卡距 12：行高 40 内标题底余约 7 + 4 ≈ 11-12。
         Spacer(modifier = Modifier.height(4.dp))
         when (state) {
@@ -644,7 +856,7 @@ private fun PartitionSection(
                 compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Md3Spacing.pageMargin),
             )
 
             HomePartitionState.Error -> LoadStateBox(
@@ -656,17 +868,28 @@ private fun PartitionSection(
                 compact = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = Md3Spacing.pageMargin),
             )
 
             HomePartitionState.Ready -> {
+                if (sectionMaxWidth >= 600.dp) {
+                    // 展开窗口多浏览 Carousel（屏 27 官方组件）；
+                    // 加载更多由「全部」分区页承接，轮播不挂
+                    // 尾项触发（偏差 D-轮播加载更多）。
+                    HomePartitionCarousel(
+                        videos = videos,
+                        preferredItemWidth = 200.dp,
+                        onCardClick = onCardClick,
+                        onCardLongClick = onCardLongClick,
+                    )
+                } else {
                 val videoKeys = remember(videos) { videos.uniqueLazyKeys { it.id.orEmpty() } }
                 val rowState = rememberLazyListState()
                 Box {
                 LazyRow(
                     state = rowState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = Md3Spacing.pageMargin),
+                    horizontalArrangement = Arrangement.spacedBy(Md3Spacing.cardGap),
                 ) {
                     itemsIndexed(
                         videos,
@@ -703,37 +926,320 @@ private fun PartitionSection(
                     )
                 }
                 }
+                }
             }
         }
     }
     }
 }
 
+/**
+ * 分区头单真源：sectionRefined 标题左线 16 +「全部」
+ * text 动作右缘 16 同线（推荐分区/站点分区/分类海报墙
+ * 共用）。
+ */
+@Composable
+private fun SectionHeader(
+    title: String,
+    onOpenAll: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            // end 4 + TextButton 横内距 12 = 文字右缘 16，
+            // 与卡右缘/标题左 16 同线；行高 40（40 按钮承接）。
+            .padding(end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // 分区标题 sectionRefined（20 SemiBold/26 登记
+        // 档）onSurface，与 hero、卡名拉开层次。
+        Text(
+            text = title,
+            style = Md3Theme.textStyles.sectionRefined,
+            color = Md3Theme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = Md3Spacing.pageMargin),
+        )
+        if (onOpenAll != null) {
+            // 胶囊尾箭头全站去除（M9）：「全部」只留文字；
+            // 下沉 3 与 20 标题基线齐（13 字居中补偿）。
+            HomeCapsule(
+                text = stringResource(Res.string.common_all),
+                onClick = onOpenAll,
+                modifier = Modifier.padding(top = 3.dp),
+            )
+        }
+    }
+}
+
+/**
+ * 一级分类连接按钮组（偏差第 4 条）：首段「推荐」+
+ * 站点分类，官方 ButtonGroup + ToggleButton 连接组
+ * （全站单真源 ConnectedSegmentGroup，与记录/直播同
+ * 形态），选中段变宽实心胶囊、未选描边走官方默认；
+ * 点分类首页内切换内容不跳页（「全部」仍进分区页）。
+ * 分类多于可容纳数时溢出进官方菜单。
+ */
 @Composable
 private fun HomeCategoryChips(
     sorts: List<MovieSort.SortData>,
-    onOpenSort: (MovieSort.SortData) -> Unit,
+    selectedCategoryId: String?,
+    onSelectCategory: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (sorts.isEmpty()) return
-    // 分类行 chip 36 胶囊 + 尾箭头（导航 affordance，
-    // 不再误读筛选器），触控扩 48；container 面去描边，
-    // 点按跳分区列表页，无选中语义不染选中色。
-    LazyRow(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(top = 16.dp),
-    ) {
-        itemsIndexed(sorts, key = { i, s -> i.toString() + "_" + s.id.orEmpty() }) { _, sort ->
-            Md3Chip(
-                label = sort.name ?: "",
-                selected = false,
-                selectable = false,
-                capsule = true,
-                chipHeight = 36.dp,
-                trailingChevron = true,
-                onClick = { onOpenSort(sort) },
+    val recommendLabel = stringResource(Res.string.home_recommend)
+    val options = remember(sorts, recommendLabel) {
+        listOf(ConnectedSegmentOption(recommendLabel)) +
+            sorts.map { ConnectedSegmentOption(it.name ?: "") }
+    }
+    val selectedIndex = if (selectedCategoryId == null) {
+        0
+    } else {
+        (sorts.indexOfFirst { it.id == selectedCategoryId } + 1).coerceAtLeast(0)
+    }
+    ConnectedSegmentGroup(
+        options = options,
+        selectedIndex = selectedIndex,
+        onSelect = { index ->
+            onSelectCategory(if (index == 0) null else sorts[index - 1].id)
+        },
+        modifier = modifier.padding(
+            start = Md3Spacing.pageMargin,
+            end = Md3Spacing.pageMargin,
+            top = Md3Spacing.lg,
+        ),
+    )
+}
+
+/**
+ * 继续观看横滑行（偏差第 6 条）：真实记录数据，16:9 卡
+ * + 剩余时长角标 +「第X集 · 看到mm:ss」+ wavy 进度，
+ * 点卡进详情续播（跨订阅口径同记录页）。宽窗卡加宽，
+ * 其余同口径；无记录时整行由宿主隐藏。
+ */
+@Composable
+private fun ContinueWatchingSection(
+    items: List<HomeViewModel.ContinueItem>,
+    onOpenItem: (HomeViewModel.ContinueItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (items.isEmpty()) return
+    BoxWithConstraints(modifier = modifier.padding(top = Md3Spacing.groupGap)) {
+        val cardWidth = if (maxWidth >= 600.dp) 320.dp else 216.dp
+        Column {
+            Text(
+                text = stringResource(Res.string.records_continue_watching),
+                style = Md3Theme.textStyles.sectionRefined,
+                color = Md3Theme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.padding(start = Md3Spacing.pageMargin),
             )
+            Spacer(modifier = Modifier.height(Md3Spacing.md))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Md3Spacing.pageMargin),
+                horizontalArrangement = Arrangement.spacedBy(Md3Spacing.cardGap),
+            ) {
+                itemsIndexed(
+                    items,
+                    key = { _, item -> historyKey(item.info) },
+                ) { _, item ->
+                    ContinueWatchingCard(
+                        item = item,
+                        onClick = { onOpenItem(item) },
+                        modifier = Modifier.width(cardWidth),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueWatchingCard(
+    item: HomeViewModel.ContinueItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val info = item.info
+    Column(
+        modifier = modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = LocalIndication.current,
+            role = Role.Button,
+            onClick = onClick,
+        ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(Md3Theme.shapes.large)
+                .background(Md3Theme.colorScheme.surfaceContainer),
+        ) {
+            VodPoster(
+                name = info.name,
+                pic = info.pic,
+                year = info.year,
+                sourceKey = info.sourceKey,
+                tmdbCacheOnly = true,
+                altName = info.en,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (item.remainingMs > 0) {
+                Text(
+                    text = continueRemainingLabel(item.remainingMs),
+                    style = Md3Theme.textStyles.labelSmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(Md3Spacing.sm)
+                        .clip(Md3Theme.shapes.small)
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .padding(horizontal = Md3Spacing.sm, vertical = Md3Spacing.xs),
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(Md3Spacing.sm))
+        Text(
+            text = info.name.orEmpty(),
+            style = Md3Theme.textStyles.titleSmallEmphasized,
+            color = Md3Theme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val subtitle = continueSubtitle(item)
+        if (subtitle.isNotEmpty()) {
+            Text(
+                text = subtitle,
+                style = Md3Theme.textStyles.bodySmall,
+                color = Md3Theme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(modifier = Modifier.height(Md3Spacing.xs))
+        WavyProgressIndicator(
+            progress = continueProgress(item),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** 集数标签：编号集走「第X集」，非编号集名原样，电影无集数。 */
+@Composable
+private fun continueEpisodeLabel(item: HomeViewModel.ContinueItem): String {
+    val info = item.info
+    val numbered = info.playNote.isEmpty() || EpisodeText.isNumberedEpisode(info.playNote)
+    return when {
+        info.playNote.isNotEmpty() && !numbered -> info.playNote
+        info.playNote.isNotEmpty() || info.playIndex > 0 ->
+            stringResource(Res.string.history_episode_num, info.playIndex + 1)
+
+        else -> ""
+    }
+}
+
+@Composable
+private fun continueSubtitle(item: HomeViewModel.ContinueItem): String {
+    val watchedAt = if (item.positionMs > 0) {
+        stringResource(
+            Res.string.home_continue_watched_at,
+            formatContinueTime(item.positionMs),
+        )
+    } else {
+        ""
+    }
+    return listOf(continueEpisodeLabel(item), watchedAt)
+        .filter { it.isNotEmpty() }
+        .joinToString(" · ")
+}
+
+@Composable
+private fun continueRemainingLabel(remainingMs: Int): String {
+    val totalMinutes = (remainingMs / 60_000).coerceAtLeast(1)
+    return if (totalMinutes < 60) {
+        stringResource(Res.string.home_continue_remaining_minutes, totalMinutes)
+    } else {
+        stringResource(
+            Res.string.home_continue_remaining_hours,
+            totalMinutes / 60,
+            totalMinutes % 60,
+        )
+    }
+}
+
+/** mm:ss / h:mm:ss（看到位置，与播放器时间口径一致）。 */
+internal fun formatContinueTime(ms: Int): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%02d:%02d".format(minutes, seconds)
+    }
+}
+
+/**
+ * wavy 进度：单集百分比优先；无明细时按集数进度
+ * （与记录页 historyProgress 同口径，总集数取备注解析）。
+ */
+private fun continueProgress(item: HomeViewModel.ContinueItem): Float {
+    item.percent?.let { return (it / 100f).coerceIn(0f, 1f) }
+    val info = item.info
+    val total = parseEpisodeTotal(info.note) ?: parseEpisodeTotal(info.state)
+    return total?.let {
+        (info.playIndex + 1).coerceIn(1, it).toFloat() / it
+    } ?: 0f
+}
+
+/**
+ * 二级筛选行（偏差第 7 条）：页内 FilterChip 行，分类
+ * 内容上方；每组一行横滑，选中 secondaryContainer +
+ * check（官方 FilterChip 全默认，Md3Chip 单真源）；
+ * 点已选取消该组（与分区页 tune 抽屉同语义），即时
+ * 重载该分类第一页。
+ */
+@Composable
+private fun CategoryFilterRows(
+    sort: MovieSort.SortData,
+    onApplyFilter: (Map<String, String>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(top = Md3Spacing.md)) {
+        sort.filters.forEach { filter ->
+            val filterKey = filter.key.orEmpty()
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Md3Spacing.pageMargin),
+                horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                modifier = Modifier.padding(bottom = Md3Spacing.sm),
+            ) {
+                itemsIndexed(
+                    filter.values.orEmpty().entries.toList(),
+                    key = { _, entry -> filterKey + "_" + entry.key },
+                ) { _, (valueKey, valueName) ->
+                    val selected = sort.filterSelect[filterKey] == valueKey
+                    Md3Chip(
+                        label = valueName,
+                        selected = selected,
+                        onClick = {
+                            val selection = sort.filterSelect.toMap()
+                            onApplyFilter(
+                                if (selected) {
+                                    selection - filterKey
+                                } else {
+                                    selection + (filterKey to valueKey)
+                                },
+                            )
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -744,34 +1250,27 @@ private fun HomeCapsule(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 分区「全部」TextButton：⑦⑫ 13 Medium 次级灰，
-    // primary 蓝只留主操作（cookie/hero pill/底栏搜索）。
+    // 分区「全部」官方 TextButton：labelLarge、primary
+    // 文字（设计稿 sec-title 动作色），高 40、触控扩 48。
     TextButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
-        // MD3 TextButton 高 40，触控由 M3 最小交互尺寸扩到 48。
         minHeight = 40.dp,
-        colors = ButtonDefaults.textButtonColors(
-            textColor = Md3Theme.colorScheme.onSurfaceVariant,
-        ),
-        textStyle = Md3Theme.textStyles.labelLarge.copy(
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-        ),
     )
 }
 
 
 /**
- * 首页头（A 双图标钮）：MD3 SearchBar 48 全宽入口，占位
- * 「搜索片名、演员」，右端站点钮（live_tv）+ 配置钮
- * （swap_horiz）各 48 触控、图标 22、钮面白（深 #2C2C2E）
- * 图标次级灰（①⑫ 选中蓝只留底栏 pill）；栏面 container
- * 与底栏同档、搜索图标 22、占位 15；
- * 原下方两 AssistChip 行已删，hero 随之上移。
+ * 首页头（纯规范版批 2 屏 05）：官方 SearchBar 形态入口
+ * ——高 56、全胶囊、surfaceContainerHigh、leading search
+ * 24、占位 bodyLarge，尾部 swap_horiz 换配置钮；站点钮
+ * 为存量功能保留在 swap 左侧（设计稿尾部为头像，无现存
+ * 功能不自创，偏差 D-首页尾钮登记）。尾钮官方 IconButton
+ * 无面、48 触控、图标 24、onSurfaceVariant。
  * SearchBar 为入口形态：点按进搜索页（历史/联想在搜索页
- * SearchBar 展开态承接），不在首页开键盘。
+ * 承接），不在首页开键盘；形态 token 自组（偏差
+ * D-SearchBar实现），数值全官方。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -788,20 +1287,23 @@ private fun HomeHeader(
             .fillMaxWidth()
             .padding(
                 top = WindowInsets.statusBars.asPaddingValues()
-                    .calculateTopPadding() + 8.dp,
-                start = 16.dp,
-                end = 16.dp,
+                    .calculateTopPadding() + Md3Spacing.sm,
+                start = Md3Spacing.pageMargin,
+                end = Md3Spacing.pageMargin,
             ),
     ) {
-        // 搜索入口与尾随换配置钮为同级可点区，不嵌套：
-        // 左区整块 Role.Button 进搜索页，右钮独立语义。
+        // 搜索入口与尾随钮为同级可点区，不嵌套：左区整块
+        // Role.Button 进搜索页，右钮独立语义。
         Row(
             modifier = Modifier
+                // 展开窗口 SearchBar 限宽 520（屏 27），
+                // 紧凑窗全宽不变。
+                .widthIn(max = 520.dp)
                 .fillMaxWidth()
                 .height(SearchBarDefaults.InputFieldMinHeight)
                 .clip(CircleShape)
-                .background(colors.surfaceContainer)
-                .padding(end = 4.dp),
+                .background(colors.surfaceContainerHigh)
+                .padding(end = Md3Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -814,73 +1316,45 @@ private fun HomeHeader(
                         role = Role.Button,
                         onClick = onSearch,
                     )
-                    .padding(start = 16.dp),
+                    .padding(start = Md3Spacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     painter = rememberSymbolPainter(Md3Icons.Symbol.Search),
                     contentDescription = null,
                     tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(Md3Spacing.md))
                 Text(
                     text = stringResource(Res.string.search_field_hint),
-                    style = Md3Theme.textStyles.bodyLarge.copy(fontSize = 15.sp),
+                    style = Md3Theme.textStyles.bodyLarge,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
             }
-            // A 双图标钮：站点（live_tv）+ 配置（swap_horiz），
-            // 各 48 触控、图标 22；钮面浅白/深 containerHigh
-            // （#2C2C2E），不再选中蓝底。
-            val buttonFace = if (colors.surface.luminance() < 0.5f) {
-                colors.surfaceContainerHigh
-            } else {
-                colors.surface
-            }
-            IconButton(
-                onClick = onOpenSource,
-                backgroundColor = buttonFace,
-            ) {
+            IconButton(onClick = onOpenSource) {
                 Icon(
-                    painter = rememberSymbolPainter(
-                        Md3Icons.Symbol.ShortVideo,
-                        defaultSize = 20.dp,
-                    ),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.ShortVideo),
                     contentDescription = sourceName,
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(20.dp),
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
                 )
             }
-            // 双钮分隔线 + 墨量统一：live_tv 实心块 20、
-            // swap_horiz 箭头细放大 24，同 onSurface。
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(20.dp)
-                    .background(colors.dividerLine),
-            )
-            IconButton(
-                onClick = onSwitchConfig,
-                backgroundColor = buttonFace,
-            ) {
+            IconButton(onClick = onSwitchConfig) {
                 Icon(
-                    painter = rememberSymbolPainter(
-                        Md3Icons.Symbol.Replace,
-                        defaultSize = 24.dp,
-                    ),
+                    painter = rememberSymbolPainter(Md3Icons.Symbol.Replace),
                     contentDescription = stringResource(
                         Res.string.home_switch_config,
                     ),
-                    tint = colors.onSurface,
+                    tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
                 )
             }
         }
-        // 配置小弹窗锚点：贴搜索栏右下（原 chip 行位置已删）。
+        // 配置小弹窗锚点：贴搜索栏右下。
         Box(modifier = Modifier.fillMaxWidth()) {
             Box(modifier = Modifier.align(Alignment.BottomEnd)) {
                 configMenu()

@@ -33,6 +33,17 @@ interface HistoryRepository {
 
     suspend fun deleteVodRecord(sourceKey: String?, vodInfo: VodInfo)
 
+    /**
+     * 批量删除并返回删前原始行快照（撤销用）：快照含
+     * cid/updateTime/dataJson 原值，[restoreVodRecords]
+     * 写回后排序与日期分组与删前一致，不走 insert 的
+     * 当前订阅/当前时间口径。
+     */
+    suspend fun deleteVodRecordsWithSnapshot(list: List<VodInfo>): List<VodRecord>
+
+    /** 写回 [deleteVodRecordsWithSnapshot] 快照；同 cid/源/片已有行则跳过（防窗口内重加成双份）。 */
+    suspend fun restoreVodRecords(records: List<VodRecord>)
+
     suspend fun deleteVodRecordAll()
 
     suspend fun bindEmptyCid(cid: String?)
@@ -149,6 +160,32 @@ internal class RoomHistoryRepository(
         val record = dao.getVodRecord(vodInfo.cid ?: CurrentSubscription.cid(), sourceKey, vodInfo.id)
         if (record != null) {
             dao.delete(record)
+        }
+    }
+
+    override suspend fun deleteVodRecordsWithSnapshot(list: List<VodInfo>): List<VodRecord> {
+        val dao = records()
+        val snapshot = ArrayList<VodRecord>()
+        list.forEach { item ->
+            val record = dao.getVodRecord(
+                item.cid ?: CurrentSubscription.cid(),
+                item.sourceKey,
+                item.id,
+            )
+            if (record != null) {
+                snapshot.add(record)
+                dao.delete(record)
+            }
+        }
+        return snapshot
+    }
+
+    override suspend fun restoreVodRecords(records: List<VodRecord>) {
+        val dao = records()
+        records.forEach { record ->
+            if (dao.getVodRecord(record.cid, record.sourceKey, record.vodId) == null) {
+                dao.insert(record)
+            }
         }
     }
 

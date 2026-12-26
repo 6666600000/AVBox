@@ -17,6 +17,7 @@ data class LoadStateOverlayData(
     val emptyIcon: VariableSymbol? = null,
     val emptySupportingText: String = "",
     val emptyActionText: String = "",
+    val emptySecondaryActionText: String = "",
 ) {
     val contentKey: Any
         get() = when (val s = state) {
@@ -37,6 +38,7 @@ fun LoadStateOverlay(
     // 缺省 contained LoadingIndicator。
     loadingContent: (@Composable () -> Unit)? = null,
     onEmptyAction: (() -> Unit)? = null,
+    onEmptySecondaryAction: (() -> Unit)? = null,
 ) {
     val effectsSpec = motionEffectsSpec<Float>()
     AnimatedContent(
@@ -50,9 +52,7 @@ fun LoadStateOverlay(
     ) { current ->
         if (current != null) {
             LoadStateBox(
-                loadingContent = loadingContent ?: {
-                    com.github.avbox.osc.ui.md3.LoadingIndicator(contained = true)
-                },
+                loadingContent = loadingContent,
                 state = current.state,
                 emptyText = current.emptyText,
                 errorText = errorText,
@@ -62,6 +62,19 @@ fun LoadStateOverlay(
                 emptySupportingText = current.emptySupportingText.ifEmpty { null },
                 emptyAction = if (current.emptyActionText.isNotEmpty() && onEmptyAction != null) {
                     { LoadStateActionButton(text = current.emptyActionText, onClick = onEmptyAction) }
+                } else {
+                    null
+                },
+                emptySecondaryAction = if (
+                    current.emptySecondaryActionText.isNotEmpty() &&
+                    onEmptySecondaryAction != null
+                ) {
+                    {
+                        LoadStateSecondaryActionButton(
+                            text = current.emptySecondaryActionText,
+                            onClick = onEmptySecondaryAction,
+                        )
+                    }
                 } else {
                     null
                 },

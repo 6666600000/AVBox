@@ -39,6 +39,14 @@ class PlayContainerControlListener(private val container: PlayContainer) : VodCo
         container.pageHostRef?.showEpisodeSheet()
     }
 
+    override fun showSourceSheet() {
+        container.pageHostRef?.showSourceSheet()
+    }
+
+    override fun cancelSourceSwitch() {
+        container.pageHostRef?.cancelSourceSwitch()
+    }
+
     override fun searchDanmuUi(longClick: Boolean) {
         val vod = container.scheduler.vod()
         val series = if (vod == null) {

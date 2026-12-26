@@ -11,19 +11,16 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 @Composable
-actual fun PlatformThemeBars(isDark: Boolean) {
+actual fun PlatformThemeBars(isDark: Boolean, surfaceArgb: Int) {
     val view = LocalView.current
     if (view.isInEditMode) return
     SideEffect {
         val activity = view.context.findActivity() ?: return@SideEffect
         // 窗口底色随主题同步更新：EdgeToEdgeSetup 只在 Activity
         // 创建时按当时主题设置一次，深→浅切换后 Compose 画布
-        // 透明/录制层未重绘的区域会露出旧的纯黑窗口底。数值与
-        // MiuixBridge HyperOS background / ThemeConfig.windowSurfaceArgb
-        // 一致（浅 #F7F7F7 / 深 #000000）。
-        activity.window.setBackgroundDrawable(
-            ColorDrawable(if (isDark) 0xFF000000.toInt() else 0xFFF7F7F7.toInt()),
-        )
+        // 透明/录制层未重绘的区域会露出旧窗口底。底色取当前
+        // 主题 surface 角色（与 windowSurfaceArgb 同源）。
+        activity.window.setBackgroundDrawable(ColorDrawable(surfaceArgb))
         @Suppress("DEPRECATION")
         activity.window.statusBarColor = android.graphics.Color.TRANSPARENT
         @Suppress("DEPRECATION")

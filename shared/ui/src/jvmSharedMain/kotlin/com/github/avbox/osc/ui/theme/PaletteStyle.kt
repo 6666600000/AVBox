@@ -1,15 +1,12 @@
 package com.github.avbox.osc.ui.theme
 
+import com.github.avbox.osc.util.ThemeSpecVersion
+
 /**
- * 配色风格（自有枚举，条目名与旧 material-kolor PaletteStyle 一致，
- * 存储的风格名无需迁移）。
- *
- * 不再依赖 com.materialkolor:material-kolor：其最新版 5.0.1 按
- * material-color-utilities 5 编译，而 Miuix 0.9.5-rc06 强制 utilities
- * 6.1.0（DynamicScheme 已从 scheme 包移到 dynamiccolor 包），Gradle
- * 解析到 6.1.0 后 material-kolor 运行时 NoClassDefFoundError 闪退。
- * 海报种子色板改走 Miuix Monet 控制器（rememberSeedColors），
- * 枚举名与 Miuix ThemePaletteStyle 一致，可直接 valueOf 映射。
+ * 配色风格（条目名与 material-color-utilities 的 Scheme* /
+ * 官方 Variant 一一对应，存储的风格名无需迁移）。主题本体
+ * 与海报种子色取色（rememberSeedColors）同消费所选风格，
+ * 默认保真 Fidelity（用户 2026-12-26 拍板）。
  */
 enum class PaletteStyle {
     TonalSpot,
@@ -21,4 +18,17 @@ enum class PaletteStyle {
     Monochrome,
     Fidelity,
     Content,
+
+    /** CMF 双种子风格，仅 SPEC_2026 真生效（SchemeCmf，jar 实证）。 */
+    Cmf,
 }
+
+/**
+ * 该色彩规范下真生效的风格（支持表见 ThemeSpecVersion，
+ * 6.1.0 jar 实证）：2021 原九种，2025 只四种，2026 只 CMF。
+ * 外观页风格菜单按此过滤，没有的选项不显示。
+ */
+fun paletteStylesForSpec(specVersion: Int): List<PaletteStyle> =
+    PaletteStyle.entries.filter {
+        ThemeSpecVersion.isStyleSupported(specVersion, it.name)
+    }

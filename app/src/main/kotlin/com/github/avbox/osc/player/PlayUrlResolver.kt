@@ -339,7 +339,7 @@ class PlayUrlResolver(private val host: Host) {
                 if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
                     val bridge = host.view()
                     if (isParseResultCurrent(gen) && bridge != null) {
-                        bridge.runOnUi { bridge.showTip(str(R.string.player_parse_error), false, true) }
+                        bridge.runOnUi { if (!bridge.onTerminalPlaybackError()) bridge.showTip(str(R.string.player_parse_error), false, true) }
                     }
                 } else {
                     val headers = PlaybackController.extractHeaders(rs)
@@ -398,7 +398,7 @@ class PlayUrlResolver(private val host: Host) {
                 if (!rs.has("url") || rs.optString("url").isEmpty()) {
                     val bridge = host.view()
                     if (isParseResultCurrent(gen) && bridge != null) {
-                        bridge.runOnUi { bridge.showTip(str(R.string.player_parse_error), false, true) }
+                        bridge.runOnUi { if (!bridge.onTerminalPlaybackError()) bridge.showTip(str(R.string.player_parse_error), false, true) }
                     }
                 } else {
                     if (rs.has("parse") && rs.optInt("parse", 0) == 1) {
@@ -433,7 +433,7 @@ class PlayUrlResolver(private val host: Host) {
                 if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
                     val bridge = host.view()
                     if (isParseResultCurrent(gen) && bridge != null) {
-                        bridge.runOnUi { bridge.showTip(str(R.string.player_parse_error), false, true) }
+                        bridge.runOnUi { if (!bridge.onTerminalPlaybackError()) bridge.showTip(str(R.string.player_parse_error), false, true) }
                     }
                 } else {
                     if (rs.has("parse") && rs.optInt("parse", 0) == 1) {

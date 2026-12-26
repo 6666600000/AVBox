@@ -13,6 +13,7 @@ import com.github.avbox.osc.bean.LiveSettingItem
 import com.github.avbox.osc.bean.ParseBean
 import com.github.avbox.osc.bean.ProxyRule
 import com.github.avbox.osc.bean.SourceBean
+import com.github.avbox.osc.data.ConfigSyncStore
 import com.github.avbox.osc.data.settings.LiveSettingsStore
 import com.github.avbox.osc.io.FileUtils
 import com.github.avbox.osc.net.HttpClients
@@ -224,7 +225,9 @@ class ApiConfig private constructor() {
         HistoryHelper.clearApiLineList()
     }
 
-    fun parseJson(apiUrl: String, jsonStr: String) {
+    // recordSync=true 仅网络拉取成功路径（第9/32条同步时间真源）；
+    // 缓存加载传 false，不冒充刚同步。
+    fun parseJson(apiUrl: String, jsonStr: String, recordSync: Boolean = false) {
         if (apiUrl != KV.get(KVKeys.API_URL, "")) {
             AppLog.debugI("echo-switch: drop stale config")
             return
@@ -307,6 +310,19 @@ class ApiConfig private constructor() {
         ConfigApplier.applyDoh(infoJson)
         AppLog.i("echo-api-config-----------load")
         ConfigApplier.applyAds(infoJson)
+        if (recordSync) {
+            // 解析全程未抛错才记同步（第9/32条）：站点数取
+            // 去重后实际可用站点表；线路集合配置另记集合
+            // URL 一份，配置管理行（集合 URL）才查得到。
+            val nowMs = System.currentTimeMillis()
+            ConfigSyncStore.record(apiUrl, sourceBeanList.size, nowMs)
+            val lineSource = KV.get(KVKeys.API_LINE_SOURCE, "")
+            if (lineSource.isNotEmpty() && lineSource != apiUrl &&
+                HistoryHelper.isApiLineUrl(apiUrl)
+            ) {
+                ConfigSyncStore.record(lineSource, sourceBeanList.size, nowMs)
+            }
+        }
     }
 
     private fun loadDefaultConfig() {

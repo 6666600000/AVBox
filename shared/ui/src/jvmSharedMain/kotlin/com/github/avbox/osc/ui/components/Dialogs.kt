@@ -9,7 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.github.avbox.osc.ui.md3.Button
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.ButtonDefaults
 import com.github.avbox.osc.ui.md3.Md3Theme
 
@@ -24,6 +28,8 @@ fun AVBoxDialog(
     // footer（按钮行不随内容滚动消失），直达宿主。
     title: String? = null,
     summary: String? = null,
+    // 对话框异形图标徽标（屏 26：Cookie 52 tertiaryContainer）。
+    icon: VariableSymbol? = null,
     footerContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = OverlayRequest(
@@ -35,6 +41,7 @@ fun AVBoxDialog(
     dismissible = dismissible,
     dialogTitle = title,
     dialogSummary = summary,
+    dialogIcon = icon,
     footerContent = footerContent,
     content = content,
 )
@@ -63,6 +70,13 @@ fun AVBoxAlertDialog(
     confirmDestructive: Boolean = false,
     confirmWarning: Boolean = false,
     confirmEnabled: Boolean = true,
+    // 图标徽标：破坏性确认默认 delete（屏 26），其余
+    // 无图标；调用方可显式传图标覆盖。
+    icon: VariableSymbol? = if (confirmDestructive) {
+        Md3Icons.Symbol.Delete
+    } else {
+        null
+    },
     onDismissRequest: () -> Unit = { onDismiss?.invoke() },
     dismissible: Boolean = true,
     content: (@Composable ColumnScope.() -> Unit)? = null,
@@ -73,6 +87,7 @@ fun AVBoxAlertDialog(
         dismissible = dismissible,
         title = title,
         summary = summary,
+        icon = icon,
         footerContent = {
             val dismissThen = LocalSheetDismissThen.current
             // MD3 alert dialog：右对齐 text buttons、间距 8、
@@ -92,24 +107,36 @@ fun AVBoxAlertDialog(
                         onClick = { dismissThen { onDismiss?.invoke() } },
                     )
                 }
-                TextButton(
-                    text = confirmText,
-                    onClick = { dismissThen { onConfirm() } },
-                    enabled = confirmEnabled,
-                    colors = if (confirmDestructive) {
-                        ButtonDefaults.textButtonColors(
-                            textColor = Md3Theme.colorScheme.error,
-                        )
-                    } else if (confirmWarning) {
-                        // 风险确认警告色（批4）：amber 不鼓励高风险，
-                        // 浅深同值在两档容器上均可读。
-                        ButtonDefaults.textButtonColors(
-                            textColor = Color(0xFFD97706),
-                        )
-                    } else {
-                        ButtonDefaults.textButtonColors()
-                    },
-                )
+                if (confirmDestructive) {
+                    // 破坏性确认 filled error（屏 26），与
+                    // 取消 text 拉开层级。
+                    Button(
+                        onClick = { dismissThen { onConfirm() } },
+                        enabled = confirmEnabled,
+                        colors = ButtonDefaults.buttonColors(
+                            color = Md3Theme.colorScheme.error,
+                            contentColor = Md3Theme.colorScheme.onError,
+                        ),
+                    ) {
+                        Text(text = confirmText)
+                    }
+                } else {
+                    TextButton(
+                        text = confirmText,
+                        onClick = { dismissThen { onConfirm() } },
+                        enabled = confirmEnabled,
+                        colors = if (confirmWarning) {
+                            // 风险确认走 tertiary 角色色，旧
+                            // amber 硬编码删除（偏差
+                            // D-警告确认色登记）。
+                            ButtonDefaults.textButtonColors(
+                                textColor = Md3Theme.colorScheme.tertiary,
+                            )
+                        } else {
+                            ButtonDefaults.textButtonColors()
+                        },
+                    )
+                }
             }
         },
     ) {

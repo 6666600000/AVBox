@@ -618,7 +618,10 @@ class PlaybackRetryDelegate(private val host: Host) {
     }
 
     private fun showErrorTip(err: String) {
-        host.view()?.showTip(err, false, true)
+        // 第 40 条：解析/播放终局失败先问宿主（换源回退旧源）。
+        val bridge = host.view() ?: return
+        if (bridge.onTerminalPlaybackError()) return
+        bridge.showTip(err, false, true)
     }
 
     private fun isoSessionLike(st: PlaybackAttemptState): Boolean =

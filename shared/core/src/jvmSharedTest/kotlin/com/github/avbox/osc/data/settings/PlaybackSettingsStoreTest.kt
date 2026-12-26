@@ -42,6 +42,7 @@ class PlaybackSettingsStoreTest {
         assertFalse(current.anime4kEnabled)
         assertFalse(current.anime4kDeblur)
         assertEquals(1.00f, current.anime4kSharpen, 0f)
+        assertEquals(KVKeys.DEFAULT_SPEED_DEFAULT, current.defaultSpeed, 0f)
     }
 
     @Test
@@ -67,6 +68,7 @@ class PlaybackSettingsStoreTest {
             KVKeys.ANIME4K_ENABLED to { PlaybackSettingsStore.setAnime4kEnabled(true) },
             KVKeys.ANIME4K_DEBLUR to { PlaybackSettingsStore.setAnime4kDeblur(true) },
             KVKeys.ANIME4K_SHARPEN to { PlaybackSettingsStore.setAnime4kSharpen(0.5f) },
+            KVKeys.DEFAULT_SPEED to { PlaybackSettingsStore.setDefaultSpeed(1.5f) },
         )
         for ((key, setter) in cases) {
             store.writes.clear()

@@ -132,6 +132,9 @@
     <string name="home_no_source">尚未設定訂閱介面</string>
     <string name="home_load_timeout">首頁載入逾時，請檢查網路後重試</string>
     <string name="home_recommend">推薦</string>
+    <string name="home_continue_remaining_minutes">剩%1$d分鐘</string>
+    <string name="home_continue_remaining_hours">剩%1$d小時%2$d分</string>
+    <string name="home_continue_watched_at">看到 %1$s</string>
     <string name="home_all_categories">全部分類</string>
 
     <string name="search_settings">搜尋設定</string>
@@ -337,7 +340,6 @@
     <string name="following_clear">清空追劇</string>
     <string name="following_clear_message">將刪除全部追劇，此操作無法復原</string>
     <string name="records_segment_following">追更</string>
-    <string name="common_more_actions">更多操作</string>
     <string name="records_subtitle_history">共 %1$d 條 · 本週更新 %2$d 部</string>
     <string name="records_subtitle_history_plain">共 %1$d 條</string>
     <string name="records_subtitle_collect">收藏 %1$d 部 · %2$d 部源不可用</string>
@@ -429,6 +431,9 @@
     <string name="detail_order_asc">正序</string>
     <string name="detail_order_desc">倒序</string>
     <string name="detail_switch_source">換源</string>
+    <string name="detail_current_source_hint">目前來源：%1$s · 點右側箭頭換源</string>
+    <string name="detail_play_episode">播放 %1$s</string>
+    <string name="detail_select_source">選擇播放源</string>
     <string name="detail_finding_source">尋找片源中…</string>
     <string name="detail_recommend">相關推薦</string>
 
@@ -459,12 +464,22 @@
     <string name="theme_mode_auto">自動</string>
     <string name="theme_mode_light">淺色</string>
     <string name="theme_mode_dark">深色</string>
-    <string name="theme_pure_black">純黑模式</string>
-    <string name="theme_pure_black_subtitle">僅深色生效</string>
     <string name="settings_danmu_group_display">顯示參數</string>
     <string name="common_show">顯示</string>
     <string name="common_hide">隱藏</string>
+    <string name="theme_mode_follow_system">跟隨系統</string>
+    <string name="theme_dynamic_color">動態取色</string>
+    <string name="theme_dynamic_color_subtitle">根據桌布生成配色（Android 12 及以上）</string>
+    <string name="theme_seed_color">種子色</string>
+    <string name="theme_seed_color_subtitle">動態取色關閉時生效</string>
+    <string name="theme_contrast">對比度</string>
+    <string name="theme_contrast_standard">標準</string>
+    <string name="theme_contrast_medium">中</string>
+    <string name="theme_contrast_high">高</string>
+    <string name="theme_preview">預覽</string>
     <string name="theme_palette_style">配色風格</string>
+    <string name="theme_spec_version">色彩規範</string>
+    <string name="theme_custom_only_subtitle">僅自訂配色時生效</string>
     <string name="theme_seed_red">紅色</string>
     <string name="theme_seed_orange">橘色</string>
     <string name="theme_seed_yellow">黃色</string>
@@ -473,15 +488,18 @@
     <string name="theme_seed_blue">藍色</string>
     <string name="theme_seed_purple">紫色</string>
     <string name="theme_seed_pink">粉色</string>
-    <string name="theme_style_tonal_spot">柔和</string>
+    <string name="theme_style_tonal_spot">色調點</string>
     <string name="theme_style_vibrant">鮮豔</string>
-    <string name="theme_style_expressive">表現力</string>
+    <string name="theme_style_expressive">表現</string>
     <string name="theme_style_neutral">中性</string>
     <string name="theme_style_monochrome">單色</string>
     <string name="theme_style_fidelity">保真</string>
     <string name="theme_style_content">內容</string>
     <string name="theme_style_rainbow">彩虹</string>
     <string name="theme_style_fruit_salad">水果沙拉</string>
+    <string name="theme_style_cmf">CMF</string>
+    <string name="theme_secondary_seed_color">次種子色</string>
+    <string name="theme_secondary_seed_color_subtitle">CMF 雙種子第二顆，動態取色關閉時生效</string>
 
     <string name="settings_play_kernel">播放核心</string>
     <string name="settings_play_render">畫面渲染</string>
@@ -492,6 +510,8 @@
     <string name="settings_play_kernel_prewarm">核心預熱</string>
     <string name="settings_play_kernel_prewarm_subtitle">啟動後預先建立並常駐，加快起播</string>
     <string name="settings_play_prefer_aac">AAC 優先</string>
+    <string name="settings_play_default_speed">預設倍速</string>
+    <string name="settings_play_default_speed_subtitle">新開啟的影片以此倍速播放，播放中修改不回寫</string>
     <string name="settings_auto_skip_intro">自動跳過片頭</string>
     <string name="settings_auto_skip_intro_subtitle">資料來自 TheIntroDB / IntroDB 社群庫，手動片頭優先</string>
     <string name="settings_auto_skip_outro">自動跳過片尾</string>
@@ -540,9 +560,6 @@
     <string name="tmdb_poster_style_fixed">固定</string>
     <string name="tmdb_poster_style_random">隨機</string>
     <string name="tmdb_poster_style_roll">輪播</string>
-    <string name="detail_style">詳情頁樣式</string>
-    <string name="detail_style_one">樣式一</string>
-    <string name="detail_style_two">樣式二</string>
     <string name="detail_available_sources">可用站源</string>
     <string name="detail_current_resource">目前資源</string>
     <string name="detail_searching_sources">正在搜尋全部站源…</string>
@@ -577,6 +594,7 @@
     <string name="config_guide_body">長按配置可多選編輯或刪除；也可以從本機檔案匯入。</string>
     <string name="config_field_name">名稱</string>
     <string name="config_field_url">連結</string>
+    <string name="live_switch_config">切換直播源</string>
     <string name="live_follow_vod_source">跟隨隨選源</string>
 
     <string name="settings_config_manage">設定管理</string>
@@ -604,6 +622,12 @@
     <string name="settings_status_loaded">OneBox · v%1$s · 配置已載入</string>
     <string name="settings_status_not_loaded">OneBox · v%1$s · 配置未載入</string>
     <string name="settings_tile_config_subtitle">訂閱源 · %1$d 個</string>
+    <string name="config_sites_count">%1$d 個站點</string>
+    <string name="config_sync_just_now">剛剛同步</string>
+    <string name="config_sync_minutes">%1$d 分鐘前同步</string>
+    <string name="config_sync_hours">%1$d 小時前同步</string>
+    <string name="config_sync_days">%1$d 天前同步</string>
+    <string name="config_sync_months">%1$d 個月前同步</string>
     <string name="settings_tile_play_subtitle">內核與解碼</string>
     <string name="settings_tile_danmu_subtitle">LogVar · %1$s</string>
     <string name="settings_summary_line">配置 %1$d 個 · 快取 %2$s · Trakt %3$s</string>
@@ -849,4 +873,22 @@
     <string name="trakt_remove_on_unfollow_subtitle">取消追更時從 Trakt Watchlist 移除</string>
     <string name="trakt_schedule_note">Trakt 給的是官方播出排期，不代表訂閱源站已上架；未連接時追更照常純本地。</string>
     <string name="trakt_next_episode">Trakt S%1$dE%2$d · %3$s</string>
+    <string name="records_my_videos">我的影片</string>
+    <string name="records_today">今天</string>
+    <string name="records_yesterday">昨天</string>
+    <string name="records_earlier">更早</string>
+    <string name="following_go_watch">去看</string>
+    <string name="following_watching_now">正在追</string>
+    <string name="live_epg_finished">已播完</string>
+    <string name="live_epg_remaining">正在播 · 還剩 %1$d 分鐘</string>
+    <string name="records_fab_actions">快捷操作</string>
+    <string name="player_speed_label">倍速 %1$s</string>
+    <string name="player_source_current">當前：%1$s</string>
+    <string name="player_source_switched">已切換到「%1$s」· 續播 %2$s</string>
+    <string name="player_source_switch_failed">切換到「%1$s」失敗，已回退原片源</string>
+    <string name="player_source_switch_cancelled">已取消切換，繼續原片源</string>
+    <string name="player_source_missing_episode">「%1$s」無%2$s，未切換</string>
+    <string name="snackbar_undo">撤銷</string>
+    <string name="records_deleted_count">已刪除 %1$d 條記錄</string>
+    <string name="collect_deleted_count">已刪除 %1$d 條收藏</string>
 </resources>

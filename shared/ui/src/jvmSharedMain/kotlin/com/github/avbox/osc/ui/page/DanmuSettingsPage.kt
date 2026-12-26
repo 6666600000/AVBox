@@ -8,29 +8,28 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
+import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
@@ -38,8 +37,6 @@ import com.github.avbox.osc.ui.components.settingsPageScroll
 import com.github.avbox.osc.ui.md3.ArrowPreference
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.SliderDefaults
-import com.github.avbox.osc.ui.md3.SliderPreference
 import com.github.avbox.osc.ui.md3.SwitchPreference
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.settings.DanmuSettingsActions
@@ -120,7 +117,7 @@ fun DanmuSettingsScreen(
                                 color = if (danmu.api.isEmpty()) {
                                     Md3Theme.colorScheme.onSurfaceVariantSummary
                                 } else {
-                                    danmuStatusGreen()
+                                    Md3Theme.colorScheme.tertiary
                                 },
                                 enabled = downstreamEnabled,
                             )
@@ -159,7 +156,7 @@ fun DanmuSettingsScreen(
                                 color = when (danmu.localState) {
                                     LogVarUiState.STOPPED -> Md3Theme.colorScheme.onSurfaceVariantSummary
                                     LogVarUiState.STARTING -> Md3Theme.colorScheme.primary
-                                    LogVarUiState.RUNNING -> danmuStatusGreen()
+                                    LogVarUiState.RUNNING -> Md3Theme.colorScheme.tertiary
                                     LogVarUiState.FAILED -> Md3Theme.colorScheme.error
                                 },
                                 enabled = downstreamEnabled,
@@ -180,7 +177,7 @@ fun DanmuSettingsScreen(
             Spacer(Modifier.height(12.dp))
             SettingsGroup(title = stringResource(Res.string.settings_danmu_group_display)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_max_line),
                         value = maxLine.toFloat(),
                         valueText = stringResource(Res.string.danmu_lines_value, maxLine),
@@ -194,7 +191,7 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_speed),
                         value = speed,
                         valueText = String.format(java.util.Locale.US, "%.1fx", speed),
@@ -208,7 +205,7 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_alpha),
                         value = alpha,
                         valueText = "${(alpha * 100).roundToInt()}%",
@@ -222,7 +219,7 @@ fun DanmuSettingsScreen(
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
-                    DanmuSliderRow(
+                    SettingsSliderRow(
                         title = stringResource(Res.string.settings_danmu_size),
                         value = sizeScale,
                         valueText = String.format(java.util.Locale.US, "%.1fx", sizeScale),
@@ -259,15 +256,6 @@ fun DanmuSettingsScreen(
     }
 }
 
-/** 弹幕状态绿：与设置图标调色板弹幕绿同值（浅/深两档）。 */
-@Composable
-private fun danmuStatusGreen(): Color =
-    if (Md3Theme.colorScheme.surface.luminance() < 0.5f) {
-        Color(0xFF4CC38A)
-    } else {
-        Color(0xFF2E9E6B)
-    }
-
 /**
  * 行尾状态徽章（⑫）：色点 8 + 文案，容器为状态色 12% 底
  * 胶囊；行 disabled 时整体降至 38% 与行内禁用色同档。
@@ -296,79 +284,4 @@ private fun StatusBadge(text: String, color: Color, enabled: Boolean) {
             color = color.copy(alpha = alpha),
         )
     }
-}
-
-/**
- * 滑杆行（⑤⑬）：SettingsSliderRow 未转发 enabled 且值区无
- * tnum 槽，故直用库组件 SliderPreference——触觉/内距与封装
- * 一致，值区自绘 bodyMedium + tnum，轨下加 min/max 端点
- * 标签（labelSmall + tnum，禁用同档置灰）。
- * 理想归宿是 SettingsGroup.kt 封装补 enabled/端点/tnum 后
- * 本页回切（见汇报）。
- */
-@Composable
-private fun DanmuSliderRow(
-    title: String,
-    value: Float,
-    valueText: String,
-    minText: String,
-    maxText: String,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    enabled: Boolean,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-) {
-    Column {
-        SliderPreference(
-            value = value,
-            onValueChange = onValueChange,
-            title = title,
-            endActions = {
-                Text(
-                    text = valueText,
-                    style = Md3Theme.textStyles.bodyMedium.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = if (enabled) {
-                        Md3Theme.colorScheme.onSurfaceVariantSummary
-                    } else {
-                        Md3Theme.colorScheme.disabledOnSecondaryVariant
-                    },
-                )
-            },
-            enabled = enabled,
-            valueRange = valueRange,
-            steps = steps,
-            onValueChangeFinished = onValueChangeFinished,
-            hapticEffect = if (steps > 0) {
-                SliderDefaults.SliderHapticEffect.Step
-            } else {
-                SliderDefaults.DefaultHapticEffect
-            },
-            insideMargin = PaddingValues(16.dp, 16.dp, 16.dp, 0.dp),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SliderEndpointText(minText, enabled)
-            SliderEndpointText(maxText, enabled)
-        }
-    }
-}
-
-@Composable
-private fun SliderEndpointText(text: String, enabled: Boolean) {
-    Text(
-        text = text,
-        style = Md3Theme.textStyles.labelSmall.copy(fontFeatureSettings = "tnum"),
-        color = if (enabled) {
-            Md3Theme.colorScheme.onSurfaceVariantSummary
-        } else {
-            Md3Theme.colorScheme.disabledOnSecondaryVariant
-        },
-    )
 }

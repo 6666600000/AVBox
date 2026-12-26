@@ -147,43 +147,44 @@ object EdgeStrokes {
 }
 
 /**
- * 材质档位：容器色取 MD3ex 混合版 tonal 值（浅 surfaceContainer
- * #F5F5F5 / 深 #1C1C1E，与 Md3HybridTheme 同源），恒深面
- * 直取 Dark 档。组件 Defaults 的 material() 在组合期以当前
- * MaterialTheme 角色覆写容器色，种子/纯黑档随主题走。
+ * 材质档位（批 6 全站审计）：旧混合配色硬编码
+ * （浅 #F5F5F5 / 深 #1C1C1E）清零，常量只作深/浅档
+ * 标记（containerColor=Unspecified），实际容器色由
+ * 组件 Defaults.material() 在组合期以 MaterialTheme
+ * 角色捕获，或调用方 fallback 实色面承担。
  */
 object TonalMaterials {
     @Stable
     val TonalLight: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFFF5F5F5), isDark = false)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = false)
 
     @Stable
     val TonalDark: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFF1C1C1E), isDark = true)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = true)
 
     @Stable
     val PopupTonalLight: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFFF5F5F5), isDark = false)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = false)
 
     @Stable
     val PopupTonalDark: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFF1C1C1E), isDark = true)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = true)
 
     @Stable
     val DialogTonalLight: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFFFFFFFF), isDark = false)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = false)
 
     @Stable
     val DialogTonalDark: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFF1C1C1E), isDark = true)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = true)
 
     @Stable
     val ActionBarMaskLight: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFFF5F5F5), isDark = false)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = false)
 
     @Stable
     val ActionBarMaskDark: TonalMaterial =
-        TonalMaterial(containerColor = Color(0xFF1C1C1E), isDark = true)
+        TonalMaterial(containerColor = Color.Unspecified, isDark = true)
 
     @Stable
     fun forTheme(isDark: Boolean, light: TonalMaterial, dark: TonalMaterial): TonalMaterial =
@@ -345,8 +346,7 @@ fun Modifier.tonalPanel(
         material != null && material.containerColor != Color.Unspecified ->
             material.containerColor
 
-        style.isDark || material?.isDark == true -> Color(0xFF1C1C1E)
-        else -> Color(0xFFF5F5F5)
+        else -> Color.Transparent
     }
     var result: Modifier = this
     if (shadow != null) {

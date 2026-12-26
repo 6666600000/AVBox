@@ -50,7 +50,10 @@ class PlaybackConfigDelegate(private val host: Host) {
                 cfg.put("sc", settings.playScale)
             }
             if (!cfg.has("sp")) {
-                cfg.put("sp", 1.0f)
+                // 默认倍速（第33条）：该片无按片倍速记录时
+                // 以设置默认值开播；已有记录（含播放中手动
+                // 改过）优先，手动改不回写默认。
+                cfg.put("sp", settings.defaultSpeed)
             }
             if (!cfg.has("st")) {
                 cfg.put("st", 0)

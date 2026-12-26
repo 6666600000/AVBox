@@ -8,21 +8,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
-import com.github.avbox.osc.ui.md3.CircularProgressIndicator
+import com.github.avbox.osc.ui.md3.LoadingIndicator
+import com.github.avbox.osc.ui.md3.Md3Spacing
 import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
-import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3.Md3Theme
 
 @Composable
 fun DetailPage(
@@ -34,8 +40,9 @@ fun DetailPage(
     inlineInset: Dp = 0.dp,
     loadingText: String? = null,
     detailSeed: Int? = null,
-    canvasColor: Color = Color.Black,
+    canvasColor: Color = Color.Unspecified,
 ) {
+    var sourceSheetOpen by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize()) {
         when (val page = state.pageState) {
             DetailPageState.Loading -> LoadStateBox(
@@ -46,13 +53,13 @@ fun DetailPage(
                 modifier = Modifier.fillMaxSize(),
                 loadingContent = {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
+                        LoadingIndicator(contained = true)
                         if (loadingText != null) {
-                            Spacer(Modifier.height(16.dp))
+                            Spacer(Modifier.height(Md3Spacing.lg))
                             Text(
                                 text = loadingText,
-                                style = Md3Theme.textStyles.body2,
-                                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -60,9 +67,6 @@ fun DetailPage(
             )
 
             is DetailPageState.Empty -> {
-                // enterEmpty 全为加载失败路径（源无详情/切换
-                // 回滚失败/接口 msg），走真 Error 形态+重试，
-                // 不再 Empty 形态冒充。
                 LoadStateBox(
                     state = LoadState.Error(page.msg),
                     emptyText = "",
@@ -75,17 +79,19 @@ fun DetailPage(
                     state.sourceChips.isNotEmpty() ||
                     state.sourcesSearching
                 ) {
-                    DetailSourceCapsule(
-                        sourceChips = state.sourceChips,
-                        currentSourceName = state.currentSourceName,
-                        sourcesSearching = state.sourcesSearching,
-                        onSourceSwitch = host::onSourceSwitch,
-                        onSourceSheetOpen = host::onSourceSheetOpen,
+                    FilledTonalButton(
+                        onClick = { sourceSheetOpen = true },
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
-                            .padding(top = 6.dp + topInset, end = 16.dp),
-                    )
+                            .padding(top = Md3Spacing.sm + topInset, end = Md3Spacing.lg),
+                    ) {
+                        Text(
+                            text = state.currentSourceName
+                                ?: stringResource(Res.string.detail_switch_source),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
 
@@ -102,5 +108,13 @@ fun DetailPage(
                 )
             }
         }
+    }
+    if (sourceSheetOpen) {
+        DetailSourceSheet(
+            state = state,
+            info = state.info,
+            host = host,
+            onDismiss = { sourceSheetOpen = false },
+        )
     }
 }

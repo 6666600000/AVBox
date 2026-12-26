@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.util.TmdbImages
@@ -117,7 +116,7 @@ fun HeroSpotlight(
         modifier = Modifier
             .fillMaxWidth()
             .height(heroHeight)
-            .clip(RoundedCornerShape(28.dp)),
+            .clip(Md3Theme.shapes.extraLarge),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -235,7 +234,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     } else {
         Text(
             text = video.name ?: "",
-            style = Md3Theme.textStyles.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            style = Md3Theme.textStyles.headlineMedium.copy(fontWeight = FontWeight.Bold), // 强调标题（系统字体加粗，偏差 D-字体）
             color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -252,10 +251,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
     if (description.isNotEmpty()) {
         Text(
             text = description,
-            style = Md3Theme.textStyles.bodyMedium.copy(
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-            ),
+            style = Md3Theme.textStyles.summary13,
             color = Color.White.copy(alpha = 0.75f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -282,7 +278,7 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
                 Box(
                     modifier = Modifier
                         .height(26.dp)
-                        .clip(RoundedCornerShape(13.dp))
+                        .clip(CircleShape)
                         .background(Md3Theme.colorScheme.primary)
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
@@ -330,7 +326,7 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
                     .size(width = if (active) 16.dp else 6.dp, height = 6.dp)
-                    .clip(RoundedCornerShape(percent = 50))
+                    .clip(CircleShape)
                     .background(
                         if (active) {
                             Md3Theme.colorScheme.onSurface

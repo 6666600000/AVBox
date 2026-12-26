@@ -22,6 +22,7 @@ import com.github.avbox.osc.util.LanguageManager
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.api.TmdbApi
 import com.github.avbox.osc.api.TmdbPoster
+import com.github.avbox.osc.data.ConfigSyncStore
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import com.github.avbox.osc.data.settings.UiSettingsStore
 import kotlinx.coroutines.CancellationException
@@ -36,10 +37,19 @@ import kotlinx.coroutines.launch
 internal fun vodSubscribes(): List<SubscribeSource> =
     KV.get(KVKeys.SUBSCRIBE_LIST, ArrayList<String>()).map { parseSubscribe(it) }
 
+private fun loadSyncMeta(): Map<String, ConfigSyncInfo> =
+    runCatching {
+        ConfigSyncStore.all().mapValues { (_, meta) ->
+            ConfigSyncInfo(meta.siteCount, meta.syncAtMs)
+        }
+    }.getOrDefault(emptyMap())
+
 class ConfigManageViewModel(
     private val tmdbClientFactory: () -> TmdbApi.TmdbClient,
 ) : ViewModel() {
 
+    private val _syncMeta = MutableStateFlow(loadSyncMeta())
+    val syncMeta = _syncMeta.asStateFlow()
     private val _loadError = MutableStateFlow(false)
     val loadError = _loadError.asStateFlow()
     private val _vodItems = MutableStateFlow(loadSubscribesOrEmpty(SubscribeMode.Vod))
@@ -78,7 +88,6 @@ class ConfigManageViewModel(
             skipNotify = PlaybackSettingsStore.current.autoSkipNotify,
             hlsAdblock = PlaybackSettingsStore.current.hlsAdblock,
             hlsAdblockBlocked = runCatching { AdBlockStatsStore.getStats().totalBlocked }.getOrDefault(0),
-            detailStyle = DetailStyleOption.of(UiSettingsStore.current.detailStyleCode),
         ),
     )
     private val tmdbTesting = MutableStateFlow(TmdbTest.None)
@@ -121,10 +130,6 @@ class ConfigManageViewModel(
         setHlsAdblock = { value ->
             PlaybackSettingsStore.setHlsAdblock(value)
             tmdbState.value = tmdbState.value.copy(hlsAdblock = value)
-        },
-        setDetailStyle = { style ->
-            UiSettingsStore.setDetailStyleCode(style.ordinal)
-            tmdbState.value = tmdbState.value.copy(detailStyle = style)
         },
     )
 
@@ -237,6 +242,7 @@ class ConfigManageViewModel(
     }
 
     private fun refreshActiveSnapshot() {
+        _syncMeta.value = loadSyncMeta()
         _activeUrl.value = KV.get(KVKeys.API_URL, "")
         _liveActiveUrl.value = KV.get(KVKeys.LIVE_API_URL, "")
         _liveFollow.value = ApiConfig.isLiveFollowVod()

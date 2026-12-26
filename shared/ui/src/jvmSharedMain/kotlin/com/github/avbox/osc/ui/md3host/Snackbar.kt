@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,18 +21,18 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +46,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.github.hlcaptain.symbols.material.rounded.vectors.CheckCircle
+import io.github.hlcaptain.symbols.material.rounded.vectors.Close
+import io.github.hlcaptain.symbols.material.rounded.vectors.Error
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellableContinuation
@@ -67,12 +69,25 @@ enum class SnackbarResult {
     ActionPerformed,
 }
 
+/**
+ * Snackbar 语义（偏差第 35 条）：[Plain] 纯文字（存量调用
+ * 默认，不回归）；[Success]/[Error] 文案前带 check_circle/
+ * error 实心图标。撤销不单列语义——成功图标 + 动作槽
+ * （actionLabel）即撤销形态，回调由通道层接结果。
+ */
+enum class SnackbarKind {
+    Plain,
+    Success,
+    Error,
+}
+
 /** Snackbar 视觉（对位 rc06 SnackbarVisuals）。 */
 interface SnackbarVisuals {
     val message: String
     val actionLabel: String?
     val withDismissAction: Boolean
     val duration: SnackbarDuration
+    val kind: SnackbarKind get() = SnackbarKind.Plain
 }
 
 /** Snackbar 数据（对位 rc06 SnackbarData）。 */
@@ -87,6 +102,7 @@ private class SnackbarVisualsImpl(
     override val actionLabel: String?,
     override val withDismissAction: Boolean,
     override val duration: SnackbarDuration,
+    override val kind: SnackbarKind = SnackbarKind.Plain,
 ) : SnackbarVisuals
 
 @Stable
@@ -129,12 +145,14 @@ class SnackbarHostState {
         actionLabel: String? = null,
         withDismissAction: Boolean = false,
         duration: SnackbarDuration = SnackbarDuration.Short,
+        kind: SnackbarKind = SnackbarKind.Plain,
     ): SnackbarResult = showSnackbar(
         SnackbarVisualsImpl(
             message = message,
             actionLabel = actionLabel,
             withDismissAction = withDismissAction,
             duration = duration,
+            kind = kind,
         ),
     )
 
@@ -162,11 +180,13 @@ class SnackbarColors(
     val contentColor: Color,
     val actionColor: Color,
     val dismissActionContentColor: Color,
+    val errorIconColor: Color,
 )
 
 /** Snackbar 默认（tonal：inverseSurface 容器）。 */
 object SnackbarDefaults {
-    val CornerRadius: Dp = 8.dp
+    // 设计稿 snackbar 圆角 medium 12。
+    val CornerRadius: Dp = 12.dp
     val MinHeight: Dp = 48.dp
     val MaxWidth: Dp = 568.dp
 
@@ -179,6 +199,10 @@ object SnackbarDefaults {
             contentColor = scheme.inverseOnSurface,
             actionColor = scheme.inversePrimary,
             dismissActionContentColor = scheme.inverseOnSurface,
+            // MD3 无 inverseError 角色：errorContainer 在浅色
+            // （反色深面）为浅红、深色（反色浅面）为深红，
+            // 两档都与 inverseSurface 对比成立，token 单源。
+            errorIconColor = scheme.errorContainer,
         )
     }
 }
@@ -317,6 +341,31 @@ fun Snackbar(
         modifier = modifier,
         colors = colors,
         shape = shape,
+        leadingIcon = when (snackbarData.visuals.kind) {
+            SnackbarKind.Plain -> null
+            SnackbarKind.Success -> {
+                {
+                    androidx.compose.material3.Icon(
+                        imageVector = io.github.hlcaptain.symbols.material.Icons
+                            .Rounded.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = colors.actionColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            SnackbarKind.Error -> {
+                {
+                    androidx.compose.material3.Icon(
+                        imageVector = io.github.hlcaptain.symbols.material.Icons
+                            .Rounded.Filled.Error,
+                        contentDescription = null,
+                        tint = colors.errorIconColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+        },
         action = snackbarData.visuals.actionLabel?.let { label ->
             {
                 TextButton(onClick = { snackbarData.performAction() }) {
@@ -330,33 +379,13 @@ fun Snackbar(
                     onClick = { snackbarData.dismiss() },
                     modifier = Modifier.size(48.dp),
                 ) {
-                    androidx.compose.foundation.Canvas(
+                    androidx.compose.material3.Icon(
+                        imageVector = io.github.hlcaptain.symbols.material.Icons
+                            .Rounded.Filled.Close,
+                        contentDescription = null,
+                        tint = colors.dismissActionContentColor,
                         modifier = Modifier.size(24.dp),
-                    ) {
-                        val stroke = size.minDimension * 0.09f
-                        val inset = size.minDimension * 0.28f
-                        drawLine(
-                            color = colors.dismissActionContentColor,
-                            start = androidx.compose.ui.geometry.Offset(inset, inset),
-                            end = androidx.compose.ui.geometry.Offset(
-                                size.width - inset,
-                                size.height - inset,
-                            ),
-                            strokeWidth = stroke,
-                        )
-                        drawLine(
-                            color = colors.dismissActionContentColor,
-                            start = androidx.compose.ui.geometry.Offset(
-                                size.width - inset,
-                                inset,
-                            ),
-                            end = androidx.compose.ui.geometry.Offset(
-                                inset,
-                                size.height - inset,
-                            ),
-                            strokeWidth = stroke,
-                        )
-                    }
+                    )
                 }
             }
         } else {
@@ -377,6 +406,7 @@ fun Snackbar(
     modifier: Modifier = Modifier,
     colors: SnackbarColors = SnackbarDefaults.colors(),
     shape: RoundedCornerShape = RoundedCornerShape(SnackbarDefaults.CornerRadius),
+    leadingIcon: @Composable (() -> Unit)? = null,
     action: @Composable (() -> Unit)? = null,
     dismissAction: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -392,6 +422,12 @@ fun Snackbar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides colors.contentColor) {
+            if (leadingIcon != null) {
+                leadingIcon()
+                androidx.compose.foundation.layout.Spacer(
+                    modifier = Modifier.size(12.dp),
+                )
+            }
             Box(modifier = Modifier.weight(1f)) {
                 content()
             }

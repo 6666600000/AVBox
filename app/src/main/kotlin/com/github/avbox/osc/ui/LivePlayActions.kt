@@ -6,6 +6,9 @@ internal class LivePageActions(
     val onRetryLoad: () -> Unit,
     val onPasswordConfirm: (String) -> Unit,
     val onPasswordDismiss: () -> Unit,
+    val onOpenConfigMenu: () -> Unit,
+    val onSwitchLiveConfig: (Int) -> Unit,
+    val onOpenConfigManage: () -> Unit,
 )
 
 internal class LivePlayerActions(

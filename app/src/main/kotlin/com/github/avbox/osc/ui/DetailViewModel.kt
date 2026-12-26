@@ -33,7 +33,9 @@ import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
 import com.github.avbox.osc.data.settings.UiSettingsStore
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.osc.util.AppLog
+import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.util.EpisodeMatcher
+import com.github.avbox.osc.util.PlayerTime
 import com.github.avbox.osc.util.LanguageManager
 import com.github.avbox.osc.util.TitleMatcher
 import com.github.avbox.osc.sourcedata.Thunder
@@ -72,10 +74,6 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     val tmdbPosterStyleCode: StateFlow<Int> = TmdbImages.configEpoch
         .map { KV.get(KVKeys.TMDB_POSTER_STYLE, 0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, KV.get(KVKeys.TMDB_POSTER_STYLE, 0))
-
-    val detailStyleCode: StateFlow<Int> = UiSettingsStore.state
-        .map { it.detailStyleCode }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, UiSettingsStore.current.detailStyleCode)
 
     override fun tmdbCachedPoster(name: String?, year: Int, altName: String?): String? =
         TmdbPoster.cachedPoster(name, year, altName)
@@ -244,6 +242,8 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     val sourcesSearching = _sourcesSearching.asStateFlow()
     private val _episodeSheet = MutableStateFlow(false)
     val episodeSheet = _episodeSheet.asStateFlow()
+    private val _playerSourceSheet = MutableStateFlow(false)
+    val playerSourceSheet = _playerSourceSheet.asStateFlow()
     private val _toastEvent = MutableSharedFlow<String>(
         extraBufferCapacity = 1,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -314,6 +314,27 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     )
 
     private var switchSnapshot: SwitchSnapshot? = null
+
+    // 第 40 条播放器内换源会话：选定后到新源真正起播
+    // （PlaybackStarted）/终局失败/取消之间保留旧源快照，
+    // 失败或取消回退旧源原地重播；成功才清快照。
+    private enum class PlayerSwitchPhase { LoadingDetail, Replaying }
+
+    private class PlayerSwitchSession(
+        val targetName: String,
+        val targetSourceKey: String,
+        val targetId: String,
+        val targetFlag: String?,
+        val resumePositionMs: Long,
+        val episodeSeries: VodInfo.VodSeries?,
+        val episodeIndex: Int,
+        val episodeCount: Int,
+        val snapshot: SwitchSnapshot,
+        var phase: PlayerSwitchPhase,
+    )
+
+    private var playerSwitch: PlayerSwitchSession? = null
+    private var playerSwitchWatchdog: Job? = null
 
     private var searchToken = 0
     private var searchTitle = ""
@@ -458,6 +479,8 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
 
     private fun resetContentState() {
         publishVodInfo(null)
+        clearPlayerSwitchSession()
+        _playerSourceSheet.value = false
         switchSnapshot = null
         firstsourceKey = ""
         searchTitle = ""
@@ -561,6 +584,11 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     internal fun onPlayRequested(entry: DetailPlaybackEntry) {
+        // 换源进行中不接新播放请求（取消钮是出口），防会话竞态。
+        if (playerSwitch != null) {
+            PlatformToast.show(str(R.string.detail_switching_source))
+            return
+        }
         val list = vodInfo?.seriesMap?.get(vodInfo?.playFlag)
         if (list.isNullOrEmpty()) {
             _toastEvent.tryEmit(str(R.string.detail_no_playable_content))
@@ -646,6 +674,15 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         _episodeSheet.value = false
         sendCommand(PlaybackCommand.SetEpisodeSheetOpen(false))
         applyPendingFreshDetail()
+    }
+
+    fun showPlayerSourceSheet() {
+        lastSelectionInteractionAt = System.currentTimeMillis()
+        _playerSourceSheet.value = true
+    }
+
+    fun dismissPlayerSourceSheet() {
+        _playerSourceSheet.value = false
     }
 
     private fun applyPendingFreshDetail() {
@@ -828,6 +865,51 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
                 }
                 val restored = restoredSelection(info)
                 info = info.copy(playFlag = restored.first, playIndex = restored.second)
+                val switchSession = playerSwitch
+                if (switchSession != null &&
+                    switchSession.phase == PlayerSwitchPhase.LoadingDetail
+                ) {
+                    // 第 40 条：集数按集号严格对齐，新源缺该集
+                    // 不切换——回退旧源继续播 + 报错提示，不钳
+                    // 到邻集。优先恢复选中的线路，再扫其余线路。
+                    var strictFlag: String? = null
+                    var strictIndex = -1
+                    val flagsToTry = buildList {
+                        info.playFlag?.let { add(it) }
+                        info.seriesFlags.orEmpty().forEach { flag ->
+                            flag.name?.let { name -> if (name !in this) add(name) }
+                        }
+                    }
+                    for (flag in flagsToTry) {
+                        val idx = EpisodeMatcher.strictSameEpisodeIndex(
+                            switchSession.episodeSeries,
+                            switchSession.episodeIndex,
+                            switchSession.episodeCount,
+                            info.seriesMap?.get(flag),
+                        )
+                        if (idx >= 0) {
+                            strictFlag = flag
+                            strictIndex = idx
+                            break
+                        }
+                    }
+                    if (strictFlag == null) {
+                        rollbackPlayerSwitch(
+                            switchSession,
+                            str(
+                                R.string.player_source_missing_episode,
+                                switchSession.targetName,
+                                episodeLabel(
+                                    switchSession.episodeSeries,
+                                    switchSession.episodeIndex,
+                                ),
+                            ),
+                            error = true,
+                        )
+                        return@launch
+                    }
+                    info = info.copy(playFlag = strictFlag, playIndex = strictIndex)
+                }
                 resetEngineState(keepChips = true)
                 val playingList = info.seriesMap?.get(info.playFlag)
                 if (!playingList.isNullOrEmpty()) {
@@ -839,13 +921,36 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
                     startSourceSearch()
                 }
                 vodName = detailVideo.name ?: vodName
-                if (!playingList.isNullOrEmpty()) switchSnapshot = null
+                // 换源会话未起播成功前保留旧源快照供回退。
+                if (!playingList.isNullOrEmpty() && playerSwitch == null) {
+                    switchSnapshot = null
+                }
                 _pageState.value = DetailPageState.Ready
                 bumpRevision()
                 if (playingList.isNullOrEmpty()) {
                     if (retryDetailOnce("no-line")) return@launch
                     AppLog.i("echo-detail-no-line key=$sourceKey id=$vodId name=${info.name}")
-                    _toastEvent.tryEmit(str(R.string.detail_no_playable_content))
+                    val emptySession = playerSwitch
+                    if (emptySession != null &&
+                        emptySession.phase == PlayerSwitchPhase.LoadingDetail
+                    ) {
+                        rollbackPlayerSwitch(
+                            emptySession,
+                            str(
+                                R.string.player_source_switch_failed,
+                                emptySession.targetName,
+                            ),
+                            error = true,
+                        )
+                    } else {
+                        _toastEvent.tryEmit(str(R.string.detail_no_playable_content))
+                    }
+                } else if (playerSwitch?.phase == PlayerSwitchPhase.LoadingDetail) {
+                    // 第 40 条：新源详情就绪且集号对齐，原地
+                    // 重播（进度经 stopForSourceSwitch 的
+                    // pending inherit 续上）。
+                    playerSwitch?.phase = PlayerSwitchPhase.Replaying
+                    applyPlaybackEntry(DetailPlaybackEntry.PlayerSourceSwitch)
                 }
             }
         } else {
@@ -1051,7 +1156,11 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
             }
         }
 
-    fun switchSource(video: Movie.Video) {
+    fun switchSource(video: Movie.Video, fromPlayer: Boolean = false) {
+        if (playerSwitch != null && !fromPlayer) {
+            PlatformToast.show(str(R.string.detail_switching_source))
+            return
+        }
         switchFromSnapshotCandidate = candidateKey(video) in snapshotCandidateKeys
         stopPlaybackForSwitch()
         captureFallbackEpisode()
@@ -1080,6 +1189,15 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun rollbackManualSwitch(reason: String? = null): Boolean {
+        val session = playerSwitch
+        if (session != null) {
+            val message = if (reason.isNullOrEmpty()) {
+                str(R.string.player_source_switch_failed, session.targetName)
+            } else {
+                str(R.string.detail_switch_failed_reason, reason)
+            }
+            return rollbackPlayerSwitch(session, message, error = true)
+        }
         val snapshot = switchSnapshot ?: return false
         if (snapshot.vodInfo.seriesMap?.get(snapshot.vodInfo.playFlag).isNullOrEmpty()) return false
         switchSnapshot = null
@@ -1105,12 +1223,18 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun enterEmpty(msg: String? = null) {
+        clearPlayerSwitchSession()
         sendCommand(PlaybackCommand.ClearSourceSwitchTip)
         AppLog.i("echo-detail-empty-state msg=$msg key=$sourceKey id=$vodId")
         _pageState.value = DetailPageState.Empty(msg)
     }
 
     fun startFallbackAfterLinesExhausted(): Boolean {
+        // 第 40 条：换源重播线路耗尽不走自动换站，回退旧源。
+        if (playerSwitch != null) {
+            onPlayerSwitchTerminalError()
+            return true
+        }
         if (detailSnapshotPending && !detailSnapshotForceRetried && vodId.isNotEmpty()) {
             detailSnapshotForceRetried = true
             detailSnapshotPending = false
@@ -1268,6 +1392,8 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun destroyEngine() {
+        playerSwitchWatchdog?.cancel()
+        playerSwitch = null
         cancelDetailTimeout()
         sourceViewModel.cancelDetail()
         sourceViewModel.cancelSearch()
@@ -1290,6 +1416,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun onFlagClick(flagName: String) {
+        if (playerSwitch != null) {
+            PlatformToast.show(str(R.string.detail_switching_source))
+            return
+        }
         lastSelectionInteractionAt = System.currentTimeMillis()
         val info = vodInfo ?: return
         if (info.playFlag == flagName) return
@@ -1310,6 +1440,10 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun toggleReverse() {
+        if (playerSwitch != null) {
+            PlatformToast.show(str(R.string.detail_switching_source))
+            return
+        }
         val info = vodInfo ?: return
         val list = info.seriesMap?.get(info.playFlag) ?: return
         if (list.size <= 1) return
@@ -1368,6 +1502,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     fun switchQuality(position: Int) {
+        if (playerSwitch != null) return
         sendCommand(PlaybackCommand.SelectQuality(position))
     }
 
@@ -1388,6 +1523,30 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
     }
 
     private fun onPlaybackStarted() {
+        // 第 40 条：新源位置真正推进（PlaybackStarted）才算
+        // 切换成功，清快照 + 成功 Snackbar 续播点。
+        val session = playerSwitch
+        if (session != null && session.phase == PlayerSwitchPhase.Replaying) {
+            val playing = PlaybackService.peek()?.controller()?.vod()
+            if (playing != null && playing.id == session.targetId &&
+                playing.sourceKey == session.targetSourceKey
+            ) {
+                val name = if (session.targetFlag != null) {
+                    playing.playFlag ?: session.targetName
+                } else {
+                    session.targetName
+                }
+                clearPlayerSwitchSession()
+                switchSnapshot = null
+                PlatformToast.showSuccess(
+                    str(
+                        R.string.player_source_switched,
+                        name,
+                        PlayerTime.stringForTime(session.resumePositionMs.toInt()),
+                    ),
+                )
+            }
+        }
         val info = vodInfo ?: return
         val playing = PlaybackService.peek()?.controller()?.vod() ?: return
         if (playing.id != info.id || playing.sourceKey != info.sourceKey) return
@@ -1530,6 +1689,185 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         super.onCleared()
     }
 
+    // ---- 第 40 条播放器内换源 ----
+
+    private fun capturePositionMs(): Long =
+        PlaybackService.peek()?.controller()?.currentPositionMs() ?: 0L
+
+    private fun episodeLabel(series: VodInfo.VodSeries?, index: Int): String =
+        series?.name?.takeIf { it.isNotBlank() }
+            ?: str(R.string.history_episode_num, index + 1)
+
+    private fun beginPlayerSwitch(session: PlayerSwitchSession) {
+        playerSwitch = session
+        switchSnapshot = session.snapshot
+        sendCommand(PlaybackCommand.SetSourceSwitching(true))
+        playerSwitchWatchdog?.cancel()
+        // 看门狗：成功信号（位置推进）迟迟不来（如起播后
+        // 立刻暂停）时静默清会话，不永久挡选集/播放请求；
+        // 正常解析/播放终局失败远早于此走回退。
+        playerSwitchWatchdog = viewModelScope.launch {
+            delay(PLAYER_SWITCH_WATCHDOG_MS)
+            if (playerSwitch === session) {
+                AppLog.i("echo-player-switch watchdog clear target=" + session.targetName)
+                clearPlayerSwitchSession()
+                switchSnapshot = null
+            }
+        }
+    }
+
+    private fun clearPlayerSwitchSession() {
+        if (playerSwitch == null) return
+        playerSwitch = null
+        playerSwitchWatchdog?.cancel()
+        playerSwitchWatchdog = null
+        sendCommand(PlaybackCommand.SetSourceSwitching(false))
+    }
+
+    /**
+     * 回退旧源原地重播：恢复快照详情/源标识，作废在途
+     * 详情请求与解析，playSignal 重播旧集（进度走旧源
+     * 已保存进度，即切换前续播点）。
+     */
+    private fun rollbackPlayerSwitch(
+        session: PlayerSwitchSession,
+        message: String?,
+        error: Boolean,
+    ): Boolean {
+        if (playerSwitch !== session) return false
+        clearPlayerSwitchSession()
+        val snapshot = session.snapshot
+        nextDetailRequestToken()
+        sourceViewModel.cancelDetail()
+        Thunder.cancelPendingParse()
+        publishVodInfo(snapshot.vodInfo)
+        vodId = snapshot.vodId
+        sourceKey = snapshot.sourceKey
+        firstsourceKey = snapshot.firstsourceKey
+        vodName = snapshot.vodName
+        vodPicture = snapshot.vodPicture
+        switchSnapshot = null
+        resetEngineState(keepChips = true)
+        _pageState.value = DetailPageState.Ready
+        bumpRevision()
+        if (!message.isNullOrEmpty()) {
+            if (error) PlatformToast.showError(message) else PlatformToast.show(message)
+        }
+        applyPlaybackEntry(DetailPlaybackEntry.PlayerSourceSwitch)
+        return true
+    }
+
+    /** 播放器内切线路：严格集号对齐，缺集报错不切换。 */
+    fun playerSwitchFlag(flagName: String) {
+        if (playerSwitch != null) {
+            PlatformToast.show(str(R.string.detail_switching_source))
+            return
+        }
+        lastSelectionInteractionAt = System.currentTimeMillis()
+        val info = vodInfo ?: return
+        if (info.playFlag == flagName) return
+        val oldList = info.seriesMap?.get(info.playFlag)
+        val currentIndex = info.playIndex.coerceAtLeast(0)
+        val currentSeries = oldList?.getOrNull(currentIndex)
+        val newIndex = EpisodeMatcher.strictSameEpisodeIndex(
+            currentSeries,
+            currentIndex,
+            oldList?.size ?: 0,
+            info.seriesMap?.get(flagName),
+        )
+        if (newIndex < 0) {
+            PlatformToast.showError(
+                str(
+                    R.string.player_source_missing_episode,
+                    flagName,
+                    episodeLabel(currentSeries, currentIndex),
+                ),
+            )
+            return
+        }
+        val snapshot = SwitchSnapshot(
+            info, vodId, sourceKey, firstsourceKey, vodName, vodPicture,
+            wasPlaying = true,
+        )
+        beginPlayerSwitch(
+            PlayerSwitchSession(
+                targetName = flagName,
+                targetSourceKey = sourceKey,
+                targetId = vodId,
+                targetFlag = flagName,
+                resumePositionMs = capturePositionMs(),
+                episodeSeries = currentSeries,
+                episodeIndex = currentIndex,
+                episodeCount = oldList?.size ?: 0,
+                snapshot = snapshot,
+                phase = PlayerSwitchPhase.Replaying,
+            ),
+        )
+        manualLineSwitchPending = true
+        manualLineSwitchTargetIndex = newIndex
+        _qualityOptions.value = emptyList()
+        _qualitySelected.value = 0
+        commitVodInfo(info.copy(playFlag = flagName, playIndex = newIndex))
+        applyPlaybackEntry(DetailPlaybackEntry.PlayerSourceSwitch)
+    }
+
+    /** 播放器内切站源：复用详情换源链（停播/进度继承/详情加载）。 */
+    fun playerSwitchSource(key: String, id: String) {
+        if (playerSwitch != null) {
+            PlatformToast.show(str(R.string.detail_switching_source))
+            return
+        }
+        val video = candidateFor(key, id) ?: return
+        val info = vodInfo ?: return
+        lastSelectionInteractionAt = System.currentTimeMillis()
+        val oldList = info.seriesMap?.get(info.playFlag)
+        val currentIndex = info.playIndex.coerceAtLeast(0)
+        val snapshot = SwitchSnapshot(
+            info, vodId, sourceKey, firstsourceKey, vodName, vodPicture,
+            wasPlaying = true,
+        )
+        beginPlayerSwitch(
+            PlayerSwitchSession(
+                targetName = ApiConfig.get().getSource(video.sourceKey)?.name
+                    ?: video.sourceKey.orEmpty(),
+                targetSourceKey = video.sourceKey.orEmpty(),
+                targetId = video.id.orEmpty(),
+                targetFlag = null,
+                resumePositionMs = capturePositionMs(),
+                episodeSeries = oldList?.getOrNull(currentIndex),
+                episodeIndex = currentIndex,
+                episodeCount = oldList?.size ?: 0,
+                snapshot = snapshot,
+                phase = PlayerSwitchPhase.LoadingDetail,
+            ),
+        )
+        switchSource(video, fromPlayer = true)
+    }
+
+    /** 切换中取消：回退旧源继续播。 */
+    fun cancelPlayerSourceSwitch() {
+        val session = playerSwitch ?: return
+        rollbackPlayerSwitch(
+            session,
+            str(R.string.player_source_switch_cancelled),
+            error = false,
+        )
+    }
+
+    /**
+     * 解析/播放终局失败（重试与换线耗尽、解析终局错误）：
+     * 换源重播中则回退旧源 + 报错提示，返回 true 已处理。
+     */
+    fun onPlayerSwitchTerminalError(): Boolean {
+        val session = playerSwitch ?: return false
+        if (session.phase != PlayerSwitchPhase.Replaying) return false
+        return rollbackPlayerSwitch(
+            session,
+            str(R.string.player_source_switch_failed, session.targetName),
+            error = true,
+        )
+    }
+
     companion object {
         private val SEARCH_SEQ = java.util.concurrent.atomic.AtomicInteger(0)
 
@@ -1542,6 +1880,7 @@ class DetailViewModel : ViewModel(), TmdbPosterCache {
         // 会截断尚未启动的源。12 仍低于搜索页并发下限 16（默认 32），控制与播放的
         // 网络/CPU 争抢；每源只发一次请求，单源站压力不随并发变化。
         private const val SOURCE_SEARCH_CONCURRENCY = 12
+        private const val PLAYER_SWITCH_WATCHDOG_MS = 90_000L
 
         private const val SOURCE_EMPTY_MSG = "数据列表" // i18n: keep(源错误消息判据值,只比较不展示)
 

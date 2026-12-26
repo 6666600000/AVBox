@@ -151,7 +151,6 @@ fun SearchSettingsSheet(
                     label = stringResource(Res.string.common_select_all),
                     selected = false,
                     selectable = false,
-                    capsule = true,
                     compact = true,
                     onClick = { draftSelected = allKeys },
                 )
@@ -160,7 +159,6 @@ fun SearchSettingsSheet(
                     label = stringResource(Res.string.common_invert_selection),
                     selected = false,
                     selectable = false,
-                    capsule = true,
                     compact = true,
                     onClick = { draftSelected = allKeys - draftSelected },
                 )

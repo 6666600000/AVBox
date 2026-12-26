@@ -215,6 +215,14 @@ class PlayerUiState {
     }
     var episodeSheetOpen: Boolean by mutableStateOf(false)
 
+    /** 第 40 条：播放器内换源进行中，tip 加载层显取消钮。 */
+    var sourceSwitching: Boolean by mutableStateOf(false)
+        private set
+
+    fun updateSourceSwitching(value: Boolean) {
+        sourceSwitching = value
+    }
+
     fun openDanmuSettingSheet(sheet: DanmuSettingSheetState) {
         danmuSettingSheet = sheet
     }
@@ -265,6 +273,7 @@ class PlayerUiState {
         castSheet = null
         skipSheetOpen = false
         episodeSheetOpen = false
+        sourceSwitching = false
     }
 
     val overlayPanelOpen: Boolean
@@ -719,6 +728,12 @@ interface PlayerActions {
     fun onTimeEndLongClicked()
     fun onTimeResetClicked()
     fun onEpisodeClicked()
+
+    /** 第 40 条：底栏「线路」钮开播放器内选源面板。 */
+    fun onSourceClicked() = Unit
+
+    /** 第 40 条：切换中取消，回退旧源继续播。 */
+    fun onSourceSwitchCancelClicked() = Unit
     fun onCastClicked()
     fun onSubtitleClicked()
     fun onAudioTrackClicked()

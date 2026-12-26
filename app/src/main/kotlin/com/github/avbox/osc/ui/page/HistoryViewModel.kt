@@ -20,6 +20,7 @@ import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.SubscribeList
+import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.util.TrackMemory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class HistoryViewModel(
     private val history: HistoryRepository = AppGraph.historyRepository,
@@ -203,14 +205,43 @@ class HistoryViewModel(
         if (keys.isEmpty()) _editMode.value = false
     }
 
-    fun deleteSelected(list: List<VodInfo>) {
+    /**
+     * 单条/多选删除（偏差第 35 条）：记录行即删（列表经
+     * observe 流刷新）+ 删前原始行快照，Snackbar 带撤销；
+     * 点撤销写回快照（排序/日期分组原样），超时/横滑
+     * 才清附属数据（观看进度/音轨字幕记忆）——撤销窗口
+     * 内附属数据未动，恢复无损。整段清空不走这里
+     * （确认弹窗已明示无法撤销）。
+     */
+    fun deleteSelected(list: List<VodInfo>, message: String, undoLabel: String) {
         if (list.isEmpty()) return
         _placementAnim.value = true
         viewModelScope.launch(Dispatchers.IO) {
-            list.forEach { item ->
-                history.deleteVodRecord(item.sourceKey, item)
-                WatchProgressStore.clearOwner(WatchProgressStore.ownerOf(item))
-                TrackMemory.delete(TrackMemory.contentKey(item.sourceKey, item.id))
+            val snapshot = history.deleteVodRecordsWithSnapshot(list)
+            if (snapshot.isEmpty()) return@launch
+            withContext(Dispatchers.Main) {
+                AppSnackbar.showUndoable(
+                    message = message,
+                    undoLabel = undoLabel,
+                    onUndo = {
+                        _placementAnim.value = true
+                        viewModelScope.launch(Dispatchers.IO) {
+                            history.restoreVodRecords(snapshot)
+                        }
+                    },
+                    onCommit = {
+                        viewModelScope.launch(Dispatchers.IO) {
+                            list.forEach { item ->
+                                WatchProgressStore.clearOwner(
+                                    WatchProgressStore.ownerOf(item),
+                                )
+                                TrackMemory.delete(
+                                    TrackMemory.contentKey(item.sourceKey, item.id),
+                                )
+                            }
+                        }
+                    },
+                )
             }
         }
     }

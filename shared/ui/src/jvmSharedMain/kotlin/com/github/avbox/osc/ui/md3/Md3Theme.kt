@@ -14,10 +14,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 
 /**
- * MD3 Expressive 混合版核心垫片（feat/md3ex）：以存量 Miuix 调用点
- * 的参数名/类型为签名真源，内部形态走 material3/foundation，
- * 配色真源是 [MaterialTheme.colorScheme]（Md3HybridTheme 混合版
- * token：纯白/纯灰表面、主色 #0066FF/#4D94FF、唯一浅容器选中档）。
+ * MD3 Expressive 纯规范版核心垫片（feat/md3ex-pure）：以存量
+ * 调用点的参数名/类型为签名真源，内部形态走
+ * material3/foundation，配色真源是 [MaterialTheme.colorScheme]
+ * （Md3PureTheme 动态取色/种子生成完整角色）。
  *
  * 本文件只提供主题读面：[Md3Theme.colorScheme] / [Md3Theme.textStyles]
  * 与 [LocalContentColor]，迁移时把 `MiuixTheme.` 换成 `Md3Theme.`、
@@ -26,20 +26,18 @@ import androidx.compose.ui.text.font.FontWeight
 
 /**
  * 存量 Colors 全部角色（全仓 colorScheme.* 读点 + 各 Defaults 工厂
- * 内部角色），值全部由 Material 混合版 [ColorScheme] 映射/派生，
+ * 内部角色），值全部由纯规范 [ColorScheme] 映射/派生，
  * 不另存一套色板。语义错位角色按存量用法映射（见 [toMd3Colors]）：
  * - secondary：存量语义是开关轨道/圆钮容器灰，不是 Material 的
  *   次级文字灰，故映射 surfaceContainerHighest；
  * - secondaryVariant：存量语义是次级填充面（chip/未选中盒），
  *   映射 surfaceContainerHigh（深色下 surfaceVariant 与卡面同色
  *   会消失）；
- * - secondaryContainer：选中行底，映射 Material 同名浅容器
- *   （混合版唯一选中档 #E6EFFF/#1A2B4A），与存量灰底不同，
- *   是混合版定版取舍；
+ * - secondaryContainer：选中行底，映射 Material 同名容器
+ *   （导航指示器/选中档官方角色）；
  * - onSurfaceContainerVariant / onSurfaceVariantSummary：
  *   映射 onSurfaceVariant（次级文字）；
- * - dividerLine：映射 outlineVariant（浅 #EEEEEE / 深 #2C2C2E，
- *   与存量分隔线同值）；
+ * - dividerLine：映射 outlineVariant；
  * - disabled*：按 MD3 状态层派生（容器 onSurface 12%、
  *   内容 onSurface 38%、主色禁用 primaryContainer）。
  */
@@ -72,6 +70,8 @@ data class Md3Colors(
     val onSecondaryContainer: Color,
     val secondaryContainerVariant: Color,
     val onSecondaryContainerVariant: Color,
+    val tertiary: Color,
+    val onTertiary: Color,
     val tertiaryContainer: Color,
     val onTertiaryContainer: Color,
     val tertiaryContainerVariant: Color,
@@ -122,7 +122,7 @@ data class Md3Colors(
     val onTertiaryFixedVariant: Color,
 )
 
-private fun ColorScheme.toMd3Colors(): Md3Colors {
+internal fun ColorScheme.toMd3Colors(): Md3Colors {
     val disabledContainer = onSurface.copy(alpha = 0.12f)
     val disabledContent = onSurface.copy(alpha = 0.38f)
     return Md3Colors(
@@ -153,6 +153,8 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
         onSecondaryContainer = onSecondaryContainer,
         secondaryContainerVariant = secondaryContainer,
         onSecondaryContainerVariant = onSecondaryContainer,
+        tertiary = tertiary,
+        onTertiary = onTertiary,
         tertiaryContainer = tertiaryContainer,
         onTertiaryContainer = onTertiaryContainer,
         tertiaryContainerVariant = tertiaryContainer,
@@ -179,9 +181,11 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
         outline = outline,
         dividerLine = outlineVariant,
         windowDimming = scrim.copy(alpha = 0.32f),
-        sliderKeyPoint = primary.copy(alpha = 0.3f),
-        sliderKeyPointForeground = primary,
-        sliderBackground = surfaceContainerHighest,
+        // 滑杆（设计稿屏 21）：未走轨道 secondaryContainer、
+        // 刻度 onSecondaryContainer、已走刻度 onPrimary。
+        sliderKeyPoint = onSecondaryContainer,
+        sliderKeyPointForeground = onPrimary,
+        sliderBackground = secondaryContainer,
         surfaceContainerLowest = surfaceContainerLowest,
         surfaceContainerLow = surfaceContainerLow,
         surfaceBright = surfaceBright,
@@ -213,7 +217,7 @@ private fun ColorScheme.toMd3Colors(): Md3Colors {
  * button=labelLarge 14/20 Medium、footnote1=bodySmall 12/16、
  * footnote2=labelSmall 11/16、headline1=titleMedium 16/24、
  * headline2=titleSmall 14/20、subtitle=titleSmallEmphasized、
- * title1=displaySmall 40/44 Bold（加强版保留）、
+ * title1=displaySmall（material3 默认档）、
  * section=titleLarge 22/28 Bold（分区标题加强版保留）、
  * title2=headlineSmall 24/32、title3=titleLarge 22/28、
  * title4=titleMediumEmphasized 16/24。
@@ -313,8 +317,8 @@ private fun Typography.toMd3TextStyles(): Md3TextStyles = Md3TextStyles(
 
 /**
  * 主题读面，对位存量 `MiuixTheme.colorScheme` / `MiuixTheme.textStyles`。
- * 前提是上层已挂 Md3HybridTheme（MaterialExpressiveTheme）；未挂时吃
- * material3 默认色板/字阶，不会崩但不是混合版色。
+ * 前提是上层已挂 Md3PureTheme（MaterialExpressiveTheme）；未挂时吃
+ * material3 默认色板/字阶，不会崩但不是主题色。
  */
 object Md3Theme {
     // ReadOnly 对位 MaterialTheme.colorScheme：只读 CompositionLocal
@@ -332,7 +336,7 @@ object Md3Theme {
 
     /**
      * 形状阶梯读面（组件统一批 3）：单一真源是
-     * MaterialTheme.shapes（Md3HybridShapes：extraSmall 4 /
+     * MaterialTheme.shapes（Md3PureShapes：extraSmall 4 /
      * small 8 / medium 12 / large 16 / largeIncreased 20 /
      * extraLarge 28 / extraLargeIncreased 32 /
      * extraExtraLarge 48）。页面层圆角直读此阶梯，不再写

@@ -27,6 +27,7 @@ fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
     val tmdbState by vm.tmdbState().collectAsState()
     val tmdbTesting by vm.tmdbTesting().collectAsState()
     val loadError by vm.loadError.collectAsState()
+    val syncMeta by vm.syncMeta.collectAsState()
 
     ConfigManageScreen(
         state = ConfigManageUiState(
@@ -45,6 +46,7 @@ fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
             tmdbTesting = tmdbTesting,
             liveApiLineMode = vm.isLiveApiLineMode,
             loadError = loadError,
+            syncMeta = syncMeta,
         ),
         actions = ConfigManageUiActions(
             clearToast = { vm.clearToast() },

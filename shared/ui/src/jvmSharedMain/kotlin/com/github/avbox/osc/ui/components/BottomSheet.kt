@@ -3,7 +3,6 @@ package com.github.avbox.osc.ui.components
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,11 +18,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.github.avbox.osc.ui.md3.Icon
+import com.github.avbox.osc.ui.md3.CookieStateBadge
 import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import androidx.compose.foundation.layout.height
@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -46,10 +48,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -64,7 +64,6 @@ import com.github.avbox.osc.ui.md3host.Md3BottomSheet
 import com.github.avbox.osc.ui.md3host.Md3BottomSheetDefaults
 import com.github.avbox.osc.ui.md3host.Md3Dialog
 import com.github.avbox.osc.ui.md3host.Md3DialogDefaults
-import com.github.avbox.osc.ui.md3host.isRuntimeShaderSupported
 import com.github.avbox.osc.ui.md3.LocalContentColor
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3host.PopupUtils
@@ -184,6 +183,7 @@ fun OverlayRequest(
     // 官方标题槽，footer 同理固定。
     dialogTitle: String? = null,
     dialogSummary: String? = null,
+    dialogIcon: VariableSymbol? = null,
     footerContent: (@Composable () -> Unit)? = null,
     // 纯色容器（见 AVBoxBottomSheet）：backdrop 置空走官方
     // 不透明纯色回退，不采样页级录制。
@@ -216,6 +216,7 @@ fun OverlayRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
                 dismissible, dialogTitle, dialogSummary,
                 footerContent, content, capturedBlurSuppression, themeWrapper, panelMaxWidth,
+                dialogIcon,
             ),
         )
     }
@@ -313,6 +314,7 @@ class SheetRequest(
     /** 主题包装：注册点与渲染 lambda 内双包（见 SheetThemed）。 */
     val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     val panelMaxWidth: androidx.compose.ui.unit.Dp? = null,
+    val dialogIcon: VariableSymbol? = null,
 )
 
 /**
@@ -624,7 +626,7 @@ private fun SheetSelfTitle(title: String) {
     ) {
         Text(
             text = title,
-            style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+            style = androidx.compose.material3.MaterialTheme.typography.titleLargeEmphasized,
             textAlign = TextAlign.Start,
             color = Md3Theme.colorScheme.onSurface,
         )
@@ -660,7 +662,6 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
         // 描边 Middle（官方 Md3BottomSheetDefaults.stroke）；
         // material/dimColor 走官方默认（60dp dialogTonal
         // α0.72 染色、黑 20% Scrim）。
-        stroke = Md3BottomSheetDefaults.stroke(),
         onDismissFinished = { state.finish(req.id) },
         // insideMargin MD3 档（12dp，存量 24dp 退役；
         // 内容自带 padding 不再补偿宿主边距）；outsideMargin 官方。
@@ -700,6 +701,19 @@ private fun OfficialDialog(state: SheetHostState, entry: SheetHostState.Entry) {
         // 两者为 null、标题仍在内容区（待调用方迁移）。
         title = req.dialogTitle,
         summary = req.dialogSummary,
+        icon = req.dialogIcon?.let { symbol ->
+            {
+                CookieStateBadge(
+                    icon = symbol,
+                    size = 52.dp,
+                    iconSize = 27.dp,
+                    containerColor = androidx.compose.material3.MaterialTheme
+                        .colorScheme.tertiaryContainer,
+                    contentColor = androidx.compose.material3.MaterialTheme
+                        .colorScheme.onTertiaryContainer,
+                )
+            }
+        },
         // 宿主背景色官方 background；material/stroke/dimColor
         // 走官方默认（60dp dialogTonal α0.72、Small 描边、
         // 黑 20% Scrim）。

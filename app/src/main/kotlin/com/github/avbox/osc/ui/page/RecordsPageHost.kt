@@ -10,8 +10,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.github.avbox.osc.util.SubscribeList
-import kotlinx.coroutines.launch
+import com.github.avbox.osc.R
 
 /**
  * 记录页宿主：历史/收藏/追更三段合并（原 FollowingPageHost
@@ -23,6 +22,9 @@ fun RecordsPageHost(
     contentPadding: PaddingValues = PaddingValues(0.dp),
     showFollowing: Boolean = true,
     onGoHome: () -> Unit = {},
+    // Pager 预载的非当前页不注册 FAB 的 Snackbar 避让，
+    // 免得邻页消息被抬高（偏差第 35 条）。
+    isActivePage: Boolean = true,
 ) {
     val historyVm: HistoryViewModel = viewModel()
     val collectVm: CollectViewModel = viewModel()
@@ -112,34 +114,35 @@ fun RecordsPageHost(
         pruneHistorySelection = { historyVm.pruneSelection(it) },
         pruneCollectSelection = { collectVm.pruneSelection(it) },
         pruneFollowingSelection = { followingVm.pruneSelection(it) },
-        deleteHistoryItems = { historyVm.deleteSelected(it) },
-        deleteCollectItems = { collectVm.deleteSelected(it) },
+        deleteHistoryItems = { items ->
+            historyVm.deleteSelected(
+                items,
+                message = if (items.size == 1) {
+                    context.getString(R.string.toast_removed_from_history)
+                } else {
+                    context.getString(R.string.records_deleted_count, items.size)
+                },
+                undoLabel = context.getString(R.string.snackbar_undo),
+            )
+        },
+        deleteCollectItems = { items ->
+            collectVm.deleteSelected(
+                items,
+                message = if (items.size == 1) {
+                    context.getString(R.string.toast_removed_from_collect)
+                } else {
+                    context.getString(R.string.collect_deleted_count, items.size)
+                },
+                undoLabel = context.getString(R.string.snackbar_undo),
+            )
+        },
         deleteFollowingSelected = { followingVm.deleteSelected() },
         deleteFollowingItem = { followingVm.delete(it) },
         clearHistory = { historyVm.deleteAll() },
         clearCollect = { collectVm.deleteAll() },
         clearFollowing = { followingVm.clearAll() },
         openHistoryItem = { item ->
-            val cid = item.cid.orEmpty()
-            when {
-                cid.isEmpty() || cid == collectVm.currentCid ->
-                    context.jumpToDetail(item.id, item.sourceKey, item.name, item.pic)
-
-                SubscribeList.vodUrls().contains(cid) ->
-                    scope.launch {
-                        reopenViaSubscription(
-                            context = context,
-                            cid = cid,
-                            sourceKey = item.sourceKey,
-                            vodId = item.id,
-                            name = item.name,
-                            pic = item.pic,
-                            restoreCid = collectVm.currentCid,
-                        )
-                    }
-
-                else -> context.jumpToSearch(item.name.orEmpty())
-            }
+            openRecordDetail(context, scope, item.cid, item.sourceKey, item.id, item.name, item.pic)
         },
         retryHistoryLoad = { historyVm.retryLoad() },
         retryCollectLoad = { collectVm.retryLoad() },
@@ -149,49 +152,13 @@ fun RecordsPageHost(
         setFollowingWatched = { id, watched -> followingVm.setWatched(id, watched) },
         goHome = onGoHome,
         openCollectItem = { item ->
-            val cid = item.cid.orEmpty()
-            when {
-                cid.isEmpty() || cid == collectVm.currentCid ->
-                    context.jumpToDetail(item.vodId, item.sourceKey, item.name, item.pic, collect = true)
-
-                SubscribeList.vodUrls().contains(cid) ->
-                    scope.launch {
-                        reopenViaSubscription(
-                            context = context,
-                            cid = cid,
-                            sourceKey = item.sourceKey,
-                            vodId = item.vodId,
-                            name = item.name,
-                            pic = item.pic,
-                            collect = true,
-                            restoreCid = collectVm.currentCid,
-                        )
-                    }
-
-                else -> context.jumpToSearch(item.name.orEmpty())
-            }
+            openRecordDetail(
+                context, scope, item.cid, item.sourceKey, item.vodId, item.name, item.pic,
+                collect = true,
+            )
         },
         openFollowingItem = { follow ->
-            val cid = follow.cid.orEmpty()
-            when {
-                cid.isEmpty() || cid == followingVm.currentCid ->
-                    context.jumpToDetail(follow.vodId, follow.sourceKey, follow.name, follow.pic)
-
-                SubscribeList.vodUrls().contains(cid) ->
-                    scope.launch {
-                        reopenViaSubscription(
-                            context = context,
-                            cid = cid,
-                            sourceKey = follow.sourceKey,
-                            vodId = follow.vodId,
-                            name = follow.name,
-                            pic = follow.pic,
-                            restoreCid = followingVm.currentCid,
-                        )
-                    }
-
-                else -> context.jumpToSearch(follow.name.orEmpty())
-            }
+            openRecordDetail(context, scope, follow.cid, follow.sourceKey, follow.vodId, follow.name, follow.pic)
         },
     )
 
@@ -199,6 +166,7 @@ fun RecordsPageHost(
         state = state,
         actions = actions,
         contentPadding = contentPadding,
+        fabSnackbarAvoidance = isActivePage,
         historyLookup = historyVm,
         collectLookup = collectVm,
         followingLookup = followingVm,

@@ -278,7 +278,8 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(titleLineHeight),
-                                contentAlignment = Alignment.Center,
+                                // 稿面标题左对齐（屏 18），旧居中删除。
+                                contentAlignment = Alignment.CenterStart,
                             ) {
                                 val titleLine = when {
                                     state.title.isBlank() -> state.episodeLabel
@@ -292,7 +293,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                     lineHeight = playerTextSize(TopBarTitleLineHeight),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    textAlign = TextAlign.Center,
+                                    textAlign = TextAlign.Start,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag(TOP_BAR_TITLE_TAG),
@@ -302,7 +303,7 @@ fun PlayerTopBar(state: PlayerUiState, actions: PlayerActions, showCast: Boolean
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(metaLineHeight),
-                                contentAlignment = Alignment.Center,
+                                contentAlignment = Alignment.CenterStart,
                             ) {
                                 val sizeLine = if (state.videoQuality.isBlank()) {
                                     state.videoSize

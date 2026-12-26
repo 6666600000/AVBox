@@ -45,6 +45,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.okhttp)
             implementation(libs.symbols.material.vectors.rounded)
+            implementation(libs.material.color.utilities)
         }
 
 

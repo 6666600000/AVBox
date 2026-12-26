@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,26 +16,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -47,23 +40,18 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.BasicComponent
-import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.Checkbox
 import com.github.avbox.osc.ui.md3.SmallTitle
-import com.github.avbox.osc.ui.md3.Surface
 import com.github.avbox.osc.ui.md3.Switch
 import com.github.avbox.osc.ui.md3.SwitchColors
 import com.github.avbox.osc.ui.md3.SwitchDefaults
@@ -77,8 +65,6 @@ import com.github.avbox.osc.ui.md3.SymbolWeights
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.SliderDefaults
 import com.github.avbox.osc.ui.md3.ArrowPreference
-import com.github.avbox.osc.ui.md3.CheckboxLocation
-import com.github.avbox.osc.ui.md3.CheckboxPreference
 import com.github.avbox.osc.ui.md3.RadioButton
 import com.github.avbox.osc.ui.md3.RadioPreference
 import com.github.avbox.osc.ui.md3.SliderPreference
@@ -94,62 +80,42 @@ private val RowLeadingIconSize = 24.dp
 // 16dp，标题左缘 16+24+8+16=64dp（徽章行 72dp，见①）。
 private val RowLeadingIconGap = 8.dp
 
-// 徽章（设置精致化③④+彩色，2026-12-24）：统一盒 40dp
-// 圆角 12、字形 22dp（GitHub 满幅字形内缩 19dp），容器为
-// 图标色 16% 底（浅色字形先压暗 18% 提对比，设置27条㉓）；
-// 哈希三形态（圆/方/cookie）退役。磁贴盒 40/字形 22 同档。
-private val IconBadgeSize = 40.dp
+// 图标容器（设计稿 ric）：盒 42dp、圆角 medium 12、
+// 字形 22dp（GitHub 满幅字形内缩 19dp），三色 container
+// 轮换实底。
+private val IconBadgeSize = 42.dp
 
 private val IconBadgeGlyphSize = 22.dp
 
 /**
- * 设置图标配色登记真源（2026-12-24 用户拍板：磁贴 A88 +
- * 设置列表所有图标彩色）。每行一色、克制饱和，深色各提亮
- * 一档；键为 VariableSymbol.name（语言无关、稳定），未登记
- * 图标按名哈希落入轮换表，新增设置行自动彩色不回灰。
- * 磁贴四色：配置蓝/主题紫/播放橙/弹幕绿（效果图定版值）。
+ * 设置图标容器配色（纯规范版批 5，屏 20）：设计稿 glist
+ * ric 三色轮换——primary/secondary/tertiary container +
+ * 对应 onContainer，全 token，旧彩虹硬编码调色板
+ * （含 0066FF 两处）删除。轮换槽位按图标名登记，
+ * 未登记图标按名哈希落槽，新增设置行自动入轮换。
  */
 object SettingsIconPalette {
-    // name -> (浅色, 深色)
-    private val byIcon: Map<String, Pair<Color, Color>> = mapOf(
-        "Link" to (Color(0xFF0066FF) to Color(0xFF4D94FF)),
-        "SystemPersonalization" to (Color(0xFF7C5CD6) to Color(0xFFA68BEB)),
-        "PlayCircle" to (Color(0xFFE07B2A) to Color(0xFFF09A4D)),
-        "ShortVideo" to (Color(0xFFE07B2A) to Color(0xFFF09A4D)),
-        "Messages" to (Color(0xFF2E9E6B) to Color(0xFF4CC38A)),
-        "AppSettings" to (Color(0xFF0E9594) to Color(0xFF3EC6C5)),
-        "Movie" to (Color(0xFFD64570) to Color(0xFFF2789F)),
-        "Schedule" to (Color(0xFF5B6ABF) to Color(0xFF8B98E8)),
-        "HomeScreen" to (Color(0xFF2F80ED) to Color(0xFF6FB1FF)),
-        "Recent" to (Color(0xFFC98A1B) to Color(0xFFE8B34B)),
-        "DeletedApps" to (Color(0xFFD64545) to Color(0xFFF27878)),
-        "Wlan" to (Color(0xFF0891B2) to Color(0xFF38BDF8)),
-        "NotesFill" to (Color(0xFF64748B) to Color(0xFF94A3B8)),
-        "SystemUpdate" to (Color(0xFF3D9970) to Color(0xFF5FC49A)),
-        "Log1" to (Color(0xFF8A6D3B) to Color(0xFFC4A35F)),
-        "Settings" to (Color(0xFF5B6ABF) to Color(0xFF8B98E8)),
+    private val slotByIcon: Map<String, Int> = mapOf(
+        "Link" to 0,
+        "PlayCircle" to 0,
+        "HomeScreen" to 0,
+        "Wlan" to 0,
+        "SystemPersonalization" to 1,
+        "AppSettings" to 1,
+        "Schedule" to 1,
+        "NotesFill" to 1,
+        "Messages" to 2,
+        "Movie" to 2,
+        "Recent" to 2,
+        "DeletedApps" to 2,
+        "SystemUpdate" to 2,
+        "Log1" to 1,
+        "Settings" to 1,
+        "ShortVideo" to 0,
     )
 
-    /** GitHub 品牌行（drawable 无 Symbol 名）：品牌近黑/深色近白。 */
-    val github: Pair<Color, Color> = Color(0xFF24292F) to Color(0xFFE6EDF3)
-
-    private val rotation: List<Pair<Color, Color>> = listOf(
-        Color(0xFF0066FF) to Color(0xFF4D94FF),
-        Color(0xFF7C5CD6) to Color(0xFFA68BEB),
-        Color(0xFFE07B2A) to Color(0xFFF09A4D),
-        Color(0xFF2E9E6B) to Color(0xFF4CC38A),
-        Color(0xFFD64570) to Color(0xFFF2789F),
-        Color(0xFF0891B2) to Color(0xFF38BDF8),
-    )
-
-    fun colorFor(iconName: String, dark: Boolean): Color {
-        val pair = byIcon[iconName]
-            ?: rotation[iconName.hashCode().mod(rotation.size)]
-        return if (dark) pair.second else pair.first
-    }
-
-    fun githubColor(dark: Boolean): Color =
-        if (dark) github.second else github.first
+    fun slotFor(iconName: String): Int =
+        slotByIcon[iconName] ?: iconName.hashCode().mod(3)
 }
 
 private val TextFieldIconSize = 20.dp
@@ -182,19 +148,17 @@ enum class SettingsCardPosition {
 }
 
 /**
- * 分组卡形态：一组一张 Card 包多行，组内非首行顶 inset
- * divider（dividerLine token）、无拼卡接缝。调用点仍按行
- * 传 position：SettingsGroup 渲染单张 Card 并提供
- * [LocalSettingsGroupState]，组内 SettingsCard 只作行段；
- * 组外独立 SettingsCard（如 FollowVodCard）自带一张 Card，
- * FIRST/MIDDLE/LAST 分段拼卡同样无行间分隔线。
+ * 分组段形态（纯规范版批 5）：调用点按行传 position，
+ * 每段自带 surfaceContainerLow 面与段落圆角，段间 2dp
+ * 间隙、无分隔线；组内组外（选项抽屉/订阅源拼卡）同口径。
  */
 private val LocalSettingsGroupState = staticCompositionLocalOf<Boolean> { false }
 
-// Expressive segmented list：外角大圆角、段间小圆角 4 +
-// 2dp 间隙连接形（非 middle 直角无间隙拼卡）。
-// 设置组卡圆角 20（与磁贴 A72 同步），不动全局 CardDefaults。
-private val SettingsGroupCornerRadius = 20.dp
+// Expressive segmented list（纯规范版批 5，屏 20/21）：
+// 段落圆角外角 extraLarge 28、段间内角 extraSmall 4、
+// 段间 2dp 间隙（设计稿 glist），每段自带
+// surfaceContainerLow 面，不再单卡 + inset 分隔线。
+private val SettingsGroupCornerRadius = 28.dp
 
 @Composable
 private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
@@ -214,19 +178,10 @@ private fun shapeFor(position: SettingsCardPosition): Shape = when (position) {
     )
 }
 
-/** 卡面色（设置27条③）：surfaceContainer；纯黑档该 token
- * 与画布同为 #000000，抬一档 surfaceContainerHigh
- * （#0B0B0B）使卡面可辨，divider outlineVariant
- * （#1A1A1A）在其上仍可见。显式 color 调用点不经此。 */
+/** 段面色（设计稿 glist row = surfaceContainerLow）。 */
 @Composable
-internal fun settingsCardColor(): Color {
-    val scheme = Md3Theme.colorScheme
-    return if (scheme.surfaceContainer == Color.Black) {
-        scheme.surfaceContainerHigh
-    } else {
-        scheme.surfaceContainer
-    }
-}
+internal fun settingsCardColor(): Color =
+    Md3Theme.colorScheme.surfaceContainerLow
 
 @Composable
 fun SettingsCard(
@@ -234,179 +189,69 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     color: Color? = null,
     shape: Shape? = null,
-    // 组内行间 inset divider 起点（设置精致化⑬）：默认行内距
-    // 16，带图标行传标题左缘（16+40+16=72）。
+    // 旧 inset divider 起点参数：段落形态无分隔线，保留
+    // 签名兼容存量调用，不再消费。
     dividerInset: Dp = 16.dp,
-    // 玻璃抽屉内单卡走 Card tonal 档；页面档 false。
+    // 旧玻璃抽屉档参数：段面口径全站一套，不再分档。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val inGroup = LocalSettingsGroupState.current
-    if (!inGroup) {
-        // 组外：SINGLE 自带官方 Card；FIRST/MIDDLE/LAST 是懒列表
-        // 分组段（官方 example groupedCardItems 形态）：首段只圆上
-        // 两角、末段只圆下两角、中间直角、无行间隙无分隔线。position 不再被吞（订阅源逐行独立卡根因）。
-        // glass 段位（懒列表分组拼卡在玻璃抽屉内）：面色/
-        // 圆角走 CardDefaults，与单卡同档。
-        val container = color ?: if (glass) {
-            Md3Theme.colorScheme.surfaceContainer
-        } else {
-            settingsCardColor()
-        }
-        if (shape == null && position != SettingsCardPosition.SINGLE) {
-            val r = SettingsGroupCornerRadius
-            // 官方 example CardSegment 接缝：非末段底边外延 2px
-            // 同色，避免 0.5x 降采样 RenderNode 光栅化 AA 黑缝。
-            val seamBleed = if (position != SettingsCardPosition.LAST && container.alpha == 1f) {
-                Modifier.drawBehind {
-                    val bleedTop = (size.height - 2f).coerceAtLeast(0f)
-                    drawRect(
-                        color = container,
-                        topLeft = Offset(0f, bleedTop),
-                        size = Size(size.width, size.height - bleedTop + 2f),
-                    )
-                }
-            } else {
-                Modifier
-            }
-            val segmentShape = RoundedCornerShape(
-                topStart = if (position == SettingsCardPosition.FIRST) r else 4.dp,
-                topEnd = if (position == SettingsCardPosition.FIRST) r else 4.dp,
-                bottomEnd = if (position == SettingsCardPosition.LAST) r else 4.dp,
-                bottomStart = if (position == SettingsCardPosition.LAST) r else 4.dp,
-            )
-            Column(
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(
-                        bottom = if (position == SettingsCardPosition.LAST) {
-                            0.dp
-                        } else {
-                            2.dp
-                        },
-                    )
-                    .background(container, segmentShape)
-                    .clip(segmentShape),
-            ) {
-                content()
-            }
-        } else if (shape == null && glass) {
-            Card(
-                modifier = modifier.fillMaxWidth(),
-                cornerRadius = SettingsGroupCornerRadius,
-                insideMargin = CardDefaults.TonalInsideMargin,
-                colors = CardDefaults.tonalColors(),
-                content = content,
-            )
-        } else if (shape == null) {
-            Card(
-                modifier = modifier.fillMaxWidth(),
-                cornerRadius = SettingsGroupCornerRadius,
-                colors = CardDefaults.defaultColors(color = container),
-                content = content,
-            )
-        } else {
-            Surface(
-                modifier = modifier.fillMaxWidth(),
-                shape = shape,
-                color = container,
-                contentColor = Md3Theme.colorScheme.onSurface,
-            ) {
-                Column(content = content)
-            }
-        }
-        return
-    }
-    // 组内行段：单张组 Card 已提供卡面/圆角；非首行顶 inset
-    // divider 1dp（设置精致化⑬，自标题左缘起），色走
-    // dividerLine token（= outlineVariant：浅 #EEEEEE/
-    // 深 #2C2C2E/纯黑 #1A1A1A，设置27条③，硬编码退役）；
-    // 显式 color 的行段自绘底色并按段位裁角。
+    // 段落圆角分段面（屏 20/21）：每段 surfaceContainerLow
+    // 自带面，外角 28/内角 4，段间 2dp 间隙由非末段底距
+    // 承担；组内组外同形态（选项抽屉/订阅源拼卡同口径）。
+    val container = color ?: settingsCardColor()
     val segmentShape = shape ?: shapeFor(position)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (color != null) {
-                    Modifier.clip(segmentShape).background(color)
-                } else {
-                    Modifier
+            .padding(
+                bottom = when (position) {
+                    SettingsCardPosition.SINGLE,
+                    SettingsCardPosition.LAST -> 0.dp
+                    else -> 2.dp
                 },
-            ),
-    ) {
-        if (position == SettingsCardPosition.MIDDLE ||
-            position == SettingsCardPosition.LAST
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = dividerInset, end = 16.dp)
-                    .height(1.dp)
-                    .background(Md3Theme.colorScheme.dividerLine),
             )
-        }
-        content()
-    }
+            .clip(segmentShape)
+            .background(container),
+        content = content,
+    )
 }
 
 @Composable
 fun SettingsGroup(
     title: String?,
     modifier: Modifier = Modifier,
-    // MD3 compact 边距 16dp：分组自带卡外边距 16、页面不再包水平
-    // padding，SmallTitle (16,8) 与卡左缘对齐。抽屉内宿主
+    // MD3 compact 边距 16dp：分组自带段外边距 16、页面不再
+    // 包水平 padding，组头与段左缘对齐。抽屉内宿主
     // insideMargin 已给边距时传 0 避免叠加。
     cardHorizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
     titleInsideMargin: PaddingValues? = null,
-    // 玻璃抽屉内分组走 Card tonal 档；页面档普通 Card。
+    // 旧玻璃抽屉档参数：段面口径全站一套，不再分档。
     glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    
     Column(modifier = modifier.fillMaxWidth()) {
         title?.let {
-            // 标题对列（设置27条④）：标题左缘随卡外边距
-            // cardHorizontalPadding 与卡左缘对齐（抽屉内 0 边距
-            // 时不再独偏 16）；标题顶 8+宿主组距 8=组间 16
-            // （设置页口径）、题卡距 8。标题灰收敛摘要档
-            // onSurfaceVariantSummary（㉖）。
+            // 组头（设计稿 13/750 onSurfaceVariant，题段距 10）：
+            // 左缘随段外边距与段左缘对齐。
             SmallTitle(
                 text = it,
-                textColor = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                textColor = Md3Theme.colorScheme.onSurfaceVariant,
                 insideMargin = titleInsideMargin
                     ?: PaddingValues(
                         start = cardHorizontalPadding,
                         top = 8.dp,
-                        bottom = 8.dp,
+                        bottom = 10.dp,
                     ),
             )
         }
-        if (glass) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = cardHorizontalPadding),
-                cornerRadius = SettingsGroupCornerRadius,
-                insideMargin = CardDefaults.TonalInsideMargin,
-                colors = CardDefaults.tonalColors(),
-            ) {
-                CompositionLocalProvider(LocalSettingsGroupState provides true) {
-                    content()
-                }
-            }
-        } else {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = cardHorizontalPadding),
-                cornerRadius = SettingsGroupCornerRadius,
-                colors = CardDefaults.defaultColors(
-                    color = settingsCardColor(),
-                ),
-            ) {
-                CompositionLocalProvider(LocalSettingsGroupState provides true) {
-                    content()
-                }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = cardHorizontalPadding),
+        ) {
+            CompositionLocalProvider(LocalSettingsGroupState provides true) {
+                content()
             }
         }
     }
@@ -620,31 +465,30 @@ fun SettingsIconBadge(
     glyphSize: Dp = IconBadgeGlyphSize,
     enabled: Boolean = true,
 ) {
-    val dark = Md3Theme.colorScheme.surface.luminance() < 0.5f
-    // 对比压暗（㉓）：调色板色浅色档向黑压 18%（橙/琥珀等
-    // 浅色字形在 16% 同色底上对比不足）；显式 tint 不动。
-    val iconColor = tint ?: SettingsIconPalette.colorFor(icon.name, dark).let {
-        if (dark) it else lerp(it, Color.Black, 0.18f)
+    // ric 三色轮换（屏 20）：container 实底 + onContainer
+    // 字形；显式 containerColor/tint 仍优先。禁用置灰。
+    val scheme = Md3Theme.colorScheme
+    val (container, content) = when (SettingsIconPalette.slotFor(icon.name)) {
+        0 -> scheme.primaryContainer to scheme.onPrimaryContainer
+        1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
+        else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
     }
     SettingsIconBadgeBox(
-        // 徽章图标全站实心（字重轴已失效，Max 仅保留签名），
-        // 不再各字形默认字重混排（线性/实心观感不一）。
         rememberSymbolPainter(icon, weight = SymbolWeights.Max),
         contentDescription,
-        // 禁用置灰（㉓）：字形/容器同 disabled 档，不留彩色。
         if (enabled) {
-            containerColor ?: iconColor.copy(alpha = 0.16f)
+            containerColor ?: container
         } else {
-            Md3Theme.colorScheme.onSurface.copy(alpha = 0.08f)
+            scheme.onSurface.copy(alpha = 0.08f)
         },
-        if (enabled) iconColor else Md3Theme.colorScheme.disabledOnSecondaryVariant,
+        if (enabled) tint ?: content else scheme.disabledOnSecondaryVariant,
         badgeSize,
         glyphSize,
     )
 }
 
 /** 品牌图标（无对应 Symbol，如 GitHub）保留原 drawable 的重载；
- * 字形满幅内缩 19dp（设置精致化④）。 */
+ * 字形满幅内缩 19dp，容器走 secondaryContainer 轮换档。 */
 @Composable
 fun SettingsIconBadge(
     icon: DrawableResource,
@@ -655,17 +499,20 @@ fun SettingsIconBadge(
     glyphSize: Dp = 19.dp,
     enabled: Boolean = true,
 ) {
-    val dark = Md3Theme.colorScheme.surface.luminance() < 0.5f
-    val iconColor = tint ?: SettingsIconPalette.githubColor(dark)
+    val scheme = Md3Theme.colorScheme
     SettingsIconBadgeBox(
         painterResource(icon),
         contentDescription,
         if (enabled) {
-            containerColor ?: iconColor.copy(alpha = 0.16f)
+            containerColor ?: scheme.secondaryContainer
         } else {
-            Md3Theme.colorScheme.onSurface.copy(alpha = 0.08f)
+            scheme.onSurface.copy(alpha = 0.08f)
         },
-        if (enabled) iconColor else Md3Theme.colorScheme.disabledOnSecondaryVariant,
+        if (enabled) {
+            tint ?: scheme.onSecondaryContainer
+        } else {
+            scheme.disabledOnSecondaryVariant
+        },
         badgeSize,
         glyphSize,
     )
@@ -797,20 +644,12 @@ private fun SliderEndpointText(text: String, enabled: Boolean) {
     )
 }
 
-/** 设置开关配色（设置27条㉖）：关态轨道由
- * surfaceContainerHighest 向 outline 压 40% 加深
- * （浅 #E8E8E8→约 #D4D4D4、深 #3A3A3C→约 #474749），
- * 在卡面（浅 #F5F5F5/深 #1C1C1E）上可辨；开态/禁用
- * 仍 SwitchDefaults 默认档。SwitchPreference 与回退
- * SettingsSwitch 共用，两路径同色。 */
+/** 设置开关配色：官方 SwitchDefaults 全默认（开 primary
+ * 轨道 + 带勾 thumb、关 surfaceContainerHighest 轨道 +
+ * outline 拇指/边框），旧关态轨道压暗自创档删除。 */
 @Composable
-private fun settingsSwitchColors(): SwitchColors = SwitchDefaults.switchColors(
-    uncheckedTrackColor = lerp(
-        Md3Theme.colorScheme.surfaceContainerHighest,
-        Md3Theme.colorScheme.outline,
-        0.4f,
-    ),
-)
+private fun settingsSwitchColors(): SwitchColors =
+    SwitchDefaults.switchColors()
 
 @Composable
 fun SettingsSwitch(

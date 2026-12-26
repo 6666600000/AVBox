@@ -1,15 +1,15 @@
 package com.github.avbox.osc.ui.platform
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
@@ -17,10 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -28,10 +24,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.github.avbox.osc.ui.md3host.SnackbarDuration
+import com.github.avbox.osc.ui.md3host.SnackbarKind
+import com.github.avbox.osc.ui.md3host.SnackbarResult
 import com.github.avbox.osc.ui.md3host.SnackbarHost
 import com.github.avbox.osc.ui.md3host.SnackbarHostState
-import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3.Md3Theme
 
 /**
  * 全站唯一消息反馈通道：Miuix 官方 Snackbar（SnackbarHostState +
@@ -95,14 +91,58 @@ object AppSnackbar {
     /** 新根作用域 id（AppThemeHost 每根一个，remember 持有）。 */
     fun nextScopeId(): Int = nextHostId++
 
-    fun show(message: CharSequence, long: Boolean = false) {
+    fun show(
+        message: CharSequence,
+        long: Boolean = false,
+        kind: SnackbarKind = SnackbarKind.Plain,
+    ) {
         if (message.isEmpty()) return
         val text = message.toString()
         scope.launch {
             hostState.showSnackbar(
                 message = text,
                 duration = if (long) SnackbarDuration.Long else SnackbarDuration.Short,
+                kind = kind,
             )
+        }
+    }
+
+    /** 成功语义：check_circle 图标（inversePrimary）+ 文案。 */
+    fun showSuccess(message: CharSequence, long: Boolean = false) {
+        show(message, long = long, kind = SnackbarKind.Success)
+    }
+
+    /** 错误语义：error 图标（errorContainer 随反色面翻转）+ 文案。 */
+    fun showError(message: CharSequence, long: Boolean = false) {
+        show(message, long = long, kind = SnackbarKind.Error)
+    }
+
+    /**
+     * 可撤销消息（偏差第 35 条）：成功图标 + 撤销动作槽，
+     * Short 4s。时限内点撤销走 [onUndo]；超时/横滑/被
+     * cancelCurrent 关闭走 [onCommit]（真删的附属清理）。
+     * 两回调都在主线程、且只走其一。排队时计时从本条
+     * 显示起算（宿主只渲染队首），撤销窗口随之顺延。
+     */
+    fun showUndoable(
+        message: CharSequence,
+        undoLabel: String,
+        onUndo: () -> Unit,
+        onCommit: () -> Unit = {},
+    ) {
+        if (message.isEmpty()) {
+            onCommit()
+            return
+        }
+        val text = message.toString()
+        scope.launch {
+            val result = hostState.showSnackbar(
+                message = text,
+                actionLabel = undoLabel,
+                duration = SnackbarDuration.Short,
+                kind = SnackbarKind.Success,
+            )
+            if (result == SnackbarResult.ActionPerformed) onUndo() else onCommit()
         }
     }
 
@@ -172,29 +212,17 @@ object AppSnackbar {
                     )
                     .padding(bottom = avoidance + 12.dp),
             ) { data ->
-                // 官方默认 content 是全宽条（miuix Snackbar.kt
-                // 默认 Snackbar(it) 撑满宿主宽、反色面），实机成
-                // 全宽黑条；仓库无小胶囊形态，按用户效果图自绘
-                // content：居中 wrap-content 深灰半透明胶囊白字，
-                // 宿主/队列/滑动关闭仍官方。无描边。
+                // 官方 Snackbar 形态（屏 26）：inverseSurface
+                // 反色面、圆角 medium 12、inverseOnSurface
+                // 文案、动作 inversePrimary；语义图标
+                // check_circle/error + 撤销动作槽已接
+                // （偏差第 35 条），未标语义的存量调用
+                // 仍纯文字。
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .widthIn(max = 520.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color(0xE62C2C2E))
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                    ) {
-                        Text(
-                            text = data.visuals.message,
-                            style = Md3Theme.textStyles.body2,
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    com.github.avbox.osc.ui.md3host.Snackbar(snackbarData = data)
                 }
             }
         }

@@ -71,6 +71,16 @@ class DetailPlaybackPolicyTest {
     }
 
     @Test
+    fun playerSourceSwitchReplaysInPlaceWithoutModeChange() {
+        for (preference in DetailPlayEntryMode.entries) {
+            val plan = decide(DetailPlaybackEntry.PlayerSourceSwitch, preference)
+            assertTrue(plan.startPlayback)
+            assertNull(plan.targetMode)
+            assertFalse(plan.stopPlayback)
+        }
+    }
+
+    @Test
     fun onlyExitFullscreenStopsPlayback() {
         for (entry in DetailPlaybackEntry.entries) {
             for (resumable in listOf(false, true)) {

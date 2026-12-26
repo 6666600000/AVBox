@@ -70,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Md3Spacing
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 
 class PartitionListActivity : BaseActivity() {
@@ -219,21 +220,21 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
 
     AppTopBarScaffold(
         containerColor = Md3Theme.colorScheme.surface,
-        // 分区标题与首页分区标题统一（用户拍板）：不用官方
-        // largeTitle 32sp 大标题，降 title4 18sp Bold 入
-        // bottomContent 左对齐网格左线（页边距 12dp），
-        // 网格随之上移；顶栏返回/筛选保留，折叠关闭。
+        // 分区页（纯规范版批 2 屏 06）：标题入
+        // bottomContent 左对齐海报墙左线（页边距 token），
+        // 顶栏返回 + tune 筛选入口（设计稿），二级筛选
+        // FilterChip 在筛选抽屉内（偏差 D-二级筛选位置）。
         collapseEnabled = false,
         bottomContent = {
             Text(
                 text = title,
                 style = Md3Theme.textStyles.sectionRefined,
-                color = Md3Theme.colorScheme.onBackground,
+                color = Md3Theme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                    .padding(start = Md3Spacing.pageMargin, end = Md3Spacing.pageMargin, top = Md3Spacing.xs),
             )
         },
         navigationIcon = {
@@ -243,7 +244,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
             if (mode == PartitionListActivity.MODE_PARTITION) {
                 val selectedCount = vm.sort?.filterSelectCount() ?: 0
                 BarActionBox(
-                    Md3Icons.Symbol.Filter,
+                    Md3Icons.Symbol.Tune,
                     stringResource(Res.string.common_filter),
                     tint = if (selectedCount > 0) {
                         Md3Theme.colorScheme.primary
@@ -379,7 +380,7 @@ private fun VideoGrid(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val gridColumns = WindowSize.gridColumns(
-        availableWidthDp = (maxWidth - 32.dp).value.toInt(),
+        availableWidthDp = (maxWidth - Md3Spacing.pageMargin * 2).value.toInt(),
         minColumns = 3,
     )
     val gridState = rememberLazyGridState()
@@ -390,9 +391,9 @@ private fun VideoGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(gridColumns),
         state = gridState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = topPadding + 16.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = Md3Spacing.pageMargin, end = Md3Spacing.pageMargin, top = topPadding + Md3Spacing.lg, bottom = Md3Spacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(Md3Spacing.cardGap),
+        verticalArrangement = Arrangement.spacedBy(Md3Spacing.cardGap),
         modifier = Modifier.fillMaxSize(),
     ) {
         itemsIndexed(videos, key = { i, _ -> videoKeys.getOrElse(i) { "__idx_$i" } }) { index, video ->

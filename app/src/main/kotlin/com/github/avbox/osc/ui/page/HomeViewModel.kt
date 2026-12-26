@@ -13,6 +13,8 @@ import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.bean.TmdbPosterCache
+import com.github.avbox.osc.bean.VodInfo
+import com.github.avbox.osc.data.PlaybackProgress
 import com.github.avbox.osc.sourcedata.SourceRuntimeState
 import com.github.avbox.osc.sourcedata.SourceQueries
 import com.github.avbox.osc.util.BootGuard
@@ -76,8 +78,52 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
 
     data class Rec(val state: HomePartitionState, val videos: List<Movie.Video>)
 
+    /**
+     * 继续观看条目（偏差第 6 条）：真实播放记录 + 单集进度
+     * 明细。percent/durationMs 来自 PlaybackProgress 落盘
+     * （旧记录可能无明细，percent=null）；看到位置与剩余
+     * 时长由百分比×时长推导，精度到百分比。
+     */
+    data class ContinueItem(
+        val info: VodInfo,
+        val percent: Int?,
+        val durationMs: Int,
+    ) {
+        val positionMs: Int
+            get() = if (percent != null && durationMs > 0) {
+                (durationMs.toLong() * percent / 100).toInt()
+            } else {
+                0
+            }
+        val remainingMs: Int
+            get() = if (durationMs > 0) (durationMs - positionMs).coerceAtLeast(0) else 0
+    }
+
     companion object {
         const val HERO_VIDEO_COUNT = 5
+
+        /** 继续观看横滑行展示上限。 */
+        const val CONTINUE_WATCHING_LIMIT = 10
+
+        /** 观察记录数（多于展示上限，供滤掉已看完条目）。 */
+        const val CONTINUE_OBSERVE_LIMIT = 30
+
+        /**
+         * 继续观看派生：已看完（percent>=100）不进继续观看；
+         * 无进度明细的记录保留（集数语义仍可续播）；保持
+         * 记录原序（最近观看在前），截断到展示上限。
+         */
+        fun deriveContinueWatching(
+            records: List<VodInfo>,
+            details: Map<String, PlaybackProgress.ProgressDetail>,
+            limit: Int = CONTINUE_WATCHING_LIMIT,
+        ): List<ContinueItem> = records
+            .map { info ->
+                val detail = details[PlaybackProgress.key(info.sourceKey, info.id)]
+                ContinueItem(info, detail?.percent, detail?.durationMs ?: 0)
+            }
+            .filter { (it.percent ?: 0) < 100 }
+            .take(limit)
     }
 
     private val _currentSource = MutableStateFlow<SourceBean?>(null)
@@ -101,6 +147,21 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
     val rec = _rec.asStateFlow()
     private val _partitions = MutableStateFlow<List<HomePartitionUi>>(emptyList())
     val partitions = _partitions.asStateFlow()
+
+    /**
+     * 首页分类选中段（偏差第 4 条）：null=「推荐」段，
+     * 非 null=站点分类 id，内容在首页内切换不跳页。
+     * 切站点/配置 reload 回「推荐」。
+     */
+    private val _selectedCategoryId = MutableStateFlow<String?>(null)
+    val selectedCategoryId = _selectedCategoryId.asStateFlow()
+
+    fun selectCategory(sortId: String?) {
+        _selectedCategoryId.value = sortId
+    }
+
+    private val _continueWatching = MutableStateFlow<List<ContinueItem>>(emptyList())
+    val continueWatching = _continueWatching.asStateFlow()
 
     private val _pageLoading = MutableStateFlow(true)
     val pageLoading = _pageLoading.asStateFlow()
@@ -199,6 +260,36 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
                 }
             }
         }
+        observeContinueWatching()
+    }
+
+    /**
+     * 继续观看数据（偏差第 6 条）：与记录页同源
+     * （observeAllVodRecords 跨订阅去重、最近在前）+
+     * PlaybackProgress 明细；无痕模式整行隐藏（同记录页
+     * 口径）。读库失败降为空行，不拖垮首页。
+     */
+    private fun observeContinueWatching() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                combine(
+                    AppGraph.historyRepository.observeAllVodRecords(CONTINUE_OBSERVE_LIMIT),
+                    PlaybackProgress.details,
+                    UiSettingsStore.state.map { it.incognito },
+                ) { records, details, incognito ->
+                    if (incognito) {
+                        emptyList()
+                    } else {
+                        deriveContinueWatching(records, details)
+                    }
+                }.collect { _continueWatching.value = it }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLog.e("HomeContinueWatching", e)
+                _continueWatching.value = emptyList()
+            }
+        }
     }
 
     override fun onCleared() {
@@ -242,6 +333,8 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
         loadingSourceKey = if (home.key.isNullOrEmpty()) null else home.key
         AppLog.i("echo--sort-loadHome: key=${loadingSourceKey} name=${home.name} srcCount=${_sources.value.size}")
         _currentSource.value = home
+        // 切站点/配置后分类集合已换，选中段回「推荐」。
+        _selectedCategoryId.value = null
         _pageLoading.value = true
         sortsLoaded.value = false
         _sortLoadFailed.value = false
@@ -458,6 +551,29 @@ class HomeViewModel : ViewModel(), TmdbPosterCache {
             it.state == HomePartitionState.Ready && it.videos.isNotEmpty()
         } ?: return
         _rec.value = Rec(HomePartitionState.Ready, first.videos.take(HERO_VIDEO_COUNT))
+    }
+
+    /**
+     * 页内二级筛选（偏差第 7 条）：写回分类 filterSelect
+     * （与分区页 tune 抽屉同字段，「全部」进分区页带同一
+     * 筛选），该分类内容从第一页重载、已续载页丢弃。
+     * ListLoader 请求时读 filterSelect，故先写字段再请求。
+     */
+    fun applyCategoryFilter(sort: MovieSort.SortData, selection: Map<String, String>) {
+        sort.filterSelect = HashMap(selection)
+        val target = _partitions.value.firstOrNull { it.sort.id == sort.id } ?: return
+        val reset = HomePartitionUi(
+            target.sort,
+            HomePartitionState.Loading,
+            emptyList(),
+            HomePartitionUi.FIRST_PAGE,
+            0,
+        )
+        _partitions.value = _partitions.value.map {
+            if (it.sort.id == sort.id) reset else it
+        }
+        listRetried.remove(sort.id)
+        requestPartition(reset, HomePartitionUi.FIRST_PAGE)
     }
 
     fun loadMorePartition(partition: HomePartitionUi) {

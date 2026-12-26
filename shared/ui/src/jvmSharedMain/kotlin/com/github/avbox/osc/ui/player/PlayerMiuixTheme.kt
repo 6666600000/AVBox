@@ -14,11 +14,11 @@ import com.github.avbox.osc.ui.md3host.Colors
  * 不做真模糊，OverlayBlurSuppression 机制原样保留。
  */
 @Composable
-// 播放器恒深固定面板 #1C1C1E/瓦片 #2C2C2E：纯黑档不穿透（批 6 E1）。
+// 播放器恒深：读纯规范深色方案（批 6 再拆恒深语义）。
 fun rememberPlayerDarkColors(): Colors =
-    rememberConstantDarkColors(forceNonPureBlack = true)
+    rememberConstantDarkColors()
 
 @Composable
 fun PlayerDarkTheme(content: @Composable () -> Unit) {
-    ConstantDarkTheme(forceNonPureBlack = true, content = content)
+    ConstantDarkTheme(content = content)
 }

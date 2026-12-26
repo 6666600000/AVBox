@@ -13,7 +13,9 @@ import com.github.avbox.osc.bean.LiveSettingGroup
 import com.github.avbox.osc.bean.LiveSettingItem
 import com.github.avbox.osc.data.settings.LiveSettingsStore
 import com.github.avbox.osc.player.core.PlayState
+import com.github.avbox.osc.ui.page.configHostLabel
 import com.github.avbox.osc.util.BootGuard
+import com.github.avbox.osc.util.HistoryHelper
 import com.github.avbox.osc.util.AppContextHolder
 import com.github.avbox.osc.util.KVKeys
 
@@ -93,6 +95,15 @@ internal data class LiveOverlayUi(
     val netSpeedText: String = "",
 )
 
+/** 直播顶栏换源弹窗一行（第 22 条）：position 与直播
+ * 设置「配置切换」组（group 6）同口径，0=跟随点播源。 */
+internal data class LiveConfigItemUi(
+    val position: Int,
+    val name: String,
+    val url: String,
+    val selected: Boolean,
+)
+
 internal data class LivePlayUiState(
     val frame: LivePageFrame = LivePageFrame(),
     val player: LivePlayerUi = LivePlayerUi(),
@@ -103,6 +114,7 @@ internal data class LivePlayUiState(
     val timeshift: LiveTimeshiftUi = LiveTimeshiftUi(),
     val channelList: LiveChannelListUi = LiveChannelListUi(),
     val settings: LiveSettingsUi = LiveSettingsUi(),
+    val liveConfigs: List<LiveConfigItemUi> = emptyList(),
 )
 
 internal class LivePlayViewModel : ViewModel() {
@@ -346,6 +358,52 @@ internal class LivePlayViewModel : ViewModel() {
         _state.update { it.copy(settings = it.settings.copy(sheetVisible = true)) }
     }
 
+    /**
+     * 刷新顶栏换源弹窗的直播配置列表（第 22 条）：与
+     * 设置抽屉配置切换组同一数据源（跟随点播源 +
+     * liveConfigEntries 历史/API 线路），名称取条目名、
+     * 无名显 host、摘要完整 URL；position 与
+     * onSettingClicked(6, position) 严格对齐（空 URL
+     * 条目同 liveConfigUrls 口径跳过不占位）。
+     */
+    internal fun refreshLiveConfigs() {
+        val urls = ApiConfig.get().liveConfigUrls()
+        val selected = LiveSettingsRules.currentConfigIndex(
+            ApiConfig.isLiveFollowVod(),
+            urls,
+            KV.get(KVKeys.LIVE_API_URL, ""),
+        )
+        val items = ArrayList<LiveConfigItemUi>()
+        items.add(
+            LiveConfigItemUi(
+                position = 0,
+                name = str(R.string.live_follow_vod_source),
+                url = "",
+                selected = selected == 0,
+            ),
+        )
+        var position = 0
+        for (entry in ApiConfig.get().liveConfigEntries()) {
+            val url = HistoryHelper.apiLineUrl(entry)
+            if (url.isEmpty()) continue
+            position++
+            val entryName = HistoryHelper.apiLineName(entry)
+            items.add(
+                LiveConfigItemUi(
+                    position = position,
+                    name = if (entryName.isEmpty() || entryName == url) {
+                        configHostLabel(url)
+                    } else {
+                        entryName
+                    },
+                    url = url,
+                    selected = selected == position,
+                ),
+            )
+        }
+        _state.update { it.copy(liveConfigs = items) }
+    }
+
     internal fun onSettingsInputsChanged() {
         if (!_state.value.settings.sheetVisible) return
         refreshSettingsSnapshot()
@@ -465,6 +523,7 @@ internal class LivePlayViewModel : ViewModel() {
                 viewModelScope.launch {
                     val error = ApiConfig.get().loadLiveConfig(false)
                     if (requestId != liveConfigRequestId || host.isFinishing()) return@launch
+                    refreshLiveConfigs()
                     if (error == null) {
                         host.refreshChannelListAndPlay(configChannelName, configSourceIndex)
                     } else {
@@ -477,6 +536,7 @@ internal class LivePlayViewModel : ViewModel() {
             }
         }
         refreshSettingsSnapshot()
+        refreshLiveConfigs()
     }
 
     private fun preferredRefreshChannelName(host: Host): String? {

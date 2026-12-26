@@ -1,7 +1,6 @@
 package com.github.avbox.osc.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,11 +12,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,36 +36,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.github.avbox.osc.ui.theme.ConstantDarkTheme
+import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.FollowReminderSheet
-import com.github.avbox.osc.ui.components.LocalGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterSize
 import com.github.avbox.osc.ui.components.VodPoster
-import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
-import com.github.avbox.osc.ui.platform.screenHeightDp
-import com.github.avbox.osc.ui.platform.screenWidthDp
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Md3Spacing
+import com.github.avbox.osc.ui.md3.toImageVector
+import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
-import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3glass.layerBackdrop
-import com.github.avbox.osc.ui.md3glass.rememberLayerBackdrop
-import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.squircleBorder
-import com.github.avbox.osc.ui.md3.squircleClip
+import org.jetbrains.compose.resources.stringResource
 
 val HeroScrollFadeDistance = 300.dp
 
@@ -68,11 +64,6 @@ val DetailInlineHeaderHorizontalPadding = 16.dp
 
 val DetailInlineHeaderVerticalPadding = 12.dp
 
-// 白卡流 inline 头部卡：外边距与白卡流一致 16dp（旧 8dp 与
-// 下方选集/演员卡不对齐），卡内边距 16dp（同 Hero 信息卡）。
-// 海报左坐标 = 外边距 + 卡内边距，飞行落点（DetailScreen
-// targetRect）按 cardFlow 取此合计；样式二/flat 仍为上方
-// DetailInlineHeader*Padding，不受影响。
 val DetailInlineCardHorizontalMargin = 12.dp
 
 val DetailInlineCardInsidePadding = 16.dp
@@ -84,8 +75,7 @@ val DetailInlinePosterWidth = 96.dp
 
 val DetailInlinePosterHeight = 144.dp
 
-/** 播放器滑入、头部高度收缩与飞行海报落位共用的归一终点：三者同刻停止，
- *  收尾阶段只剩原位交叉淡化，不会出现“播放器已停、下方内容还在上移”。 */
+/** 播放器滑入、头部高度收缩与飞行海报落位共用的归一终点。 */
 const val DetailInlineSettleProgress = 0.92f
 
 const val DetailHeroFadeOutProgress = 0.5f
@@ -123,6 +113,14 @@ fun heroScrollProgress(firstVisibleIndex: Int, firstVisibleOffset: Int, referenc
     else -> (firstVisibleOffset.toFloat() / referencePx).coerceIn(0f, 1f)
 }
 
+/**
+ * 详情内容（纯规范版批 3，屏 17/19/25/28）：海报头 +
+ * SplitButton + 选集连接组 + 演职员 + 简介 + 分类，
+ * 次操作收进官方悬浮工具栏，换源进官方选源底抽屉。
+ * 跟随浅/深主题（画布为海报种子色 surface 随主题档，
+ * 批 1 取色口径）；旧恒深包装/样式二/玻璃顶栏删净。
+ * 小窗播放头部卡与飞行海报转场机制保留，只换形态。
+ */
 @Composable
 internal fun DetailContent(
     state: DetailUiState,
@@ -130,32 +128,20 @@ internal fun DetailContent(
     listState: LazyListState,
     topInset: Dp = 0.dp,
     inlineInset: Dp = 0.dp,
-    canvasColor: Color = Color.Black,
+    canvasColor: Color = Color.Unspecified,
 ) {
     val info = state.info ?: return
-
     val currentFlag = info.playFlag
     val episodes = info.seriesMap?.get(currentFlag).orEmpty()
     val playIndex = info.playIndex
     val description = remember(info.des) { removeHtmlTag(info.des) }
     var followScheduleOpen by rememberSaveable { mutableStateOf(false) }
     var tmdbSheetOpen by rememberSaveable(info.name) { mutableStateOf(false) }
+    var sourceSheetOpen by rememberSaveable { mutableStateOf(false) }
     val openTmdbMatch = {
         host.onTmdbManualOpen()
         tmdbSheetOpen = true
     }
-
-    val flat = flatHeroLayout(
-        platformSmallestWidthDp(),
-        screenWidthDp(),
-        screenHeightDp(),
-    )
-    val style2 = state.detailStyleCode == 1 && !flat
-    // 沉浸式详情（样式一竖屏，照参考图）：全屏海报渐变到海报
-    // 取色深色画布，无白卡；flat（平板横屏）与样式二保持原样。
-    // inline 头部（小窗播放）仍走卡形态，cardFlow 只供其使用。
-    val immersive = !style2 && !flat
-    val cardFlow = immersive
     val progress = LocalDetailPlayProgress.current
     var heroHeightPx by remember { mutableIntStateOf(0) }
     var inlineHeightPx by remember { mutableIntStateOf(0) }
@@ -163,68 +149,46 @@ internal fun DetailContent(
     val inlinePosterVisible by remember {
         derivedStateOf { progress() >= DetailInlineSettleProgress }
     }
+    val scrolledPastHero by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 }
+    }
+    val canvas = if (canvasColor == Color.Unspecified) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        canvasColor
+    }
 
-    // 详情顶栏固定层：顶栏不再放进滚动列表的 Hero 里（此前随
-    // 页面滑走），改页级 overlay 固定在顶部；列表内容录制为
-    // contentBackdrop，顶栏玻璃（返回钮 GlassIconButton + 右上
-    // 胶囊 glassTopBarSurface）采样滚动内容得到柔光模糊，海报/
-    // 选集/演职员滚到顶栏下都会透出。录制底色透明：沉浸式列表
-    // 本身透明、透出页级 PosterBackdrop，录制层不得以不透明
-    // 画布盖掉它；透明区采样只剩玻璃材质染色，底下本就是已
-    // 模糊的海报背景，观感连续。列表内部玻璃面不读
-    // contentBackdrop（只注入 overlay 子树），仍采样页级海报
-    // backdrop，不自采样。样式二保留原顶栏，不进固定层。
-    val contentBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
-    Box(modifier = Modifier.fillMaxSize()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // 样式二不录制、不进固定层，维持原样。
-            .then(if (style2) Modifier else Modifier.layerBackdrop(contentBackdrop)),
+            .background(canvas),
     ) {
-    LazyColumn(
-        state = listState,
-        // 顶端钳制：关 overscroll 拉伸，下拉 hero 不位移不露空档
-        // （详情无下拉刷新，同首页钳制口径）。
-        overscrollEffect = null,
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                when {
-                    style2 -> Modifier.background(
-                        Brush.verticalGradient(
-                            listOf(Color(0xFF3A2812), DetailStyle2Bg, Color(0xFF1E1408)),
-                        ),
-                    )
-                    // 沉浸式：透明，透出页级 PosterBackdrop 海报取色
-                    // 深色画布（DetailScreen surfaceColor 恒深色档）。
-                    immersive -> Modifier
-                    else -> Modifier
-                },
-            ),
-        contentPadding = PaddingValues(bottom = 32.dp),
-    ) {
-        item(key = "detail_header") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clipToBounds()
-                    .headerMorphHeight(progress, inlineInset, { heroHeightPx }, { inlineHeightPx }),
-            ) {
-                if (style2) {
-                    DetailStyle2Header(
+        LazyColumn(
+            state = listState,
+            overscrollEffect = null,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 112.dp),
+        ) {
+            item(key = "detail_header") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clipToBounds()
+                        .headerMorphHeight(progress, inlineInset, { heroHeightPx }, { inlineHeightPx }),
+                ) {
+                    DetailHero(
                         state = state,
                         host = host,
                         info = info,
-                        description = description,
-                        collected = state.collected,
-                        onFollow = { followScheduleOpen = true },
-                        onTmdbMatch = openTmdbMatch,
-                        topInset = topInset,
+                        sourceSheetOpen = sourceSheetOpen,
+                        onSourceSheetChange = { sourceSheetOpen = it },
+                        rollPaused = state.fullScreen ||
+                            state.playMode == DetailPlayMode.Inline,
                         modifier = Modifier
                             .fillMaxWidth()
                             .offset {
-                                if (heroActive) IntOffset.Zero else IntOffset(0, DetailHiddenOffsetPx)
+                                if (heroActive) IntOffset.Zero
+                                else IntOffset(0, DetailHiddenOffsetPx)
                             }
                             .onSizeChanged {
                                 if (it.height > 0 &&
@@ -241,163 +205,112 @@ internal fun DetailContent(
                                 if (progress() < DetailHeroFadeOutProgress) drawContent()
                             },
                     )
-                } else DetailHero(
-                    title = info.name ?: "TVBox",
-                    altTitle = info.en,
-                    picture = info.pic,
-                    year = info.year,
-                    area = info.area,
-                    type = info.type,
-                    note = info.note,
-                    description = description,
-                    collected = state.collected,
-                    onPosterPic = host::onPosterPicture,
-                    onSeed = host::onSeedColor,
-                    onPlay = host::onPlay,
-                    onCollect = host::onCollectToggle,
-                    state = state,
-                    host = host,
-                    rollPaused = state.fullScreen || state.playMode == DetailPlayMode.Inline,
-                    canvasColor = canvasColor,
-                    scrollProgress = rememberHeroScrollProgress(listState),
-                    onTmdbMatch = openTmdbMatch,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .offset {
-                            if (heroActive) IntOffset.Zero else IntOffset(0, DetailHiddenOffsetPx)
-                        }
-                        // 只在稳态或尚未测得时记录基线：转场中标题 logo 晚加载不会把进行中的
-                        // 插值带偏，而 DetailPage 从全屏重建后（remember 丢失）也能重新拿回。
-                        .onSizeChanged {
-                            if (it.height > 0 &&
-                                (progress() == 0f || progress() >= 1f || heroHeightPx == 0)
-                            ) {
-                                heroHeightPx = it.height
+                    DetailInlineHeader(
+                        info = info,
+                        description = description,
+                        posterUrl = LocalDetailHeroImage.current,
+                        posterAlpha = if (inlinePosterVisible) 1f else 0f,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .offset {
+                                val base = inlineInset.toPx().roundToInt()
+                                IntOffset(0, if (heroActive) base + DetailHiddenOffsetPx else base)
                             }
-                        }
-                        .graphicsLayer {
-                            // 与海报淡入同步：海报不透明前 hero 保持在场，标题 logo 的可见度
-                            // 约等于 1-海报alpha，会平滑地被压出去而不是一帧被盖掉。
-                            alpha = (1f - progress() / DetailHeroFadeOutProgress).coerceIn(0f, 1f)
-                        }
-                        .drawWithContent {
-                            if (progress() < DetailHeroFadeOutProgress) drawContent()
-                        },
-                )
-                DetailInlineHeader(
-                    info = info,
-                    state = state,
-                    description = description,
-                    host = host,
-                    onFollow = { followScheduleOpen = true },
-                    onTmdbMatch = if (style2) openTmdbMatch else null,
-                    cardFlow = cardFlow,
-                    posterUrl = LocalDetailHeroImage.current,
-                    posterAlpha = if (inlinePosterVisible) 1f else 0f,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 固定落在最终位置：飞行海报的落点与真实缩略图始终同坐标，
-                        // 收尾/起手不会出现“两张海报错开”的残影。
-                        .offset {
-                            val base = inlineInset.toPx().roundToInt()
-                            IntOffset(0, if (heroActive) base + DetailHiddenOffsetPx else base)
-                        }
-                        .onSizeChanged { inlineHeightPx = it.height }
-                        .graphicsLayer {
-                            alpha = ((progress() - DetailHeroFadeOutProgress) /
-                                (DetailInlineSettleProgress - DetailHeroFadeOutProgress))
-                                .coerceIn(0f, 1f)
-                        }
-                        .drawWithContent {
-                            if (progress() > DetailHeroFadeOutProgress) drawContent()
-                        },
-                )
-            }
-        }
-
-        if (episodes.isNotEmpty()) {
-            item(key = "episodes") {
-                if (style2) {
-                    DetailStyle2Episodes(state, host, info, episodes, playIndex, currentFlag)
-                } else if (immersive) {
-                    EpisodeRow(
-                        state, host, info, episodes, playIndex, currentFlag,
-                        immersive = true,
+                            .onSizeChanged { inlineHeightPx = it.height }
+                            .graphicsLayer {
+                                alpha = ((progress() - DetailHeroFadeOutProgress) /
+                                    (DetailInlineSettleProgress - DetailHeroFadeOutProgress))
+                                    .coerceIn(0f, 1f)
+                            }
+                            .drawWithContent {
+                                if (progress() > DetailHeroFadeOutProgress) drawContent()
+                            },
                     )
-                } else {
+                }
+            }
+            if (episodes.isNotEmpty()) {
+                item(key = "episodes") {
                     EpisodeRow(state, host, info, episodes, playIndex, currentFlag)
                 }
             }
-        }
-
-        item(key = "tmdb_info") {
-            if (style2) {
-                DetailStyle2Cast(state, host, info.name, info.en, info.year)
-            } else {
-                TmdbCastSection(
-                    state, host, info.name, info.en, info.year,
-                    immersive = immersive,
-                )
+            item(key = "cast") {
+                TmdbCastSection(state, host, info.name, info.en, info.year)
             }
-        }
-
-        if (immersive) {
-            // 参考图：简介在演职员之后；类型已在头部类型行，不再
-            // 单独分类区。
             item(key = "synopsis") {
                 DetailSynopsisSection(state, host, info.name, info.en, info.year, description)
             }
-        } else if (!style2) {
-            item(key = "tmdb_genres") {
+            item(key = "genres") {
                 TmdbGenreSection(state, host, info.name, info.en, info.year)
             }
         }
 
-    }
-
-    }
-    if (!style2 && heroActive) {
-        CompositionLocalProvider(LocalGlassBackdrop provides contentBackdrop) {
-            Box(
+        if (heroActive) {
+            val onPoster = !scrolledPastHero
+            FilledTonalIconButton(
+                onClick = host::onBack,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (onPoster) {
+                        MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    contentColor = if (onPoster) {
+                        DetailPosterContentColor
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                ),
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
+                    .align(Alignment.TopStart)
+                    .windowInsetsPadding(statusBarInsetsIgnoringVisibility())
+                    .padding(start = Md3Spacing.md, top = Md3Spacing.sm + topInset)
                     .graphicsLayer {
-                        // 小窗/全屏转场与 Hero 同步淡出，heroActive
-                        // 关闭后整层卸载，不挡播放器触摸。
                         alpha = (1f - progress() / DetailHeroFadeOutProgress)
                             .coerceIn(0f, 1f)
                     },
             ) {
-                DetailHeroTopActions(
-                    onBack = host::onBack,
-                    fallbackColor = detailTopBarFallbackColor(),
-                    topInset = topInset,
-                    immersive = immersive,
-                    collected = state.collected,
-                    followed = state.followed,
-                    onTmdbMatch = openTmdbMatch,
-                    onFollow = { followScheduleOpen = true },
-                    onCollect = host::onCollectToggle,
+                Icon(
+                    imageVector = Md3Icons.Symbol.Back.toImageVector(),
+                    contentDescription = stringResource(Res.string.common_back),
                 )
             }
         }
-    }
+
+        if (state.playMode == DetailPlayMode.Detail && !state.fullScreen) {
+            DetailFloatingToolbar(
+                collected = state.collected,
+                followed = state.followed,
+                onCollect = host::onCollectToggle,
+                onFollow = { followScheduleOpen = true },
+                onCast = host::onCast,
+                onTmdbMatch = openTmdbMatch,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = Md3Spacing.lg),
+            )
+        }
     }
 
-    if ((style2 || immersive) && tmdbSheetOpen) {
-        DetailStyle2TmdbMatchSheet(
+    if (sourceSheetOpen) {
+        DetailSourceSheet(
+            state = state,
+            info = info,
+            host = host,
+            onDismiss = { sourceSheetOpen = false },
+        )
+    }
+    if (tmdbSheetOpen) {
+        DetailTmdbMatchSheet(
             state = state,
             host = host,
             info = info,
             onDismiss = { tmdbSheetOpen = false },
         )
     }
-
     if (followScheduleOpen) {
         FollowReminderSheet(
-            initialDays = state.followUpdateDays?.let { FollowDays.decode(it) }?.takeIf { it.isNotEmpty() }
-                ?: setOf(0),
+            initialDays = state.followUpdateDays?.let { FollowDays.decode(it) }
+                ?.takeIf { it.isNotEmpty() } ?: setOf(0),
             initialHour = state.followUpdateHour,
             onDismissRequest = { followScheduleOpen = false },
             onSave = { days, hour -> host.onFollowSave(days, hour) },
@@ -427,125 +340,50 @@ private fun Modifier.headerMorphHeight(
         settle >= 1f -> (inset.toPx() + to).roundToInt()
         else -> (insetPx + from + (to - from) * settle).roundToInt()
     }.coerceAtLeast(0)
-    val width = if (constraints.maxWidth == Constraints.Infinity) natural.width else constraints.maxWidth
+    val width = if (constraints.maxWidth == Constraints.Infinity) {
+        natural.width
+    } else {
+        constraints.maxWidth
+    }
     layout(width, height) {
         natural.place(0, 0)
     }
 }
 
+/** 小窗播放头部卡：官方 Card + 主题角色，跟随浅/深。 */
 @Composable
 private fun DetailInlineHeader(
-    info: com.github.avbox.osc.bean.VodInfo,
-    state: DetailUiState,
+    info: VodInfo,
     description: String?,
-    host: DetailHost,
-    onFollow: () -> Unit,
-    onTmdbMatch: (() -> Unit)?,
-    cardFlow: Boolean = false,
     posterUrl: String,
     posterAlpha: Float,
     modifier: Modifier = Modifier,
 ) {
     val meta = listOfNotNull(
-        info.note?.trim().takeIf { !it.isNullOrEmpty() },
+        info.note?.trim()?.takeIf { it.isNotEmpty() },
         info.year.takeIf { it > 0 }?.toString(),
-        info.area?.trim().takeIf { !it.isNullOrEmpty() },
+        info.area?.trim()?.takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
-    val posterShape = RoundedCornerShape(8.dp)
-
-    // 白卡流：官方 Card（同 DetailWhiteCard：圆角
-    // CardDefaults.CornerRadius、卡面 surfaceContainer、
-    // dividerLine 描边保纯黑分界），外边距 16dp 与白卡流
-    // 对齐、卡内 16dp；纵向外 4 + 内 8 合计仍为原 12，
-    // 海报顶坐标不变，左坐标改为 32（飞行落点同步，见
-    // DetailInlineCardPosterLeft）。样式二/flat 不进卡，
-    // 保持原 padding 与透明底（样式二保留不动）。
-    if (cardFlow) {
-        // S5：小窗头部卡恒深色（卡面/文字/描边同深色档，
-        // 不再白卡浮恒深画布）；简介只留底部简介区一处，
-        // 头部不再重复渲染（样式二/flat 无底部区，不受影响）。
-        ConstantDarkTheme {
-        Card(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = DetailInlineCardHorizontalMargin,
-                    vertical = 4.dp,
-                )
-                // 纯黑分界：官方分隔档 0.75dp dividerLine squircle 描边。
-                .squircleBorder(
-                    width = 0.75.dp,
-                    color = Md3Theme.colorScheme.dividerLine,
-                    cornerRadius = CardDefaults.CornerRadius,
-                ),
-            cornerRadius = CardDefaults.CornerRadius,
-            colors = CardDefaults.defaultColors(
-                color = Md3Theme.colorScheme.surfaceContainer,
-                contentColor = Md3Theme.colorScheme.onSurface,
-            ),
-            insideMargin = PaddingValues(
-                horizontal = DetailInlineCardInsidePadding,
-                vertical = 8.dp,
-            ),
-        ) {
-            DetailInlineHeaderContent(
-                info = info,
-                state = state,
-                description = null,
-                host = host,
-                onFollow = onFollow,
-                onTmdbMatch = onTmdbMatch,
-                cardFlow = true,
-                posterUrl = posterUrl,
-                posterShape = posterShape,
-                posterAlpha = posterAlpha,
-                meta = meta,
-            )
-        }
-        }
-        return
-    }
-    Column(
+    Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                horizontal = DetailInlineHeaderHorizontalPadding,
-                vertical = DetailInlineHeaderVerticalPadding,
+                horizontal = DetailInlineCardHorizontalMargin,
+                vertical = Md3Spacing.xs,
             ),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
-        DetailInlineHeaderContent(
-            info = info,
-            state = state,
-            description = description,
-            host = host,
-            onFollow = onFollow,
-            onTmdbMatch = onTmdbMatch,
-            cardFlow = false,
-            posterUrl = posterUrl,
-            posterShape = posterShape,
-            posterAlpha = posterAlpha,
-            meta = meta,
-        )
-    }
-}
-
-@Composable
-private fun DetailInlineHeaderContent(
-    info: com.github.avbox.osc.bean.VodInfo,
-    state: DetailUiState,
-    description: String?,
-    host: DetailHost,
-    onFollow: () -> Unit,
-    onTmdbMatch: (() -> Unit)?,
-    cardFlow: Boolean,
-    posterUrl: String,
-    posterShape: RoundedCornerShape,
-    posterAlpha: Float,
-    meta: String,
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = DetailInlineCardInsidePadding,
+                vertical = Md3Spacing.sm,
+            ),
+            verticalAlignment = Alignment.Top,
+        ) {
             VodPoster(
                 name = info.name,
                 pic = posterUrl.ifEmpty { info.pic },
@@ -556,58 +394,38 @@ private fun DetailInlineHeaderContent(
                     .width(DetailInlinePosterWidth)
                     .height(DetailInlinePosterHeight)
                     .graphicsLayer { alpha = posterAlpha }
-                    // 官方 Card 无投影：去 shadow，0.75dp 分界 + squircle 裁剪。
-                    .squircleBorder(
-                        width = 0.75.dp,
-                        color = Md3Theme.colorScheme.dividerLine,
-                        cornerRadius = 8.dp,
-                    )
-                    .squircleClip(8.dp),
+                    .clip(MaterialTheme.shapes.medium),
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(Md3Spacing.md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = info.name ?: "TVBox",
-                    style = Md3Theme.textStyles.title4,
-                    fontWeight = FontWeight.Normal,
-                    color = Md3Theme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (meta.isNotEmpty()) {
                     Text(
                         text = meta,
-                        style = Md3Theme.textStyles.footnote2,
-                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = Md3Spacing.xs),
                     )
                 }
                 if (!description.isNullOrEmpty()) {
                     Text(
                         text = description,
-                        style = Md3Theme.textStyles.footnote2,
-                        color = Md3Theme.colorScheme.onSurfaceContainerVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.padding(top = Md3Spacing.sm),
                     )
                 }
             }
         }
-        if (onTmdbMatch != null) {
-            DetailStyle2IconGroup(
-                collected = state.collected,
-                onTmdbMatch = onTmdbMatch,
-                onCast = host::onCast,
-                onFollow = onFollow,
-                onCollect = host::onCollectToggle,
-                modifier = Modifier
-                    .padding(top = 12.dp)
-                    .fillMaxWidth(0.72f),
-            )
-        }
     }
 }
-

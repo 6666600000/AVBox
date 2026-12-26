@@ -112,4 +112,7 @@ interface PlaybackViewBridge {
     fun hidePreloadReadyTip()
 
     fun onLinesExhausted(): Boolean
+
+    /** 第 40 条：终局失败先问宿主（换源回退），true=已处理不显错误 tip。 */
+    fun onTerminalPlaybackError(): Boolean = false
 }

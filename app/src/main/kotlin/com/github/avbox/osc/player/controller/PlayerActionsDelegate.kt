@@ -227,6 +227,16 @@ internal class PlayerActionsDelegate(private val host: VideoPlayerController) : 
         keepControlsAlive()
     }
 
+    override fun onSourceClicked() {
+        host.listener?.showSourceSheet()
+        keepControlsAlive()
+    }
+
+    override fun onSourceSwitchCancelClicked() {
+        host.listener?.cancelSourceSwitch()
+        keepControlsAlive()
+    }
+
     override fun onCastClicked() {
         host.listener?.clickCast()
     }

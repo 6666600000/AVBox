@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- HyperOS/Miuix 色板（MiuixBridge HyperOsLightColors）：主蓝与灰画布。 -->
-    <color name="hyperos_primary">#0066FF</color>
-    <color name="hyperos_primary_dark">#0066FF</color>
-    <color name="hyperos_accent">#0066FF</color>
+    <!-- MD3 纯规范版默认种子 #0F6FD8 生成值（首帧/平台主题近似，运行期以动态色/种子生成为准）：primary 与 surface。 -->
+    <color name="md3_primary">#475F8A</color>
+    <color name="md3_primary_dark">#475F8A</color>
+    <color name="md3_accent">#475F8A</color>
 
-    <color name="window_background">#FFFFFF</color>
+    <color name="window_background">#F9F9FE</color>
 </resources>

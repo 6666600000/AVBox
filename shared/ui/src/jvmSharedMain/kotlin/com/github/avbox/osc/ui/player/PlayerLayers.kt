@@ -95,7 +95,7 @@ private fun HintPillLayer(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-fun PlayerTipLayer(state: PlayerUiState) {
+fun PlayerTipLayer(state: PlayerUiState, actions: PlayerActions) {
     if (!state.tipVisible) return
     Box(
         modifier = Modifier
@@ -129,6 +129,14 @@ fun PlayerTipLayer(state: PlayerUiState) {
                     color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
+            // 第 40 条：换源切换中可取消，回退旧源继续播。
+            if (state.sourceSwitching && state.tipLoading) {
+                Spacer(Modifier.height(16.dp))
+                SheetTextAction(
+                    text = stringResource(Res.string.common_cancel),
+                    onClick = actions::onSourceSwitchCancelClicked,
                 )
             }
         }

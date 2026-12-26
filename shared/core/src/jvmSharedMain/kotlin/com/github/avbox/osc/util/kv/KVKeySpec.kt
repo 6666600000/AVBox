@@ -82,7 +82,6 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.SEARCH_THREADS, 0)
             register(KVKeys.LONG_PRESS_SPEED, 0)
             register(KVKeys.TMDB_POSTER_STYLE, 0)
-            register(KVKeys.DETAIL_STYLE, 0)
             register(KVKeys.PLAYER_ICON_SET, 0)
             register(KVKeys.BUFFER_TIMES, 0)
             register(KVKeys.PRELOAD_DURATION, 0)
@@ -91,6 +90,8 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.THEME_SOURCE, 0)
             register(KVKeys.THEME_MODE, 0)
             register(KVKeys.THEME_SEED, 0)
+            register(KVKeys.THEME_SECONDARY_SEED, 0)
+            register(KVKeys.THEME_CONTRAST, 0)
             register(KVKeys.COLLECT_COLUMNS, 0)
             register(KVKeys.DETAIL_PLAY_MODE, 1)
 
@@ -126,10 +127,10 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.DANMU_RANDOM_COLOR, false)
             register(KVKeys.DANMU_API_USE_DEFAULT, false)
             register(KVKeys.DANMU_LOCAL_ENABLED, false)
-            register(KVKeys.THEME_PURE_BLACK, false)
             register(KVKeys.TMDB_ENABLE, true)
 
             register(KVKeys.DANMU_SPEED, 0f)
+            register(KVKeys.DEFAULT_SPEED, 1.0f)
             register(KVKeys.DANMU_ALPHA, 0f)
             register(KVKeys.DANMU_SIZE_SCALE, 0f)
             register(KVKeys.SUBTITLE_EXO_POSITION, 0f)
@@ -179,6 +180,8 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.SOURCES_FOR_SEARCH, object : TypeToken<HashMap<String, HashMap<String, String>>>() {
             })
             register(KVKeys.SOURCE_NAME_CACHE, object : TypeToken<HashMap<String, String>>() {
+            })
+            register(KVKeys.CONFIG_SYNC_META, object : TypeToken<HashMap<String, String>>() {
             })
             register(KVKeys.TRAKT_SHOW_IDS, object : TypeToken<HashMap<String, String>>() {
             })

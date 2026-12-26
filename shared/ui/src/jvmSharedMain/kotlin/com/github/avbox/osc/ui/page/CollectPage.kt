@@ -41,9 +41,10 @@ import org.jetbrains.compose.resources.stringResource
 private enum class CollectFilter { All, Available, Unavailable }
 
 /**
- * 收藏段 B 深化：FilterChip 筛选行 + 两列大卡。收藏数据无
- * 类型字段（电视剧/电影/综艺无来源），筛选维度用真实可得的
- * 源可用性：全部/可用/源不可用。
+ * 收藏段（屏 13）：状态 FilterChip 行 + 海报墙（视觉型
+ * 内容三列）。收藏数据无想看/在看/看过状态字段，筛选
+ * 维度用真实可得的源可用性：全部/可用/源不可用
+ * （偏差 D-收藏筛选维度）。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -114,10 +115,10 @@ fun CollectTab(
                         )
                     }
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        // B 两列大卡：手机固定 2 列，宽屏按收藏列数
+                        // 海报墙：手机三列（屏 13），宽屏按收藏列数
                         // 设置与目标卡宽增列（设置不失效）。
                         val gridColumns = if (maxWidth < 600.dp) {
-                            2
+                            3
                         } else {
                             WindowSize.gridColumns(
                                 availableWidthDp = (maxWidth - 32.dp - navStart).value.toInt(),
@@ -135,7 +136,7 @@ fun CollectTab(
                                 start = 16.dp + navStart,
                                 end = 16.dp,
                                 top = 12.dp,
-                                bottom = 16.dp + navBottom,
+                                bottom = 96.dp + navBottom,
                             ),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),

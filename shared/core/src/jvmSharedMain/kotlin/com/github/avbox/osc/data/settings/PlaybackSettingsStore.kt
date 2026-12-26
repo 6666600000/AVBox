@@ -2,6 +2,7 @@ package com.github.avbox.osc.data.settings
 
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.KVKeys
+import com.github.avbox.osc.util.PlaybackSpeed
 import kotlinx.coroutines.flow.StateFlow
 
 data class PlaybackSettingsSnapshot(
@@ -26,6 +27,7 @@ data class PlaybackSettingsSnapshot(
     val anime4kEnabled: Boolean = false,
     val anime4kDeblur: Boolean = false,
     val anime4kSharpen: Float = 1.00f,
+    val defaultSpeed: Float = KVKeys.DEFAULT_SPEED_DEFAULT,
 )
 
 object PlaybackSettingsStore {
@@ -163,6 +165,12 @@ object PlaybackSettingsStore {
             transform = { it.copy(anime4kSharpen = value.coerceIn(0f, 1f)) },
         )
 
+    fun setDefaultSpeed(value: Float) =
+        slot.set(
+            persist = { KV.put(KVKeys.DEFAULT_SPEED, it.defaultSpeed) },
+            transform = { it.copy(defaultSpeed = PlaybackSpeed.normalize(value)) },
+        )
+
     fun normalizePlayType() {
         val stored = KV.get<Int>(KVKeys.PLAY_TYPE)
         if (stored == 2 || stored == 13) return
@@ -196,5 +204,8 @@ object PlaybackSettingsStore {
         anime4kEnabled = KV.get(KVKeys.ANIME4K_ENABLED, false),
         anime4kDeblur = KV.get(KVKeys.ANIME4K_DEBLUR, false),
         anime4kSharpen = KV.get(KVKeys.ANIME4K_SHARPEN, 1.00f).coerceIn(0f, 1f),
+        defaultSpeed = PlaybackSpeed.normalize(
+            KV.get(KVKeys.DEFAULT_SPEED, KVKeys.DEFAULT_SPEED_DEFAULT),
+        ),
     )
 }

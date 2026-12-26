@@ -1,15 +1,8 @@
 package com.github.avbox.osc.ui.page
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.ripple
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -26,33 +19,33 @@ import com.github.avbox.osc.ui.md3.CardDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.TonalTextField
 import com.github.avbox.osc.ui.md3.Md3Theme
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
-import com.github.avbox.osc.ui.components.SettingsIconBadge
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.SettingsConnectedGroupRow
+import com.github.avbox.osc.ui.SettingsStatusCard
+import com.github.avbox.osc.ui.configSyncRelativeText
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.settingsPageScroll
 import kotlinx.coroutines.delay
@@ -72,7 +65,6 @@ import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.VariableSymbol
 import androidx.compose.ui.draw.clip
 
 @Stable
@@ -88,6 +80,10 @@ data class SettingsPageUi(
     // B 深化状态真值：配置数（副标题/磁贴/摘要）、Trakt
     // 连接（摘要）、主题模式 0跟随/1浅/2深（磁贴）、弹幕开关（磁贴）。
     val configCount: Int = 0,
+    // 状态卡摘要（第32条）：当前配置名 + 同步时间戳；
+    // 名空或时间戳 0（从未同步）回落订阅源计数。
+    val configName: String = "",
+    val configSyncAtMs: Long = 0L,
     val traktConnected: Boolean = false,
     val themeMode: Int = 0,
     val danmuOpen: Boolean = true,
@@ -201,49 +197,49 @@ fun SettingsPage(
             // 组间 16（组前 Spacer 8 + 组标题顶 8）、页脚前 16；
             // 显式 Spacer 承担，不再 spacedBy 叠标题顶距成 24。
             Spacer(Modifier.height(expandedTopPad + 16.dp))
-            // 常用四项 2×2 磁贴 A72 横排彩色图标，与下方分组去重；
-            // 15 入口全保留。弹幕入口缺席时偏好设置补位磁贴，
-            // 列表侧同步去重，不丢入口不重复。
-            val danmuAction = actions.openDanmu
-            Column(
+            // 状态卡（屏 20 + 第32条）：primaryContainer
+            // 大容器 + dns Cookie 徽标，承接配置管理入口；
+            // 摘要「当前配置名 · 同步时间」，从未同步回落
+            // 「订阅源 · N 个」；长名限宽省略保同步时间
+            // 完整（subtitleSuffix）。旧 2×2 磁贴退役，
+            // 15 入口全保留进状态卡 + 分组列表。
+            val showSyncSummary = ui.configName.isNotEmpty() && ui.configSyncAtMs > 0L
+            SettingsStatusCard(
+                title = stringResource(Res.string.settings_config_manage),
+                subtitle = if (showSyncSummary) {
+                    ui.configName
+                } else {
+                    stringResource(
+                        Res.string.settings_tile_config_subtitle,
+                        ui.configCount,
+                    )
+                },
+                subtitleSuffix = if (showSyncSummary) {
+                    " · " + configSyncRelativeText(
+                        ui.configSyncAtMs,
+                        System.currentTimeMillis(),
+                    )
+                } else {
+                    null
+                },
                 modifier = Modifier.padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingsTile(
-                        title = stringResource(Res.string.settings_config_manage),
-                        subtitle = stringResource(
-                            Res.string.settings_tile_config_subtitle,
-                            ui.configCount,
-                        ),
-                        icon = Md3Icons.Symbol.Link,
-                        modifier = Modifier.weight(1f),
-                        onClick = actions.openConfigManage,
-                    )
-                    SettingsTile(
-                        title = stringResource(Res.string.settings_theme),
-                        subtitle = stringResource(
-                            when (ui.themeMode) {
-                                1 -> Res.string.theme_mode_light
-                                2 -> Res.string.theme_mode_dark
-                                else -> Res.string.settings_language_system
-                            },
-                        ),
-                        icon = Md3Icons.Symbol.SystemPersonalization,
-                        modifier = Modifier.weight(1f),
-                        onClick = actions.openTheme,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SettingsTile(
+                onClick = actions.openConfigManage,
+            )
+
+            // 播放与内容：播放/弹幕/偏好/TMDB/Trakt 分组列表。
+            val danmuAction = actions.openDanmu
+            val contentRows = buildList<@Composable () -> Unit> {
+                add {
+                    SettingsRow(
                         title = stringResource(Res.string.settings_play),
                         subtitle = stringResource(Res.string.settings_tile_play_subtitle),
                         icon = Md3Icons.Symbol.PlayCircle,
-                        modifier = Modifier.weight(1f),
                         onClick = actions.openPlaySettings,
                     )
-                    if (danmuAction != null) {
-                        SettingsTile(
+                }
+                if (danmuAction != null) {
+                    add {
+                        SettingsRow(
                             title = stringResource(Res.string.settings_danmu_title),
                             subtitle = stringResource(
                                 Res.string.settings_tile_danmu_subtitle,
@@ -252,33 +248,17 @@ fun SettingsPage(
                                 ),
                             ),
                             icon = Md3Icons.Symbol.Messages,
-                            modifier = Modifier.weight(1f),
                             onClick = danmuAction,
-                        )
-                    } else {
-                        SettingsTile(
-                            title = stringResource(Res.string.settings_preference_title),
-                            subtitle = stringResource(Res.string.settings_preference_subtitle),
-                            icon = Md3Icons.Symbol.AppSettings,
-                            modifier = Modifier.weight(1f),
-                            onClick = actions.openPreference,
                         )
                     }
                 }
-            }
-
-            // 播放与内容：磁贴四项已去重，只剩偏好/TMDB/Trakt
-            // （偏好补位磁贴时此处不再出现）。
-            val contentRows = buildList<@Composable () -> Unit> {
-                if (danmuAction != null) {
-                    add {
-                        SettingsRow(
-                            title = stringResource(Res.string.settings_preference_title),
-                            subtitle = stringResource(Res.string.settings_preference_subtitle),
-                            icon = Md3Icons.Symbol.AppSettings,
-                            onClick = actions.openPreference,
-                        )
-                    }
+                add {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_preference_title),
+                        subtitle = stringResource(Res.string.settings_preference_subtitle),
+                        icon = Md3Icons.Symbol.AppSettings,
+                        onClick = actions.openPreference,
+                    )
                 }
                 actions.openTmdb?.let { openTmdb ->
                     add {
@@ -308,27 +288,36 @@ fun SettingsPage(
                     }
                 }
             }
-            if (contentRows.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                SettingsGroup(title = stringResource(Res.string.settings_group_playback_content)) {
-                    contentRows.forEachIndexed { index, row ->
-                        SettingsCard(settingsCardPosition(index, contentRows.size), dividerInset = 72.dp) { row() }
-                    }
+            Spacer(Modifier.height(8.dp))
+            SettingsGroup(title = stringResource(Res.string.settings_group_playback_content)) {
+                contentRows.forEachIndexed { index, row ->
+                    SettingsCard(settingsCardPosition(index, contentRows.size)) { row() }
                 }
             }
 
             // 其他：默认启动页/历史上限/清除缓存/DOH/关于/
             // 检查更新/GitHub/日志（弹幕已上磁贴，不再重复）。
             val otherRows = buildList<@Composable () -> Unit> {
+                add {
+                    SettingsRow(
+                        title = stringResource(Res.string.settings_theme),
+                        subtitle = stringResource(
+                            when (ui.themeMode) {
+                                1 -> Res.string.theme_mode_light
+                                2 -> Res.string.theme_mode_dark
+                                else -> Res.string.settings_language_system
+                            },
+                        ),
+                        icon = Md3Icons.Symbol.SystemPersonalization,
+                        onClick = actions.openTheme,
+                    )
+                }
                 if (showLive) {
                     add {
-                        SettingsOptionMenuRow(
+                        // 短选项连接按钮组（屏 21 bgroup）。
+                        SettingsConnectedGroupRow(
                             title = stringResource(Res.string.settings_default_page),
                             subtitle = stringResource(Res.string.settings_default_page_subtitle),
-                            icon = Md3Icons.Symbol.HomeScreen,
-                            valueText = stringResource(
-                                if (ui.defaultLoadLive) Res.string.common_live else Res.string.common_vod,
-                            ),
                             options = listOf(
                                 stringResource(Res.string.common_vod),
                                 stringResource(Res.string.common_live),
@@ -373,7 +362,7 @@ fun SettingsPage(
                                 clearingCache = true
                                 actions.clearCache {
                                     clearingCache = false
-                                    PlatformToast.show(cacheClearedText, true)
+                                    PlatformToast.showSuccess(cacheClearedText, true)
                                 }
                             },
                             dismissText = stringResource(Res.string.common_cancel),
@@ -439,7 +428,7 @@ fun SettingsPage(
             Spacer(Modifier.height(8.dp))
             SettingsGroup(title = stringResource(Res.string.settings_group_other)) {
                 otherRows.forEachIndexed { index, row ->
-                    SettingsCard(settingsCardPosition(index, otherRows.size), dividerInset = 72.dp) { row() }
+                    SettingsCard(settingsCardPosition(index, otherRows.size)) { row() }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -469,96 +458,6 @@ private fun settingsCardPosition(index: Int, count: Int): SettingsCardPosition =
     index == 0 -> SettingsCardPosition.FIRST
     index == count - 1 -> SettingsCardPosition.LAST
     else -> SettingsCardPosition.MIDDLE
-}
-
-/**
- * 快捷磁贴 A72（2026-12-25 用户选定再压扁）：高 72 横排、
- * 圆角 20（shapes.largeIncreased），徽章 36 彩色 16% 底
- * （字形压暗提对比，㉓）+ 彩色实心图标在左，标题 15、
- * 副标题 12/16（真值）在右；横内距 12、徽章距 8；
- * 四磁贴同灰面（配置假选中蓝底+对勾退役，精致化②），
- * 按下态 surfaceContainerHigh + ripple（蓝框退役），整块可点；
- * 纯黑档卡面抬 surfaceContainerHigh、按下再抬 Highest（③）；
- * 禁用整块置灰（㉓）。
- */
-@Composable
-private fun SettingsTile(
-    title: String,
-    subtitle: String,
-    icon: VariableSymbol,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val shape = Md3Theme.shapes.largeIncreased
-    Row(
-        modifier = modifier
-            .height(72.dp)
-            .graphicsLayer {
-                val scale = if (pressed) 0.99f else 1f
-                scaleX = scale
-                scaleY = scale
-            }
-            .clip(shape)
-            .background(
-                when {
-                    // 纯黑抬档（③）：常态 High、按下 Highest。
-                    Md3Theme.colorScheme.surfaceContainer ==
-                        Color.Black ->
-                        if (pressed && enabled) {
-                            Md3Theme.colorScheme.surfaceContainerHighest
-                        } else {
-                            Md3Theme.colorScheme.surfaceContainerHigh
-                        }
-                    pressed && enabled ->
-                        Md3Theme.colorScheme.surfaceContainerHigh
-                    else -> Md3Theme.colorScheme.surfaceContainer
-                },
-            )
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SettingsIconBadge(
-            icon, title, badgeSize = 36.dp, glyphSize = 20.dp, enabled = enabled,
-        )
-        Spacer(Modifier.size(8.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = Md3Theme.textStyles.titleMediumEmphasized.copy(fontSize = 15.sp), // design-gate:exempt 磁贴A72用户选定档标题15，无对应textStyles角色
-                color = if (enabled) {
-                    Md3Theme.colorScheme.onSurface
-                } else {
-                    Md3Theme.colorScheme.disabledOnSecondaryVariant
-                },
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                // 磁贴副标题 12/16（A72 压扁档）。
-                style = Md3Theme.textStyles.summary13.copy(
-                    fontSize = 12.sp, // design-gate:exempt 磁贴A72副标题12/16用户选定档，无对应textStyles角色
-                    lineHeight = 16.sp,
-                ),
-                color = if (enabled) {
-                    Md3Theme.colorScheme.onSurfaceVariantSummary
-                } else {
-                    Md3Theme.colorScheme.disabledOnSecondaryVariant
-                },
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-        }
-    }
 }
 
 /**

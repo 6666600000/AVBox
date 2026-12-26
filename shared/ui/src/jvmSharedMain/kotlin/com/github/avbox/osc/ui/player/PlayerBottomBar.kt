@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +63,7 @@ import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.ParseListSource
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.player.state.PlayerUiState
+import com.github.avbox.osc.util.PlaybackSpeed
 import com.github.avbox.osc.util.PlayerTime.stringForTime
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -94,8 +94,6 @@ private fun formatSeekMs(ms: Long): String {
         "${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}"
     }
 }
-
-private const val SEEK_STEP_MS = 10_000L
 
 private val PreviewPlayPauseBox = 48.dp
 
@@ -154,6 +152,9 @@ fun PlayerBottomBar(
             }
         }
 
+        // 竖屏顶栏不显六动作（PlayerTopBar 横屏才显），
+        // 弹幕/字幕等入口由底栏此图标行承接（第39条保
+        // 入口）；横屏此行不显，顶栏六动作承接。
         if (portraitActions && !state.inlineMode) {
             PlayerActionIcons(
                 actions = actions,
@@ -207,6 +208,15 @@ fun PlayerBottomBar(
                     style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
                     maxLines = 1,
                     modifier = Modifier.padding(start = playerDim(PlayerDims.VS_10)),
+                )
+                // 第 40 条：竖屏小窗（内嵌）无工具行，线路钮
+                // 落 seek 行尾保换源入口；seek 为 weight 弹性
+                // 收缩，整行不溢出。
+                PlayerTextToolButton(
+                    text = stringResource(Res.string.detail_line),
+                    box = 48.dp,
+                    horizontalPadding = 6.dp,
+                    onClick = actions::onSourceClicked,
                 )
             }
         }
@@ -275,80 +285,108 @@ private fun PlayerActionRow(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
-    // A 深化：左下工具胶囊四图标等宽（快退/快进/选集/参数，
-    // tonal 实色面 + 描边），右下倍速文字 + 选集文字入口；
-    // 上下集移至中央 cookie 两侧（PlayerOverlay），播放/暂停
-    // 由中央 cookie 承担，功能入口不丢。
+    // 底栏工具行定版（第39条+第40条）：左=上集/下集图标，
+    // 右=选集/线路/参数/倍速/全屏。横屏删弹幕/字幕文字钮
+    // （顶栏六动作保留承接）、横屏全屏隐藏全屏钮（本行
+    // 仅全屏播放器渲染，预览/内嵌小窗不显本行，横屏即
+    // 全屏态，小窗线路入口在 seek 行）；竖屏保留全屏钮，
+    // 弹幕/字幕入口在上方底栏图标行（顶栏竖屏不显动作），
+    // 工具行不重复文字钮。本底栏只点播 PlayContainer 渲染，
+    // 直播走 ComposeLiveController 独立控制层不共用本行，
+    // 故线路钮天然只点播出现（直播换源走第22条顶栏）。
+    // 竖屏宽度（360dp 标准机）：边距 32 + 上下集 44×2 +
+    // 三文字钮（文案约 25 + 内距 6×2）×3 + 倍速只显数值
+    // （约 30 + 内距 12）+ 全屏 44 ≈ 321dp，不溢出；
+    // 横屏内距 12、倍速带「倍速」前缀、触控盒 56 不变。
     val landscape = screenOrientationLandscape()
-    val box = if (landscape) 56.dp else 48.dp
+    val box = if (landscape) 56.dp else 44.dp
     val iconSize = if (landscape) 26.dp else 24.dp
+    val textPadding = if (landscape) 12.dp else 6.dp
     Row(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().testTag(TOOL_ROW_TAG),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .testTag(TOOL_CAPSULE_TAG)
-                .clip(RoundedCornerShape(999.dp))
-                .background(Color.Black.copy(alpha = 0.45f))
-                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TransportButton(
-                icon = PlayerIcon.Replay10,
-                contentDescription = stringResource(Res.string.player_seek_back),
-                box = box,
-                iconSize = iconSize,
-                testTag = TOOL_REPLAY_TAG,
-                onClick = { actions.onSeekRelative(-SEEK_STEP_MS) },
-            )
-            TransportButton(
-                icon = PlayerIcon.Forward10,
-                contentDescription = stringResource(Res.string.player_seek_forward),
-                box = box,
-                iconSize = iconSize,
-                onClick = { actions.onSeekRelative(SEEK_STEP_MS) },
-            )
-            TransportButton(
-                icon = PlayerIcon.Episodes,
-                textLabel = stringResource(Res.string.detail_episodes),
-                contentDescription = stringResource(Res.string.detail_episodes),
-                box = box,
-                iconSize = iconSize,
-                onClick = actions::onEpisodeClicked,
-            )
-            TransportButton(
-                icon = PlayerIcon.Params,
-                textLabel = stringResource(Res.string.player_text_params),
-                contentDescription = stringResource(Res.string.player_menu_more),
-                box = box,
-                iconSize = iconSize,
-                onClick = actions::onParamsClicked,
-            )
-        }
+        TransportButton(
+            icon = PlayerIcon.Prev,
+            contentDescription = stringResource(Res.string.player_prev_episode),
+            box = box,
+            iconSize = iconSize,
+            onClick = actions::onPreClicked,
+        )
+        TransportButton(
+            icon = PlayerIcon.Next,
+            contentDescription = stringResource(Res.string.player_next_episode),
+            box = box,
+            iconSize = iconSize,
+            testTag = TOOL_NEXT_TAG,
+            onClick = actions::onNextClicked,
+        )
         Spacer(Modifier.weight(1f))
-        SpeedButton(state = state, actions = actions, box = box)
-        Box(
-            Modifier
-                .heightIn(min = 48.dp)
-                .playerPressEffect(onTap = actions::onEpisodeClicked)
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = stringResource(Res.string.detail_episodes),
-                color = Md3Theme.colorScheme.onSurface,
-                style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
-                maxLines = 1,
+        val textBox = if (landscape) box else 48.dp
+        PlayerTextToolButton(
+            text = stringResource(Res.string.detail_episodes),
+            box = textBox,
+            horizontalPadding = textPadding,
+            onClick = actions::onEpisodeClicked,
+        )
+        PlayerTextToolButton(
+            text = stringResource(Res.string.detail_line),
+            box = textBox,
+            horizontalPadding = textPadding,
+            onClick = actions::onSourceClicked,
+        )
+        PlayerTextToolButton(
+            text = stringResource(Res.string.player_text_params),
+            box = textBox,
+            horizontalPadding = textPadding,
+            onClick = actions::onParamsClicked,
+        )
+        SpeedButton(
+            state = state,
+            actions = actions,
+            box = textBox,
+            horizontalPadding = textPadding,
+            compactLabel = !landscape,
+        )
+        if (!landscape) {
+            TransportButton(
+                icon = PlayerIcon.Fullscreen,
+                contentDescription = stringResource(Res.string.player_fullscreen),
+                box = box,
+                iconSize = iconSize,
+                onClick = actions::onFullscreenClicked,
             )
         }
     }
 }
 
-const val TOOL_CAPSULE_TAG = "playerToolCapsule"
+@Composable
+private fun PlayerTextToolButton(
+    text: String,
+    box: Dp,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    horizontalPadding: Dp = 12.dp,
+) {
+    Box(
+        Modifier
+            .heightIn(min = box)
+            .playerPressEffect(onTap = onClick, onLongClick = onLongClick)
+            .padding(horizontal = horizontalPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = Md3Theme.colorScheme.onSurface,
+            style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
+            maxLines = 1,
+        )
+    }
+}
 
-const val TOOL_REPLAY_TAG = "playerToolReplay"
+const val TOOL_ROW_TAG = "playerToolRow"
+
+const val TOOL_NEXT_TAG = "playerToolNext"
 
 @Composable
 private fun TransportButton(
@@ -388,20 +426,30 @@ private fun TransportButton(
 }
 
 
-private val SpeedOptions = listOf(0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 3.0f)
+// 档位单源 PlaybackSpeed（第33条），与参数面板/默认倍速设置共用。
+private val SpeedOptions = PlaybackSpeed.OPTIONS
 
 private fun speedLabel(value: Float): String =
-    if (value == value.toInt().toFloat()) "${value.toInt()}.0x" else "${value}x"
+    if (value == value.toInt().toFloat()) "${value.toInt()}.0×" else "${value}×"
 
 @Composable
-private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
+private fun SpeedButton(
+    state: PlayerUiState,
+    actions: PlayerActions,
+    box: Dp,
+    horizontalPadding: Dp = 12.dp,
+    compactLabel: Boolean = false,
+) {
     val seekOnSurface = Md3Theme.colorScheme.onSurface
     var open by remember { mutableStateOf(false) }
     LaunchedEffect(state.controlsVisible) {
         if (!state.controlsVisible) open = false
     }
     Box(
-        Modifier.size(box).playerPressEffect(onTap = { open = !open }),
+        Modifier
+            .heightIn(min = box)
+            .playerPressEffect(onTap = { open = !open })
+            .padding(horizontal = horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
         // 倍速菜单走官方 Md3MenuPopup（经 AnchoredMenu 根宿主，
@@ -443,7 +491,13 @@ private fun SpeedButton(state: PlayerUiState, actions: PlayerActions, box: Dp) {
             }
         }
         Text(
-            text = speedLabel(state.playbackSpeed),
+            // 稿面「倍速 1.0×」：前缀走文案资源，数值格式不变；
+            // 竖屏加线路钮后宽度紧（见工具行注释），只显数值。
+            text = if (compactLabel) {
+                speedLabel(state.playbackSpeed)
+            } else {
+                stringResource(Res.string.player_speed_label, speedLabel(state.playbackSpeed))
+            },
             color = seekOnSurface,
             style = playerTextStyle(PlayerDims.TS_20).copy(fontWeight = FontWeight.Medium),
             maxLines = 1,

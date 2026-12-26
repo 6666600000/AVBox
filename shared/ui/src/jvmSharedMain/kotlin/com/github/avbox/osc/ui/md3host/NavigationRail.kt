@@ -265,7 +265,7 @@ internal fun WideRailItem(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RailItemIcon(item, itemColor)
+            RailItemIcon(item, itemColor, selected)
             if (item.label != null) {
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
@@ -308,7 +308,7 @@ internal fun WideRailItem(
                     .indication(interaction, ripple()),
                 contentAlignment = Alignment.Center,
             ) {
-                RailItemIcon(item, itemColor)
+                RailItemIcon(item, itemColor, selected)
             }
             if (item.label != null) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -326,7 +326,9 @@ internal fun WideRailItem(
 }
 
 @Composable
-private fun RailItemIcon(item: NavigationItem, tint: Color) {
+private fun RailItemIcon(item: NavigationItem, tint: Color, selected: Boolean = true) {
+    // 选中实心 / 未选中描边配对（批 6 D-图标族定案）。
+    val vector = if (selected) item.icon else item.unselectedIcon ?: item.icon
     if (item.badge != null) {
         BadgedBox(
             badge = {
@@ -339,7 +341,7 @@ private fun RailItemIcon(item: NavigationItem, tint: Color) {
             },
         ) {
             Icon(
-                imageVector = item.icon,
+                imageVector = vector,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(NavigationRailDefaults.IconSize),
@@ -347,7 +349,7 @@ private fun RailItemIcon(item: NavigationItem, tint: Color) {
         }
     } else {
         Icon(
-            imageVector = item.icon,
+            imageVector = vector,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(NavigationRailDefaults.IconSize),

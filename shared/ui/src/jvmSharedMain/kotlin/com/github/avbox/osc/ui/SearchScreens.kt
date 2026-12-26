@@ -89,13 +89,14 @@ fun LayoutSwitchAction(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        // 官方 IconButton 钮面 40x40、触控 48（A48 栏高恰满），图标 22。
+        // 设计稿屏 15 尾部 tune 筛选入口：官方 IconButton
+        // 触控 48、图标 24；菜单承接结果布局单选（存量功能）。
         IconButton(onClick = { expanded = true }) {
             Icon(
-                painter = rememberSymbolPainter(Md3Icons.Symbol.More),
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Tune),
                 contentDescription = stringResource(Res.string.search_settings),
-                tint = Md3Theme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp),
+                tint = Md3Theme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
         }
         // 布局菜单并入官方 Md3MenuPopup 形态（同 OptionMenu）：
@@ -589,10 +590,9 @@ private fun RailSiteFilterField(
     var fieldFocused by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
     ClearFocusOnImeDismiss(focusManager, fieldFocused)
-    // InputField 真源（同主搜索框 SearchField）：真 48 自组
-    // BasicTextField 居中，文字不裁（原生 min 56 钳 48 裁字
-    // 已弃用）；聚焦上报展开，提交清焦点（存量语义），
-    // 不截获系统返回。
+    // InputField 真源（同主搜索框 SearchField）：官方
+    // SearchBar 56 形态 token 自组；聚焦上报展开，提交
+    // 清焦点（存量语义），不截获系统返回。
     InputField(
         query = query,
         onQueryChange = onQueryChange,
@@ -603,7 +603,7 @@ private fun RailSiteFilterField(
         modifier = modifier
             .height(SearchBarDefaults.InputFieldMinHeight)
             .onFocusChanged { fieldFocused = it.isFocused },
-        // leading/trailing 不传自定义：默认搜索图标 22 +
+        // leading/trailing 不传自定义：默认搜索图标 24 +
         // 默认清除钮，内距走 SearchBarDefaults 真源。
     )
 }

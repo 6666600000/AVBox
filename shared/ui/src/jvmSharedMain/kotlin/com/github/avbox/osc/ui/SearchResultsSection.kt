@@ -19,11 +19,17 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.ui.components.LoadState
+import com.github.avbox.osc.ui.components.LoadStateActionButton
 import com.github.avbox.osc.ui.components.LoadStateBox
+import com.github.avbox.osc.ui.components.LoadStateSecondaryActionButton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.sharedAxisXTransition
-import com.github.avbox.osc.ui.md3.Button
 import com.github.avbox.osc.ui.md3.LinearProgressIndicator
+import com.github.avbox.osc.ui.md3.LoadingIndicator
+import com.github.avbox.osc.ui.md3.Md3Spacing
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.page.SearchResultState
@@ -34,6 +40,8 @@ import com.github.avbox.shared.ui.resources.search_exact_disable
 import com.github.avbox.shared.ui.resources.search_hot_recommend
 import com.github.avbox.shared.ui.resources.search_no_result_hint
 import com.github.avbox.shared.ui.resources.search_no_result_title
+import com.github.avbox.shared.ui.resources.search_exact
+import com.github.avbox.shared.ui.resources.search_sites
 import com.github.avbox.shared.ui.resources.search_progress_done
 import com.github.avbox.shared.ui.resources.search_progress_running
 import org.jetbrains.compose.resources.stringResource
@@ -52,11 +60,15 @@ fun SearchEmptyBox(text: String) {
 }
 
 /**
- * 搜索结果区（A 深化）：顶部波浪进度（已搜站点比 determinate）
- * + 状态行（正在搜索/已搜 x/y · 共 n 条），横版分组轨/竖版
- * rail 之上同位；无命中且已结束走 cookie 空态（精准开时
- * 「关闭精准搜索」主按钮 + 热门推荐 chip），搜索中无命中
- * 只显进度与状态、不提前判空。
+ * 搜索结果区（纯规范版批 2 屏 15/16）：并行进度 =
+ * 官方 LoadingIndicator 形变 + LinearWavyProgressIndicator
+ * 波浪线（已搜站点比 determinate）+ 已搜 x/y 站点计数，
+ * 结果先到先出；无命中且已结束走 search_off 异形容器
+ * 空态 + filled 主操作 + text 次操作（设计稿「切换
+ * 配置再搜 / 只搜片名」映射存量功能：精准开时主操作
+ * 关闭精准、次操作打开搜索范围；精准关时主操作打开
+ * 搜索范围、次操作开启精准），搜索中无命中只显进度
+ * 与状态、不提前判空。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,6 +85,8 @@ fun SearchResultsSection(
     topPad: Dp,
     hotSearch: List<String> = emptyList(),
     onDisableExact: () -> Unit = {},
+    onEnableExact: () -> Unit = {},
+    onOpenSites: () -> Unit = {},
     onSearchWord: (String) -> Unit = {},
     onCardClick: (Movie.Video) -> Unit,
     onCardLongClick: (Movie.Video) -> Unit,
@@ -88,9 +102,17 @@ fun SearchResultsSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    .padding(
+                        start = Md3Spacing.pageMargin,
+                        end = Md3Spacing.pageMargin,
+                        top = Md3Spacing.sm,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (running) {
+                    LoadingIndicator(modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(Md3Spacing.sm))
+                }
                 LinearProgressIndicator(
                     progress = {
                         if (totalSites == 0) 0f
@@ -116,7 +138,7 @@ fun SearchResultsSection(
                     },
                     style = Md3Theme.textStyles.labelMedium,
                     color = Md3Theme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(start = 12.dp),
+                    modifier = Modifier.padding(start = Md3Spacing.md),
                 )
             }
         }
@@ -132,19 +154,38 @@ fun SearchResultsSection(
                     ),
                     errorText = "",
                     retryText = "",
-                    emptyIcon = Md3Icons.Symbol.Search,
-                    emptyAction = if (exactMatch) {
-                        {
-                            Button(onClick = onDisableExact) {
-                                Text(
-                                    text = stringResource(
-                                        Res.string.search_exact_disable,
-                                    ),
-                                )
-                            }
-                        }
-                    } else {
-                        null
+                    emptyIcon = Md3Icons.Symbol.SearchOff,
+                    emptyAction = {
+                        LoadStateActionButton(
+                            text = stringResource(
+                                if (exactMatch) {
+                                    Res.string.search_exact_disable
+                                } else {
+                                    Res.string.search_sites
+                                },
+                            ),
+                            onClick = if (exactMatch) {
+                                onDisableExact
+                            } else {
+                                onOpenSites
+                            },
+                        )
+                    },
+                    emptySecondaryAction = {
+                        LoadStateSecondaryActionButton(
+                            text = stringResource(
+                                if (exactMatch) {
+                                    Res.string.search_sites
+                                } else {
+                                    Res.string.search_exact
+                                },
+                            ),
+                            onClick = if (exactMatch) {
+                                onOpenSites
+                            } else {
+                                onEnableExact
+                            },
+                        )
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -156,17 +197,21 @@ fun SearchResultsSection(
                         style = Md3Theme.textStyles.titleMediumEmphasized,
                         color = Md3Theme.colorScheme.onSurface,
                         modifier = Modifier.padding(
-                            start = 16.dp, end = 16.dp, bottom = 8.dp,
+                            start = Md3Spacing.pageMargin,
+                            end = Md3Spacing.pageMargin,
+                            bottom = Md3Spacing.sm,
                         ),
                     )
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = 16.dp, end = 16.dp, bottom = 24.dp,
+                                start = Md3Spacing.pageMargin,
+                                end = Md3Spacing.pageMargin,
+                                bottom = Md3Spacing.xl,
                             ),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
                     ) {
                         hotSearch.take(6).forEach { word ->
                             HistoryChip(

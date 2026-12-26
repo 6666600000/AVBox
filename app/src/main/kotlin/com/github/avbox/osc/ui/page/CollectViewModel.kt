@@ -10,6 +10,7 @@ import com.github.avbox.osc.data.AppGraph
 import com.github.avbox.osc.data.CollectRepository
 import com.github.avbox.osc.data.VodCollect
 import com.github.avbox.osc.data.settings.UiSettingsStore
+import com.github.avbox.osc.ui.platform.AppSnackbar
 import com.github.avbox.osc.util.SubscribeList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CollectViewModel(
     private val collect: CollectRepository = AppGraph.collectRepository,
@@ -144,11 +146,31 @@ class CollectViewModel(
         if (ids.isEmpty()) _editMode.value = false
     }
 
-    fun deleteSelected(list: List<CollectRowModel>) {
+    /**
+     * 单条/多选删除（偏差第 35 条）：收藏行即删（列表经
+     * observe 流刷新）+ 删前原始行快照，Snackbar 带撤销；
+     * 点撤销写回快照（cid/updateTime 原样），超时即真删
+     * 定案（收藏无附属清理）。整段清空不走这里（确认
+     * 弹窗已明示无法撤销）。
+     */
+    fun deleteSelected(list: List<CollectRowModel>, message: String, undoLabel: String) {
         if (list.isEmpty()) return
         _placementAnim.value = true
         viewModelScope.launch(Dispatchers.IO) {
-            list.forEach { item -> collect.deleteVodCollect(item.id) }
+            val snapshot = collect.deleteVodCollectsWithSnapshot(list.map { it.id })
+            if (snapshot.isEmpty()) return@launch
+            withContext(Dispatchers.Main) {
+                AppSnackbar.showUndoable(
+                    message = message,
+                    undoLabel = undoLabel,
+                    onUndo = {
+                        _placementAnim.value = true
+                        viewModelScope.launch(Dispatchers.IO) {
+                            collect.restoreVodCollects(snapshot)
+                        }
+                    },
+                )
+            }
         }
     }
 

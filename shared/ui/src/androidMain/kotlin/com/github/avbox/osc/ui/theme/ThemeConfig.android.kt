@@ -1,12 +1,24 @@
 package com.github.avbox.osc.ui.theme
 
 import android.content.Context
+import android.os.Build
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.graphics.toArgb
+import com.github.avbox.osc.util.ThemeSource
 
 /**
- * 窗口底色固定 HyperOS 色板背景（浅 #F7F7F7 / 深 #000000，纯黑同深色），
- * 与 MiuixBridge 的 background 一致；不再按种子色/系统动态色推导。
- * [context] 保留兼容既有调用签名，现不再使用。
+ * 窗口底色 = 当前主题 surface 角色（MD3 纯规范版批 1）：
+ * source=SYSTEM 且 Android 12+ 取动态色 surface，否则按
+ * 配置种子/对比度/风格/规范生成。Activity 创建时 EdgeToEdgeSetup
+ * 调用一次，组合期由 PlatformThemeBars 同步同一值。
  */
-@Suppress("UNUSED_PARAMETER")
-fun ThemeConfig.windowSurfaceArgb(context: Context): Int =
-    if (isDark(SystemDarkState.isDark)) 0xFF000000.toInt() else 0xFFF7F7F7.toInt()
+fun ThemeConfig.windowSurfaceArgb(context: Context): Int {
+    val dark = isDark(SystemDarkState.isDark)
+    val scheme = if (source == ThemeSource.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        md3PureColorScheme(seedArgb, dark, contrast, style, specVersion, secondarySeedArgb)
+    }
+    return scheme.surface.toArgb()
+}

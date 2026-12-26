@@ -1,44 +1,48 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
+import com.github.avbox.osc.ui.SegmentedGroupRow
 import com.github.avbox.osc.ui.components.AVBoxOptionMenuAction
+import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.WeekdayRes
 import com.github.avbox.osc.ui.components.formatReminderTime
 import com.github.avbox.osc.ui.components.joinedDaysText
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.util.EpisodeText
 import com.github.avbox.osc.util.FollowDays
 import com.github.avbox.shared.ui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.Md3Theme
 
 private val FollowStatusDotSize = 8.dp
 
 /**
- * 追更段 B 深化大卡：海报面 + 今天更新角标，标题行带已看
- * 状态点与已看菜单，元信息为更新排期（+Trakt 下一集），
- * 波浪进度 + 集数/百分比。
+ * 追更分组列表行（屏 12）：海报缩略 + 标题，摘要为更新
+ * 排期（+Trakt 下一集），波浪进度 + 集数/百分比贴行底，
+ * 行尾已看状态点与已看菜单；今天更新以摘要文案呈现。
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FollowRow(
+    index: Int,
+    count: Int,
     follow: FollowRowModel,
     history: VodInfo?,
     totalEpisodes: Int?,
@@ -103,52 +107,73 @@ fun FollowRow(
         history == null -> stringResource(Res.string.following_not_watched)
         else -> null
     }
-    val updatesToday = today in days
-    RecordsBigCard(
-        name = follow.name,
-        pic = follow.pic,
-        sourceKey = follow.sourceKey,
-        meta = meta,
-        progress = barProgress,
-        progressText = progressText,
-        badge = if (updatesToday) {
-            stringResource(Res.string.following_update_today_badge)
-        } else {
-            null
-        },
-        editMode = editMode,
-        selected = selected,
+    SegmentedGroupRow(
+        index = index,
+        count = count,
+        headline = follow.name.orEmpty(),
         modifier = modifier,
+        leading = {
+            VodPoster(
+                name = follow.name,
+                pic = follow.pic,
+                sourceKey = follow.sourceKey,
+                tmdbCacheOnly = true,
+                modifier = Modifier
+                    .size(width = 46.dp, height = 62.dp)
+                    .clip(RoundedCornerShape(12.dp)),
+            )
+        },
+        supporting = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = meta,
+                    style = Md3Theme.textStyles.bodySmall,
+                    color = Md3Theme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+                RecordsWavyProgress(
+                    progress = barProgress,
+                    progressText = progressText,
+                )
+            }
+        },
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val statusText = stringResource(
-                    if (watched) Res.string.following_watched else Res.string.following_not_watched,
-                )
-                Box(
-                    modifier = Modifier
-                        .size(FollowStatusDotSize)
-                        .clip(CircleShape)
-                        .background(
-                            if (watched) {
-                                Md3Theme.colorScheme.primary
-                            } else {
-                                Md3Theme.colorScheme.error
-                            },
-                        )
-                        .semantics { contentDescription = statusText },
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                AVBoxOptionMenuAction(
-                    options = listOf(
-                        stringResource(Res.string.following_not_watched),
-                        stringResource(Res.string.following_watched),
-                    ),
-                    selectedIndex = if (watched) 1 else 0,
-                    onSelect = { index -> onWatchedChange(index == 1) },
-                    contentDescription = stringResource(Res.string.player_menu_more),
-                    // trailing 现叠在满卡封面右上，白图标保可读。
-                    tint = Color.White,
-                )
+            if (editMode) {
+                SelectCheckbox(selected = selected)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val statusText = stringResource(
+                        if (watched) {
+                            Res.string.following_watched
+                        } else {
+                            Res.string.following_not_watched
+                        },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(FollowStatusDotSize)
+                            .clip(CircleShape)
+                            .background(
+                                if (watched) {
+                                    Md3Theme.colorScheme.primary
+                                } else {
+                                    Md3Theme.colorScheme.error
+                                },
+                            )
+                            .semantics { contentDescription = statusText },
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    AVBoxOptionMenuAction(
+                        options = listOf(
+                            stringResource(Res.string.following_not_watched),
+                            stringResource(Res.string.following_watched),
+                        ),
+                        selectedIndex = if (watched) 1 else 0,
+                        onSelect = { idx -> onWatchedChange(idx == 1) },
+                        contentDescription = stringResource(Res.string.player_menu_more),
+                        tint = Md3Theme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         onClick = onClick,

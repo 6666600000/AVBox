@@ -13,31 +13,34 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,54 +48,50 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.CircleShape
 import coil3.compose.AsyncImage
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbEpisode
-import com.github.avbox.osc.ui.theme.ConstantDarkTheme
-import com.github.avbox.osc.ui.theme.rememberConstantDarkColors
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
-import com.github.avbox.osc.ui.platform.screenHeightDp
-import com.github.avbox.osc.ui.components.VodPoster
-import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.osc.ui.components.miuixChipHeightDp
-import com.github.avbox.osc.ui.components.glassTopBarSurface
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
+import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.Md3Spacing
+import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.platform.PlatformToast
+import com.github.avbox.osc.ui.platform.screenHeightDp
 import com.github.avbox.osc.util.EpisodeMatcher
 import com.github.avbox.osc.util.TmdbImages
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.github.avbox.osc.ui.md3.VariableSymbol
-import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import com.github.avbox.osc.ui.md3.Button
-import com.github.avbox.osc.ui.md3.ButtonDefaults
-import com.github.avbox.osc.ui.md3.Card
-import com.github.avbox.osc.ui.md3.CardDefaults
-import com.github.avbox.osc.ui.md3.Icon
-import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3.Md3Icons
-import com.github.avbox.osc.ui.md3.rememberSymbolPainter
-import com.github.avbox.osc.ui.md3.squircleClip
-import com.github.avbox.osc.ui.md3.squircleBorder
+import org.jetbrains.compose.resources.stringResource
 
-private val EpisodeThumbWidth = 210.dp
-
+/**
+ * 选集（纯规范版批 3，屏 17）：组头（选集 + 范围
+ * chevron 进全部选集抽屉）+ 工具行（TMDB/原始切换、
+ * 定位当前集、正倒序、全部）+ 选集横滑：TMDB 模式
+ * 且有单集剧照时恢复原沉浸版 160×90 剧照卡（偏差
+ * 第 19 条裁决）；无剧照整组回退连接按钮组数字钮
+ * （当前集胶囊 + play 图标，官方 ToggleButton），
+ * 不填整剧封面、不用原名卡。全部选集抽屉网格不变。
+ * 颜色/字阶/间距只读主题角色与 Md3Spacing，跟随浅深。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun EpisodeRow(
     state: DetailUiState,
@@ -101,15 +100,12 @@ internal fun EpisodeRow(
     episodes: List<VodInfo.VodSeries>,
     playIndex: Int,
     currentFlag: String?,
-    // A 白卡流：卡内无分区图标、未选中集卡走卡内嵌灰（白卡上不隐形）。
-    card: Boolean = false,
-    // 沉浸详情：深色底恒白字，分段胶囊 + 工具胶囊 + 剧照横滑，
-    // 无「选集」标题行；false 时与原有渲染完全一致。
-    immersive: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     var prevReverseSort by remember { mutableStateOf(info.reverseSort) }
     var prevEpisodes by remember { mutableStateOf<List<VodInfo.VodSeries>?>(null) }
+    var tmdbMode by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
     val seasonHint = remember(info.name, currentFlag) {
         host.seasonHintFor(info.name, currentFlag)
     }
@@ -137,399 +133,198 @@ internal fun EpisodeRow(
         if (reverseChanged && !listReplaced) return@LaunchedEffect
         if (playIndex >= 0) listState.scrollToItem(minOf(playIndex, episodes.size - 1))
     }
-    if (immersive) {
-        ImmersiveEpisodeSection(
-            host = host,
-            info = info,
-            episodes = episodes,
-            totalEpisodeCount = maxOf(
-                episodes.size,
-                info.seriesMap?.values?.maxOfOrNull { it.size } ?: 0,
-                state.tmdbDetail?.episodeCount ?: 0,
-            ),
-            playIndex = playIndex,
-            episodeNumbers = episodeNumbers,
-            episodeMeta = episodeMeta,
-            listState = listState,
-        )
-        return
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!card) {
-                SectionTitleIcon(rememberSymbolPainter(Md3Icons.Symbol.Playlist))
-            }
-            Text(
-                text = stringResource(Res.string.detail_episodes),
-                style = Md3Theme.textStyles.section,
-                color = Md3Theme.colorScheme.onSurface,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = if (card) 0.dp else 8.dp),
-            )
-            PillAction(
-                icon = if (info.reverseSort) {
-                    Md3Icons.Symbol.Sort1
-                } else {
-                    Md3Icons.Symbol.Sort2
-                },
-                text = stringResource(if (info.reverseSort) Res.string.detail_order_asc else Res.string.detail_order_desc),
-                onClick = { host.onToggleReverse() },
-            )
-            Spacer(Modifier.width(2.dp))
-            PillAction(
-                icon = Md3Icons.Symbol.GridView,
-                text = stringResource(Res.string.common_all),
-                onClick = { host.onEpisodeSheetOpen() },
-            )
-        }
-        val thumbnails = !episodeMeta.isNullOrEmpty()
-        val edgePadding = 16.dp
-        BoxWithConstraints {
-            val nameCardMaxWidth = (maxWidth - edgePadding * 2).coerceAtLeast(DetailItemMinWidth)
-            LazyRow(
-                state = listState,
-                modifier = Modifier.mouseDragScroll(listState),
-                contentPadding = PaddingValues(horizontal = edgePadding),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(episodes, key = { i, ep -> i.toString() + "_" + ep.name.orEmpty() }) { index, ep ->
-                    if (thumbnails) {
-                        EpisodeCard(
-                            name = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
-                            episodeNumber = episodeNumbers.getOrNull(index)?.takeIf { it > 0 } ?: (index + 1),
-                            episode = episodeMeta?.getOrNull(index),
-                            selected = index == playIndex,
-                            onClick = { host.onEpisodeClick(index) },
-                            card = card,
-                        )
-                    } else if (!info.pic.isNullOrBlank()) {
-                        EpisodeCard(
-                            name = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
-                            episodeNumber = if (info.reverseSort) episodes.size - index else index + 1,
-                            episode = null,
-                            coverUrl = info.pic,
-                            selected = index == playIndex,
-                            onClick = { host.onEpisodeClick(index) },
-                            card = card,
-                        )
-                    } else {
-                        EpisodeNameCard(
-                            name = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString(),
-                            selected = index == playIndex,
-                            onClick = { host.onEpisodeClick(index) },
-                            maxWidth = nameCardMaxWidth,
-                            card = card,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// 沉浸选集：头部左集数分段胶囊（单集不显示）+ 右工具胶囊占满
-// 剩余宽，剧照横滑 + 滚动指示。深色半透明材质、文字恒白，
-// 不随浅色主题变色。TMDB/原始模式为本节内状态，默认 TMDB。
-@Composable
-private fun ImmersiveEpisodeSection(
-    host: DetailHost,
-    info: VodInfo,
-    episodes: List<VodInfo.VodSeries>,
-    totalEpisodeCount: Int,
-    playIndex: Int,
-    episodeNumbers: List<Int>,
-    episodeMeta: List<TmdbEpisode>?,
-    listState: LazyListState,
-) {
-    val primary = Md3Theme.colorScheme.primary
-    // 集数范围/工具胶囊接柔光玻璃+Regular 阴影（采样页级海报
-    // backdrop；无模糊回退深灰、白字可读，同 hero 胶囊）。
-    val capsuleFallback = Color(0xFF26262A)
-    var tmdbMode by remember { mutableStateOf(true) }
     val tmdbModeText = stringResource(Res.string.detail_episode_tmdb_mode)
     val originalModeText = stringResource(Res.string.detail_episode_original_mode)
-    val scope = rememberCoroutineScope()
-    val firstVisible by remember(listState) {
-        derivedStateOf { listState.firstVisibleItemIndex }
-    }
-    // 步长按总集数算（26 集 -> 1/10/20），不按当前线路集数
-    // （花絮 7 集曾误走步长 5 -> 1/5）。
-    val step = if (totalEpisodeCount > 15) 10 else 5
-    val segmentLabels = remember(totalEpisodeCount, step) {
-        buildList {
-            add(1)
-            var label = step
-            while (label <= totalEpisodeCount) {
-                add(label)
-                label += step
-            }
-        }
-    }
-    val selectedSegment = segmentLabels.lastOrNull { it <= firstVisible + 1 }
-        ?: segmentLabels.firstOrNull()
+    val showStills = episodeStillsVisible(tmdbMode, episodeMeta)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            // 操作区行距统一 12dp：hero 列底距 6 + 本节顶距 6
-            // = 播放行到范围/工具行 12（阴影上扩预留含在这 12
-            // 内，LazyColumn 无 clip，影落在深色画布完整渐隐）。
-            .padding(top = 6.dp),
+            .padding(top = Md3Spacing.xl),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = Md3Spacing.pageMargin),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (totalEpisodeCount > 1) {
-                Row(
-                    modifier = Modifier
-                        .height(42.dp)
-                        .glassTopBarSurface(CircleShape, capsuleFallback, forceDark = true)
-                        .padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    segmentLabels.forEach { label ->
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .clickable {
-                                    scope.launch {
-                                        listState.animateScrollToItem(
-                                            (label - 1).coerceAtMost(episodes.lastIndex),
-                                        )
-                                    }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            // 槽距 34dp、选中圆 30dp（数字 13→12sp
-                            // 后圆同比例 32→30，槽距/胶囊高不变保触控）。
-                            if (label == selectedSegment) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(CircleShape)
-                                        .background(primary),
-                                )
-                            }
-                            Text(
-                                text = label.toString(),
-                                style = Md3Theme.textStyles.body1,
-                                fontSize = 12.sp,
-                                fontWeight = if (label == selectedSegment) {
-                                    FontWeight.SemiBold
-                                } else {
-                                    FontWeight.Normal
-                                },
-                                color = Color.White,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(42.dp)
-                    .glassTopBarSurface(CircleShape, capsuleFallback, forceDark = true),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // 四工具等宽均分（各 weight 1f，中心落在胶囊宽
-                // 1/8、3/8、5/8、7/8），无间隔线；图标统一 20dp
-                // （原 drawable 21dp / Symbol 20dp 两档，取 20 与
-                // 右上动作胶囊图标同档）。
-                // 星光：rc06 Symbol 无 Sparkles，用 Lucide 形态矢量（蓝=TMDB 模式）。
-                ImmersiveToolDrawableIcon(
-                    modifier = Modifier.weight(1f),
-                    drawable = Res.drawable.ic_detail_sparkles,
-                    tint = if (tmdbMode) primary else Color.White,
-                    onClick = {
-                        tmdbMode = !tmdbMode
-                        PlatformToast.show(if (tmdbMode) tmdbModeText else originalModeText)
-                    },
+            Text(
+                text = stringResource(Res.string.detail_episodes),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { host.onEpisodeSheetOpen() }) {
+                Text(
+                    text = "1–${episodes.size}",
+                    style = MaterialTheme.typography.labelLargeEmphasized,
                 )
-                // 准星定位当前集：rc06 Symbol 无 Crosshair，用 Lucide 形态矢量。
-                ImmersiveToolDrawableIcon(
-                    modifier = Modifier.weight(1f),
-                    drawable = Res.drawable.ic_detail_crosshair,
-                    tint = Color.White,
-                    onClick = {
-                        if (playIndex in episodes.indices) {
-                            scope.launch { listState.animateScrollToItem(playIndex) }
-                        }
-                    },
-                )
-                ImmersiveToolIcon(
-                    modifier = Modifier.weight(1f),
-                    icon = if (info.reverseSort) {
-                        Md3Icons.Symbol.Sort1
-                    } else {
-                        Md3Icons.Symbol.Sort2
-                    },
-                    tint = Color.White,
-                    onClick = { host.onToggleReverse() },
-                )
-                // 播放列表（叠层矩形+三角）：既有 ic_detail_episodes 字形与参考图一致。
-                ImmersiveToolDrawableIcon(
-                    modifier = Modifier.weight(1f),
-                    drawable = Res.drawable.ic_detail_episodes,
-                    tint = Color.White,
-                    onClick = { host.onEpisodeSheetOpen() },
+                Icon(
+                    imageVector = Md3Icons.Symbol.ChevronForward.toImageVector(),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Md3Spacing.pageMargin),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = {
+                tmdbMode = !tmdbMode
+                PlatformToast.show(if (tmdbMode) tmdbModeText else originalModeText)
+            }) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_detail_sparkles),
+                    contentDescription = stringResource(Res.string.detail_episode_tmdb_mode),
+                    tint = if (tmdbMode) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            IconButton(onClick = {
+                if (playIndex in episodes.indices) {
+                    scope.launch { listState.animateScrollToItem(playIndex) }
+                }
+            }) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_detail_crosshair),
+                    contentDescription = stringResource(Res.string.detail_jump_episode),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { host.onToggleReverse() }) {
+                Icon(
+                    imageVector = Md3Icons.Symbol.Sort1.toImageVector(),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(Md3Spacing.xs))
+                Text(
+                    text = stringResource(
+                        if (info.reverseSort) {
+                            Res.string.detail_order_asc
+                        } else {
+                            Res.string.detail_order_desc
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
+            }
+            TextButton(onClick = { host.onEpisodeSheetOpen() }) {
+                Icon(
+                    imageVector = Md3Icons.Symbol.GridView.toImageVector(),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(Md3Spacing.xs))
+                Text(
+                    text = stringResource(Res.string.common_all),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
+            }
+        }
         LazyRow(
             state = listState,
-            modifier = Modifier.mouseDragScroll(listState),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .mouseDragScroll(listState)
+                .padding(top = Md3Spacing.sm),
+            contentPadding = PaddingValues(horizontal = Md3Spacing.pageMargin),
+            horizontalArrangement = Arrangement.spacedBy(
+                if (showStills) Md3Spacing.cardGap
+                else ButtonGroupDefaults.ConnectedSpaceBetween,
+            ),
         ) {
-            itemsIndexed(episodes, key = { i, ep -> i.toString() + "_" + ep.name.orEmpty() }) { index, ep ->
-                val originalName = ep.name?.takeIf { it.isNotBlank() } ?: (index + 1).toString()
+            itemsIndexed(
+                episodes,
+                key = { i, ep -> i.toString() + "_" + ep.name.orEmpty() },
+            ) { index, ep ->
+                val originalName = ep.name?.takeIf { it.isNotBlank() }
+                    ?: (index + 1).toString()
                 val meta = episodeMeta?.getOrNull(index)
-                val title = if (tmdbMode) {
+                val label = if (tmdbMode) {
                     meta?.name?.takeIf { it.isNotBlank() } ?: originalName
                 } else {
                     originalName
                 }
-                val stillPath = if (tmdbMode) meta?.stillPath.orEmpty() else ""
-                val coverUrl = if (stillPath.isEmpty()) info.pic else null
-                if (stillPath.isNotEmpty() || !coverUrl.isNullOrBlank()) {
-                    ImmersiveEpisodeCard(
-                        title = title,
-                        episodeNumber = episodeNumbers.getOrNull(index)?.takeIf { it > 0 }
-                            ?: (index + 1),
-                        showBadge = totalEpisodeCount > 1,
-                        stillPath = stillPath,
-                        coverUrl = coverUrl,
+                if (showStills) {
+                    EpisodeStillCard(
+                        title = label,
+                        episodeNumber = episodeNumbers.getOrNull(index)
+                            ?.takeIf { it > 0 } ?: (index + 1),
+                        showBadge = episodes.size > 1,
+                        stillPath = meta?.stillPath.orEmpty(),
                         selected = index == playIndex,
                         onClick = { host.onEpisodeClick(index) },
                     )
                 } else {
-                    ImmersiveEpisodeNameCard(
-                        name = title,
+                    DetailEpisodeToggleButton(
+                        label = label,
                         selected = index == playIndex,
+                        position = index,
+                        count = episodes.size,
                         onClick = { host.onEpisodeClick(index) },
+                        modifier = Modifier.widthIn(min = 56.dp, max = 176.dp),
                     )
                 }
             }
         }
-        if (episodes.size > 1) {
-            val fraction = (firstVisible.toFloat() / (episodes.size - 1)).coerceIn(0f, 1f)
-            Box(
-                modifier = Modifier
-                    .padding(start = 16.dp, top = 12.dp)
-                    .width(72.dp)
-                    .height(4.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = 28.dp * fraction)
-                        .width(44.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(primary),
-                )
-            }
-        }
     }
 }
 
-@Composable
-private fun ImmersiveToolIcon(
-    modifier: Modifier = Modifier,
-    icon: VariableSymbol,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .height(42.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
+/**
+ * 剧照卡整组开关（第 19 条）：TMDB 模式且任一集有
+ * 单集剧照才整组切卡；无剧照整组回退连接组数字钮。
+ * 组内个别集缺剧照只留占位底，不填整剧封面。
+ */
+internal fun episodeStillsVisible(
+    tmdbMode: Boolean,
+    episodeMeta: List<TmdbEpisode>?,
+): Boolean = tmdbMode && episodeMeta?.any { it.stillPath.isNotBlank() } == true
 
+/**
+ * 原沉浸版剧照卡几何（批 3 删除前 ImmersiveEpisodeCard）：
+ * 160dp 宽、16:9 图、圆角 shapes.small(8)、集号角标
+ * 左上（选中 primary 底/onPrimary 字，未选中黑 72% 底
+ * 白字）、选中 2dp primary 框画在图上 + 右下 18dp
+ * 白色播放圆钮、卡下集名 14sp 一行省略。集名色适配
+ * 浅深：选中 primary+加粗，未选中 onSurface（原恒白
+ * 只适配恒深详情，纯规范版详情跟随主题故改角色色）。
+ */
 @Composable
-private fun ImmersiveToolDrawableIcon(
-    modifier: Modifier = Modifier,
-    drawable: org.jetbrains.compose.resources.DrawableResource,
-    tint: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .height(42.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painter = painterResource(drawable),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@Composable
-private fun ImmersiveEpisodeCard(
+private fun EpisodeStillCard(
     title: String,
     episodeNumber: Int,
     showBadge: Boolean,
     stillPath: String,
-    coverUrl: String?,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val primary = Md3Theme.colorScheme.primary
+    val colors = MaterialTheme.colorScheme
+    val cardShape = MaterialTheme.shapes.small
     Column(
         modifier = Modifier
-            .width(160.dp)
+            .width(EpisodeStillCardWidth)
             .clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+                .clip(cardShape)
+                .background(colors.surfaceContainerHigh),
         ) {
-            if (stillPath.isNotEmpty()) {
+            if (stillPath.isNotBlank()) {
                 AsyncImage(
                     model = TmdbImages.stillUrl(stillPath),
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (!coverUrl.isNullOrBlank()) {
-                VodPoster(
-                    name = title,
-                    pic = coverUrl,
-                    resolveTmdb = false,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -539,19 +334,19 @@ private fun ImmersiveEpisodeCard(
                         .align(Alignment.TopStart)
                         .padding(6.dp)
                         .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
-                        .clip(RoundedCornerShape(5.dp))
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .background(
-                            if (selected) primary else Color.Black.copy(alpha = 0.72f),
+                            if (selected) colors.primary
+                            else Color.Black.copy(alpha = 0.72f),
                         )
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = Md3Spacing.xs),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = episodeNumber.toString(),
-                        style = Md3Theme.textStyles.footnote1,
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = if (selected) colors.onPrimary else Color.White,
                         maxLines = 1,
                     )
                 }
@@ -567,7 +362,7 @@ private fun ImmersiveEpisodeCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        painter = painterResource(Res.drawable.player_ic_play),
+                        imageVector = Md3Icons.Symbol.Play.toImageVector(),
                         contentDescription = null,
                         tint = Color.Black,
                         modifier = Modifier
@@ -575,20 +370,19 @@ private fun ImmersiveEpisodeCard(
                             .size(12.dp),
                     )
                 }
-                // 选中蓝边框必须画在剧照之上（此前 border 在图片下层被完全盖住）。
+                // 选中框必须画在剧照之上，否则被图片盖住。
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .border(2.dp, primary, RoundedCornerShape(8.dp)),
+                        .border(2.dp, colors.primary, cardShape),
                 )
             }
         }
         Text(
             text = title,
-            style = Md3Theme.textStyles.body2,
-            fontSize = 14.sp,
-            color = Color.White,
-            textAlign = TextAlign.Start,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) colors.primary else colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -598,41 +392,7 @@ private fun ImmersiveEpisodeCard(
     }
 }
 
-@Composable
-private fun ImmersiveEpisodeNameCard(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .width(160.dp)
-            .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color.White.copy(alpha = 0.1f))
-            .border(
-                width = if (selected) 2.dp else 0.75.dp,
-                color = if (selected) {
-                    Md3Theme.colorScheme.primary
-                } else {
-                    Color.White.copy(alpha = 0.15f)
-                },
-                shape = RoundedCornerShape(8.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = name,
-            style = Md3Theme.textStyles.body2,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
+private val EpisodeStillCardWidth = 160.dp
 
 @Composable
 internal fun rememberEpisodeMeta(
@@ -659,167 +419,6 @@ internal fun rememberEpisodeMeta(
     return if (reversed) meta?.asReversed() else meta
 }
 
-@Composable
-private fun EpisodeCard(
-    name: String,
-    episodeNumber: Int,
-    episode: TmdbEpisode?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    coverUrl: String? = null,
-    card: Boolean = false,
-) {
-    val stillPath = episode?.stillPath.orEmpty()
-    val title = episode?.name?.takeIf { it.isNotBlank() } ?: name
-    Card(
-        modifier = Modifier.width(EpisodeThumbWidth),
-        cornerRadius = CardDefaults.CornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = Color.Transparent,
-            contentColor = Md3Theme.colorScheme.onSurface,
-        ),
-        showIndication = true,
-        onClick = onClick,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .squircleClip(CardDefaults.CornerRadius)
-                .background(
-                    if (card) Md3Theme.colorScheme.surfaceContainerHigh else detailCardColor(),
-                )
-                // 选集三形态统一选中语言：选中 1dp primary 描边 +
-                // primary 标题（同名卡/sheet chip）；未选中
-                // dividerLine 边界，纯黑模式占位底与画布可分。
-                .squircleBorder(
-                    width = if (selected) 1.dp else 0.75.dp,
-                    color = if (selected) {
-                        Md3Theme.colorScheme.primary
-                    } else {
-                        Md3Theme.colorScheme.dividerLine
-                    },
-                    cornerRadius = CardDefaults.CornerRadius,
-                ),
-        ) {
-            if (stillPath.isNotEmpty()) {
-                AsyncImage(
-                    model = TmdbImages.stillUrl(stillPath),
-                    contentDescription = title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (!coverUrl.isNullOrBlank()) {
-                VodPoster(
-                    name = title,
-                    pic = coverUrl,
-                    resolveTmdb = false,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            Text(
-                text = episodeNumber.toString(),
-                style = Md3Theme.textStyles.footnote1,
-                color = Color.White,
-                maxLines = 1,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .squircleClip(8.dp)
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .padding(horizontal = 7.dp, vertical = 1.dp),
-            )
-        }
-        Text(
-            text = title,
-            style = Md3Theme.textStyles.body2,
-            color = if (selected) Md3Theme.colorScheme.primary else Md3Theme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-        )
-    }
-}
-
-@Composable
-private fun EpisodeNameCard(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    maxWidth: Dp,
-    modifier: Modifier = Modifier,
-    card: Boolean = false,
-) {
-    // 选中语言（同剧照卡/sheet chip；筛选 chip 已改官方
-    // Button Primary，不再同此）：选中白卡
-    // + primary 字 + 1dp primary 描边，不再 primaryContainer
-    // 蓝填充；未选中卡内嵌灰（白卡内）/白卡（卡外），纯黑下
-    // 选中黑卡靠 primary 描边、未选中靠 dividerLine 描边分界。
-    val colors = Md3Theme.colorScheme
-    Card(
-        modifier = modifier
-            .defaultMinSize(minHeight = DetailItemHeight)
-            .widthIn(min = DetailItemMinWidth, max = maxWidth)
-            .squircleBorder(
-                width = if (selected) 1.dp else 0.75.dp,
-                color = if (selected) colors.primary else colors.dividerLine,
-                cornerRadius = CardDefaults.CornerRadius,
-            ),
-        cornerRadius = CardDefaults.CornerRadius,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        colors = CardDefaults.defaultColors(
-            color = when {
-                selected -> colors.surfaceContainer
-                // 白卡内未选中集卡走卡内嵌灰，否则白上白隐形。
-                card -> colors.surfaceContainerHigh
-                else -> detailCardColor()
-            },
-            contentColor = if (selected) colors.primary else colors.onSurface,
-        ),
-        showIndication = true,
-        onClick = onClick,
-    ) {
-        Text(
-            text = name,
-            style = Md3Theme.textStyles.body2,
-            color = if (selected) colors.primary else colors.onSurface,
-            maxLines = Int.MAX_VALUE,
-            softWrap = true,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun PillAction(icon: VariableSymbol, text: String, onClick: () -> Unit) {
-    // 官方 Button 全默认档（圆角/最小尺寸/insideMargin/字阶），
-    // 只保留透明底色语义，不再全覆写几何。
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            color = Color.Transparent,
-            contentColor = Md3Theme.colorScheme.onSurfaceContainer,
-        ),
-    ) {
-        Icon(
-            painter = rememberSymbolPainter(icon),
-            contentDescription = null,
-            tint = Md3Theme.colorScheme.onSurfaceContainer,
-        )
-        Text(
-            text = text,
-            style = Md3Theme.textStyles.button,
-            color = Md3Theme.colorScheme.onSurfaceContainer,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
     if (!state.episodeSheetOpen) return
@@ -862,22 +461,11 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
     }
     val pagerScope = rememberCoroutineScope()
     val pageAnimationSpec = motionSpatialSpec<Float>()
-    // S3/S4：全屏选集恒深色（容器+标题+内容同主题，不再
-    // 浅色白抽屉压视频），横屏靠屏幕右侧、竖屏底抽屉；
-    // 非全屏跟随详情（官方画布/玻璃采样海报）不变。
-    // 高度内容自适应（上限 0.9 屏高 + 网格按行数封顶），
-    // 集少时收拢、不再固定 0.6 屏高留空。
+    // 选集抽屉跟随浅/深主题（批 3 删恒深包装；全屏播放
+    // 时同口径，播放器 chrome 批 6 再对屏 18）。
     val fullscreenSheet = state.fullScreen
-    val darkContainerColor = rememberConstantDarkColors().surfaceContainer
     AVBoxBottomSheet(
         onDismissRequest = { host.onEpisodeSheetDismiss() },
-        containerColor = if (fullscreenSheet) darkContainerColor else null,
-        solidContainer = fullscreenSheet,
-        themeWrapper = if (fullscreenSheet) {
-            { content -> ConstantDarkTheme(content) }
-        } else {
-            null
-        },
         rightInLandscape = fullscreenSheet,
         title = if (info.name.isNullOrEmpty()) {
                 stringResource(Res.string.detail_episodes)
@@ -903,7 +491,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                                 qualityOptions,
                                 key = { index, _ -> qualityKeys.getOrElse(index) { "__idx_$index" } },
                             ) { index, option ->
-                                MiuixFilterChip(
+                                Md3Chip(
                                     selected = index == qualitySelected,
                                     onClick = { host.onQualitySwitch(index) },
                                     label = option,
@@ -935,7 +523,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                                 groups,
                                 key = { index, _ -> groupKeys.getOrElse(index) { "__idx_$index" } },
                             ) { index, label ->
-                                MiuixFilterChip(
+                                Md3Chip(
                                     selected = index == selectedGroup,
                                     onClick = {
                                         pagerScope.launch {
@@ -976,9 +564,8 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                 upperBound = columnUpperBound,
             )
             val episodeKeys = remember(episodes) { episodes.uniqueLazyKeys { it.name.orEmpty() } }
-            // 底距只留内容档 16dp：宿主 GlassBottomSheet
-            // defaultWindowInsetsPadding 已加导航栏 inset，
-            // 此处再加即双叠（M3 去重）。
+            // 底距只留内容档 16dp：宿主已加导航栏 inset，
+            // 此处再加即双叠。
             val gridBottomPadding = EpisodeGridSidePadding
             // 网格内容高封顶：一页行数 × chip 实际高 + 行距
             // + 底距；集少时抽屉随之收拢，集多时仍由 0.9
@@ -1032,7 +619,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                         key = { index, _ -> episodeKeys.getOrElse(pageStart + index) { "__idx_${pageStart + index}" } },
                     ) { pageIndex, ep ->
                         val index = pageStart + pageIndex
-                        MiuixFilterChip(
+                        Md3Chip(
                             selected = index == playIndex,
                             onClick = {
                                 host.onEpisodeClick(index)

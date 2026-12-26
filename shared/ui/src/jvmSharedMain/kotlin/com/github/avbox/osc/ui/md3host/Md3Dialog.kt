@@ -29,11 +29,12 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -56,7 +57,8 @@ import androidx.compose.ui.unit.dp
 object Md3DialogDefaults {
     // MD3 scrim 约 32%、dialog 圆角 extraLarge 28。
     val ScrimColor: Color = Color(0x52000000)
-    val CornerRadius: Dp = 28.dp
+    // 设计稿 dialog 圆角 extraLargeIncreased 32。
+    val CornerRadius: Dp = 32.dp
 
     @Composable
     fun material(): TonalMaterial =
@@ -100,6 +102,8 @@ fun Md3Dialog(
     largeScreen: Boolean? = null,
     title: String? = null,
     titleColor: Color = DialogDefaults.titleColor(),
+    // 异形图标徽标槽（屏 26，标题之上）。
+    icon: (@Composable () -> Unit)? = null,
     summary: String? = null,
     summaryColor: Color = DialogDefaults.summaryColor(),
     cornerRadius: Dp? = null,
@@ -107,7 +111,8 @@ fun Md3Dialog(
     outsideMargin: DpSize = DialogDefaults.outsideMargin,
     insideMargin: DpSize = DialogDefaults.insideMargin,
     material: TonalMaterial = Md3DialogDefaults.material(),
-    stroke: EdgeStroke? = Md3DialogDefaults.stroke(),
+    // 官方 AlertDialog 无描边，旧 tonal 描边删除。
+    stroke: EdgeStroke? = null,
     containerColor: Color = Md3DialogDefaults.containerColor(),
     dimColor: Color = Md3DialogDefaults.ScrimColor,
     onDismissFinished: (() -> Unit)? = null,
@@ -149,6 +154,7 @@ fun Md3Dialog(
             largeScreen = resolvedLargeScreen,
             title = title,
             titleColor = titleColor,
+            icon = icon,
             summary = summary,
             summaryColor = summaryColor,
             cornerRadius = cornerRadius,
@@ -170,6 +176,7 @@ private fun DialogPanel(
     largeScreen: Boolean,
     title: String?,
     titleColor: Color,
+    icon: (@Composable () -> Unit)?,
     summary: String?,
     summaryColor: Color,
     cornerRadius: Dp?,
@@ -250,10 +257,14 @@ private fun DialogPanel(
             CompositionLocalProvider(
                 LocalContentColor provides contentColorOn(containerColor),
             ) {
+                if (icon != null) {
+                    icon()
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
                 if (title != null) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = titleColor,
                         textAlign = TextAlign.Start,
                         modifier = Modifier.fillMaxWidth(),

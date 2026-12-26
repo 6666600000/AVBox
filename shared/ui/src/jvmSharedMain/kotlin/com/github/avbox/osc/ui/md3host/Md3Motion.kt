@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * 动效单真源：直接委托锁定 material3 的
- * [MotionScheme.expressive]（与 Md3HybridTheme 挂的
+ * [MotionScheme.expressive]（与 Md3PureTheme 挂的
  * MaterialTheme.motionScheme 同一实例），不再手抄
  * damping/stiffness 数值——库升级自动跟随。
  * 空间属性（位移/尺寸/形变）走 spatial，alpha/颜色走

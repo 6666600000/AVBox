@@ -140,6 +140,8 @@ internal class PlayContainerOverlays(private val host: PlayContainer) {
                 if (host.scheduler.autoRetry()) return@launch
                 host.scheduler.stopMusicSessionForFailedPlayback()
                 if (!host.isAttached()) return@launch
+                // 第 40 条：换源重播终局失败回退旧源，不显错误 tip。
+                if (host.pageHostRef?.onPlaybackTerminalError() == true) return@launch
                 val text = terminalErrorText(err, playbackError)
                 setTip(text, false, true)
                 if (finish) {
@@ -153,6 +155,8 @@ internal class PlayContainerOverlays(private val host: PlayContainer) {
                 host.scheduler.cancelPlayTimeout()
                 host.scheduler.stopMusicSessionForFailedPlayback()
                 if (!host.isAttached()) return@launch
+                // 第 40 条：换源重播终局失败回退旧源，不显错误 tip。
+                if (host.pageHostRef?.onPlaybackTerminalError() == true) return@launch
                 val text = terminalErrorText(err, playbackError)
                 setTip(text, false, true)
                 if (finish) {

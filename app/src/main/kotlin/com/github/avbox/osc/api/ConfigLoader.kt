@@ -118,7 +118,7 @@ class ConfigLoader(private val owner: ApiConfig) {
                         return
                     }
                     clearApiLinesIfUnmatched(apiUrl)
-                    owner.parseJson(apiUrl, body)
+                    owner.parseJson(apiUrl, body, recordSync = true)
                     FileUtils.saveCache(cache, body)
                     callback.success()
                 } catch (th: Throwable) {
@@ -262,7 +262,7 @@ class ConfigLoader(private val owner: ApiConfig) {
 
     fun applyRefreshed(apiUrl: String, body: String) {
         clearApiLinesIfUnmatched(apiUrl)
-        owner.parseJson(apiUrl, body)
+        owner.parseJson(apiUrl, body, recordSync = true)
     }
 
     fun restoreCache(apiUrl: String, body: String) {
