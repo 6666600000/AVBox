@@ -30,7 +30,10 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -255,11 +258,20 @@ private fun ScrollableConnectedSegmentGroup(
     val scope = rememberCoroutineScope()
     val itemOffsets = remember(options.size) { IntArray(options.size) }
     // 选中段滚进可视区（点选后变宽、外部切换同理）。
+    // 首帧直接到位不动画：pager 隔页重建时重放横滚动画
+    // 会让分类组切回页面时自己滑动。
+    var firstScroll by remember { mutableStateOf(true) }
     LaunchedEffect(selectedIndex, options.size) {
         val target = itemOffsets.getOrNull(selectedIndex) ?: return@LaunchedEffect
         if (target > 0) {
-            scope.launch { scrollState.animateScrollTo((target - 16).coerceAtLeast(0)) }
+            val dest = (target - 16).coerceAtLeast(0)
+            if (firstScroll) {
+                scrollState.scrollTo(dest)
+            } else {
+                scope.launch { scrollState.animateScrollTo(dest) }
+            }
         }
+        firstScroll = false
     }
     Row(
         modifier = modifier

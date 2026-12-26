@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.md3
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,11 +13,15 @@ import androidx.compose.material3.LinearWavyProgressIndicator as M3LinearWavyPro
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -100,9 +105,21 @@ fun CookieBadge(
 }
 
 /**
+ * wavy 相位动画开关（流畅度批 3）：官方组件无暂停相位
+ * 的开关，非目标页/滚动中由宿主（MainScreen pager）置
+ * false 改静态波形，避免相邻两页多条 wavy 逐帧重绘与
+ * 页面位移抢帧。默认 true，独立页（直播 Activity 等）
+ * 行为不变。偏差登记：静态轨为自绘，波形/颜色/高度
+ * 与原生同 token（stroke 4 / amplitude 3 / wavelength
+ * 28 + track gap + 末端 stop dot），只停相位。
+ */
+val LocalWavyAnimationEnabled = compositionLocalOf { true }
+
+/**
  * 波浪进度：原生 LinearWavyProgressIndicator（相位动画/
  * 端点 flatten/track gap 全原生）。[strokeWidth]/[amplitude]/
  * [wavelength] 保留签名面，形态走原生 token。
+ * [LocalWavyAnimationEnabled] 为 false 时自绘静态波形。
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -115,10 +132,53 @@ fun WavyProgressIndicator(
     amplitude: Dp = 3.dp,
     wavelength: Dp = 28.dp,
 ) {
-    M3LinearWavyProgressIndicator(
-        progress = { progress.coerceIn(0f, 1f) },
-        modifier = modifier.height(strokeWidth + amplitude * 2),
-        color = color,
-        trackColor = trackColor,
-    )
+    val animated = LocalWavyAnimationEnabled.current
+    val clamped = progress.coerceIn(0f, 1f)
+    if (animated) {
+        M3LinearWavyProgressIndicator(
+            progress = { clamped },
+            modifier = modifier.height(strokeWidth + amplitude * 2),
+            color = color,
+            trackColor = trackColor,
+        )
+    } else {
+        Canvas(modifier = modifier.height(strokeWidth + amplitude * 2)) {
+            val strokePx = strokeWidth.toPx()
+            val ampPx = amplitude.toPx()
+            val wavePx = wavelength.toPx()
+            val cy = size.height / 2f
+            val activeEnd = size.width * clamped
+            // track：active 之后留 gap，末端 stop dot（原生形态）。
+            val gapPx = strokePx * 2f
+            val trackStart = (activeEnd + gapPx).coerceAtMost(size.width)
+            if (trackStart < size.width) {
+                drawLine(
+                    color = trackColor,
+                    start = androidx.compose.ui.geometry.Offset(trackStart, cy),
+                    end = androidx.compose.ui.geometry.Offset(size.width, cy),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round,
+                )
+            }
+            drawCircle(
+                color = trackColor,
+                radius = strokePx / 2f,
+                center = androidx.compose.ui.geometry.Offset(size.width - strokePx / 2f, cy),
+            )
+            if (activeEnd > 0f) {
+                val path = Path()
+                val steps = (activeEnd / 2f).toInt().coerceAtLeast(2)
+                for (i in 0..steps) {
+                    val x = activeEnd * i / steps
+                    val y = cy + ampPx * sin(2.0 * PI * x / wavePx).toFloat()
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path = path,
+                    color = color,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+            }
+        }
+    }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Icon as M3Icon
 import androidx.compose.material3.NavigationBar
@@ -84,6 +85,9 @@ import com.github.avbox.osc.ui.md3.VariableSymbol
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
+import com.github.avbox.osc.ui.md3.LocalWavyAnimationEnabled
+import kotlin.math.abs
+import kotlin.math.sign
 
 // pager 四页与底栏顺序一致：首页/直播/记录/设置。
 // 直播内嵌 pager 页（LivePageController 宿主），不再跳独立
@@ -100,6 +104,23 @@ private enum class AppTab(
     LIVE(Res.string.common_live, Md3Icons.Symbol.ShortVideo, Md3Icons.Symbol.ShortVideoOutline),
     RECORDS(Res.string.tab_records, Md3Icons.Symbol.RecentTasks, Md3Icons.Symbol.RecentTasksOutline),
     SETTINGS(Res.string.settings_title, Md3Icons.Symbol.Settings, Md3Icons.Symbol.SettingsOutline),
+}
+
+/**
+ * 程序切页（流畅度批 1+2）：页面位移走官方 spatial 档
+ * （slowEffects 是 alpha/颜色档，驱动位移起步猛+拖尾）；
+ * 跨 >=2 页先无动画跳到目标邻页再动画最后一页，不滑过
+ * 中间页（直播预览不闪过、三页不轮流合成）。
+ */
+private suspend fun PagerState.animateToTab(index: Int) {
+    val distance = index - currentPage
+    if (abs(distance) >= 2) {
+        scrollToPage(index - distance.sign)
+    }
+    animateScrollToPage(
+        index,
+        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
+    )
 }
 
 @Composable
@@ -224,13 +245,7 @@ private fun MainContent(bootErrorMsg: String?) {
                 onExit = {
                     val homeIndex = currentVisibleTabs.indexOf(AppTab.HOME)
                         .coerceAtLeast(0)
-                    scope.launch {
-                        pagerState.animateScrollToPage(
-                            homeIndex,
-                            animationSpec =
-                                com.github.avbox.osc.ui.md3host.Md3Motion.slowEffects(),
-                        )
-                    }
+                    scope.launch { pagerState.animateToTab(homeIndex) }
                 },
             )
         }
@@ -239,8 +254,16 @@ private fun MainContent(bootErrorMsg: String?) {
     val liveFullBox = liveState.frame.isFullBox
     val liveIsTarget = visibleTabs.getOrNull(pagerState.targetPage) == AppTab.LIVE
     val currentLiveIsTarget by rememberUpdatedState(liveIsTarget)
-    LaunchedEffect(liveIsTarget, liveController) {
-        liveController?.setPageActive(liveIsTarget)
+    // 流畅度批 4：切入直播等 pager settled 后再 start
+    // （频道加载+解码不与切页动画同帧抢帧）；切走 target
+    // 一变即 pause（口径不变）；穿越直播页 target 不是
+    // 直播、settled 也不落直播，不启动。
+    val liveIsSettled = visibleTabs.getOrNull(pagerState.settledPage) == AppTab.LIVE
+    LaunchedEffect(liveIsTarget, liveIsSettled, liveController) {
+        when {
+            !liveIsTarget -> liveController?.setPageActive(false)
+            liveIsSettled -> liveController?.setPageActive(true)
+        }
     }
     val orientation = LocalConfiguration.current.orientation
     LaunchedEffect(orientation, liveController) {
@@ -271,11 +294,7 @@ private fun MainContent(bootErrorMsg: String?) {
     val selectTab: (Int) -> Unit = { index ->
         scope.launch {
             if (navAnimationEnabled) {
-                pagerState.animateScrollToPage(
-                    index,
-                    // 程序切页无过冲档（常见转场不用弹跳弹簧）。
-                    animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.slowEffects(),
-                )
+                pagerState.animateToTab(index)
             } else {
                 pagerState.scrollToPage(index)
             }
@@ -391,8 +410,21 @@ private fun MainContent(bootErrorMsg: String?) {
                             // 转场，不叠 alpha/scale 淡化（官方
                             // caution：淡化削弱同级关系），也不挂
                             // 常驻 graphicsLayer 全屏合成。
-                            Box(modifier = Modifier.fillMaxSize()) {
-                            CompositionLocalProvider(LocalLifecycleOwner provides pageLifecycleOwner) {
+                            // 流畅度批 5：每页不透明 surface 背景，
+                            // 合成器可遮挡剔除，不再两页全量合成。
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(surfaceColor),
+                            ) {
+                            // 流畅度批 3：wavy 相位动画只在目标页
+                            // 且滚动停稳时跑，相邻页静态波形。
+                            CompositionLocalProvider(
+                                LocalLifecycleOwner provides pageLifecycleOwner,
+                                LocalWavyAnimationEnabled provides
+                                    (page == pagerState.targetPage &&
+                                        !pagerState.isScrollInProgress),
+                            ) {
                                 when (visibleTabs.getOrElse(page) { AppTab.HOME }) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
                                     AppTab.LIVE -> Box(

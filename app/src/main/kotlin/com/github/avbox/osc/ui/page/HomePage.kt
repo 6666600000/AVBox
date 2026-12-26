@@ -143,8 +143,12 @@ fun HomePage(
     val continueWatching by vm.continueWatching.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     // 继续观看行收起动画期间保留末次非空内容，避免空壳跳变。
+    // 初值取当前 flow 值：pager 隔页销毁重建时 VM 数据仍在，
+    // 若从空开始，首帧行零高、下一帧撑满，分类组会被
+    // placement 弹簧从 Hero 下方「掉」到正确位置（实机录屏
+    // 2026-12-26：选中段 y 638→752→804→833 过冲→828）。
     var lastContinueWatching by remember {
-        mutableStateOf<List<HomeViewModel.ContinueItem>>(emptyList())
+        mutableStateOf(continueWatching)
     }
     LaunchedEffect(continueWatching) {
         if (continueWatching.isNotEmpty()) lastContinueWatching = continueWatching
@@ -424,10 +428,14 @@ fun HomePage(
                         }
                     }
                     item(key = "cats") {
+                        // 不挂 placementSpec：继续观看行展开/收起
+                        // 已由 AnimatedVisibility 逐帧改高，分类组
+                        // 跟随布局即可；再叠 placement 弹簧会双重
+                        // 动画过冲（切回首页掉落感来源之一）。
                         Box(
                             modifier = Modifier.animateItem(
                                 fadeInSpec = motionEffectsSpec(),
-                                placementSpec = motionSpatialSpec(),
+                                placementSpec = null,
                                 fadeOutSpec = motionEffectsSpec(),
                             ),
                         ) {
