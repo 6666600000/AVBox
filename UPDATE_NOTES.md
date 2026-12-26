@@ -155,3 +155,13 @@
 10. 流畅度：四页点 tab 切页剖面均匀不拖尾；记录/设置点首页
     不滑过直播页；切回首页分类组静止；首页/记录上下滑与
     切页帧感；点直播 tab 停稳后出画面、切走即暂停、回页续播。
+11. 流畅度量化（release 对照包）：同一 Release 附带
+    OneBox-1.4.<run>-dev-bench.apk（桌面名 OneBox Dev R，
+    与 dev 包同包名/同签名/同版本，可覆盖安装、数据不丢；
+    唯一区别是 R8 优化 + 非 debuggable 的 release 形态）。
+    量化测法：先装 dev 包，电脑连 adb 执行
+    `adb shell dumpsys gfxinfo com.github.avbox.osc.introskip.dev reset`，
+    首页匀速上下滑约 30 秒，再执行
+    `adb shell dumpsys gfxinfo com.github.avbox.osc.introskip.dev`
+    记 Janky frames 百分比与 95th percentile；覆盖装 bench 包
+    同手势重复一轮，两组数字对比即 debug 地板占比。

@@ -683,3 +683,17 @@
   （运输簇+全屏 / 文字组+电量时间，cookie 48），弹幕/
   字幕图标行保留。直播独立控制层不共用点播底栏/顶栏，
   不受影响（调用点已核）。13 黑柱登记不修。未实机验证。
+- benchmark 对照变体（2026-12-26，用户选定「先只出 release
+  对照包量化」）：app 新增 benchmark buildType（initWith release、
+  R8 minify+shrinkResources、debuggable=false、oneboxDebug 签名、
+  matchingFallbacks release、桌面名 OneBox Dev R）；与 dev debug
+  包同包名/同签名/同 versionCode+versionName（构建同传
+  -PoneboxDev=true 与 -PoneboxBuild/-PavboxVersion=1.4.<run>-dev），
+  覆盖安装同数据 A/B，唯一变量构建形态。proguard 沿用 release
+  同套规则（osc/catvod 整包 keep 为动态 spider jar 字节码访问
+  所需，不另加 keep）；shrinkResources 已核无按名查自有资源。
+  量化测法：gfxinfo reset → 首页匀速上下滑约 30s → gfxinfo
+  记 Janky % 与 P95，dev/bench 同手势各一轮对比。
+  workflow 需网页编辑加 assembleBenchmark 步并把 bench APK
+  作为同一 Release 第二资产（debug 资产在前，AppUpdater 取
+  首个 .apk 不受影响）；改动块见施工回报，未擅自改远端。

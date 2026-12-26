@@ -92,6 +92,28 @@ android {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro", "proguard-python.pro")
         }
+        // benchmark：量化 debug 包滑动地板的对照变体（2026-12-26 用户选定
+        // 「先只出 release 对照包量化」）。与 dev debug 包同包名/同签名/
+        // 同 versionCode+versionName（构建时同样传 -PoneboxDev=true
+        // -PoneboxBuild/-PavboxVersion=1.4.<run>-dev），可覆盖安装同数据
+        // A/B；唯一变量是构建形态：R8 minify+shrinkResources 开、
+        // debuggable=false、无 debugImplementation 工具库。桌面名加 R 区分。
+        // proguard-rules.pro 已整包 keep com.github.avbox.osc.** 与
+        // com.github.catvod.**（动态 spider jar 按字节码访问宿主类，
+        // 见 AGENTS.md 红线），gson/okhttp/zxing/cling/xstream/quickjs/
+        // pyramid/chaquo 亦有 keep，benchmark 沿用 release 同一套规则，
+        // 不另加 keep。shrinkResources 风险已核：全仓 getIdentifier 只有
+        // 一处查系统 dimen（navigation_bar_height/android），无按名查
+        // 自有资源，资源裁剪安全。
+        create("benchmark") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("oneboxDebug")
+            matchingFallbacks += listOf("release")
+            manifestPlaceholders["appLabel"] = "OneBox Dev R"
+        }
     }
     splits {
         abi {
