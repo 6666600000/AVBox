@@ -1,1 +1,1 @@
-// Removed in feat/miuix M3-compat-removal batch; placeholder because snapshot push cannot delete files.
+// removed in md3ex-pure residue cleanup; stub kept because snapshot push cannot delete

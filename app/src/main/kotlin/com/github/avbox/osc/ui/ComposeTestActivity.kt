@@ -1,1 +1,1 @@
-// Deleted in feat/miuix cleanup; placeholder for snapshot push (no deletions).
+// removed in md3ex-pure residue cleanup; stub kept because snapshot push cannot delete

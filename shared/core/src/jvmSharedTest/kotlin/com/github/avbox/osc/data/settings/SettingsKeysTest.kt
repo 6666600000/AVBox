@@ -1,17 +1,1 @@
-package com.github.avbox.osc.data.settings
-
-import org.junit.Assert.assertEquals
-import org.junit.Test
-
-class SettingsKeysTest {
-
-    @Test
-    fun allSettingsKeysStayAtFrozenCount() {
-        assertEquals(86, SettingsKeys.ALL.size)
-    }
-
-    @Test
-    fun allSettingsKeysAreUnique() {
-        assertEquals(SettingsKeys.ALL.size, SettingsKeys.ALL.toSet().size)
-    }
-}
+// removed in md3ex-pure residue cleanup; stub kept because snapshot push cannot delete

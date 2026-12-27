@@ -1,1 +1,1 @@
-// removed: desktop module deleted (snapshot neutralization placeholder)
+// removed in md3ex-pure residue cleanup; stub kept because snapshot push cannot delete
