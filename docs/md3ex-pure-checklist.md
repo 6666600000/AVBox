@@ -102,8 +102,8 @@
   + 分区头「全部」text，分类段页内筛选行 + 海报墙分页
   续载（第 6/7 条；热榜无数据源不做）；官方 NavigationBar 80（首页/直播/
   记录/设置，指示器 secondaryContainer 组件默认，旧悬浮
-  胶囊 + 外挂搜索圆钮已删无开关；未选中描边缺字形偏差
-  D-图标族）。代码：app/ui/page/MainScreen.kt（NavigationBar）、
+  胶囊 + 外挂搜索圆钮已删无开关；未选中描边/选中实心
+  已配对，D-图标族已关闭，见偏差表）。代码：app/ui/page/MainScreen.kt（NavigationBar）、
   app/ui/page/HomePage.kt（HomeHeader/HomeCategoryChips/
   PartitionSection）、app/ui/components/HeroSpotlight.kt、
   ui/navbar/NavMetrics.kt（BAR_HEIGHT_DP=80）、
@@ -286,15 +286,15 @@
   text + 破坏性 filled error（普通确认 text primary，
   警告确认 tertiary 角色色，amber 硬编码删除）；
   底抽屉 surfaceContainerLow、顶圆角 32、拖拽柄
-  官方、标题强调、无描边；菜单单面 surfaceContainer
-  r16 + 分隔线（配置弹窗单面化，grouped 分组面旧
-  形态删净，D-配置弹窗分组关闭）；Snackbar
+  官方、标题强调、无描边；菜单官方 Expressive 分组面
+  （DropdownMenuPopup+Group+SelectableItem，配置弹窗
+  配置组/管理组两组面，D-配置弹窗分组关闭）；Snackbar
   inverseSurface 反色面 + 圆角 medium 12 + 动作
   inversePrimary（自绘深灰胶囊硬编码删除），
   成功 check_circle/错误图标语义 + 撤销动作槽
   （记录/收藏删除可撤销、整段清空不撤销，第 35 条）。代码：
-  ui/components/Dialogs.kt、ui/md3host/{Md3Dialog,
-  Md3BottomSheet,Md3MenuPopup,Snackbar}.kt、
+  ui/components/Dialogs.kt、
+  ui/md3host/{Md3Dialog,Md3BottomSheet,OfficialMenu,Snackbar}.kt、
   ui/platform/AppSnackbar.kt、app HomePage 配置弹窗。
 - ☑ LoadingIndicator/MaterialShapes 实验 API 隔离：
   LoadingIndicator 在 ui/md3/Md3Controls.kt，异形
@@ -357,7 +357,7 @@
   Outlined 风格非必需），导航四目的地（home/live_tv/
   video_library/settings）未选中描边/选中实心全配对
   （底栏 + 竖轨）；其余选中态走官方组件内建（FilterChip
-  勾、Switch thumb 勾、菜单尾勾、连接组选中容器）或
+  勾、Switch thumb 勾、菜单选中勾、连接组选中容器）或
   secondaryContainer+勾（SheetButton），无缺字形项；
   notifications_active 库内有字形，追更提醒图标换回
   （Campaign 替位删）。D-图标族/D-追更提醒图标关闭。
@@ -366,7 +366,8 @@
   按钮官方 Button/TextButton/SplitButton/ToggleButton
   连接组单真源；列表行官方 ListItem/SegmentedListItem
   分组；弹窗单宿主 Md3Dialog/AVBoxAlertDialog、底抽屉
-  Md3BottomSheet、菜单 Md3MenuPopup 单面；三态单组件
+  Md3BottomSheet、菜单官方分组面单真源 OfficialMenu；
+  三态单组件
   LoadStateBox；图标容器 ric 三色轮换单真源
   （SettingsGroup）；硬编码旧色全仓 grep 清零
   （TonalMaterials 浅 #F5F5F5/深 #1C1C1E、SuccessGreen
@@ -399,7 +400,7 @@
 | D-联想摘要 | 屏 14 联想行 | 类型图标 + 标题 + 类型·年份摘要 | search 图标 + 高亮标题 + north_west | 联想数据只有词串，无类型/年份字段 | 已裁决（2026-12-26）：接受现状登记，零改动 |
 | D-搜索选项行 | 屏 14/15 | 无选项行 | 范围/精准/布局选项 chip 行置顶保留 | 存量功能入口，删之即删功能 | 已裁决（2026-12-26）：接受现状登记，零改动 |
 | D-无结果动作 | 屏 16 | filled「切换配置再搜」+ text「只搜片名（精确匹配）」 | filled/text 映射关闭精准/搜索范围/开启精准 | 搜索页无配置切换功能，站点范围为最近存量功能 | 已裁决（2026-12-26）：接受现状登记，零改动 |
-| D-配置弹窗分组 | 屏 23 | 单面菜单 + 分隔线 | 单面 surfaceContainer + Md3MenuDivider 分隔线（批 5），grouped 分组面旧形态删净 | — | 已关闭：批 5 单面化 |
+| D-配置弹窗分组 | 屏 23 | 官方分组面 | 官方 Expressive 分组菜单（配置组 + 配置管理组两组面），自研菜单宿主删净、无保留例外（无抽屉内叠菜单调用点；播放器倍速恒深靠 PlayerDarkTheme 包裹官方 Popup） | — | 已关闭：迁官方分组菜单（2026-12-27 用户选定） |
 
 | D-详情次操作形态 | 屏 19 次操作/源列表 | tonal 三等分（收藏/缓存/分享）+ 页内播放源列表 | 屏 28 悬浮工具栏 + 屏 25 选源抽屉承接，页内不堆次操作行/源列表 | 同稿 17/19/25/28 四屏形态互斥，取 28+25 组合 | 已裁决（2026-12-26）：接受现状登记，零改动 |
 | D-测速缺位 | 屏 19/25 测速 | 测速入口、清晰度·响应摘要、测速时间、重新测速按钮 | 无测速入口/按钮，摘要走集数/备注/年份存量字段 | 无测速数据与功能，不自创假入口/假数据 | 已裁决（2026-12-26）：接受现状登记，零改动 |
@@ -697,3 +698,71 @@
   workflow 需网页编辑加 assembleBenchmark 步并把 bench APK
   作为同一 Release 第二资产（debug 资产在前，AppUpdater 取
   首个 .apk 不受影响）；改动块见施工回报，未擅自改远端。
+- 流畅度代码批（2026-12-26，用户「代码批也本地做完」）：
+  ① VodPoster TMDB 查询 remember（输入键）+ TmdbPoster
+  decodedHits/decodedAlias 解码缓存（raw 失效、负缓存不入、
+  notifyConfigChanged 清空）；② 继续观看 wavy 门控加首页
+  LazyColumn isScrollInProgress（与 pager 门控取与）；
+  ③ 全屏背景四层→每页 Box 一层（Scaffold 透明、外层 Box
+  与 HomePage Column 撤填充，窗体背景 surface 兜底）；
+  ④ 海报墙/站点双列 chunked remember、墙行 animateItem
+  placementSpec=null 只留 fade；⑤ Hero onBackdropSeed/
+  onPosterPic 空回调链核对已随残留清理第 1 批删除，
+  onImage→seedOf→HomeBackdrop.put 活链保留。Baseline
+  Profile 不在本批（需真机生成）。待实机：首页竖滚帧感、
+  wavy 静态↔动画无跳变、浅深色背景无透底、TMDB 海报
+  命中不回归、切分类/分页墙行不弹簧。
+- Overscroll 统一（2026-12-27，用户选官方拉伸）：删自研
+  md3host/Overscroll.kt 回弹（Miuix rc06 对位）与
+  PullToRefresh 协调标记 LocalPullToRefreshActive；首页/
+  详情/设置(settingsPageScroll)/配置管理四处
+  overscrollEffect=null 全撤，恢复 Compose 默认官方拉伸；
+  其余可滚动容器本就是默认（记录/分区页拉伸+下拉刷新
+  共存为先例），不加代码；WebView overScrollMode 引擎
+  设置保留。待实机：首页顶下拉刷新与底拉伸、详情/设置/
+  记录到边手感一致、hero 不变形、顶栏不被盖。
+- 动画缺失批（2026-12-27，用户「动画缺失批本地补上」，
+  审计清单全补，官方 MotionScheme 六档：spatial 管位移/
+  缩放、effects 管 alpha/颜色，入 default 出 fast）：
+  跳过胶囊 slide+fade、直播 overlay/切台/选中行色过渡、
+  搜索/分区 animateItem 只 fade（placement=null 不与 fling
+  抢帧）、轨道分段选中+ripple、Hero 指示点 offset 插值+
+  标题/pill 滑动过渡、等宽连接组 flex1.35、按压形变
+  （自组 scale.97/官方 Button shapes morph）、分类/骨架/
+  四态/搜索/LoadStateBox Crossfade、搜索取消清除钮展开
+  收缩、选集/chip animateContentSize、剧照选中过渡、
+  下拉刷新+直播 contained 形变 loader、参数 tab shared-
+  axis、seek pill/tip/网速进出、Switch thumb Crossfade、
+  下拉箭头旋转。错档修：fadeIn/out 档位反置、菜单双重
+  fade、右侧面板/Snackbar 去 delay 硬截、底抽屉行程按
+  面板高、无 spec 滚动钉 token、顶栏 snap 官方 spec、
+  Splash MotionScheme+不逐帧重组、图片 crossfade 160ms
+  统一（滚动海报不淡入）。减法：seek 波浪控件隐藏停
+  相位、直播双 wavy 至多一条跑相位。不做登记：二级页
+  container transform（Activity 架构成本）、海报缩略图
+  淡入、骨架 shimmer、直播视频面交叉淡化、频道列表
+  animateItem。动画门禁基线：新增瞬现瞬消面/自组组件
+  选中瞬切/手抄 tween·spring 数值/delay 硬截退场即回潮，
+  须登记偏差。待实机逐项看手感。
+- 残留全清（2026-12-27，用户「全清」，三批 8 commit）：
+  死文件/模糊层/取色死链/零引用资源/HOME_LAYOUT 键、
+  md3glass 桩与玻璃死链/胶囊拖拽/导航轨死半/Md3Motion
+  死 token/rating 死接口/命名债/86 孤儿字符串四语言、
+  sardine 依赖/DB 备份恢复/错误恢复多行分支/空桩 99
+  文件 git rm（desktop 209 未动）全清；logvar
+  esbuild-wasm 为运行时依赖未删。rtmp 依赖误删后恢复
+  （75b5307，media3 反射加载 RtmpDataSource）。
+  推远端 snapshot 删不掉已删文件，需能删文件的推送方式。
+- 设置震动关（2026-12-27）：设置/配置管理滚动到顶/
+  到底 scrollEndHaptic 两处调用撤，定义随 Overscroll.kt
+  删除；开关/菜单/滑杆震动不动。
+- LogVar 升 1.23.0（2026-12-27）：钉上游 commit
+  81c7bb17，VERSION 1.23.0-1，patch-ass.js 上游已删
+  撤调用，marker 记 commit 防旧缓存；打包全流程本地
+  实跑起服务验证，Gradle prepareLogVar CI 首跑验证。
+- 菜单锚点+迁官方（2026-12-27）：主题配色风格/色彩
+  规范下拉锚点改包右侧值+箭头靠右展开；全站菜单迁
+  官方 Expressive 分组菜单（DropdownMenuPopup+Group+
+  SelectableItem），自研 AnchoredMenu/Md3MenuPopup
+  菜单宿主/菜单栈/popup 栈删净，无保留例外（无抽屉内
+  叠菜单调用点，播放器倍速恒深靠主题包裹）。

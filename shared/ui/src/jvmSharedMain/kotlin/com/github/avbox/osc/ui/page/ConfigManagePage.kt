@@ -74,8 +74,6 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3host.VerticalScrollBar
 import com.github.avbox.osc.ui.md3host.rememberScrollBarAdapter
 import com.github.avbox.osc.ui.md3host.ExperimentalScrollBarApi
-import com.github.avbox.osc.ui.md3host.overScrollVertical
-import com.github.avbox.osc.ui.md3host.scrollEndHaptic
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
@@ -313,10 +311,7 @@ fun ConfigManageScreen(
                         state = listState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .scrollEndHaptic()
-                            .overScrollVertical()
                             .clearFocusOnDrag(focusManager),
-                        overscrollEffect = null,
                         contentPadding = PaddingValues(
                             top = 16.dp,
                             bottom = 16.dp,

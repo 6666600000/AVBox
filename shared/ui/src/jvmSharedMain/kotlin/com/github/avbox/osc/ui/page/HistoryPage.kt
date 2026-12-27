@@ -29,6 +29,7 @@ import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.CookiePlayButton
 import com.github.avbox.osc.ui.SegmentedGroupRow
 import com.github.avbox.osc.ui.components.VodPoster
+import com.github.avbox.osc.ui.components.animateScrollToItemWithMotion
 import com.github.avbox.osc.ui.components.motionEffectsSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.md3.Md3Theme
@@ -88,7 +89,7 @@ fun HistoryTab(
         if (listState.firstVisibleItemIndex == 0 &&
             columnState.firstVisibleItemIndex > 0
         ) {
-            columnState.animateScrollToItem(0)
+            columnState.animateScrollToItemWithMotion(0)
         }
     }
 

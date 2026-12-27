@@ -96,7 +96,8 @@ private fun HintPillLayer(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 fun PlayerTipLayer(state: PlayerUiState, actions: PlayerActions) {
-    if (!state.tipVisible) return
+    // 显隐由 PlayerOverlay 的 PlayerFadeVisibility 承接
+    // （退场期仍组合本层播 fade），此处不再早退。
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -220,16 +221,19 @@ fun PlayerNetSpeedCenter(state: PlayerUiState) {
         kotlinx.coroutines.delay(NET_SPEED_CENTER_DELAY_MS)
         visible = true
     }
-    if (!visible) return
-    Box(Modifier.fillMaxSize()) {
-        Text(
-            text = state.netSpeedCenter,
-            color = Color.White,
-            style = playerTextStyle(PlayerDims.TS_20),
-            modifier = Modifier
-                .align(Alignment.Center)
-                .offset(y = playerDim(PlayerDims.VS_40)),
-        )
+    // 网速字 fade 进出（effects 入 default 出 fast），
+    // 300ms 延迟显现防闪烁的原口径不变。
+    PlayerFadeVisibility(visible = visible) {
+        Box(Modifier.fillMaxSize()) {
+            Text(
+                text = state.netSpeedCenter,
+                color = Color.White,
+                style = playerTextStyle(PlayerDims.TS_20),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .offset(y = playerDim(PlayerDims.VS_40)),
+            )
+        }
     }
 }
 

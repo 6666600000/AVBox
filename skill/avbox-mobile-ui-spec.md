@@ -1,5 +1,7 @@
 # AVBox 手机版改造 Spec(活规范)
 
+> ⚠️ **feat/md3ex-pure 分支口径(2026-12-26 残留全清第 2 批登记)**:纯 MD3 Expressive 线已删除悬浮胶囊导航(`FloatingNavBar`/`DampedDragAnimation` 胶囊拖拽)、玻璃采样链(`md3glass` 包/`LocalGlassBackdrop`/`LocalSheetBackdrop`/`OverlayBlurSuppression`)、设置 2×2 磁贴与自组导航轨死半;现行形态 = 官方 `NavigationBar` 80 + 宽屏竖轨、恒不透明 tonal 面、设置状态卡 + 分组段落列表。**本文中把 FloatingNavBar/胶囊拖拽/玻璃采样/磁贴写成现状的段落对 md3ex-pure 已废弃**,该线现状以 `docs/md3ex-pure-checklist.md` 为准;本文其余功能/架构规范仍生效。其它分支(feat/md3ex 等)不受此条影响。
+
 > 项目:AVBox(TVBox OSC fork;仓库根目录 = 本文件所在目录的上一级)
 > 配套:**先读 `SKILL.md`**(通用开发规范 + 全库文档索引),再读本文件。
 > **本文件只保留「当前仍然生效」的规范与约束**;已完成的实施过程、历史补丁、排查记录不再入库(原历史归档目录已于提交 `7dfdfc0` 删除,现存过程记录只有 `skill/review/`)。

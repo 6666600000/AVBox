@@ -1,5 +1,11 @@
 package com.github.avbox.osc.ui.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.player.state.ParamsChoice
 import com.github.avbox.osc.player.state.ParamsSheetState
@@ -38,6 +45,7 @@ import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3host.Md3Motion
 
 @Composable
 fun PlayerParamsSheet(
@@ -60,8 +68,7 @@ fun PlayerParamsSheet(
         themeWrapper = { content -> PlayerDarkTheme(content) },
         // S4：横屏大面板靠屏幕右侧，竖屏保持底抽屉。
         rightInLandscape = true,
-        solidContainer = true,
-    ) {
+            ) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -90,9 +97,33 @@ fun PlayerParamsSheet(
                 )
                 Spacer(Modifier.height(playerDim(PlayerDims.VS_30)))
             }
-            when (tab) {
-                ParamsTab.Playback -> PlaybackParams(sheet, decodeChoice, osdVisible, onToggleOsd, onDismiss)
-                ParamsTab.Picture -> sheet.picture?.let { PictureParams(it) }
+            // tab 内容 shared-axis X 切换（动画批 A）：30dp
+            // 定值滑移 spatial 入 default 出 fast、alpha
+            // effects 同档；方向按 tab 序（播放→画面为前向）。
+            val tabSlidePx = with(LocalDensity.current) { 30.dp.roundToPx() }
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val direction = if (targetState == ParamsTab.Picture) 1 else -1
+                    (slideInHorizontally(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                        initialOffsetX = { direction * tabSlidePx },
+                    ) + fadeIn(animationSpec = Md3Motion.defaultEffects()))
+                        .togetherWith(
+                            slideOutHorizontally(
+                                animationSpec = Md3Motion.fastSpatial(),
+                                targetOffsetX = { -direction * tabSlidePx },
+                            ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+                        )
+                },
+                label = "playerParamsTab",
+            ) { currentTab ->
+                when (currentTab) {
+                    ParamsTab.Playback -> PlaybackParams(
+                        sheet, decodeChoice, osdVisible, onToggleOsd, onDismiss,
+                    )
+                    ParamsTab.Picture -> sheet.picture?.let { PictureParams(it) }
+                }
             }
         }
     }

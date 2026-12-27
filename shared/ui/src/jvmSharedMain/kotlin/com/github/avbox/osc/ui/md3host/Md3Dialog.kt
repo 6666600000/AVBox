@@ -125,7 +125,6 @@ fun Md3Dialog(
 
     RegisterOverlay(
         showState = showState,
-        isPopup = false,
         renderInRootScaffold = renderInRootScaffold,
         enableWindowDim = enableWindowDim,
         enableBackHandler = false,
@@ -381,14 +380,19 @@ fun Md3DialogButton(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shape = RoundedCornerShape(cornerRadius)
-    val containerColor = when {
-        !enabled -> colors.disabledColor
-        pressed -> pressedColor
-        else -> colors.color
-    }
+    val containerColor by androidx.compose.animation.animateColorAsState(
+        targetValue = when {
+            !enabled -> colors.disabledColor
+            pressed -> pressedColor
+            else -> colors.color
+        },
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "dialogButtonContainer",
+    )
     val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
     Row(
         modifier = modifier
+            .pressMorph(source, enabled)
             .sizeIn(minWidth = minWidth, minHeight = minHeight)
             .clip(shape)
             .background(containerColor)

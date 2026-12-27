@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import com.github.avbox.osc.ui.platform.PlatformToast
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +46,10 @@ import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.PosterGridSkeleton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.crossfadeTransition
+import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionFastEffectsSpec
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardMenu
@@ -226,16 +232,22 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         // FilterChip 在筛选抽屉内（偏差 D-二级筛选位置）。
         collapseEnabled = false,
         bottomContent = {
-            Text(
-                text = title,
-                style = Md3Theme.textStyles.sectionRefined,
-                color = Md3Theme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            AnimatedContent(
+                targetState = title,
+                transitionSpec = { crossfadeTransition() },
+                label = "partitionTitle",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = Md3Spacing.pageMargin, end = Md3Spacing.pageMargin, top = Md3Spacing.xs),
-            )
+            ) { currentTitle ->
+                Text(
+                    text = currentTitle,
+                    style = Md3Theme.textStyles.sectionRefined,
+                    color = Md3Theme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         navigationIcon = {
             BarActionBox(Md3Icons.Symbol.Back, stringResource(Res.string.common_back)) { onBack() }
@@ -243,23 +255,48 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
         actions = {
             if (mode == PartitionListActivity.MODE_PARTITION) {
                 val selectedCount = vm.sort?.filterSelectCount() ?: 0
-                BarActionBox(
-                    Md3Icons.Symbol.Tune,
-                    stringResource(Res.string.common_filter),
-                    tint = if (selectedCount > 0) {
+                val tuneTint by animateColorAsState(
+                    targetValue = if (selectedCount > 0) {
                         Md3Theme.colorScheme.primary
                     } else {
                         Md3Theme.colorScheme.onSurface
                     },
+                    animationSpec = Md3Motion.defaultEffects(),
+                    label = "partitionTuneTint",
+                )
+                BarActionBox(
+                    Md3Icons.Symbol.Tune,
+                    stringResource(Res.string.common_filter),
+                    tint = tuneTint,
                 ) { filterOpen = true }
             }
         },
     ) { topPad, _ ->
-        when {
-            mode == PartitionListActivity.MODE_SEARCH && searchResult == null ->
+        // 骨架→内容/空/错误对称 Crossfade（搜索解析态与
+        // 分区四态同口径），整页不再硬切。
+        AnimatedContent(
+            targetState = when {
+                mode == PartitionListActivity.MODE_SEARCH &&
+                    searchResult == null -> 0
+                mode == PartitionListActivity.MODE_SEARCH &&
+                    searchResult?.isFailure == true -> 1
+                mode == PartitionListActivity.MODE_SEARCH &&
+                    searchVideos.isNullOrEmpty() -> 2
+                mode == PartitionListActivity.MODE_SEARCH -> 3
+                ui.state == PartitionListViewModel.State.Loading -> 4
+                ui.state == PartitionListViewModel.State.Error -> 5
+                ui.state == PartitionListViewModel.State.Empty -> 6
+                else -> 7
+            },
+            transitionSpec = { crossfadeTransition() },
+            label = "partitionContent",
+            modifier = Modifier.fillMaxSize(),
+        ) { contentState ->
+        when (contentState) {
+            0 ->
                 PosterGridSkeleton(modifier = Modifier.fillMaxSize().padding(top = topPad))
 
-            mode == PartitionListActivity.MODE_SEARCH && searchResult?.isFailure == true -> LoadStateBox(
+            1 -> LoadStateBox(
                 state = LoadState.Error(),
                 emptyText = "",
                 errorText = stringResource(Res.string.common_load_failed_network),
@@ -268,7 +305,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 modifier = Modifier.fillMaxSize(),
             )
 
-            mode == PartitionListActivity.MODE_SEARCH && searchVideos.isNullOrEmpty() -> LoadStateBox(
+            2 -> LoadStateBox(
                 state = LoadState.Empty,
                 emptyText = stringResource(Res.string.common_empty_content),
                 errorText = "",
@@ -276,7 +313,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 modifier = Modifier.fillMaxSize(),
             )
 
-            mode == PartitionListActivity.MODE_SEARCH -> ProvideTmdbPosterLookup(vm) {
+            3 -> ProvideTmdbPosterLookup(vm) {
                 VideoGrid(
                     videos = searchVideos.orEmpty(),
                     onCardClick = { video -> context.openVodCardOrDetail(video) },
@@ -289,10 +326,10 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 )
             }
 
-            ui.state == PartitionListViewModel.State.Loading ->
+            4 ->
                 PosterGridSkeleton(modifier = Modifier.fillMaxSize().padding(top = topPad))
 
-            ui.state == PartitionListViewModel.State.Error -> LoadStateBox(
+            5 -> LoadStateBox(
                 state = LoadState.Error(),
                 emptyText = "",
                 errorText = stringResource(Res.string.common_load_failed_network),
@@ -301,7 +338,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 modifier = Modifier.fillMaxSize(),
             )
 
-            ui.state == PartitionListViewModel.State.Empty -> LoadStateBox(
+            6 -> LoadStateBox(
                 state = LoadState.Empty,
                 emptyText = stringResource(Res.string.common_empty_content),
                 errorText = "",
@@ -332,6 +369,7 @@ private fun PartitionListScreen(mode: String, videosJson: String?, onBack: () ->
                 }
             }
         }
+        }
     }
 
     val menuContext = LocalContext.current
@@ -359,7 +397,7 @@ private fun BarActionBox(
 ) {
     // 全站玻璃顶栏钮统一入口（官方 TonalIconButton 一体
     // 44dp、面色 surfaceContainerHigh），不再 IconButton
-    // 40dp + tonalTopBarSurface 自组拼装。
+    // 40dp + tonalBar 自组拼装。
     TopBarActionBox(
         icon = icon,
         contentDescription = contentDescription,
@@ -401,6 +439,11 @@ private fun VideoGrid(
                 video = video,
                 onClick = { onCardClick(video) },
                 onLongClick = { onCardLongClick(video) },
+                modifier = Modifier.animateItem(
+                    fadeInSpec = motionEffectsSpec(),
+                    placementSpec = null,
+                    fadeOutSpec = motionFastEffectsSpec(),
+                ),
                 style = VodCardStyle.Stacked,
             )
         }

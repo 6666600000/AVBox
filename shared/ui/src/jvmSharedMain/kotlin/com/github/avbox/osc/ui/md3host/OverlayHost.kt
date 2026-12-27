@@ -44,14 +44,10 @@ import androidx.compose.ui.zIndex
 
 
 /**
- * Scaffold 宿主弹窗注册表（对位 miuix Md3PopupHost 的
- * dialogStates/popupStates 两栈）：Md3BottomSheet/
- * Md3Dialog/DialogLayout 注册 dialog 栈，Md3MenuPopup 菜单/
- * PopupLayout/Md3DropdownPreference 注册 popup 栈，宿主
- * 先渲染 dialog 栈、后渲染 popup 栈——菜单恒在抽屉/对话框
- * 之上（抽屉内菜单、嵌套菜单同理），同栈按注册序叠放。
- * 全部同窗渲染（非独立 Dialog/Popup 窗口），避免菜单被
- * 抽屉窗口 scrim 盖住的层序问题；material3
+ * Scaffold 宿主弹窗注册表：Md3BottomSheet/
+ * Md3Dialog/DialogLayout 注册 dialog 栈，按注册序叠放。
+ * 菜单全走官方 Expressive 分组菜单独立 Popup，不经
+ * 本宿主。material3
  * ModalBottomSheet/AlertDialog/DropdownMenu 的语义
  * （scrim、外点/返回关闭、拖拽、IME 避让、退场动画后回调）
  * 在各组件内承接。
@@ -64,7 +60,6 @@ import androidx.compose.ui.zIndex
 @Stable
 internal class OverlayHostState {
     val dialogEntries: SnapshotStateList<OverlayEntry> = mutableStateListOf()
-    val popupEntries: SnapshotStateList<OverlayEntry> = mutableStateListOf()
 }
 
 @Stable
@@ -115,7 +110,6 @@ internal fun isLargeScreen(): Boolean {
 @Composable
 internal fun RegisterOverlay(
     showState: MutableState<Boolean>,
-    isPopup: Boolean,
     renderInRootScaffold: Boolean,
     enableWindowDim: Boolean,
     enableBackHandler: Boolean,
@@ -134,7 +128,6 @@ internal fun RegisterOverlay(
     if (host == null) {
         InlineOverlay(
             showState = showState,
-            isPopup = isPopup,
             enableWindowDim = enableWindowDim,
             enableBackHandler = enableBackHandler,
             enterTransition = enterTransition,
@@ -146,7 +139,7 @@ internal fun RegisterOverlay(
         )
         return
     }
-    val entries = if (isPopup) host.popupEntries else host.dialogEntries
+    val entries = host.dialogEntries
     val entry = remember(showState) {
         OverlayEntry(showStateHolder = showState, zIndex = nextOverlayZIndex++)
     }
@@ -186,7 +179,6 @@ internal fun RegisterOverlay(
 @Composable
 private fun InlineOverlay(
     showState: MutableState<Boolean>,
-    isPopup: Boolean,
     enableWindowDim: Boolean,
     enableBackHandler: Boolean,
     enterTransition: EnterTransition?,
@@ -214,13 +206,12 @@ private fun InlineOverlay(
     Box(modifier = Modifier.fillMaxSize()) {
         OverlayEntryContent(
             entry = entry,
-            isPopup = isPopup,
             onRemove = {},
         )
     }
 }
 
-/** 宿主渲染：dialog 栈在下、popup 栈在上（菜单恒最上）。 */
+/** 宿主渲染：dialog 栈按注册序叠放。 */
 @Composable
 internal fun Md3PopupHost(host: OverlayHostState) {
     val largeScreen = isLargeScreen()
@@ -229,25 +220,14 @@ internal fun Md3PopupHost(host: OverlayHostState) {
             key(entry) {
                 OverlayEntryContent(
                     entry = entry,
-                    isPopup = false,
                     largeScreen = largeScreen,
                     onRemove = { host.dialogEntries.remove(entry) },
                 )
             }
         }
-        for (entry in host.popupEntries) {
-            key(entry) {
-                OverlayEntryContent(
-                    entry = entry,
-                    isPopup = true,
-                    largeScreen = largeScreen,
-                    onRemove = { host.popupEntries.remove(entry) },
-                )
-            }
-        }
     }
-    LaunchedEffect(host.dialogEntries.size, host.popupEntries.size) {
-        if (host.dialogEntries.isEmpty() && host.popupEntries.isEmpty()) {
+    LaunchedEffect(host.dialogEntries.size) {
+        if (host.dialogEntries.isEmpty()) {
             nextOverlayZIndex = 1f
         }
     }
@@ -256,7 +236,6 @@ internal fun Md3PopupHost(host: OverlayHostState) {
 @Composable
 private fun OverlayEntryContent(
     entry: OverlayEntry,
-    isPopup: Boolean,
     largeScreen: Boolean = false,
     onRemove: () -> Unit,
 ) {
@@ -293,25 +272,10 @@ private fun OverlayEntryContent(
         }
     }
 
-    // popup 栈返回键：关本层（Md3DropdownPreference 口径）；
-    // AnchoredMenu 传 enableBackHandler=false 自行处理
-    // onDismissRequest，dialog 栈返回由面板组件自行承接
-    // （不可关闭档的回调语义在宿主状态机，不在此吞）。
-    if (isPopup) {
-        Md3BackHandler(
-            enabled = entry.enableBackHandler &&
-                (visibleState.currentState || visibleState.targetState),
-        ) {
-            entry.showState.value = false
-        }
-    }
-
     // 全规范批 4：入/退场与 dim 同步走 Expressive
     // spatial/effects；对话框居中缩放 0.92（非旧 0.8），
-    // 底抽屉/侧面板滑移走 defaultSpatial，菜单淡入走 effects。
-    val defaultEnter = if (isPopup) {
-        fadeIn(animationSpec = Md3Motion.defaultEffects())
-    } else if (largeScreen) {
+    // 底抽屉/侧面板滑移走 defaultSpatial。
+    val defaultEnter = if (largeScreen) {
         fadeIn(animationSpec = Md3Motion.defaultEffects()) +
             scaleIn(initialScale = 0.92f, animationSpec = Md3Motion.defaultSpatial())
     } else {
@@ -320,9 +284,7 @@ private fun OverlayEntryContent(
             animationSpec = Md3Motion.defaultSpatial(),
         )
     }
-    val defaultExit = if (isPopup) {
-        fadeOut(animationSpec = Md3Motion.fastEffects())
-    } else if (largeScreen) {
+    val defaultExit = if (largeScreen) {
         fadeOut(animationSpec = Md3Motion.fastEffects()) +
             scaleOut(targetScale = 0.92f, animationSpec = Md3Motion.fastSpatial())
     } else {

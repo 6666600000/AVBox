@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.osc.ui.components.SearchField
+import com.github.avbox.osc.ui.components.crossfadeTransition
 import com.github.avbox.osc.ui.components.SearchSettingsSheet
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.rememberVodCardMenuState
@@ -240,9 +242,24 @@ fun SearchScreen(
         val showIdle = searchExpanded || cancelledToIdle ||
             (results.isEmpty() && !running)
         Box(modifier = Modifier.weight(1f)) {
-            if (showNoSite) {
-                SearchEmptyBox(text = stringResource(Res.string.search_no_site))
-            } else if (showIdle) {
+            // 空闲↔结果↔无站点对称 Crossfade（入
+            // defaultEffects / 出 fastEffects）：提交/取消
+            // 主体不再硬切，单副本语义不变。
+            AnimatedContent(
+                targetState = when {
+                    showNoSite -> 0
+                    showIdle -> 1
+                    else -> 2
+                },
+                transitionSpec = { crossfadeTransition() },
+                label = "searchBody",
+                modifier = Modifier.fillMaxSize(),
+            ) { bodyState ->
+            when (bodyState) {
+            0 -> SearchEmptyBox(
+                text = stringResource(Res.string.search_no_site),
+            )
+            1 -> {
                 SearchIdleContent(
                     history = history,
                     hotSearch = hotSearch,
@@ -267,7 +284,8 @@ fun SearchScreen(
                     onClearHistory = { vm.clearSearchHistory() },
                     onRemoveHistory = { word -> vm.removeSearchHistory(word) },
                 )
-            } else {
+            }
+            else -> {
                 // isRefreshing 恒 false：官方 PullToRefresh 在
                 // Refreshing 态 onPreScroll 全量消费滚动（rc06
                 // PullToRefresh.kt），绑 running 会让多站搜索
@@ -337,6 +355,8 @@ fun SearchScreen(
                         )
                     }
                 }
+            }
+            }
             }
         }
     }

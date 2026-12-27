@@ -1,6 +1,8 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,6 +21,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +51,7 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.components.motionSpatialSpec
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3.toImageVector
 import kotlinx.coroutines.launch
 
@@ -90,10 +94,17 @@ fun SegmentedGroupRow(
     selected: Boolean = false,
     enabled: Boolean = true,
     dimmed: Boolean = false,
+    // 选中色过渡（动画批 A，直播频道/EPG 行 opt-in）：
+    // 默认关，记录/收藏/追更行行为不变。
+    animateSelectionColor: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val colors = if (animateSelectionColor) {
+        animatedSegmentedColors(selected = selected, dimmed = dimmed)
+    } else {
+        staticSegmentedColors(selected = selected, dimmed = dimmed)
+    }
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
@@ -103,22 +114,7 @@ fun SegmentedGroupRow(
         trailingContent = trailing,
         supportingContent = supporting,
         onLongClick = onLongClick,
-        colors = when {
-            selected -> ListItemDefaults.segmentedColors(
-                containerColor = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
-                leadingContentColor = scheme.onPrimaryContainer,
-                trailingContentColor = scheme.onPrimaryContainer,
-                supportingContentColor = scheme.onPrimaryContainer,
-            )
-            dimmed -> ListItemDefaults.segmentedColors(
-                contentColor = scheme.onSurface.copy(alpha = 0.45f),
-                leadingContentColor = scheme.onSurfaceVariant.copy(alpha = 0.45f),
-                trailingContentColor = scheme.onSurfaceVariant.copy(alpha = 0.45f),
-                supportingContentColor = scheme.onSurfaceVariant.copy(alpha = 0.45f),
-            )
-            else -> ListItemDefaults.segmentedColors()
-        },
+        colors = colors,
     ) {
         Text(
             text = headline,
@@ -131,6 +127,96 @@ fun SegmentedGroupRow(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun staticSegmentedColors(selected: Boolean, dimmed: Boolean): ListItemColors {
+    val scheme = MaterialTheme.colorScheme
+    return when {
+        selected -> ListItemDefaults.segmentedColors(
+            containerColor = scheme.primaryContainer,
+            contentColor = scheme.onPrimaryContainer,
+            leadingContentColor = scheme.onPrimaryContainer,
+            trailingContentColor = scheme.onPrimaryContainer,
+            supportingContentColor = scheme.onPrimaryContainer,
+        )
+        dimmed -> ListItemDefaults.segmentedColors(
+            contentColor = scheme.onSurface.copy(alpha = 0.45f),
+            leadingContentColor = scheme.onSurfaceVariant.copy(alpha = 0.45f),
+            trailingContentColor = scheme.onSurfaceVariant.copy(alpha = 0.45f),
+            supportingContentColor = scheme.onSurfaceVariant.copy(alpha = 0.45f),
+        )
+        else -> ListItemDefaults.segmentedColors()
+    }
+}
+
+/**
+ * 选中/未选中/弱化三态颜色过渡：颜色走 effects 档，
+ * 进入选中 defaultEffects、退出选中 fastEffects。
+ * 未选中/弱化容器色读官方 segmentedColors() 默认值
+ * （ListItemColors 公开属性），不手抄 token 猜默认值；
+ * 其余状态色（disabled/selected/dragged）经 copy 原样
+ * 保留官方默认。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun animatedSegmentedColors(selected: Boolean, dimmed: Boolean): ListItemColors {
+    val scheme = MaterialTheme.colorScheme
+    val base = ListItemDefaults.segmentedColors()
+    val spec = if (selected) {
+        Md3Motion.defaultEffects<Color>()
+    } else {
+        Md3Motion.fastEffects<Color>()
+    }
+    val container by animateColorAsState(
+        targetValue = if (selected) scheme.primaryContainer else base.containerColor,
+        animationSpec = spec,
+        label = "segmentedRowContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = when {
+            selected -> scheme.onPrimaryContainer
+            dimmed -> scheme.onSurface.copy(alpha = 0.45f)
+            else -> base.contentColor
+        },
+        animationSpec = spec,
+        label = "segmentedRowContent",
+    )
+    val leading by animateColorAsState(
+        targetValue = when {
+            selected -> scheme.onPrimaryContainer
+            dimmed -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
+            else -> base.leadingContentColor
+        },
+        animationSpec = spec,
+        label = "segmentedRowLeading",
+    )
+    val trailing by animateColorAsState(
+        targetValue = when {
+            selected -> scheme.onPrimaryContainer
+            dimmed -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
+            else -> base.trailingContentColor
+        },
+        animationSpec = spec,
+        label = "segmentedRowTrailing",
+    )
+    val supporting by animateColorAsState(
+        targetValue = when {
+            selected -> scheme.onPrimaryContainer
+            dimmed -> scheme.onSurfaceVariant.copy(alpha = 0.45f)
+            else -> base.supportingContentColor
+        },
+        animationSpec = spec,
+        label = "segmentedRowSupporting",
+    )
+    return base.copy(
+        containerColor = container,
+        contentColor = content,
+        leadingContentColor = leading,
+        trailingContentColor = trailing,
+        supportingContentColor = supporting,
+    )
 }
 
 /** 图标容器 42dp（设计稿 ric）：三色 container 轮换。 */
@@ -203,12 +289,24 @@ fun ConnectedSegmentGroup(
         options.forEachIndexed { index, option ->
             customItem(
                 buttonGroupContent = {
+                    // 等宽连接组选中变宽 flex 1.35（设计稿
+                    // bgroup）：weight 走 defaultSpatial 弹簧，
+                    // 其余段等比收窄，总宽不变。
+                    val flex by animateFloatAsState(
+                        targetValue = if (selectedIndex == index) {
+                            1.35f
+                        } else {
+                            1f
+                        },
+                        animationSpec = Md3Motion.defaultSpatial(),
+                        label = "connectedFlex",
+                    )
                     ToggleButton(
                         checked = selectedIndex == index,
                         onCheckedChange = { checked ->
                             if (checked) onSelect(index)
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(flex),
                         shapes = connectedShapes(index, options.size),
                         icon = option.icon?.let { symbol ->
                             {
@@ -268,7 +366,12 @@ private fun ScrollableConnectedSegmentGroup(
             if (firstScroll) {
                 scrollState.scrollTo(dest)
             } else {
-                scope.launch { scrollState.animateScrollTo(dest) }
+                scope.launch {
+                        scrollState.animateScrollTo(
+                            dest,
+                            animationSpec = Md3Motion.defaultSpatial(),
+                        )
+                    }
             }
         }
         firstScroll = false

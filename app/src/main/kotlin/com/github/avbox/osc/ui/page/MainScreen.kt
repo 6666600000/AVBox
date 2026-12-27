@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -63,8 +64,6 @@ import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalNavRailChrome
 import com.github.avbox.osc.ui.components.NavRailChrome
 import com.github.avbox.osc.ui.components.LocalSheetHost
-import com.github.avbox.osc.ui.components.LocalOverlayBlurSuppression
-import com.github.avbox.osc.ui.components.OverlayBlurSuppressionState
 import com.github.avbox.osc.ui.components.SheetHost
 import com.github.avbox.osc.ui.components.SheetHostState
 import com.github.avbox.osc.ui.currentWindowWidthClass
@@ -288,7 +287,6 @@ private fun MainContent(bootErrorMsg: String?) {
     }
 
     val sheetHost = remember { SheetHostState() }
-    val overlayBlurSuppression = remember { OverlayBlurSuppressionState() }
     val navAnimationEnabled = !uiSettings.navAnimationDisabled
 
     val selectTab: (Int) -> Unit = { index ->
@@ -378,18 +376,18 @@ private fun MainContent(bootErrorMsg: String?) {
             centerObstructionStart = { Dp.Unspecified },
         ),
         LocalSheetHost provides sheetHost,
-        LocalOverlayBlurSuppression provides overlayBlurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            // 流畅度代码批 3：全屏背景只留每页 Box 一层
+            // （遮挡剔除保留）；Scaffold 透明（窗体背景
+            // 本就是 surface 色）、外层 Box 不再叠填充。
             Scaffold(
-                    containerColor = Md3Theme.colorScheme.surface,
+                    containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {},
                 ) { innerPadding ->
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(surfaceColor),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         HorizontalPager(
                             state = pagerState,

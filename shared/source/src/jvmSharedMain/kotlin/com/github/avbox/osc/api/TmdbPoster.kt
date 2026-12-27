@@ -74,6 +74,22 @@ object TmdbPoster {
             size > MAX_MEMORY_ENTRIES
     }
 
+    // 流畅度代码批 1：Gson 解码结果缓存（key -> raw to 解码值，
+    // raw 变化自动失效）。组合期查海报不再每卡重解析 hits JSON。
+    private val decodedHits =
+        object : LinkedHashMap<String, Pair<String, List<TmdbSearchHit>>>(64, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, Pair<String, List<TmdbSearchHit>>>?,
+            ): Boolean = size > MAX_MEMORY_ENTRIES
+        }
+
+    private val decodedAlias =
+        object : LinkedHashMap<String, Pair<String, TmdbSearchHit?>>(64, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, Pair<String, TmdbSearchHit?>>?,
+            ): Boolean = size > MAX_MEMORY_ENTRIES
+        }
+
     private val inflight = HashMap<String, Deferred<String?>>()
 
     private val semaphore: Semaphore by lazy { Semaphore(MAX_CONCURRENT_REQUESTS) }
@@ -82,6 +98,8 @@ object TmdbPoster {
 
     fun notifyConfigChanged() {
         synchronized(memory) { memory.clear() }
+        synchronized(decodedHits) { decodedHits.clear() }
+        synchronized(decodedAlias) { decodedAlias.clear() }
         try {
             for (key in KV.keys(CACHE_KEY_PREFIX)) KV.delete(key)
         } catch (e: Exception) {
@@ -122,6 +140,7 @@ object TmdbPoster {
     fun clearManualMatch(name: String?) {
         val key = manualKey(name) ?: return
         synchronized(memory) { memory.remove(key) }
+        synchronized(decodedAlias) { decodedAlias.remove(key) }
         try {
             KV.delete(key)
         } catch (e: Exception) {
@@ -164,7 +183,16 @@ object TmdbPoster {
     private fun manualHit(name: String?): TmdbSearchHit? {
         val key = manualKey(name) ?: return null
         val raw = readCached(key) ?: return null
-        return decodeAliasHitValue(raw)?.takeIf { it.id > 0 }
+        return decodeAliasCached(key, raw)?.takeIf { it.id > 0 }
+    }
+
+    private fun decodeAliasCached(key: String, raw: String): TmdbSearchHit? {
+        synchronized(decodedAlias) {
+            decodedAlias[key]?.let { (cachedRaw, hit) -> if (cachedRaw == raw) return hit }
+        }
+        val hit = decodeAliasHitValue(raw)
+        synchronized(decodedAlias) { decodedAlias[key] = raw to hit }
+        return hit
     }
 
     fun cachedPoster(name: String?, year: Int, altName: String? = null): String? {
@@ -491,7 +519,7 @@ object TmdbPoster {
     private fun cachedAliasHit(name: String?): TmdbSearchHit? {
         val key = aliasHitKey(name) ?: return null
         val raw = readCached(key) ?: return null
-        val hit = decodeAliasHitValue(raw) ?: return null
+        val hit = decodeAliasCached(key, raw) ?: return null
         if (TmdbApi.parseSeasonHint(name) != null && hit.mediaType != TmdbApi.MEDIA_TV) return null
         return hit
     }
@@ -577,7 +605,17 @@ object TmdbPoster {
     private fun cachedHits(name: String?): List<TmdbSearchHit>? {
         val key = hitsKey(name) ?: return emptyList()
         val raw = readCached(key) ?: return null
-        return decodeHitsValue(raw, System.currentTimeMillis())
+        // 负缓存带过期时间，不进解码缓存（到期须重新判定）。
+        if (!raw.startsWith(NEGATIVE_MARK)) {
+            synchronized(decodedHits) {
+                decodedHits[key]?.let { (cachedRaw, hits) -> if (cachedRaw == raw) return hits }
+            }
+        }
+        val hits = decodeHitsValue(raw, System.currentTimeMillis())
+        if (hits != null && !raw.startsWith(NEGATIVE_MARK)) {
+            synchronized(decodedHits) { decodedHits[key] = raw to hits }
+        }
+        return hits
     }
 
     private suspend fun ensureHits(name: String?): List<TmdbSearchHit>? {

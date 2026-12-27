@@ -7,13 +7,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 
 /**
- * 弹窗布局工具垫片：签名对位 miuix `PopupUtils`
- * DialogLayout/PopupLayout/Md3PopupHost，注册到 Scaffold
- * overlay 注册表渲染（dialog 栈在下、popup 栈在上）。
- * 存量宿主用法：右侧面板走 DialogLayout（与底抽屉同层
- * 同序，嵌套菜单仍在其上）、菜单走 PopupLayout
- * （enableWindowDim=false 时垫不可见消费层挡外点穿透，
- * enableBackHandler=false 时返回由菜单层自行承接）。
+ * 弹窗布局工具：DialogLayout/Md3PopupHost，注册到
+ * Scaffold overlay 注册表渲染。右侧面板走 DialogLayout
+ * （与底抽屉同层同序）；菜单全走官方分组菜单独立
+ * Popup，不经本宿主。
  */
 class PopupUtils {
 
@@ -40,7 +37,6 @@ class PopupUtils {
             }
             RegisterOverlay(
                 showState = visible,
-                isPopup = false,
                 renderInRootScaffold = renderInRootScaffold,
                 enableWindowDim = enableWindowDim,
                 enableBackHandler = false,
@@ -49,38 +45,6 @@ class PopupUtils {
                 dimColor = null,
                 dimAlpha = dimAlpha,
                 onDismissFinished = onDismissFinished,
-                content = content,
-            )
-        }
-
-        @Composable
-        fun PopupLayout(
-            visible: MutableState<Boolean>,
-            enterTransition: EnterTransition? = null,
-            exitTransition: ExitTransition? = null,
-            enableWindowDim: Boolean = true,
-            enableBackHandler: Boolean = true,
-            dimEnterTransition: EnterTransition? = null,
-            dimExitTransition: ExitTransition? = null,
-            renderInRootScaffold: Boolean = true,
-            content: (@Composable () -> Unit)? = null,
-        ) {
-            if (content == null) {
-                val visibleState = visible
-                if (visibleState.value) visibleState.value = false
-                return
-            }
-            RegisterOverlay(
-                showState = visible,
-                isPopup = true,
-                renderInRootScaffold = renderInRootScaffold,
-                enableWindowDim = enableWindowDim,
-                enableBackHandler = enableBackHandler,
-                enterTransition = enterTransition,
-                exitTransition = exitTransition,
-                dimColor = null,
-                dimAlpha = null,
-                onDismissFinished = null,
                 content = content,
             )
         }

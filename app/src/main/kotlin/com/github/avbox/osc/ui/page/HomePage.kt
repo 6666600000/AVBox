@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui.page
 
 import com.github.avbox.osc.ui.platform.PlatformToast
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,7 +70,10 @@ import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.commonSitePrefix
 import com.github.avbox.osc.ui.displaySiteName
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
-import com.github.avbox.osc.ui.components.AnchoredMenu
+import com.github.avbox.osc.ui.md3host.OfficialMenuActionItem
+import com.github.avbox.osc.ui.md3host.OfficialMenuGroup
+import com.github.avbox.osc.ui.md3host.OfficialMenuPopup
+import com.github.avbox.osc.ui.md3host.OfficialSelectableMenuItem
 import com.github.avbox.osc.ui.components.HeroSpotlight
 import com.github.avbox.osc.ui.components.heroSpotlightHeight
 import com.github.avbox.osc.ui.components.LoadState
@@ -86,7 +91,10 @@ import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodPoster
+import com.github.avbox.osc.ui.components.crossfadeTransition
 import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionFastEffectsSpec
+import com.github.avbox.osc.ui.components.motionFastSpatialSpec
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.ConnectedSegmentGroup
 import com.github.avbox.osc.ui.ConnectedSegmentOption
@@ -102,10 +110,6 @@ import com.github.avbox.osc.ui.components.OfficialPullToRefresh
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Button
-import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuDivider
-import com.github.avbox.osc.ui.md3host.Md3MenuItem
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.TextButton
@@ -122,6 +126,7 @@ import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3.Md3Spacing
+import com.github.avbox.osc.ui.md3.LocalWavyAnimationEnabled
 import com.github.avbox.osc.ui.md3.WavyProgressIndicator
 
 
@@ -132,7 +137,6 @@ fun HomePage(
 ) {
     val navStart = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
     val navBottom = contentPadding.calculateBottomPadding()
-    val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val context = LocalContext.current
     val currentSource by vm.currentSource.collectAsStateWithLifecycle()
     val sources by vm.sources.collectAsStateWithLifecycle()
@@ -168,6 +172,12 @@ fun HomePage(
 
     val listState = rememberLazyListState()
 
+    // 流畅度代码批 4：海报墙 chunked 在组合期 remember，
+    // 不在 LazyColumn DSL 内每次重跑新建子列表。
+    val wallRows = remember(selectedPartition?.videos, wallColumns) {
+        selectedPartition?.videos?.chunked(wallColumns).orEmpty()
+    }
+
     // 分类海报墙分页预取：与分区页同口径（接近底部提前
     // 续载，尾项触发兜底）；推荐段分区行续载不变。
     LaunchedEffect(selectedCategoryId, selectedPartition?.videos?.size) {
@@ -201,7 +211,6 @@ fun HomePage(
     var showConfigMenu by remember { mutableStateOf(false) }
     val subscribes by vm.subscribeItems.collectAsStateWithLifecycle()
     val activeSubscribeIndex by vm.activeSubscribeIndex.collectAsStateWithLifecycle()
-    val surfaceColor = Md3Theme.colorScheme.surface
 
         // 首页头（纯规范版批 2 屏 05）：官方 SearchBar 56
         // 全宽，尾部站点+配置双钮（设计稿 swap_horiz+头像，
@@ -209,10 +218,11 @@ fun HomePage(
         // 偏差 D-首页尾钮登记）。
         // 「首页和搜索」入口已删（2026-12-24）：精准/站点选择
         // 迁搜索页，海报样式分段删除、首页固定沉浸。
+        // 流畅度代码批 3：全屏背景只留每页 Box 一层
+        // （MainScreen），此处不再叠 surface 填充。
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(surfaceColor)
                 .padding(start = navStart),
         ) {
             HomeHeader(
@@ -228,21 +238,22 @@ fun HomePage(
                     showConfigMenu = true
                 },
                 configMenu = {
-                    // 配置小弹窗（屏 23，批 5 单面化）：锚定
-                    // swap_horiz、dns 前导、当前
-                    // secondaryContainer 底 + 尾勾、分隔线
-                    // 后配置管理项，单面 surfaceContainer。
-                    AnchoredMenu(
+                    // 配置小弹窗（屏 23）：官方 Expressive
+                    // 分组菜单，配置组 + 配置管理组，
+                    // dns 前导、当前 secondaryContainer
+                    // 底 + 尾勾。
+                    OfficialMenuPopup(
                         expanded = showConfigMenu,
                         onDismissRequest = { showConfigMenu = false },
-                        sizing = Md3MenuSizing(),
-                        horizontalAlignment = Alignment.End,
                     ) {
-                        Column(modifier = Modifier.widthIn(max = 260.dp)) {
+                        OfficialMenuGroup(index = 0, count = 2) {
                             if (subscribes.isEmpty()) {
-                                Md3MenuItem(
-                                    text = stringResource(Res.string.config_empty_subscribe),
-                                    selected = false,
+                                OfficialMenuActionItem(
+                                    text = stringResource(
+                                        Res.string.config_empty_subscribe,
+                                    ),
+                                    index = 0,
+                                    count = 1,
                                     onClick = { showConfigMenu = false },
                                 )
                             }
@@ -252,26 +263,29 @@ fun HomePage(
                                 // 省略，不再主副重复同一 URL。
                                 val unnamed = item.name.isEmpty() ||
                                     item.name == item.url
-                                Md3MenuItem(
+                                OfficialSelectableMenuItem(
                                     text = if (unnamed) {
                                         configHostLabel(item.url)
                                     } else {
                                         item.name
                                     },
                                     summary = item.url,
-                                    icon = Md3Icons.Symbol.Wlan.toImageVector(),
-                                    selected = index == activeSubscribeIndex,
+                                    icon = Md3Icons.Symbol.Wlan
+                                        .toImageVector(),
+                                    selected =
+                                        index == activeSubscribeIndex,
                                     trailingCheck = true,
-                                    position = Md3MenuDefaults.itemPosition(
-                                        index,
-                                        subscribes.size + 1,
-                                    ),
+                                    index = index,
+                                    count = subscribes.size,
                                     onClick = {
                                         showConfigMenu = false
                                         when {
                                             vm.isSubscribeDisabled(item) ->
                                                 PlatformToast.show(
-                                                    context.getString(R.string.toast_source_auto_disabled),
+                                                    context.getString(
+                                                        R.string
+                                                            .toast_source_auto_disabled,
+                                                    ),
                                                     true,
                                                 )
                                             index != activeSubscribeIndex ->
@@ -280,16 +294,17 @@ fun HomePage(
                                     },
                                 )
                             }
-                            Md3MenuDivider()
-                            Md3MenuItem(
-                                text = stringResource(Res.string.settings_config_manage),
-                                icon = Md3Icons.Symbol.Settings.toImageVector(),
-                                showArrow = true,
-                                selected = false,
-                                position = Md3MenuDefaults.itemPosition(
-                                    subscribes.size,
-                                    subscribes.size + 1,
+                        }
+                        OfficialMenuGroup(index = 1, count = 2) {
+                            OfficialMenuActionItem(
+                                text = stringResource(
+                                    Res.string.settings_config_manage,
                                 ),
+                                icon = Md3Icons.Symbol.Settings
+                                    .toImageVector(),
+                                showArrow = true,
+                                index = 0,
+                                count = 1,
                                 onClick = {
                                     showConfigMenu = false
                                     ConfigManageActivity.start(context)
@@ -301,14 +316,26 @@ fun HomePage(
             )
             Box(modifier = Modifier.weight(1f)) {
             val topPad = 0.dp
-            when {
+            // 骨架→内容/空源对称 Crossfade（入 defaultEffects
+            // / 出 fastEffects），整页不再硬切。
+            AnimatedContent(
+                targetState = when {
+                    pageLoading -> 0
+                    sources.isEmpty() -> 1
+                    else -> 2
+                },
+                transitionSpec = { crossfadeTransition() },
+                label = "homeContent",
+                modifier = Modifier.fillMaxSize(),
+            ) { pageState ->
+            when (pageState) {
                 // ⑪ 整页骨架与真页同构：hero 单块同槽 +
                 // caption 条 + 分类/分区占位，不再 3 列网格跳位。
-                pageLoading -> HomePageSkeleton(
-                    heroHeight = heroSpotlightHeight(screenHeightDp),
+                0 -> HomePageSkeleton(
+                    heroHeight = heroSpotlightHeight(),
                     modifier = Modifier.fillMaxSize().padding(top = topPad),
                 )
-                sources.isEmpty() -> LoadStateBox(
+                1 -> LoadStateBox(
                     state = LoadState.Empty,
                     emptyText = stringResource(Res.string.home_no_source),
                     errorText = "",
@@ -333,8 +360,9 @@ fun HomePage(
                 ) {
                 LazyColumn(
                     state = listState,
-                    // 关系统 overscroll 拉伸，顶端下拉只走浮层指示刷新。
-                    overscrollEffect = null,
+                    // 官方拉伸 overscroll（默认）：顶端下拉由
+                    // PullToRefresh 祖先 nestedScroll 承担刷新，
+                    // 底端到边系统拉伸，全站统一。
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 0.dp,
@@ -343,16 +371,26 @@ fun HomePage(
                     ),
                 ) {
                     item(key = "hero") {
-                        when {
-                            rec.state == HomePartitionState.Ready && rec.videos.isNotEmpty() -> {
+                        // Hero 骨架→内容/错误对称 Crossfade，
+                        // 同槽同高不跳位。
+                        AnimatedContent(
+                            targetState = when {
+                                rec.state == HomePartitionState.Ready &&
+                                    rec.videos.isNotEmpty() -> 0
+                                rec.state == HomePartitionState.Loading -> 1
+                                rec.state == HomePartitionState.Error -> 2
+                                else -> 3
+                            },
+                            transitionSpec = { crossfadeTransition() },
+                            label = "homeHero",
+                        ) { heroState ->
+                        when (heroState) {
+                            0 -> {
                                 ProvideTmdbPosterLookup(vm) {
                                     HeroSpotlight(
                                         videos = rec.videos.take(HomeViewModel.HERO_VIDEO_COUNT),
-                                        backdropColor = surfaceColor,
-                                        onBackdropSeed = {},
-                                        onPosterPic = {},
                                         onCardClick = { video -> handleCardClick(vm, video, context) },
-                                        cardHeight = heroSpotlightHeight(screenHeightDp),
+                                        cardHeight = heroSpotlightHeight(),
                                         modifier = Modifier.padding(
                                             start = Md3Spacing.pageMargin,
                                             end = Md3Spacing.pageMargin,
@@ -361,21 +399,21 @@ fun HomePage(
                                     )
                                 }
                             }
-                            rec.state == HomePartitionState.Loading -> {
+                            1 -> {
                                 // ⑪ hero 骨架单块圆角 28 同槽 +
                                 // caption 条（原横滑大卡与真页不同构）。
                                 HeroSkeleton(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(heroSpotlightHeight(screenHeightDp))
+                                        .height(heroSpotlightHeight())
                                         .padding(start = Md3Spacing.pageMargin, end = Md3Spacing.pageMargin, top = Md3Spacing.md),
                                 )
                             }
-                            rec.state == HomePartitionState.Error -> {
+                            2 -> {
                                 Box(
                                     modifier = Modifier
                                         .fillParentMaxWidth()
-                                        .height(heroSpotlightHeight(screenHeightDp))
+                                        .height(heroSpotlightHeight())
                                         .padding(start = 16.dp, end = 16.dp, top = 12.dp)
                                         .clip(Md3Theme.shapes.extraLarge)
                                         .background(Md3Theme.colorScheme.surfaceContainer),
@@ -395,12 +433,21 @@ fun HomePage(
                                 Spacer(modifier = Modifier.height(topPad + 12.dp))
                             }
                         }
+                        }
                     }
                     // 继续观看行（偏差第 6 条）：只在「推荐」段
                     // 显示；切其他分类收起、连接组上移贴 Hero
                     // （官方 spatial spring 展开/收起 + effects
                     // 淡入淡出）；无记录整行含标题隐藏。
                     item(key = "continue") {
+                        // 流畅度代码批 2：首页竖滚期间继续观看
+                        // wavy 静态（与 MainScreen 横滑门控取与），
+                        // 停稳恢复相位动画，形态同 token 不跳。
+                        val pagerWavyEnabled = LocalWavyAnimationEnabled.current
+                        CompositionLocalProvider(
+                            LocalWavyAnimationEnabled provides
+                                (pagerWavyEnabled && !listState.isScrollInProgress),
+                        ) {
                         androidx.compose.animation.AnimatedVisibility(
                             visible = selectedCategoryId == null &&
                                 continueWatching.isNotEmpty(),
@@ -408,8 +455,8 @@ fun HomePage(
                                 animationSpec = motionSpatialSpec(),
                             ) + fadeIn(animationSpec = motionEffectsSpec()),
                             exit = shrinkVertically(
-                                animationSpec = motionSpatialSpec(),
-                            ) + fadeOut(animationSpec = motionEffectsSpec()),
+                                animationSpec = motionFastSpatialSpec(),
+                            ) + fadeOut(animationSpec = motionFastEffectsSpec()),
                         ) {
                             ContinueWatchingSection(
                                 items = lastContinueWatching,
@@ -426,6 +473,7 @@ fun HomePage(
                                 },
                             )
                         }
+                        }
                     }
                     item(key = "cats") {
                         // 不挂 placementSpec：继续观看行展开/收起
@@ -436,7 +484,7 @@ fun HomePage(
                             modifier = Modifier.animateItem(
                                 fadeInSpec = motionEffectsSpec(),
                                 placementSpec = null,
-                                fadeOutSpec = motionEffectsSpec(),
+                                fadeOutSpec = motionFastEffectsSpec(),
                             ),
                         ) {
                             HomeCategoryChips(
@@ -456,7 +504,13 @@ fun HomePage(
                                 errorIcon = Md3Icons.Symbol.Error1,
                                 onRetry = { vm.retrySort() },
                                 compact = true,
-                                modifier = Modifier.fillParentMaxWidth(),
+                                modifier = Modifier
+                                    .fillParentMaxWidth()
+                                    .animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = null,
+                                        fadeOutSpec = motionFastEffectsSpec(),
+                                    ),
                             )
                         }
                     }
@@ -474,6 +528,11 @@ fun HomePage(
                                         stringResource(Res.string.home_recommend)
                                     PartitionSection(
                                         title = recommendTitle,
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = motionEffectsSpec(),
+                                            placementSpec = null,
+                                            fadeOutSpec = motionFastEffectsSpec(),
+                                        ),
                                         state = rec.state,
                                         videos = rec.videos.drop(HomeViewModel.HERO_VIDEO_COUNT),
                                         onLoadMore = {},
@@ -496,6 +555,11 @@ fun HomePage(
                             ProvideTmdbPosterLookup(vm) {
                                 PartitionSection(
                                     title = p.sort.name ?: "",
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = null,
+                                        fadeOutSpec = motionFastEffectsSpec(),
+                                    ),
                                     state = p.state,
                                     videos = p.videos,
                                     onLoadMore = { vm.loadMorePartition(p) },
@@ -524,8 +588,8 @@ fun HomePage(
                                     },
                                     modifier = Modifier.animateItem(
                                         fadeInSpec = motionEffectsSpec(),
-                                        placementSpec = motionSpatialSpec(),
-                                        fadeOutSpec = motionEffectsSpec(),
+                                        placementSpec = null,
+                                        fadeOutSpec = motionFastEffectsSpec(),
                                     ),
                                 )
                             }
@@ -542,8 +606,8 @@ fun HomePage(
                                     )
                                     .animateItem(
                                         fadeInSpec = motionEffectsSpec(),
-                                        placementSpec = motionSpatialSpec(),
-                                        fadeOutSpec = motionEffectsSpec(),
+                                        placementSpec = null,
+                                        fadeOutSpec = motionFastEffectsSpec(),
                                     ),
                             ) {
                                 SectionHeader(
@@ -564,7 +628,12 @@ fun HomePage(
                                     cardWidth = 112.dp,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(top = Md3Spacing.md),
+                                        .padding(top = Md3Spacing.md)
+                                        .animateItem(
+                                            fadeInSpec = motionEffectsSpec(),
+                                            placementSpec = null,
+                                            fadeOutSpec = motionFastEffectsSpec(),
+                                        ),
                                 )
                             }
 
@@ -583,6 +652,11 @@ fun HomePage(
                                             start = Md3Spacing.pageMargin,
                                             end = Md3Spacing.pageMargin,
                                             top = Md3Spacing.md,
+                                        )
+                                        .animateItem(
+                                            fadeInSpec = motionEffectsSpec(),
+                                            placementSpec = null,
+                                            fadeOutSpec = motionFastEffectsSpec(),
                                         ),
                                 )
                             }
@@ -603,13 +677,18 @@ fun HomePage(
                                             start = Md3Spacing.pageMargin,
                                             end = Md3Spacing.pageMargin,
                                             top = Md3Spacing.md,
+                                        )
+                                        .animateItem(
+                                            fadeInSpec = motionEffectsSpec(),
+                                            placementSpec = null,
+                                            fadeOutSpec = motionFastEffectsSpec(),
                                         ),
                                 )
                             }
 
                             HomePartitionState.Ready -> {
                                 itemsIndexed(
-                                    partition.videos.chunked(wallColumns),
+                                    wallRows,
                                     key = { rowIndex, _ ->
                                         "wall_" + selectedCategoryId + "_" + rowIndex
                                     },
@@ -627,10 +706,13 @@ fun HomePage(
                                                         Md3Spacing.cardGap
                                                     },
                                                 )
+                                                // 流畅度代码批 4：墙行只留
+                                                // fade，关 placement 弹簧，
+                                                // 切分类/分页不与 fling 同帧。
                                                 .animateItem(
                                                     fadeInSpec = motionEffectsSpec(),
-                                                    placementSpec = motionSpatialSpec(),
-                                                    fadeOutSpec = motionEffectsSpec(),
+                                                    placementSpec = null,
+                                                    fadeOutSpec = motionFastEffectsSpec(),
                                                 ),
                                             horizontalArrangement = Arrangement.spacedBy(
                                                 Md3Spacing.cardGap,
@@ -664,11 +746,13 @@ fun HomePage(
             }
             }
             }
+            }
         }
 
     if (showSourceSheet) {
         var query by remember { mutableStateOf("") }
         val filtered = remember(sources, query) { SiteSearch.filter(sources, query) }
+        val siteRows = remember(filtered) { filtered.chunked(2) }
         // B 双列胶囊：全站共享同一「订阅 | 站点」前缀时
         // 前缀提为组名、胶囊只显短名（同搜索页口径）；
         // 前缀不一保留全名，避免同名站点无法区分。
@@ -758,7 +842,12 @@ fun HomePage(
                             compact = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(160.dp),
+                                .height(160.dp)
+                                .animateItem(
+                                    fadeInSpec = motionEffectsSpec(),
+                                    placementSpec = null,
+                                    fadeOutSpec = motionFastEffectsSpec(),
+                                ),
                         )
                     }
                 }
@@ -767,8 +856,15 @@ fun HomePage(
                 // secondaryContainer + 勾，未选中透明+描边；
                 // 单选切换站点（存量语义），末行单项右列
                 // 空格占位保等宽。
-                itemsIndexed(filtered.chunked(2), key = { i, row -> i.toString() + "_" + row.first().key.orEmpty() }) { _, rowItems ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm)) {
+                itemsIndexed(siteRows, key = { i, row -> i.toString() + "_" + row.first().key.orEmpty() }) { _, rowItems ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = motionEffectsSpec(),
+                            placementSpec = null,
+                            fadeOutSpec = motionFastEffectsSpec(),
+                        ),
+                    ) {
                         rowItems.forEach { bean ->
                             val selected = bean.key == currentSource?.key
                             Md3Chip(
@@ -848,7 +944,14 @@ private fun PartitionSection(
         SectionHeader(title = title, onOpenAll = onOpenAll)
         // 标题-卡距 12：行高 40 内标题底余约 7 + 4 ≈ 11-12。
         Spacer(modifier = Modifier.height(4.dp))
-        when (state) {
+        // 分区四态（骨架/空/错误/内容）对称 Crossfade，
+        // 高度差走 defaultSpatial 平滑推开下方分区。
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = { crossfadeTransition() },
+            label = "partitionState",
+        ) { sectionState ->
+        when (sectionState) {
             HomePartitionState.Idle -> Unit
 
             HomePartitionState.Loading -> PosterRowSkeleton(
@@ -907,7 +1010,13 @@ private fun PartitionSection(
                             video = video,
                             onClick = { onCardClick(video) },
                             onLongClick = { onCardLongClick(video) },
-                            modifier = Modifier.width(cardWidth),
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .animateItem(
+                                    fadeInSpec = motionEffectsSpec(),
+                                    placementSpec = null,
+                                    fadeOutSpec = motionFastEffectsSpec(),
+                                ),
                             style = VodCardStyle.Stacked,
                         )
                     }
@@ -936,6 +1045,7 @@ private fun PartitionSection(
                 }
                 }
             }
+        }
         }
     }
     }
@@ -1057,7 +1167,13 @@ private fun ContinueWatchingSection(
                     ContinueWatchingCard(
                         item = item,
                         onClick = { onOpenItem(item) },
-                        modifier = Modifier.width(cardWidth),
+                        modifier = Modifier
+                            .width(cardWidth)
+                            .animateItem(
+                                fadeInSpec = motionEffectsSpec(),
+                                placementSpec = null,
+                                fadeOutSpec = motionFastEffectsSpec(),
+                            ),
                     )
                 }
             }

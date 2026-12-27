@@ -12,14 +12,4 @@ import androidx.compose.ui.unit.dp
 // 固定高度不随屏高变：横屏/宽窗同为矮横幅，不多占屏。
 private val HeroSpotlightHeight = 154.dp
 
-val HeroSpotlightFadeStops = arrayOf(
-    0.45f to 0f,
-    0.55f to 0.22f,
-    0.65f to 0.47f,
-    0.75f to 0.70f,
-    0.85f to 0.90f,
-    0.93f to 0.975f,
-    1f to 1f,
-)
-
-fun heroSpotlightHeight(screenHeightDp: Int): Dp = HeroSpotlightHeight
+fun heroSpotlightHeight(): Dp = HeroSpotlightHeight

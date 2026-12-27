@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ripple
+import com.github.avbox.osc.ui.md3host.pressMorph
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -145,6 +146,14 @@ fun BasicComponent(
     }
     Column(
         modifier = modifier
+            // 自组行按压形变（仅可点行；scale .97 spatial）。
+            .then(
+                if (onClick != null) {
+                    Modifier.pressMorph(source, enabled)
+                } else {
+                    Modifier
+                },
+            )
             .then(clickModifier)
             .then(holdModifier)
             .heightIn(min = minHeight)

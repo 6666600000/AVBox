@@ -26,13 +26,11 @@
     <string name="live_password_hint">頻道分組密碼</string>
     <string name="live_exit_fullscreen">退出全螢幕</string>
     <string name="live_epg">節目表</string>
-    <string name="live_epg_of">節目表 · %1$s</string>
     <string name="live_epg_empty">暫無節目表</string>
     <string name="live_settings">直播設定</string>
     <string name="live_need_password">需密碼</string>
     <string name="live_replaying">回看中</string>
     <string name="live_on_air">直播中</string>
-    <string name="live_now_playing">正在播出</string>
     <string name="live_channel_group_count">%1$d 個頻道 · %2$d 個分組</string>
     <string name="live_no_channels">暫無頻道</string>
     <string name="live_loading_channels">正在載入頻道…</string>
@@ -41,8 +39,6 @@
     <string name="live_pick_group_hint">點上方分組篩選頻道</string>
     <string name="live_catchup">回看</string>
     <string name="live_fullscreen_watch">全屏觀看</string>
-    <string name="live_epg_now">現在</string>
-    <string name="live_epg_next">下一節目</string>
     <string name="live_group_long_press_delete">%1$s（長按可刪除）</string>
     <string name="player_play_pause">播放/暫停</string>
 
@@ -98,9 +94,6 @@
     <string name="player_skip_manual_clear">清除手動設定</string>
     <string name="player_skip_intro">跳過片頭</string>
     <string name="player_skip_outro">跳過片尾</string>
-    <string name="player_segment_intro">片頭</string>
-    <string name="player_segment_outro">片尾</string>
-    <string name="player_segment_done">✓已跳</string>
     <string name="player_first_episode">已經是第一集了！</string>
     <string name="toast_no_cast_url">暫無可投放的播放位址</string>
     <string name="toast_subtitle_read_failed">讀取字幕檔案失敗</string>
@@ -135,12 +128,10 @@
     <string name="home_continue_remaining_minutes">剩%1$d分鐘</string>
     <string name="home_continue_remaining_hours">剩%1$d小時%2$d分</string>
     <string name="home_continue_watched_at">看到 %1$s</string>
-    <string name="home_all_categories">全部分類</string>
 
     <string name="search_settings">搜尋設定</string>
     <string name="search_no_site">未選擇搜尋站點，請到首頁「搜尋設定」裡勾選</string>
     <string name="search_history">搜尋紀錄</string>
-    <string name="search_history_clear">清除搜尋紀錄</string>
     <string name="search_history_empty">暫無搜尋紀錄</string>
     <string name="search_incognito">無痕模式：不顯示搜尋紀錄</string>
     <string name="search_layout_group">分組</string>
@@ -152,16 +143,12 @@
     <string name="search_exact_disable">關閉精準搜尋</string>
     <string name="search_hot_recommend">熱門推薦</string>
     <string name="search_select_site">結果篩選</string>
-    <string name="search_select_site_sub">%1$d 個站點 · 已搜 %2$d 個</string>
     <string name="search_site_disable_hint">站點越多搜尋越久，可在配置管理裡停用</string>
     <string name="search_group_count">%1$s · %2$d 條</string>
     <string name="search_suggest_title">聯想搜尋</string>
     <string name="search_suggest_chip">聯想</string>
     <string name="search_hot_rank">熱搜榜</string>
-    <string name="search_suggest">搜尋建議</string>
     <string name="search_hot_empty">暫無熱搜資料</string>
-    <string name="search_no_exact_result">未找到與「%1$s」完全一致的結果</string>
-    <string name="search_no_result">「%1$s」暫無搜尋結果</string>
 
     <string name="cast_title">投放到裝置</string>
     <string name="cast_hint">確認電視/盒子已安裝AVBox或已開啟DLNA投放\n電視/盒子與手機連線在同一Wi-Fi下</string>
@@ -259,16 +246,6 @@
     <string name="tab_home">首頁</string>
     <string name="tab_records">記錄</string>
     <string name="tab_following">追劇</string>
-    <string name="tab_mine">我的</string>
-    <string name="tab_log">日誌</string>
-    <string name="log_level">日誌等級</string>
-    <string name="log_level_none">None</string>
-    <string name="log_level_error">Error</string>
-    <string name="log_level_debug">Debug</string>
-    <string name="log_export">匯出</string>
-    <string name="log_empty">尚無日誌</string>
-    <string name="log_export_done">已匯出日誌</string>
-    <string name="log_export_failed">匯出日誌失敗</string>
     <string name="logvar_title">OneBox LogVar 日誌</string>
     <string name="logvar_empty">(尚無日誌)</string>
     <string name="logvar_export_log">匯出日誌</string>
@@ -316,8 +293,6 @@
     <string name="search_site_empty">該站點暫無結果</string>
     <string name="search_site_filter_hint">過濾</string>
     <string name="common_clear">清空</string>
-    <string name="common_loading_more">載入中…</string>
-    <string name="common_no_more">沒有更多了</string>
     <string name="common_filter">篩選</string>
     <string name="vodcard_search_similar">搜尋相似內容</string>
 
@@ -325,8 +300,6 @@
     <string name="collect_empty">暫無收藏</string>
     <string name="following_empty">暫無追劇</string>
     <string name="following_week">本週</string>
-    <string name="following_section_week">本週 · %1$d 部要追更</string>
-    <string name="following_section_day">%1$s · %2$d 部要追更</string>
     <string name="following_day_empty">這天沒有要追更的劇</string>
     <string name="following_view_week">看本週</string>
     <string name="following_no_schedule">未設定更新日</string>
@@ -340,11 +313,6 @@
     <string name="following_clear">清空追劇</string>
     <string name="following_clear_message">將刪除全部追劇，此操作無法復原</string>
     <string name="records_segment_following">追更</string>
-    <string name="records_subtitle_history">共 %1$d 條 · 本週更新 %2$d 部</string>
-    <string name="records_subtitle_history_plain">共 %1$d 條</string>
-    <string name="records_subtitle_collect">收藏 %1$d 部 · %2$d 部源不可用</string>
-    <string name="records_subtitle_collect_plain">收藏 %1$d 部</string>
-    <string name="records_subtitle_following">追更 %1$d 部 · 今天更新 %2$d 部</string>
     <string name="records_subtitle_selected">已選 %1$d 條</string>
     <string name="records_continue_watching">繼續觀看</string>
     <string name="records_resume">續播</string>
@@ -355,31 +323,23 @@
     <string name="collect_filter_unavailable">源不可用</string>
     <string name="records_delete_selected_title">刪除 %1$d 條紀錄？</string>
     <string name="records_delete_selected_support">刪除後觀看進度將無法恢復，收藏與追更不受影響。</string>
-    <string name="following_week_title">本週追更</string>
-    <string name="following_update_today_badge">今天更新</string>
     <string name="following_today_count">今天更新 %1$d 部</string>
     <string name="toast_follow_saved">已加入追劇</string>
     <string name="collect_clear_message">將刪除全部收藏，此操作無法復原</string>
     <string name="collect_uncollect_message">取消收藏「%1$s」？</string>
     <string name="collect_delete_selected_message">確定取消收藏選中的 %1$d 部影片嗎？</string>
 
-    <string name="theme_brightness_value">亮度 %1$d%</string>
-    <string name="theme_initial_color">初始顏色</string>
-    <string name="theme_current_color">目前顏色</string>
 
     <string name="search_result_layout_horizontal">分組</string>
     <string name="search_result_layout_vertical">清單</string>
     <string name="search_exact_short">精準</string>
     <string name="search_scope_short">範圍</string>
     <string name="search_exact">精準搜尋</string>
-    <string name="search_exact_summary">只顯示與搜尋詞同名的結果</string>
     <string name="search_sites">搜尋範圍</string>
     <string name="search_sites_none_hint">未選擇站點，將搜尋不到結果</string>
     <string name="search_sites_selected_hint">已選 %1$d/%2$d</string>
     <string name="search_sites_selected_all_hint">已選 %1$d/%2$d，全選即搜尋全部站點</string>
-    <string name="search_sites_group_selected">%1$s · 已選 %2$d/%3$d</string>
     <string name="search_sites_empty">暫無可用站點</string>
-    <string name="search_sites_filter_empty">無匹配站點</string>
 
     <string name="live_brightness">亮度</string>
     <string name="live_volume">音量</string>
@@ -420,11 +380,9 @@
     <string name="detail_empty_source">暫無片源，可嘗試換源或搜尋</string>
     <string name="detail_uncollect">取消收藏</string>
     <string name="detail_collect">加入收藏</string>
-    <string name="detail_source">來源：%1$s</string>
     <string name="detail_collapse">收合</string>
     <string name="detail_expand">展開</string>
     <string name="detail_line">線路</string>
-    <string name="detail_line_empty">沒有線路資料</string>
     <string name="detail_line_video_count">共 %1$d 個視頻</string>
     <string name="detail_episodes">選集</string>
     <string name="detail_episodes_of">%1$s 選集</string>
@@ -434,17 +392,12 @@
     <string name="detail_current_source_hint">目前來源：%1$s · 點右側箭頭換源</string>
     <string name="detail_play_episode">播放 %1$s</string>
     <string name="detail_select_source">選擇播放源</string>
-    <string name="detail_finding_source">尋找片源中…</string>
-    <string name="detail_recommend">相關推薦</string>
 
-    <string name="history_title">歷史</string>
     <string name="history_clear">清空歷史</string>
-    <string name="history_empty">暫無歷史</string>
     <string name="history_incognito">無痕模式：不顯示觀看紀錄</string>
     <string name="history_clear_message">將刪除全部觀看歷史紀錄，此操作無法復原</string>
     <string name="history_delete_title">刪除紀錄</string>
     <string name="history_delete_message">刪除「%1$s」的觀看紀錄？</string>
-    <string name="history_delete_selected_message">確定刪除選中的 %1$d 條觀看紀錄嗎？</string>
     <string name="source_unavailable">當前源不可用</string>
     <string name="history_episode_num">第%1$d集</string>
     <string name="history_see_percent">看到 %1$d%</string>
@@ -458,15 +411,10 @@
 
     <string name="theme_color">主題顏色</string>
     <string name="theme_reset">重設</string>
-    <string name="theme_custom_color">自訂顏色</string>
-    <string name="theme_custom_theme">自訂主題</string>
     <string name="theme_mode">主題模式</string>
-    <string name="theme_mode_auto">自動</string>
     <string name="theme_mode_light">淺色</string>
     <string name="theme_mode_dark">深色</string>
     <string name="settings_danmu_group_display">顯示參數</string>
-    <string name="common_show">顯示</string>
-    <string name="common_hide">隱藏</string>
     <string name="theme_mode_follow_system">跟隨系統</string>
     <string name="theme_dynamic_color">動態取色</string>
     <string name="theme_dynamic_color_subtitle">根據桌布生成配色（Android 12 及以上）</string>
@@ -512,10 +460,6 @@
     <string name="settings_play_prefer_aac">AAC 優先</string>
     <string name="settings_play_default_speed">預設倍速</string>
     <string name="settings_play_default_speed_subtitle">新開啟的影片以此倍速播放，播放中修改不回寫</string>
-    <string name="settings_auto_skip_intro">自動跳過片頭</string>
-    <string name="settings_auto_skip_intro_subtitle">資料來自 TheIntroDB / IntroDB 社群庫，手動片頭優先</string>
-    <string name="settings_auto_skip_outro">自動跳過片尾</string>
-    <string name="settings_auto_skip_outro_subtitle">進入片尾自動下一集，手動片尾優先</string>
     <string name="settings_auto_skip">自動跳過片頭片尾</string>
     <string name="settings_auto_skip_subtitle">進入片頭/片尾顯示按鈕，5 秒後自動跳過，手動標記優先</string>
     <string name="settings_hls_adblock">HLS 去廣告</string>
@@ -561,16 +505,11 @@
     <string name="tmdb_poster_style_random">隨機</string>
     <string name="tmdb_poster_style_roll">輪播</string>
     <string name="detail_available_sources">可用站源</string>
-    <string name="detail_current_resource">目前資源</string>
     <string name="detail_searching_sources">正在搜尋全部站源…</string>
     <string name="detail_no_other_sources">未找到其他站源</string>
     <string name="detail_play_now">立即播放</string>
     <string name="detail_episodes_count">劇集 · %1$d</string>
-    <string name="detail_all_episodes_count">全部選集 · %1$d</string>
     <string name="detail_jump_episode">跳轉到集數</string>
-    <string name="detail_minutes">%1$d 分鐘</string>
-    <string name="detail_cast_count">演員 · %1$d 位</string>
-    <string name="detail_character">飾演 %1$s</string>
     <string name="detail_kind_series">劇集</string>
     <string name="detail_kind_movie">電影</string>
     <string name="tmdb_api_key">API Key</string>
@@ -586,26 +525,21 @@
     <string name="tmdb_test_api_fail">介面測試失敗，請檢查 API Key 與代理位址</string>
     <string name="tmdb_test_image_ok">圖片測試通過</string>
     <string name="tmdb_test_image_fail">圖片測試失敗，請檢查圖片代理位址</string>
-    <string name="tmdb_key_required">請先填寫 API Key</string>
     <string name="config_pick_local">從本機檔案匯入</string>
     <string name="config_field_name_optional">名稱（選填）</string>
     <string name="config_url_save_hint">貼上連結後可儲存</string>
     <string name="config_guide_title">新增更多配置</string>
     <string name="config_guide_body">長按配置可多選編輯或刪除；也可以從本機檔案匯入。</string>
-    <string name="config_field_name">名稱</string>
     <string name="config_field_url">連結</string>
     <string name="live_switch_config">切換直播源</string>
     <string name="live_follow_vod_source">跟隨隨選源</string>
 
     <string name="settings_config_manage">設定管理</string>
-    <string name="settings_config_manage_subtitle">匯入或刪除訂閱源</string>
     <string name="settings_theme">主題設定</string>
     <string name="settings_theme_subtitle">修改應用程式的配色和效果</string>
     <string name="settings_play">播放設定</string>
-    <string name="settings_play_subtitle">播放核心和解碼方式</string>
     <string name="settings_preference_subtitle">修改應用程式的使用偏好</string>
     <string name="settings_logs_title">日誌記錄</string>
-    <string name="settings_logs_subtitle">查看應用程式執行日誌</string>
     <string name="settings_default_page">預設啟動頁</string>
     <string name="settings_default_page_subtitle">首次開啟應用程式時所在的位置</string>
     <string name="settings_history_limit">歷史紀錄上限</string>
@@ -616,7 +550,6 @@
     <string name="settings_clear_cache_confirm_text">將清理圖片與播放快取，並連帶清除 TMDB 海報快取，下次瀏覽時重新取得。</string>
     <string name="settings_doh_subtitle">安全 DNS</string>
     <string name="settings_about">關於</string>
-    <string name="settings_about_subtitle">檢視詳細資訊</string>
     <string name="settings_about_version">版本 v%1$s</string>
     <string name="settings_title">設定</string>
     <string name="settings_status_loaded">OneBox · v%1$s · 配置已載入</string>
@@ -630,14 +563,9 @@
     <string name="config_sync_months">%1$d 個月前同步</string>
     <string name="settings_tile_play_subtitle">內核與解碼</string>
     <string name="settings_tile_danmu_subtitle">LogVar · %1$s</string>
-    <string name="settings_summary_line">配置 %1$d 個 · 快取 %2$s · Trakt %3$s</string>
-    <string name="settings_about_more">更多</string>
     <string name="settings_about_disclaimer">本軟體僅提供聚合展示功能，所有資源均來自網際網路，軟體不參與任何內建、製作、上傳、儲存、下載等內容，也不接受任何捐贈、打賞、付費等謀利行為，軟體僅供開源學習參考，請於安裝後24小時內刪除。\n\n打包分發請保留出處\nhttps://github.com/CatVodTVOfficial/TVBoxOSC\nhttps://github.com/q215613905/TVBoxOS</string>
     <string name="settings_github">造訪 GitHub 儲存庫</string>
-    <string name="settings_github_subtitle">造訪專案原始碼儲存庫</string>
     <string name="settings_app_tagline">一款開源的影片播放器</string>
-    <string name="settings_app_version">應用版本</string>
-    <string name="settings_group_subscription_appearance">訂閱與外觀</string>
     <string name="settings_group_playback_content">播放與內容</string>
     <string name="settings_group_other">其他</string>
 
@@ -651,7 +579,6 @@
     <string name="settings_hide_status_bar">隱藏狀態列</string>
     <string name="settings_hide_status_bar_subtitle">開啟後封面延伸至螢幕頂部</string>
     <string name="settings_nav_animation_disable">停用導覽動畫</string>
-    <string name="settings_nav_live_hidden">導覽列隱藏直播</string>
     <string name="settings_group_navbar">導覽列自訂</string>
     <string name="settings_auto_switch_line">自動換線</string>
     <string name="settings_danmu_switch">彈幕開關</string>
@@ -683,9 +610,7 @@
     <string name="settings_detail_play">詳情頁播放</string>
     <string name="settings_detail_play_fullscreen">直接全螢</string>
     <string name="settings_detail_play_inline">留在小窗</string>
-    <string name="settings_group_update">應用更新</string>
     <string name="settings_check_update">檢查更新</string>
-    <string name="settings_check_update_subtitle">從 GitHub 獲取 OneBox 最新版</string>
     <string name="update_available_title">發現新版本</string>
     <string name="update_available_message">%1$s 已發布，是否現在更新？</string>
     <string name="update_now">立即更新</string>
@@ -712,7 +637,6 @@
     <string name="player_get_info_error">取得播放資訊錯誤</string>
     <string name="player_getting_info">正在取得播放資訊</string>
     <string name="player_play_url_empty">取得播放位址為空</string>
-    <string name="player_iso_unsupported">ISO 格式的藍光原盤無法播放</string>
     <string name="player_source_invalid">該線路返回的資源不完整</string>
     <string name="player_iso_cast_unsupported">ISO 格式的藍光原盤暫不支援投屏</string>
     <string name="player_iso_bandwidth_low">網盤限速，頻寬不足</string>
@@ -732,13 +656,8 @@
     <string name="player_seek_back">後退10秒</string>
     <string name="player_seek_forward">往前10秒</string>
     <string name="player_seek_progress">播放進度</string>
-    <string name="home_hot_recommend">熱門推薦</string>
     <string name="home_load_failed">首頁載入失敗，請檢查網路後重試</string>
     <string name="home_load_partial_timeout">部分內容載入逾時，可下拉重新整理重試</string>
-    <string name="detail_rating">評分 %1$s</string>
-    <string name="tmdb_meta_title">TMDB 元資料</string>
-    <string name="tmdb_rating">評分 %1$s / 10</string>
-    <string name="detail_cast">演員陣容</string>
     <string name="detail_genres">分類</string>
     <string name="detail_cast_crew">演職員</string>
     <string name="detail_synopsis">簡介</string>
@@ -822,10 +741,6 @@
     <string name="osd_tunnel">隧道</string>
     <string name="osd_preload">預載</string>
     <string name="osd_cache">快取</string>
-    <string name="window_minimize">最小化</string>
-    <string name="window_maximize">最大化</string>
-    <string name="window_restore">還原</string>
-    <string name="window_close">關閉</string>
     <string name="detail_tmdb_manual_match">手動匹配 TMDB</string>
     <string name="detail_tmdb_manual_hint">輸入片名搜尋</string>
     <string name="detail_tmdb_manual_searching">正在搜尋 TMDB…</string>
@@ -853,7 +768,6 @@
     <string name="trakt_sync_now">立即同步</string>
     <string name="trakt_syncing">同步中…</string>
     <string name="trakt_sync_result">已同步 %1$d 部到 Trakt，%2$d 部未匹配（保留本地手填排期）</string>
-    <string name="trakt_waiting_auth">等待授權</string>
     <string name="trakt_device_hint">點「打開授權頁」在瀏覽器登入 Trakt 並點授權，App 在後台輪詢，授權後自動完成連接。</string>
     <string name="trakt_open_authorization">打開授權頁</string>
     <string name="trakt_device_waiting_remaining">等待授權 · 剩餘 %1$s</string>

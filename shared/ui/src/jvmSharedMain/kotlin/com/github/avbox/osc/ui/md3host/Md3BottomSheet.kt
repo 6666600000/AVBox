@@ -149,16 +149,17 @@ fun Md3BottomSheet(
 
     RegisterOverlay(
         showState = showState,
-        isPopup = false,
         renderInRootScaffold = renderInRootScaffold,
         enableWindowDim = enableWindowDim,
         enableBackHandler = false,
-        enterTransition = androidx.compose.animation.slideInVertically(
-            initialOffsetY = { it },
-            animationSpec = Md3Motion.defaultSpatial(),
-        ),
+        // 行程按面板高：宿主 AnimatedVisibility 内容为
+        // 全屏 Box，slide { it } 是整屏高行程（矮面板
+        // 飞得过远过快）。入场改面板内 fraction×面板高
+        // （SheetPanel），宿主入场 None；退场保留零行程
+        // slide 仅保活退场时长等面板滑完再 finish。
+        enterTransition = androidx.compose.animation.EnterTransition.None,
         exitTransition = androidx.compose.animation.slideOutVertically(
-            targetOffsetY = { it },
+            targetOffsetY = { 0 },
             animationSpec = Md3Motion.fastSpatial(),
         ),
         dimColor = dimColor,
@@ -170,6 +171,7 @@ fun Md3BottomSheet(
             if (currentAllowDismiss) currentOnDismiss()
         }
         SheetPanel(
+            show = showState.value,
             modifier = modifier,
             title = title,
             startAction = startAction,
@@ -193,6 +195,7 @@ fun Md3BottomSheet(
 
 @Composable
 private fun SheetPanel(
+    show: Boolean,
     modifier: Modifier,
     title: String?,
     startAction: @Composable (() -> Unit)?,
@@ -213,6 +216,19 @@ private fun SheetPanel(
 ) {
     val scope = rememberCoroutineScope()
     val dragOffset = remember { Animatable(0f) }
+    // 入/退场行程 fraction：1=面板高全程下沉、0=到位；
+    // 入 defaultSpatial、退 fastSpatial。
+    val slideFraction = remember { Animatable(1f) }
+    LaunchedEffect(show) {
+        slideFraction.animateTo(
+            targetValue = if (show) 0f else 1f,
+            animationSpec = if (show) {
+                Md3Motion.defaultSpatial()
+            } else {
+                Md3Motion.fastSpatial()
+            },
+        )
+    }
     var panelHeightPx by remember { mutableStateOf(0f) }
     var windowHeightPx by remember { mutableStateOf(0f) }
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
@@ -314,7 +330,10 @@ private fun SheetPanel(
                 .fillMaxWidth()
                 .heightIn(max = maxPanelHeight)
                 .onSizeChanged { panelHeightPx = it.height.toFloat() }
-                .graphicsLayer { translationY = dragOffset.value }
+                .graphicsLayer {
+                    translationY = dragOffset.value +
+                        slideFraction.value * panelHeightPx
+                }
                 .nestedScroll(nestedScrollConnection)
                 .clip(shape)
                 .background(containerColor)

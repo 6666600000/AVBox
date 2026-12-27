@@ -14,7 +14,7 @@ package com.github.avbox.osc.bean
  */
 object LogVarRuntime {
 
-    const val VERSION = "1.22.2-1"
+    const val VERSION = "1.23.0-1"
     const val ENDPOINT = "http://127.0.0.1:9321/87654321"
 
     /** healthy 超过此时长未验证，读取时触发一次复检。 */

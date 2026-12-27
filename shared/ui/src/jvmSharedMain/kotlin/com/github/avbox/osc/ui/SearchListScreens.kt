@@ -31,6 +31,8 @@ import com.github.avbox.osc.ui.components.VodCard
 import com.github.avbox.osc.ui.components.VodCardStyle
 import com.github.avbox.osc.ui.components.Md3Chip
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
+import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionFastEffectsSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.page.SearchSourceResult
 import com.github.avbox.shared.ui.resources.*
@@ -90,6 +92,11 @@ fun SearchListResults(
                                     selected = selectedSource == null,
                                     onClick = { onSelectSource(null) },
                                     label = stringResource(Res.string.common_all),
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = null,
+                                        fadeOutSpec = motionFastEffectsSpec(),
+                                    ),
                                 )
                             }
                             itemsIndexed(done, key = { index, _ -> chipKeys.getOrElse(index) { "__idx_$index" } }) { _, result ->
@@ -101,6 +108,11 @@ fun SearchListResults(
                                         )
                                     },
                                     label = displaySiteName(result.sourceName, commonPrefix),
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = motionEffectsSpec(),
+                                        placementSpec = null,
+                                        fadeOutSpec = motionFastEffectsSpec(),
+                                    ),
                                 )
                             }
                         }
@@ -109,7 +121,15 @@ fun SearchListResults(
             }
         }
         itemsIndexed(shown, key = { index, _ -> shownKeys.getOrElse(index) { "__idx_$index" } }) { index, result ->
-            Column(modifier = Modifier.padding(top = 24.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(top = 24.dp)
+                    .animateItem(
+                        fadeInSpec = motionEffectsSpec(),
+                        placementSpec = null,
+                        fadeOutSpec = motionFastEffectsSpec(),
+                    ),
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -149,7 +169,13 @@ fun SearchListResults(
                             video = video,
                             onClick = { onCardClick(video) },
                             onLongClick = { onCardLongClick(video) },
-                            modifier = Modifier.width(106.dp),
+                            modifier = Modifier
+                                .width(106.dp)
+                                .animateItem(
+                                    fadeInSpec = motionEffectsSpec(),
+                                    placementSpec = null,
+                                    fadeOutSpec = motionFastEffectsSpec(),
+                                ),
                             style = VodCardStyle.Stacked,
                         )
                     }

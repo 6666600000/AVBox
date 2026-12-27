@@ -1,5 +1,12 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -60,11 +68,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbEpisode
+import com.github.avbox.osc.ui.components.animateScrollToItemWithMotion
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.Md3Chip
-import com.github.avbox.osc.ui.components.miuixChipHeightDp
+import com.github.avbox.osc.ui.components.md3ChipHeightDp
 import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -188,7 +198,7 @@ internal fun EpisodeRow(
             }
             IconButton(onClick = {
                 if (playIndex in episodes.indices) {
-                    scope.launch { listState.animateScrollToItem(playIndex) }
+                    scope.launch { listState.animateScrollToItemWithMotion(playIndex) }
                 }
             }) {
                 Icon(
@@ -308,6 +318,36 @@ private fun EpisodeStillCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val cardShape = MaterialTheme.shapes.small
+    // 选中过渡：框 alpha（effects）/角标底+字色/标题色
+    // （effects）不硬切；播放圆钮 fade+scale 进出。
+    val frameAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = if (selected) {
+            Md3Motion.defaultEffects()
+        } else {
+            Md3Motion.fastEffects()
+        },
+        label = "stillFrameAlpha",
+    )
+    val badgeContainer by animateColorAsState(
+        targetValue = if (selected) {
+            colors.primary
+        } else {
+            Color.Black.copy(alpha = 0.72f)
+        },
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "stillBadgeContainer",
+    )
+    val badgeContent by animateColorAsState(
+        targetValue = if (selected) colors.onPrimary else Color.White,
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "stillBadgeContent",
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.onSurface,
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "stillTitleColor",
+    )
     Column(
         modifier = Modifier
             .width(EpisodeStillCardWidth)
@@ -335,10 +375,7 @@ private fun EpisodeStillCard(
                         .padding(6.dp)
                         .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
                         .clip(MaterialTheme.shapes.extraSmall)
-                        .background(
-                            if (selected) colors.primary
-                            else Color.Black.copy(alpha = 0.72f),
-                        )
+                        .background(badgeContainer)
                         .padding(horizontal = Md3Spacing.xs),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -346,34 +383,19 @@ private fun EpisodeStillCard(
                         text = episodeNumber.toString(),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (selected) colors.onPrimary else Color.White,
+                        color = badgeContent,
                         maxLines = 1,
                     )
                 }
             }
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(7.dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(Color.White),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Md3Icons.Symbol.Play.toImageVector(),
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier
-                            .offset(x = 1.dp)
-                            .size(12.dp),
-                    )
-                }
-                // 选中框必须画在剧照之上，否则被图片盖住。
+            EpisodeStillPlayBadge(selected, Modifier.align(Alignment.BottomEnd))
+            // 选中框必须画在剧照之上，否则被图片盖住；
+            // 常驻组合以 alpha 过渡，取消选中淡出不硬切。
+            if (frameAlpha > 0.01f) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
+                        .graphicsLayer { alpha = frameAlpha }
                         .border(2.dp, colors.primary, cardShape),
                 )
             }
@@ -382,7 +404,7 @@ private fun EpisodeStillCard(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) colors.primary else colors.onSurface,
+            color = titleColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -417,6 +439,45 @@ internal fun rememberEpisodeMeta(
     val meta = state.tmdbEpisodeMeta
     if (!enabled) return null
     return if (reversed) meta?.asReversed() else meta
+}
+
+@Composable
+private fun EpisodeStillPlayBadge(selected: Boolean, modifier: Modifier) {
+    Box(modifier = modifier) {
+            AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(
+                    animationSpec = Md3Motion.defaultEffects(),
+                ) + scaleIn(
+                    initialScale = 0.6f,
+                    animationSpec = Md3Motion.defaultSpatial(),
+                ),
+                exit = fadeOut(
+                    animationSpec = Md3Motion.fastEffects(),
+                ) + scaleOut(
+                    targetScale = 0.6f,
+                    animationSpec = Md3Motion.fastSpatial(),
+                ),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(7.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Md3Icons.Symbol.Play.toImageVector(),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier
+                            .offset(x = 1.dp)
+                            .size(12.dp),
+                    )
+                }
+            }
+    }
 }
 
 @Composable
@@ -511,7 +572,7 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
                                 it.index == selectedGroup && it.offset >= layout.viewportStartOffset &&
                                     it.offset + it.size <= layout.viewportEndOffset
                             }
-                            if (!visible) groupState.animateScrollToItem(selectedGroup)
+                            if (!visible) groupState.animateScrollToItemWithMotion(selectedGroup)
                         }
                         LazyRow(
                             state = groupState,
@@ -570,16 +631,14 @@ fun EpisodeSheet(state: DetailUiState, host: DetailHost, showQuality: Boolean) {
             // 网格内容高封顶：一页行数 × chip 实际高 + 行距
             // + 底距；集少时抽屉随之收拢，集多时仍由 0.9
             // 上限截断后网格内滚动。chip 实际高走
-            // miuixChipHeightDp 统一口径（官方 InsideMargin
-            // 纵距 + button 字阶行高上界，约 50.7dp），不再
-            // 按标称最小高 40dp 少估 6–10dp/行裁末行；列数
-            // 估算的 body2 字号口径存量不变，不在此批调整。
+            // md3ChipHeightDp 统一口径（MD3 FilterChip 固定
+            // 32dp）；列数估算的 body2 字号口径存量不变。
             val pageRows = ((minOf(episodes.size, groupCount) + columnCount - 1) / columnCount)
                 .coerceAtLeast(1)
             val buttonFontSizeDp = with(LocalDensity.current) {
                 Md3Theme.textStyles.button.fontSize.toDp().value
             }
-            val chipHeight = miuixChipHeightDp(buttonFontSizeDp).dp
+            val chipHeight = md3ChipHeightDp(buttonFontSizeDp).dp
             val gridContentHeight = chipHeight * pageRows +
                 EpisodeGridSpacing * (pageRows - 1) + gridBottomPadding
             HorizontalPager(

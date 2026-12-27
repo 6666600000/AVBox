@@ -26,11 +26,13 @@ import androidx.compose.material3.OutlinedIconButton as M3OutlinedIconButton
 import androidx.compose.material3.LocalContentColor as M3LocalContentColor
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
@@ -444,7 +446,16 @@ object DividerDefaults {
 fun RowScope.DropdownArrowEndAction(
     actionColor: Color,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
 ) {
+    // 展开旋转 180°（spatial；UnfoldMore 上下对称，
+    // 与 Md3DropdownPreference 同口径）。
+    val rotation by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion
+            .defaultSpatial(),
+        label = "dropdownArrow",
+    )
     Icon(
         painter = rememberSymbolPainter(Md3Icons.Symbol.UnfoldMore),
         contentDescription = null,
@@ -452,7 +463,10 @@ fun RowScope.DropdownArrowEndAction(
         modifier = modifier
             .align(Alignment.CenterVertically)
             // 与跳转 chevron 同档 24dp（旧 20dp 偏小）。
-            .size(24.dp),
+            .size(24.dp)
+            .graphicsLayer {
+                rotationZ = rotation
+            },
     )
 }
 

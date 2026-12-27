@@ -1,6 +1,11 @@
 package com.github.avbox.osc.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -54,10 +60,13 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.SkipSegmentKind
 import com.github.avbox.osc.player.state.PlayerActions
-import com.github.avbox.osc.ui.components.AnchoredMenu
+import com.github.avbox.osc.ui.md3host.OfficialMenuGroup
+import com.github.avbox.osc.ui.md3host.OfficialMenuPopup
+import com.github.avbox.osc.ui.md3host.OfficialSelectableMenuItem
 import com.github.avbox.osc.ui.components.motionFastSpatialSpec
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.platform.ParseListSource
@@ -72,9 +81,8 @@ import com.github.avbox.osc.ui.md3.CookieBadge
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuItem
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
+import com.github.avbox.osc.ui.md3.LocalWavyAnimationEnabled
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3host.tonalPanel
 import com.github.avbox.osc.ui.md3host.TonalDefaults
 import com.github.avbox.osc.ui.md3host.EdgeStrokes
@@ -258,14 +266,16 @@ fun PlayerBottomBar(
     }
     // 修复批第 4 项：网速 pill 绝对定位浮底栏右上（seek
     // 右上），不占布局行，无网速时底栏不跳动。
-    if (!state.previewMode && !state.inlineMode &&
-        state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank()
+    // 网速 pill slide+fade 进出（hint 同口径：spatial
+    // 入 default 出 fast、alpha effects 同档）。
+    PlayerHintVisibility(
+        visible = !state.previewMode && !state.inlineMode &&
+            state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank(),
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .offset(x = -edge, y = (-40).dp),
     ) {
-        PlayerInfoPill(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = -edge, y = (-40).dp),
-        ) {
+        PlayerInfoPill {
             Text(
                 text = state.netSpeedTopRight,
                 color = seekOnSurface,
@@ -574,40 +584,35 @@ private fun SpeedButton(
             .padding(horizontal = horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
-        // 倍速菜单走官方 Md3MenuPopup（经 AnchoredMenu 根宿主，
-        // 无宿主时其全屏 Popup 回退渲染同一 Md3MenuPopup）：
-        // popup 60dp 材质、Small 描边、SafeMargin 12dp、入/退场
-        // morph、sizing 全官方（宽 200-288dp、maxHeight 416dp），
-        // 行用官方 Md3MenuItem（项高 44dp、选中勾 + primary）。
-        // 锚点取钮顶末角 + Alignment.End，面板右缘对齐钮右缘
-        // 向左展开，放不下由官方 placement 翻到锚点上方。
-        // themeWrapper 使材质/描边/底色与行色恒深色（视频之上
-        // 不跟随浅色主题）；backdrop 播放页恒 null 不采样视频，
-        // 走官方不透明回退。
+        // 倍速菜单走官方 Expressive 分组菜单：
+        // PlayerDarkTheme 包裹恒深色（视频之上不跟随
+        // 浅色主题），锚点钮顶末角上开，官方 position
+        // provider 夹紧/翻向。
         Box(modifier = Modifier.align(Alignment.TopEnd)) {
-            AnchoredMenu(
-                expanded = open && state.controlsVisible,
-                onDismissRequest = { open = false },
-                sizing = Md3MenuSizing(),
-                horizontalAlignment = Alignment.End,
-                // 上开菜单：锚点上移 8dp，弹窗底与倍速钮顶留间隙。
-                anchorOffset = (-8).dp,
-                themeWrapper = { content -> PlayerDarkTheme(content) },
-            ) {
-                Column {
-                    SpeedOptions.forEachIndexed { index, option ->
-                        Md3MenuItem(
-                            text = speedLabel(option),
-                            selected = option == state.playbackSpeed,
-                            position = Md3MenuDefaults.itemPosition(
-                                index,
-                                SpeedOptions.size,
-                            ),
-                            onClick = {
-                                actions.onSpeedSelected(option)
-                                open = false
-                            },
-                        )
+            PlayerDarkTheme {
+                OfficialMenuPopup(
+                    expanded = open && state.controlsVisible,
+                    onDismissRequest = { open = false },
+                    above = true,
+                    offset = DpOffset(
+                        0.dp,
+                        (-4).dp,
+                    ),
+                ) {
+                    OfficialMenuGroup {
+                        SpeedOptions.forEachIndexed { index, option ->
+                            OfficialSelectableMenuItem(
+                                text = speedLabel(option),
+                                selected =
+                                    option == state.playbackSpeed,
+                                index = index,
+                                count = SpeedOptions.size,
+                                onClick = {
+                                    actions.onSpeedSelected(option)
+                                    open = false
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -726,7 +731,13 @@ private fun PlayerSeekRow(
         else -> 0f
     }.coerceIn(0f, 1f)
     val seekDescription = stringResource(Res.string.player_seek_progress)
-    val wavePhase = if (state.playbackActive) {
+    // 减法（动画批 A）：seek 波浪相位只在底栏可见时跑。
+    // chromeUnloadWhenHidden 实际调用方未传 true（默认
+    // false，隐藏后底栏仍组合），故以 controlsVisible 为
+    // 等价门控，并与宿主 LocalWavyAnimationEnabled 取与；
+    // 控件隐藏/非目标页时相位停在 0，不再逐帧重绘。
+    val wavyEnabled = LocalWavyAnimationEnabled.current
+    val wavePhase = if (state.playbackActive && state.controlsVisible && wavyEnabled) {
         val transition = androidx.compose.animation.core.rememberInfiniteTransition(
             label = "seekWave",
         )
@@ -922,17 +933,36 @@ private fun PlayerSeekRow(
             ),
         )
         }
-        // value indicator：拖动时 thumb 上方时间 pill。
-        if (thumbActive && state.duration > 0) {
-            val targetMs = (seekFraction * state.duration).toLong()
+        // value indicator：拖动时 thumb 上方时间 pill，
+        // slide+fade 进出（spatial 入 default 出 fast、
+        // alpha effects 同档，自 thumb 上方升起/落回）。
+        // 退场期 seekFraction 已回落播放位置，位置/文案
+        // 用拖动期快照，避免松手瞬间 pill 跳位跳字。
+        var lastSeekPillFraction by remember { mutableStateOf(seekFraction) }
+        SideEffect {
+            if (thumbActive) lastSeekPillFraction = seekFraction
+        }
+        val pillFraction = if (thumbActive) seekFraction else lastSeekPillFraction
+        AnimatedVisibility(
+            visible = thumbActive && state.duration > 0,
+            modifier = Modifier.align(Alignment.TopStart),
+            enter = slideInVertically(
+                animationSpec = Md3Motion.defaultSpatial(),
+                initialOffsetY = { it },
+            ) + fadeIn(animationSpec = Md3Motion.defaultEffects()),
+            exit = slideOutVertically(
+                animationSpec = Md3Motion.fastSpatial(),
+                targetOffsetY = { it },
+            ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+        ) {
+            val targetMs = (pillFraction * state.duration).toLong()
             val label = formatSeekMs(targetMs)
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
                     .offset {
                         val w = 72.dp.roundToPx()
                         val total = maxWidth.roundToPx()
-                        val x = (seekFraction * total).toInt()
+                        val x = (pillFraction * total).toInt()
                         androidx.compose.ui.unit.IntOffset(
                             x = (x - w / 2).coerceIn(0, (total - w).coerceAtLeast(0)),
                             y = (-40).dp.roundToPx(),

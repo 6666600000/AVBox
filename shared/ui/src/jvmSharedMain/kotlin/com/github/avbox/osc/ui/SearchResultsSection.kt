@@ -1,6 +1,12 @@
 package com.github.avbox.osc.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +29,9 @@ import com.github.avbox.osc.ui.components.LoadStateActionButton
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadStateSecondaryActionButton
 import com.github.avbox.osc.ui.components.ProvideTmdbPosterLookup
+import com.github.avbox.osc.ui.components.crossfadeTransition
 import com.github.avbox.osc.ui.components.sharedAxisXTransition
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.osc.ui.md3.LoadingIndicator
 import com.github.avbox.osc.ui.md3.Md3Spacing
@@ -109,9 +117,21 @@ fun SearchResultsSection(
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (running) {
-                    LoadingIndicator(modifier = Modifier.size(24.dp))
-                    Spacer(modifier = Modifier.width(Md3Spacing.sm))
+                // 形变指示器进出横向展开/收缩 + fade，
+                // 进度条宽度平滑让位不跳变。
+                AnimatedVisibility(
+                    visible = running,
+                    enter = expandHorizontally(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                    ) + fadeIn(animationSpec = Md3Motion.defaultEffects()),
+                    exit = shrinkHorizontally(
+                        animationSpec = Md3Motion.fastSpatial(),
+                    ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LoadingIndicator(modifier = Modifier.size(24.dp))
+                        Spacer(modifier = Modifier.width(Md3Spacing.sm))
+                    }
                 }
                 LinearProgressIndicator(
                     progress = {
@@ -142,8 +162,24 @@ fun SearchResultsSection(
                 )
             }
         }
-        if (hits.isEmpty() && !running) {
-            Column(modifier = Modifier.fillMaxSize()) {
+        val railResultState = rememberLazyListState()
+        val segmentSlidePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+            30.dp.roundToPx()
+        }
+        // 空态 / 搜索中无命中 / 结果三态对称 Crossfade，
+        // 首命中到达与判空都不硬切。
+        AnimatedContent(
+            targetState = when {
+                hits.isEmpty() && !running -> 0
+                hits.isEmpty() && running -> 1
+                else -> 2
+            },
+            transitionSpec = { crossfadeTransition() },
+            label = "searchResultsState",
+            modifier = Modifier.weight(1f),
+        ) { resultsState ->
+        when (resultsState) {
+            0 -> Column(modifier = Modifier.fillMaxSize()) {
                 LoadStateBox(
                     state = LoadState.Empty,
                     emptyText = stringResource(
@@ -223,17 +259,9 @@ fun SearchResultsSection(
                     }
                 }
             }
-            return@Column
-        }
-        if (hits.isEmpty() && running) {
             // 搜索中尚无命中：进度+状态已在上方，不判空。
-            return@Column
-        }
-        val railResultState = rememberLazyListState()
-        val segmentSlidePx = with(androidx.compose.ui.platform.LocalDensity.current) {
-            30.dp.roundToPx()
-        }
-        AnimatedContent(
+            1 -> Box(modifier = Modifier.fillMaxSize())
+            else -> AnimatedContent(
             targetState = resultLayout,
             transitionSpec = {
                 sharedAxisXTransition(
@@ -243,7 +271,7 @@ fun SearchResultsSection(
 )
             },
             label = "searchResultLayout",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
         ) { layout ->
             if (layout == SearchLayout.Vertical) {
                 ProvideTmdbPosterLookup(tmdbCache) {
@@ -275,6 +303,8 @@ fun SearchResultsSection(
                     )
                 }
             }
+        }
+        }
         }
     }
 }

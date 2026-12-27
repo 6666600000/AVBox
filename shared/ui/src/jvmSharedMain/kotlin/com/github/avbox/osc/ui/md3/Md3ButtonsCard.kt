@@ -89,11 +89,18 @@ fun Button(
             )
             return@CompositionLocalProvider
         }
+        // 显式圆角亦走 shapes 重载：静止形=传参圆角、
+        // 按压形=官方 pressedShape morph（1.5.0
+        // ButtonDefaults.shapes(shape, pressedShape)），
+        // 不再静态 shape 无形变；设计稿 scale .97 与
+        // 官方口径冲突，取官方。
         M3Button(
             onClick = onClick,
+            shapes = M3ButtonDefaults.shapes(
+                shape = RoundedCornerShape(cornerRadius),
+            ),
             modifier = modifier.sizeIn(minWidth = minWidth, minHeight = minHeight),
             enabled = enabled,
-            shape = RoundedCornerShape(cornerRadius),
             colors = buttonColors,
             contentPadding = insideMargin,
             interactionSource = interactionSource,
@@ -120,11 +127,16 @@ fun TextButton(
     CompositionLocalProvider(
         LocalContentColor provides if (enabled) colors.textColor else colors.disabledTextColor,
     ) {
+        // TextButton 同走官方 shapes 重载（1.5.0
+        // TextButton(shapes=ButtonShapes)）：静止形=
+        // 传参圆角、按压官方 morph，取官方不取 .97。
         M3TextButton(
             onClick = onClick,
+            shapes = M3ButtonDefaults.shapes(
+                shape = RoundedCornerShape(cornerRadius),
+            ),
             modifier = modifier.sizeIn(minWidth = minWidth, minHeight = minHeight),
             enabled = enabled,
-            shape = RoundedCornerShape(cornerRadius),
             colors = M3ButtonDefaults.textButtonColors(
                 containerColor = colors.color,
                 contentColor = colors.textColor,

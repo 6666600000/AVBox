@@ -1,5 +1,7 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +22,7 @@ import androidx.compose.material3.FilterChip as M3FilterChip
 import androidx.compose.material3.FilterChipDefaults as M3FilterChipDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +42,7 @@ import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import com.github.avbox.osc.ui.md3host.Md3Motion
 
 /** 胶囊档圆角（chip 高 32，半径取半即真胶囊）。 */
 internal val Md3ChipCapsuleCornerRadius = 16.dp
@@ -48,7 +52,7 @@ internal val Md3ChipCapsuleCornerRadius = 16.dp
  * 无关。供需要预估行高的调用方（选集网格封顶）统一口径。
  * 入参保留签名面（旧 button 字号口径）。
  */
-internal fun miuixChipHeightDp(buttonFontSizeDp: Float): Float = 32f
+internal fun md3ChipHeightDp(buttonFontSizeDp: Float): Float = 32f
 
 /**
  * 全站 chip（筛选/Weekday/历史/题材标签同一套，纯规范版
@@ -101,7 +105,10 @@ fun Md3Chip(
                 selected = selected,
                 onClick = onClick,
                 label = { ChipLabel(label) },
-                modifier = modifier,
+                // 选中勾出现/消失防跳宽（spatial）。
+                modifier = modifier.animateContentSize(
+                    animationSpec = Md3Motion.defaultSpatial(),
+                ),
                 shape = shape,
                 contentPadding = contentPadding,
                 leadingIcon = if (selected) {
@@ -121,9 +128,13 @@ fun Md3Chip(
         onClick != null && onLongClick == null -> {
             // 官方 AssistChip 全默认：透明面 + outline 描边。
             Box(
-                modifier = modifier.height(
-                    if (chipHeight > 32.dp) 48.dp else chipHeight,
-                ),
+                modifier = modifier
+                    .animateContentSize(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                    )
+                    .height(
+                        if (chipHeight > 32.dp) 48.dp else chipHeight,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
             M3AssistChip(
@@ -151,19 +162,31 @@ fun Md3Chip(
             }
         }
         else -> {
-            val container = if (selected && selectable) {
-                Md3Theme.colorScheme.secondaryContainer
-            } else {
-                Color.Transparent
-            }
-            val content = if (selected && selectable) {
-                Md3Theme.colorScheme.onSecondaryContainer
-            } else {
-                Md3Theme.colorScheme.onSurfaceVariant
-            }
+            // 自组 chip 选中面/字色 effects 过渡，不硬切。
+            val container by animateColorAsState(
+                targetValue = if (selected && selectable) {
+                    Md3Theme.colorScheme.secondaryContainer
+                } else {
+                    Color.Transparent
+                },
+                animationSpec = Md3Motion.defaultEffects(),
+                label = "chipContainer",
+            )
+            val content by animateColorAsState(
+                targetValue = if (selected && selectable) {
+                    Md3Theme.colorScheme.onSecondaryContainer
+                } else {
+                    Md3Theme.colorScheme.onSurfaceVariant
+                },
+                animationSpec = Md3Motion.defaultEffects(),
+                label = "chipContent",
+            )
             val interactionSource = remember { MutableInteractionSource() }
             Box(
                 modifier = modifier
+                    .animateContentSize(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                    )
                     .height(32.dp)
                     .clip(shape)
                     .background(container, shape)

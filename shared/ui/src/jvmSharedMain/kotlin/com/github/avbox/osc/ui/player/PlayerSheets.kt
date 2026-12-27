@@ -130,8 +130,7 @@ fun PlayerDialog(
         dialogTitle = title,
         isScrollable = isScrollable,
         // 永不采样视频：不捕获页级 backdrop，官方不透明回退。
-        solidContainer = true,
-        themeWrapper = { panel -> PlayerDarkTheme { panel() } },
+                themeWrapper = { panel -> PlayerDarkTheme { panel() } },
         panelMaxWidth = panelWidth,
     ) {
         val dismissAnimated = LocalSheetDismiss.current

@@ -93,13 +93,6 @@
 -keep class com.thoughtworks.xstream.converters.extended.RegexPatternConverter { *; }
 -keep class com.thoughtworks.xstream.converters.extended.CharsetConverter { *; }
 -keep class com.thoughtworks.xstream.** { *; }
--keepclassmembers class * {
-    @org.greenrobot.eventbus.Subscribe <methods>;
-}
--keep enum org.greenrobot.eventbus.ThreadMode { *; }
--keepclassmembers class * extends org.greenrobot.eventbus.util.ThrowableFailureEvent {
-    <init>(java.lang.Throwable);
-}
 
 -keep class com.xunlei.downloadlib.** {*;}
 -keep class com.whl.quickjs.** {*;}
@@ -111,7 +104,6 @@
 -keep class com.google.gson.**{*;}
 -keep class com.google.zxing.**{*;}
 -keep class com.google.common.** { *; }
--keep class com.thegrizzlylabs.sardineandroid.** { *; }
 -keeppackagenames kotlin.**
 -keepclassmembers enum com.materialkolor.PaletteStyle {
     <fields>;

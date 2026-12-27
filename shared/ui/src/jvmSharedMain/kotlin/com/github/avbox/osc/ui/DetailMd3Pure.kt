@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.md3.LoadingIndicator
 import com.github.avbox.osc.ui.theme.ConstantDarkTheme
 import com.github.avbox.osc.ui.theme.rememberConstantDarkColors
@@ -240,7 +242,11 @@ internal fun DetailEpisodeToggleButton(
     ToggleButton(
         checked = selected,
         onCheckedChange = { checked -> if (checked) onClick() },
-        modifier = modifier.heightIn(min = 48.dp),
+        // 选中 play 图标出现/消失时宽 animateContentSize
+        // spatial 过渡，连接组内不跳宽挤邻钮。
+        modifier = modifier
+            .animateContentSize(animationSpec = Md3Motion.defaultSpatial())
+            .heightIn(min = 48.dp),
         shapes = when {
             count == 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
             position == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -372,8 +378,7 @@ fun PlayerSourceSheet(
         containerColor = rememberConstantDarkColors().surfaceContainer,
         themeWrapper = { content -> ConstantDarkTheme(content) },
         rightInLandscape = true,
-        solidContainer = true,
-        isScrollable = false,
+                isScrollable = false,
         headerContent = if (currentSummary.isNotEmpty()) {
             {
                 Text(

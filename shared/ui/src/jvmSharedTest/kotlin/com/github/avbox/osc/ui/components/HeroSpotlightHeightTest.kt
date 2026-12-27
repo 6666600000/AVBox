@@ -9,9 +9,9 @@ class HeroSpotlightHeightTest {
     // 负向断言：旧 0.49 屏高把分类组挤出首屏不得回潮。
     @Test
     fun fixedDesignHeightAcrossScreens() {
-        assertEquals(154f, heroSpotlightHeight(400).value, 0.01f)
-        assertEquals(154f, heroSpotlightHeight(800).value, 0.01f)
-        assertEquals(154f, heroSpotlightHeight(890).value, 0.01f)
-        assertEquals(154f, heroSpotlightHeight(1400).value, 0.01f)
+        assertEquals(154f, heroSpotlightHeight().value, 0.01f)
+        assertEquals(154f, heroSpotlightHeight().value, 0.01f)
+        assertEquals(154f, heroSpotlightHeight().value, 0.01f)
+        assertEquals(154f, heroSpotlightHeight().value, 0.01f)
     }
 }

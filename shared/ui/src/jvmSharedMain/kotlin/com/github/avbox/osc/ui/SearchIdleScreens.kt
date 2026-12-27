@@ -1,5 +1,7 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
+import com.github.avbox.osc.ui.components.crossfadeTransition
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.util.SearchLayout
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -84,7 +88,14 @@ fun SearchIdleContent(
             sitesTotal = sitesTotal,
             onOpenSites = onOpenSites,
         )
-        if (typing && suggest.isNotEmpty()) {
+        // 联想↔热搜/历史对称 Crossfade，输入/清词不硬切。
+        AnimatedContent(
+            targetState = typing && suggest.isNotEmpty(),
+            transitionSpec = { crossfadeTransition() },
+            label = "searchIdleSuggest",
+        ) { showSuggest ->
+        if (showSuggest) {
+          Column {
             SearchSectionTitle(
                 text = stringResource(Res.string.search_suggest_title),
             )
@@ -117,7 +128,9 @@ fun SearchIdleContent(
                     modifier = Modifier.clickable { onSearch(word) },
                 )
             }
+          }
         } else {
+          Column {
             SearchSectionTitle(
                 text = stringResource(Res.string.search_hot_rank),
                 trailing = {
@@ -137,6 +150,9 @@ fun SearchIdleContent(
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize(
+                            animationSpec = motionSpatialSpec(),
+                        )
                         .padding(horizontal = Md3Spacing.pageMargin),
                     horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
@@ -172,6 +188,9 @@ fun SearchIdleContent(
                 else -> FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize(
+                            animationSpec = motionSpatialSpec(),
+                        )
                         .padding(horizontal = Md3Spacing.pageMargin),
                     horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
@@ -192,6 +211,9 @@ fun SearchIdleContent(
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animateContentSize(
+                            animationSpec = motionSpatialSpec(),
+                        )
                         .padding(horizontal = Md3Spacing.pageMargin),
                     horizontalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
                     verticalArrangement = Arrangement.spacedBy(Md3Spacing.sm),
@@ -205,6 +227,8 @@ fun SearchIdleContent(
                     }
                 }
             }
+          }
+        }
         }
         Spacer(modifier = Modifier.height(Md3Spacing.lg))
     }

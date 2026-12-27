@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import com.github.avbox.osc.ui.md3.CookieBadge
@@ -28,15 +29,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import com.github.avbox.osc.ui.platform.screenHeightDp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -44,15 +45,28 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.github.avbox.osc.bean.Movie
 import com.github.avbox.osc.util.TmdbImages
-import com.github.avbox.osc.bean.TMDB_SOURCE_KEY
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.shared.ui.resources.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
 
 private const val HERO_SPOTLIGHT_PAGES_PER_SET = 100_000
+
+/**
+ * 标题/pill 随滑动过渡：overlay 内容在页过半时换页，
+ * alpha 随 |offset| 线性降至 0（过半换页瞬间不可见）、
+ * 位移反向跟随，换页后对称浮现；只读图层期 offset，
+ * 滑动逐帧不重组。不加自动轮播（存量语义）。
+ */
+private fun Modifier.heroOverlayLayer(
+    pagerState: PagerState,
+    shift: Dp,
+): Modifier = graphicsLayer {
+    val offset = pagerState.currentPageOffsetFraction
+    alpha = (1f - 2f * kotlin.math.abs(offset)).coerceIn(0f, 1f)
+    translationX = -offset * shift.toPx()
+}
 
 /**
  * 首页 A 规范版 hero：28dp 圆角卡片（左右页边距由调用方
@@ -63,13 +77,9 @@ private const val HERO_SPOTLIGHT_PAGES_PER_SET = 100_000
 @Composable
 fun HeroSpotlight(
     videos: List<Movie.Video>,
-    backdropColor: Color,
-    onBackdropSeed: (Int?) -> Unit,
-    onPosterPic: (String) -> Unit,
     onCardClick: (Movie.Video) -> Unit,
     modifier: Modifier = Modifier,
-    fadeToBackdrop: Boolean = false,
-    cardHeight: Dp = heroSpotlightHeight(screenHeightDp()),
+    cardHeight: Dp = heroSpotlightHeight(),
 ) {
     if (videos.isEmpty()) return
     val count = videos.size
@@ -80,36 +90,7 @@ fun HeroSpotlight(
     val heroHeight = cardHeight
     val current = videos[pagerState.currentPage % count]
     val scope = rememberCoroutineScope()
-    var pendingPic by remember { mutableStateOf<String?>(null) }
-    var settledPage by remember { mutableStateOf(pagerState.settledPage) }
-
-    LaunchedEffect(pagerState, videos) {
-        snapshotFlow { pagerState.settledPage }.collect { settledPage = it }
-    }
-
-    val settledVideo = videos[settledPage % count]
-    val settledPic = settledVideo.pic
     val heroSize = rememberHeroImageSizes().poster
-    val settledTmdbPath = if (settledVideo.sourceKey == TMDB_SOURCE_KEY) {
-        null
-    } else {
-        LocalTmdbPosterLookup.current(settledVideo.name, settledVideo.year, settledVideo.en)
-    }
-    val settledUrl = settledTmdbPath
-        ?.takeIf { it.isNotEmpty() }
-        ?.let { tmdbUrlOf(it, heroSize) }
-        ?: settledPic
-
-    LaunchedEffect(settledPage, settledUrl) {
-        val hit = HomeBackdrop.has(settledPic)
-        AppLog.i("echo-home-backdrop settle page=$settledPage hit=$hit pic=${settledPic.orEmpty().takeLast(24)}")
-        onPosterPic(settledUrl.orEmpty())
-        if (hit) {
-            onBackdropSeed(HomeBackdrop.seedOf(settledPic))
-        } else {
-            pendingPic = settledPic
-        }
-    }
 
     Column(modifier = modifier.fillMaxWidth()) {
     Box(
@@ -149,7 +130,6 @@ fun HeroSpotlight(
                                 val seed = withContext(Dispatchers.Default) { ImagePalette.seedOf(image) }
                                 HomeBackdrop.put(pic, seed)
                                 AppLog.i("echo-home-backdrop seed=${seed ?: -1} pic=${pic.orEmpty().takeLast(24)}")
-                                if (pic == pendingPic) onBackdropSeed(seed)
                             }
                         }
                     },
@@ -176,7 +156,8 @@ fun HeroSpotlight(
             video = current,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 14.dp),
+                .padding(start = 16.dp, top = 14.dp)
+                .heroOverlayLayer(pagerState, 16.dp),
         )
         // cookie 播放钮 56dp 白底右下（设计稿 .cookie），
         // 点按同卡片进详情。
@@ -199,17 +180,15 @@ fun HeroSpotlight(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 88.dp, bottom = 18.dp),
+                .padding(start = 20.dp, end = 88.dp, bottom = 18.dp)
+                .heroOverlayLayer(pagerState, 24.dp),
             horizontalAlignment = Alignment.Start,
         ) {
             HeroSpotlightCaption(video = current)
         }
     }
     if (count > 1) {
-        HeroSpotlightDots(
-            count = count,
-            selected = pagerState.currentPage % count,
-        )
+        HeroSpotlightDots(count = count, pagerState = pagerState)
     }
     }
 }
@@ -302,7 +281,17 @@ private fun HeroSpotlightCaption(video: Movie.Video) {
 }
 
 @Composable
-private fun HeroSpotlightDots(count: Int, selected: Int) {
+private fun HeroSpotlightDots(count: Int, pagerState: PagerState) {
+    // 指示点随 pager offset 插值宽/色：分数页位对每点
+    // 取环形距离，相邻两点权重和恒 1，行总宽不变不跳位；
+    // 只重组指示点行（≤5 点），不进海报子树。
+    val position = pagerState.currentPage +
+        pagerState.currentPageOffsetFraction
+    val fraction = ((position % count) + count) % count
+    val activeColor = Md3Theme.colorScheme.onSurface
+    // 非活动点次级灰 55%（30% 实机几乎看不见）。
+    val inactiveColor = Md3Theme.colorScheme.onSurfaceVariant
+        .copy(alpha = 0.55f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -311,22 +300,15 @@ private fun HeroSpotlightDots(count: Int, selected: Int) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) { index ->
-            val active = index == selected
+            val linear = kotlin.math.abs(fraction - index)
+            val distance = minOf(linear, count - linear)
+            val weight = (1f - distance).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
                     .padding(horizontal = 4.dp)
-                    .size(width = if (active) 16.dp else 6.dp, height = 6.dp)
+                    .size(width = (6f + 10f * weight).dp, height = 6.dp)
                     .clip(CircleShape)
-                    .background(
-                        if (active) {
-                            Md3Theme.colorScheme.onSurface
-                        } else {
-                            // 非活动点次级灰 55%（30% 实机
-                            // 几乎看不见），仍弱于活动点。
-                            Md3Theme.colorScheme.onSurfaceVariant
-                                .copy(alpha = 0.55f)
-                        },
-                    ),
+                    .background(lerp(inactiveColor, activeColor, weight)),
             )
         }
     }

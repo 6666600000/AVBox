@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.bean.TmdbPosterCache
 import com.github.avbox.osc.bean.VodInfo
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.animateScrollToItemWithMotion
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateOverlay
 import com.github.avbox.osc.ui.components.LoadStateOverlayData
@@ -270,7 +271,7 @@ fun RecordsPage(
     LaunchedEffect(mode, historyScrollPending) {
         if (mode == RecordsMode.History && historyScrollPending) {
             historyScrollPending = false
-            if (state.historyItems.isNotEmpty()) historyListState.animateScrollToItem(0)
+            if (state.historyItems.isNotEmpty()) historyListState.animateScrollToItemWithMotion(0)
         }
     }
 

@@ -3,7 +3,8 @@ package com.github.avbox.osc.ui.md3host
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
@@ -106,13 +107,19 @@ fun rememberTopAppBarState(
  * 上滑先折叠顶栏再滚内容，下滑内容到顶后展开顶栏；
  * fling 时按速度/位置 snap 到展开或折叠端。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Md3ScrollBehavior(
     state: TopAppBarState = rememberTopAppBarState(),
     canScroll: () -> Boolean = { true },
-    // 官方 TopAppBarDefaults.snapAnimationSpec = DefaultEffects。
-    snapAnimationSpec: AnimationSpec<Float>? = Md3Motion.defaultEffects(),
-    flingAnimationSpec: DecayAnimationSpec<Float>? = exponentialDecay(),
+    // snap/fling 档位直接取官方 token（1.5.0
+    // TopAppBarDefaults.snapAnimationSpec/
+    // flingAnimationSpec 公开 getter），不再手抄
+    // defaultEffects 猜官方档（错档修）。
+    snapAnimationSpec: AnimationSpec<Float>? =
+        TopAppBarDefaults.snapAnimationSpec,
+    flingAnimationSpec: DecayAnimationSpec<Float>? =
+        TopAppBarDefaults.flingAnimationSpec,
 ): ScrollBehavior = remember(state, canScroll) {
     ExitUntilCollapsedScrollBehavior(
         state = state,
@@ -187,7 +194,7 @@ private class ExitUntilCollapsedScrollBehavior(
                     abs(current) < abs(limit) / 2f -> 0f
                     else -> limit
                 }
-                val spec = snapAnimationSpec ?: Md3Motion.defaultEffects()
+                val spec = snapAnimationSpec ?: return Velocity.Zero
                 var lastValue = current
                 animate(
                     initialValue = current,

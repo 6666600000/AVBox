@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,15 +47,6 @@ sealed interface LoadState {
     data class Error(val message: String? = null) : LoadState
 }
 
-/** 错误态恢复路径行（屏 04 分组列表）。 */
-@Immutable
-data class LoadStateRecoveryAction(
-    val icon: VariableSymbol,
-    val title: String,
-    val subtitle: String? = null,
-    val onClick: () -> Unit,
-)
-
 /**
  * 全站唯一加载/空/错误三态（纯规范版批 5，屏 02/03/04）：
  * 加载 = ContainedLoadingIndicator 形变 88 + 标题/说明
@@ -63,7 +54,7 @@ data class LoadStateRecoveryAction(
  * 空态 = Arch 拱形容器 96 primaryContainer + 实心图标 +
  * 标题 + 说明 + filled 主操作 + text 次操作；
  * 错误态 = Cookie 异形徽标 96 errorContainer + cloud_off
- * + 标题 + 说明 + 恢复路径分组列表（段落圆角）。
+ * + 标题 + 说明 + 重试行（段落圆角）。
  * 入场只走 Md3Motion 官方 token（MotionScheme）。
  */
 @Composable
@@ -84,19 +75,32 @@ fun LoadStateBox(
     errorSupportingText: String? = null,
     loadingText: String? = null,
     loadingSupportingText: String? = null,
-    /** 额外恢复路径（备用配置等存量动作）；重试行恒在末尾。 */
-    errorRecoveryActions: List<LoadStateRecoveryAction> = emptyList(),
     loadingContent: (@Composable () -> Unit)? = null,
 ) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        when (state) {
-            LoadState.Loading -> if (loadingContent != null) {
+    // 三态对称 Crossfade（入 defaultEffects / 出
+    // fastEffects，尺寸 defaultSpatial）：骨架/加载→空/
+    // 错误不再硬切；targetState 只取态别，Error 文案变化
+    // 不重播过渡。
+    val stateKind = when (state) {
+        LoadState.Loading -> 0
+        LoadState.Empty -> 1
+        is LoadState.Error -> 2
+    }
+    AnimatedContent(
+        targetState = stateKind,
+        transitionSpec = { crossfadeTransition() },
+        contentAlignment = Alignment.Center,
+        label = "loadState",
+        modifier = modifier,
+    ) { kind ->
+        when (kind) {
+            0 -> if (loadingContent != null) {
                 loadingContent()
             } else {
                 LoadingColumn(loadingText, loadingSupportingText, compact)
             }
 
-            LoadState.Empty -> StateColumn(
+            1 -> StateColumn(
                 icon = emptyIcon ?: Md3Icons.Symbol.NoContent,
                 headline = emptyText,
                 supporting = emptySupportingText,
@@ -113,26 +117,20 @@ fun LoadStateBox(
                 }
             }
 
-            is LoadState.Error -> StateColumn(
-                icon = errorIcon ?: Md3Icons.Symbol.CloudOff,
-                headline = errorText.ifEmpty { state.message.orEmpty() },
-                supporting = errorSupportingText
-                    ?: state.message?.takeIf { errorText.isNotEmpty() },
-                isError = true,
-                compact = compact,
-            ) {
-                val recovery = errorRecoveryActions + listOfNotNull(
-                    onRetry?.let { retry ->
-                        LoadStateRecoveryAction(
-                            icon = Md3Icons.Symbol.Refresh,
-                            title = retryText,
-                            onClick = retry,
-                        )
-                    },
-                )
-                if (recovery.isNotEmpty()) {
-                    Spacer(Modifier.height(18.dp))
-                    RecoveryGroup(recovery)
+            else -> {
+                val error = state as? LoadState.Error
+                StateColumn(
+                    icon = errorIcon ?: Md3Icons.Symbol.CloudOff,
+                    headline = errorText.ifEmpty { error?.message.orEmpty() },
+                    supporting = errorSupportingText
+                        ?: error?.message?.takeIf { errorText.isNotEmpty() },
+                    isError = true,
+                    compact = compact,
+                ) {
+                    if (onRetry != null) {
+                        Spacer(Modifier.height(18.dp))
+                        RetryRow(retryText, onRetry)
+                    }
                 }
             }
         }
@@ -225,8 +223,9 @@ private fun StateBadge(icon: VariableSymbol, isError: Boolean, compact: Boolean)
     val appear = remember { Animatable(0f) }
     val fade = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        launch { fade.animateTo(1f, Md3Motion.fadeIn()) }
-        appear.animateTo(1f, Md3Motion.scaleIn())
+        // 入场 default 档：alpha 走 effects、缩放走 spatial。
+        launch { fade.animateTo(1f, Md3Motion.defaultEffects()) }
+        appear.animateTo(1f, Md3Motion.defaultSpatial())
     }
     val enter = Modifier.graphicsLayer {
         val scale = 0.92f + 0.08f * appear.value
@@ -253,91 +252,52 @@ private fun StateBadge(icon: VariableSymbol, isError: Boolean, compact: Boolean)
     }
 }
 
-/** 恢复路径分组列表（段落圆角 28/4、段间 2、ric 三色轮换）。 */
+/** 错误态重试行（屏 04 单行形态：段落圆角 28、primaryContainer 图标盒）。 */
 @Composable
-private fun RecoveryGroup(actions: List<LoadStateRecoveryAction>) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+private fun RetryRow(title: String, onClick: () -> Unit) {
+    val scheme = Md3Theme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(scheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        actions.forEachIndexed { index, action ->
-            val shape = when {
-                actions.size <= 1 -> RoundedCornerShape(28.dp)
-                index == 0 -> RoundedCornerShape(
-                    topStart = 28.dp,
-                    topEnd = 28.dp,
-                    bottomStart = 4.dp,
-                    bottomEnd = 4.dp,
-                )
-                index == actions.lastIndex -> RoundedCornerShape(
-                    topStart = 4.dp,
-                    topEnd = 4.dp,
-                    bottomStart = 28.dp,
-                    bottomEnd = 28.dp,
-                )
-                else -> RoundedCornerShape(4.dp)
-            }
-            val scheme = Md3Theme.colorScheme
-            val (container, content) = when (index % 3) {
-                0 -> scheme.primaryContainer to scheme.onPrimaryContainer
-                1 -> scheme.secondaryContainer to scheme.onSecondaryContainer
-                else -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(shape)
-                    .background(scheme.surfaceContainerLow)
-                    .clickable(onClick = action.onClick)
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(container),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = rememberSymbolPainter(action.icon),
-                        contentDescription = null,
-                        tint = content,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = action.title,
-                        style = androidx.compose.material3.MaterialTheme
-                            .typography.bodyLargeEmphasized,
-                        color = scheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (action.subtitle != null) {
-                        Text(
-                            text = action.subtitle,
-                            style = androidx.compose.material3.MaterialTheme
-                                .typography.bodySmall,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Icon(
-                    painter = rememberSymbolPainter(
-                        Md3Icons.Symbol.ChevronForward,
-                    ),
-                    contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
-                    modifier = Modifier.size(21.dp),
-                )
-            }
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(scheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = rememberSymbolPainter(Md3Icons.Symbol.Refresh),
+                contentDescription = null,
+                tint = scheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp),
+            )
         }
+        Text(
+            text = title,
+            style = androidx.compose.material3.MaterialTheme
+                .typography.bodyLargeEmphasized,
+            color = scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painter = rememberSymbolPainter(
+                Md3Icons.Symbol.ChevronForward,
+            ),
+            contentDescription = null,
+            tint = scheme.onSurfaceVariant,
+            modifier = Modifier.size(21.dp),
+        )
     }
 }
 

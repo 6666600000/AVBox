@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.components
 
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,10 +68,10 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3host.PopupUtils
 
 /**
- * 弹窗/抽屉宿主（Miuix 化第 2 项，玻璃全改 A 组）。
+ * 弹窗/抽屉宿主。
  *
- * BOTTOM / CENTER 走官方 miuix-glass [Md3BottomSheet] /
- * [Md3Dialog]（0.9.5-rc06）：dialogTonal 60dp 材质（Defaults
+ * BOTTOM / CENTER 走 md3host [Md3BottomSheet] /
+ * [Md3Dialog]：dialogTonal 60dp 材质（Defaults
  * 内含 tonalMaterial 染色 α0.72，该函数为 internal，
  * 只能经 Defaults 间接取）、描边按官方档位（底抽屉 Middle、
  * 对话框 Small）、黑 20% Scrim
@@ -81,7 +80,7 @@ import com.github.avbox.osc.ui.md3host.PopupUtils
  * 全由官方承担。遮罩只留官方 dim/Scrim，自研整页模糊
  * 已删除，不再双重遮罩。
  *
- * Md3* 为 Scaffold-hosted Overlay：必须有 Miuix Scaffold 的
+ * Md3* 为 Scaffold-hosted Overlay：必须有 md3host Scaffold 的
  * Md3PopupHost 承接。官方接法（example + Scaffold 源码）是
  * 根 Scaffold 自带 popupHost、Overlay 以默认
  * renderInRootScaffold=true 注册到最外层 Scaffold 的
@@ -93,14 +92,9 @@ import com.github.avbox.osc.ui.md3host.PopupUtils
  * 经 AppThemeHost，成立；无根 Scaffold 的预览上下文须自备
  * Scaffold，同官方组件的要求。
  *
- * backdrop 在请求发起点捕获：页宿主经 [LocalSheetBackdrop]
- * 把页级录制注入内容子树（AppTopBarScaffold/MainScreen/
- * DetailScreen），OverlayRequest 捕获后随请求交给本宿主渲染
- * 时采样——宿主位本身在注入子树之外，直接读恒 null。内容内
- * 玻璃面不读该通道（防自采样，见 TonalTopBar）。无注入
- * （播放/直播页叠在视频 SurfaceView 上、AppUpdater 独立窗口、
- * 详情样式二）时为 null，走官方不透明回退（containerColor +
- * 描边 + Scrim），永不采样视频。宿主背景色官方：底抽屉
+ * 无 backdrop 采样：面板恒不透明（containerColor +
+ * 描边 + Scrim），永不采样视频（玻璃采样链已删）。
+ * 宿主背景色官方：底抽屉
  * Md3BottomSheetDefaults.containerColor()（浅色灰画布、
  * 深色黑画布，白/深卡浮于其上）、对话框
  * Md3DialogDefaults.containerColor()（background）；调用方
@@ -112,12 +106,10 @@ import com.github.avbox.osc.ui.md3host.PopupUtils
  * 之上，嵌套对话框/抽屉内菜单不顶替父层，旧单槽互斥已
  * 退役），外部移除/程序关闭先播退场动画再回调，
  * [LocalSheetDismissThen] 的「动画后执行」语义靠官方
- * onDismissFinished 落地。菜单同为栈（MenuHostState，见
- * AnchoredMenu：后开叠上、同 id 原地更新不翻序），经官方
- * PopupLayout 注册根 popupStates，
- * 由 Md3PopupHost 排在 dialogStates 之后渲染，恒在
- * 抽屉/对话框之上，且其不可见消费层挡住下层点击穿透。
- * 右侧面板（SheetVariant.RIGHT）：Miuix 官方仓库无右侧抽屉
+ * onDismissFinished 落地。菜单全走官方 Expressive
+ * 分组菜单（DropdownMenuPopup 独立 Popup），不再经
+ * 本宿主注册。
+ * 右侧面板（SheetVariant.RIGHT）：官方无右侧抽屉
  * 宿主（example 只有 Md3BottomSheet/Md3Dialog），此为
  * 用户已定的自创容器例外——容器自研（靠屏幕右侧、滑入/
  * 滑出、Scrim、返回关闭），行内仍用官方组件；经官方
@@ -134,11 +126,6 @@ fun AVBoxBottomSheet(
     title: String? = null,
     containerColor: Color? = null,
     isScrollable: Boolean = true,
-    // 纯色容器：不捕获页级 backdrop，Md3BottomSheet 走官方
-    // 不透明回退（Md3BottomSheetDefaults.containerColor()，
-    // 即仓库 BottomSheetDefaults.backgroundColor() 纯色画布），
-    // 不再透出海报的玻璃采样底。
-    solidContainer: Boolean = false,
     headerContent: (@Composable () -> Unit)? = null,
     // 主题包装透传（同 OverlayRequest.themeWrapper，双包机制
     // 见 SheetThemed）：播放器面板传恒深色，容器/标题/内容
@@ -155,7 +142,6 @@ fun AVBoxBottomSheet(
         title = title,
         containerColor = containerColor,
         isScrollable = isScrollable,
-        solidContainer = solidContainer,
         headerContent = headerContent,
         variant = if (rightInLandscape && screenOrientationLandscape()) {
             SheetVariant.RIGHT
@@ -185,10 +171,7 @@ fun OverlayRequest(
     dialogSummary: String? = null,
     dialogIcon: VariableSymbol? = null,
     footerContent: (@Composable () -> Unit)? = null,
-    // 纯色容器（见 AVBoxBottomSheet）：backdrop 置空走官方
-    // 不透明纯色回退，不采样页级录制。
-    solidContainer: Boolean = false,
-    // 主题包装（同 MenuRequest.themeWrapper，双包机制见
+    // 主题包装（双包机制见
     // SheetThemed）：PlayerDialog 传 PlayerDarkTheme 恒深色，
     // 不跟随应用主题。
     themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
@@ -201,11 +184,6 @@ fun OverlayRequest(
     // 建一个栈宿主，关闭动画/回调语义与有宿主时完全一致；
     // 渲染仍注册 AppThemeHost 根 Scaffold 的 popupHost（官方
     // Scaffold-hosted 前提，见文件头）。
-    // 发起点捕获页级录制 backdrop（顶栏槽位发起时回退读
-    // LocalGlassBackdrop）；宿主渲染位在注入子树外，读不到。
-    // 纯色容器不捕获，恒 null。模糊抑制状态同理捕获后随请求
-    // 交内容子树（渲染位在 SheetHostScaffold 注入之外）。
-    val capturedBlurSuppression = LocalOverlayBlurSuppression.current
     val parentHost = LocalSheetHost.current
     val localHost = remember { SheetHostState() }
     val host = parentHost ?: localHost
@@ -215,7 +193,7 @@ fun OverlayRequest(
             SheetRequest(
                 id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
                 dismissible, dialogTitle, dialogSummary,
-                footerContent, content, capturedBlurSuppression, themeWrapper, panelMaxWidth,
+                footerContent, content, themeWrapper, panelMaxWidth,
                 dialogIcon,
             ),
         )
@@ -254,7 +232,6 @@ fun AVBoxOptionSheet(
             title = null,
             modifier = Modifier.padding(bottom = 16.dp),
             cardHorizontalPadding = 0.dp,
-            glass = true,
         ) {
             options.forEachIndexed { index, option ->
                 SettingsCard(
@@ -304,13 +281,10 @@ class SheetRequest(
     val headerContent: (@Composable () -> Unit)?,
     val variant: SheetVariant,
     val dismissible: Boolean,
-    /** 发起点捕获的页级录制 backdrop；null=官方不透明回退。 */
     val dialogTitle: String? = null,
     val dialogSummary: String? = null,
     val footerContent: (@Composable () -> Unit)? = null,
     val content: @Composable ColumnScope.() -> Unit,
-    /** 发起点捕获的模糊抑制状态；内容子树在注入范围外渲染，须随请求带入。 */
-    val blurSuppression: OverlayBlurSuppressionState? = null,
     /** 主题包装：注册点与渲染 lambda 内双包（见 SheetThemed）。 */
     val themeWrapper: (@Composable (@Composable () -> Unit) -> Unit)? = null,
     val panelMaxWidth: androidx.compose.ui.unit.Dp? = null,
@@ -339,13 +313,6 @@ class SheetRequest(
  */
 @Stable
 class SheetHostState {
-    /** 根级菜单栈宿主（AnchoredMenu 注册、SheetHost 渲染）。 */
-    val menuHost = MenuHostState()
-
-    fun submitMenu(request: MenuRequest) = menuHost.submit(request)
-
-    fun clearMenu(id: Any) = menuHost.clear(id)
-
     /** 栈内一条请求及其独立的关闭状态。 */
     @Stable
     class Entry internal constructor(initial: SheetRequest) {
@@ -467,12 +434,11 @@ val LocalSheetDismissThen = staticCompositionLocalOf<(action: () -> Unit) -> Uni
 @Composable
 fun SheetHost(state: SheetHostState) {
     val entries = state.entries
-    val menuRequests = state.menuHost.requests
-    if (entries.isEmpty() && menuRequests.isEmpty()) return
-    // 本 Box 只做注册点：抽屉/对话框/菜单的实际渲染全在根
+    if (entries.isEmpty()) return
+    // 本 Box 只做注册点：抽屉/对话框的实际渲染全在根
     // Scaffold 的 Md3PopupHost（renderInRootScaffold=true），
-    // 栈序由官方 dialogStates 注册顺序决定，菜单经 popupStates
-    // 排在其后恒在最上。Box 本身不绘制、不消费触摸。
+    // 栈序由官方 dialogStates 注册顺序决定。Box 本身
+    // 不绘制、不消费触摸。
     Box(modifier = Modifier.fillMaxSize()) {
         entries.forEach { entry ->
             key(entry.request.id) {
@@ -489,30 +455,9 @@ fun SheetHost(state: SheetHostState) {
                 }
             }
         }
-        // 菜单栈按提交顺序注册（后开在上）；返回键只归栈内
-        // 最上层仍展开的菜单，底层菜单不抢先消费。
-        val topShownMenu = menuRequests.indexOfLast { it.show }
-        menuRequests.forEachIndexed { index, menuRequest ->
-            key(menuRequest.id) {
-                MenuPopupHostLayer(menuRequest, backEnabled = index == topShownMenu)
-            }
-        }
     }
 }
 
-/**
- * 菜单注册层：官方 [PopupUtils.PopupLayout]（同
- * Md3DropdownPreference 内部接法）把 Md3MenuPopup 交根
- * Scaffold popupStates 渲染——排在 dialogStates 之后，菜单
- * 恒在抽屉/对话框之上（旧实现菜单画在 SheetHost 的 Box 里，
- * sheet 改注册根宿主后会被 scrim 盖住）。enableWindowDim=false
- * 时官方 PopupEntry 垫一层不可见全屏消费层，外点只关菜单、
- * 不穿透点击下层页面/抽屉行（嵌套双可点）；返回键由
- * MenuOverlay 自带 BackHandler 处理，故
- * enableBackHandler=false 防双重消费。visible 在请求存续期
- * 恒 true，开关 morph 由 Md3MenuPopup 的 show 驱动，请求注销
- * （退场播完）后本层随之卸载。
- */
 @Composable
 private fun SheetEntry(state: SheetHostState, entry: SheetHostState.Entry) {
     when (entry.request.variant) {
@@ -523,29 +468,10 @@ private fun SheetEntry(state: SheetHostState, entry: SheetHostState.Entry) {
 }
 
 @Composable
-private fun MenuPopupHostLayer(request: MenuRequest, backEnabled: Boolean) {
-    val visible = remember(request.id) { mutableStateOf(true) }
-    PopupUtils.PopupLayout(
-        visible = visible,
-        enableWindowDim = false,
-        enableBackHandler = false,
-        enterTransition = EnterTransition.None,
-        exitTransition = ExitTransition.None,
-        renderInRootScaffold = true,
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            MenuOverlay(request, backEnabled = backEnabled)
-        }
-    }
-}
-
-@Composable
 fun SheetHostScaffold(content: @Composable () -> Unit) {
     val host = remember { SheetHostState() }
-    val blurSuppression = remember { OverlayBlurSuppressionState() }
     CompositionLocalProvider(
         LocalSheetHost provides host,
-        LocalOverlayBlurSuppression provides blurSuppression,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             content()
@@ -639,10 +565,6 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
     Md3BottomSheet(
         onDismissRequest = { state.requestDismiss(req.id) },
         show = rememberOfficialSheetShow(state, entry),
-        // 有页级录制注入才真采样；无注入/视频之上为 null，
-        // 走官方不透明回退，永不采样 SurfaceView。根 popupHost
-        // 在页级录制层之外渲染，满足官方「backdrop 排除宿主
-        // 与 scrim」要求。
         // 调用方 modifier 先行（fillMaxHeight 分数以全窗为基准）；
         // 高度上限走官方 Md3BottomSheet 内部约束，不再自叠
         // 90% 窗高上限。
@@ -654,9 +576,8 @@ private fun OfficialBottomSheet(state: SheetHostState, entry: SheetHostState.Ent
         // Scaffold 的 Md3PopupHost），不再自带临时 Scaffold。
         renderInRootScaffold = true,
         sheetMaxWidth = BottomSheetDefaults.maxWidth,
-        // 宿主背景色官方：显式 containerColor 优先，否则同
-        // Md3BottomSheet 默认（有 backdrop 且支持 shader 时
-        // background，否则 Md3BottomSheetDefaults 画布色）。
+        // 宿主背景色官方：显式 containerColor 优先，否则
+        // Md3BottomSheetDefaults 画布色。
         containerColor = req.containerColor
             ?: Md3BottomSheetDefaults.containerColor(),
         // 描边 Middle（官方 Md3BottomSheetDefaults.stroke）；
@@ -748,27 +669,38 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
     var entered by remember(req.id) { mutableStateOf(false) }
     LaunchedEffect(req.id) { entered = true }
     val show = entered && !entry.closing
-    // 退场：滑出动画播完再 finish；看门狗兜底防请求残留。
-    LaunchedEffect(entry.closing, entered) {
-        if (!entry.closing) return@LaunchedEffect
-        if (!entered) {
-            state.finish(req.id)
-            return@LaunchedEffect
-        }
-        delay(320L)
-        if (entry.closing && state.entries.any { it === entry }) {
+    // 入 defaultSpatial、退 fastSpatial（旧双向 default
+    // 退场拖沓）；finish 由退场动画完成驱动，不再
+    // delay(320) 猜时长（弹簧时长随行程/速度变）。
+    val slideAnim = remember(req.id) {
+        androidx.compose.animation.core.Animatable(1f)
+    }
+    LaunchedEffect(show) {
+        if (show) {
+            slideAnim.animateTo(
+                0f,
+                com.github.avbox.osc.ui.md3host.Md3Motion
+                    .defaultSpatial(),
+            )
+        } else if (entered) {
+            slideAnim.animateTo(
+                1f,
+                com.github.avbox.osc.ui.md3host.Md3Motion
+                    .fastSpatial(),
+            )
+            if (entry.closing &&
+                state.entries.any { it === entry }
+            ) {
+                state.finish(req.id)
+            }
+        } else if (entry.closing) {
             state.finish(req.id)
         }
     }
-    val slide by animateFloatAsState(
-        targetValue = if (show) 0f else 1f,
-        animationSpec = com.github.avbox.osc.ui.md3host.Md3Motion.defaultSpatial(),
-        label = "rightPanelSlide",
-    )
+    val slide = slideAnim.value
     PlatformBackHandler(enabled = !entry.closing) { state.requestDismiss(req.id) }
     // DialogLayout 注册 dialogStates 与官方底抽屉同层同序，
-    // 菜单（popupStates）仍在其上、嵌套对话框按注册序叠放；
-    // 不用 PopupLayout（会把面板抬到菜单层盖住嵌套菜单）。
+    // 嵌套对话框按注册序叠放。
     PopupUtils.DialogLayout(
         visible = visible,
         enableWindowDim = false,
@@ -871,7 +803,7 @@ private fun RightPanel(state: SheetHostState, entry: SheetHostState.Entry) {
 
 /**
  * 请求内容包装：喂 LocalSheetDismiss/LocalSheetDismissThen 与
- * Miuix LocalContentColor；header 经官方 headerBottomContent
+ * md3 LocalContentColor；header 经官方 headerBottomContent
  * 槽固定在标题区，isScrollable 时内容区独立纵滚（与旧宿主
  * 一致，LazyColumn 调用点均传 false）。
  */
@@ -883,7 +815,7 @@ private fun SheetRequestLocals(
 ) {
     CompositionLocalProvider(
         // 内容在根 popupHost 位组合，注册点的 CompositionLocal
-        // 不随行：宿主/关闭回调/backdrop/模糊抑制必须在此
+        // 不随行：宿主/关闭回调必须在此
         // 显式带入。LocalSheetHost 带入后，嵌套请求（抽屉/
         // 对话框内再开菜单/对话框）注册同一栈宿主叠在父层
         // 之上（官方嵌套 dialog 形态），菜单不再退到独立
@@ -891,7 +823,6 @@ private fun SheetRequestLocals(
         LocalSheetHost provides state,
         LocalSheetDismiss provides { state.requestDismiss(req.id) },
         LocalSheetDismissThen provides { action: () -> Unit -> state.dismissThen(req.id, action) },
-        LocalOverlayBlurSuppression provides req.blurSuppression,
         LocalContentColor provides Md3Theme.colorScheme.onSurface,
         content = content,
     )

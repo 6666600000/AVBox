@@ -165,7 +165,6 @@ internal fun DetailContent(
     ) {
         LazyColumn(
             state = listState,
-            overscrollEffect = null,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 112.dp),
         ) {

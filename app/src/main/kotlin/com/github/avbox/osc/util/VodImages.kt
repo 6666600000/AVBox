@@ -49,7 +49,10 @@ object VodImages {
                         .maximumMaxSizeBytes(DISK_CACHE_MAX_BYTES)
                         .build()
                 }
-                .crossfade(true)
+                // 全局默认同 fadeTransition 统一档 160ms
+                // （≈defaultEffects）；滚动海报请求级
+                // noTransition 覆盖，不淡入。
+                .crossfade(160)
                 .build()
         }
     }

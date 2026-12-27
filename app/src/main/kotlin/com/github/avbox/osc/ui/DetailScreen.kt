@@ -54,7 +54,6 @@ import com.github.avbox.osc.player.state.PlayerUiState
 import com.github.avbox.osc.ui.player.CastSheet
 import com.github.avbox.osc.ui.components.HomeBackdrop
 import com.github.avbox.osc.ui.components.ImagePalette
-import com.github.avbox.osc.ui.components.RegisterOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.VodCardMenu
 import com.github.avbox.osc.ui.components.motionFastSpatialSpec
 import com.github.avbox.osc.ui.components.motionSlowSpatialSpec
@@ -436,9 +435,6 @@ fun DetailScreen(activity: DetailActivity, vm: DetailViewModel) {
                     }.background(Color.Black),
                 ) {
                     if (playerContainer != null) {
-                        if (playerBoxActive || fullBox || inTransition || full) {
-                            RegisterOverlayBlurSuppression()
-                        }
                         AndroidView(
                             factory = { playerContainer },
                             modifier = Modifier.fillMaxSize(),

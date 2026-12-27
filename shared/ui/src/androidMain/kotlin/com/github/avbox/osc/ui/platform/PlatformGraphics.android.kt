@@ -1,15 +1,8 @@
 package com.github.avbox.osc.ui.platform
 
 import android.graphics.Bitmap
-import android.os.Build
 import coil3.Image
 import coil3.toBitmap
-
-actual fun isBlurSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-actual fun isOverlayBlurSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-actual fun isLensSupported(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 actual fun imageSamplePixels(image: Image?, size: Int): IntArray? = runCatching {
     if (image == null || size <= 0) return null

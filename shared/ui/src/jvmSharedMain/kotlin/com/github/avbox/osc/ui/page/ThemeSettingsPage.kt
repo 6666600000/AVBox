@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.page
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,6 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,6 +47,10 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.md3host.OfficialMenuGroup
+import com.github.avbox.osc.ui.md3host.OfficialMenuPopup
+import com.github.avbox.osc.ui.md3host.OfficialSelectableMenuItem
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.rememberExpandedTopPad
 import com.github.avbox.osc.ui.components.settingsPageScroll
@@ -73,7 +77,7 @@ import org.jetbrains.compose.resources.stringResource
  * ListItem + Switch）+ 种子色色板行（预置 8 色圆点、选中
  * 勾、动态色开时禁用）+ 配色风格/色彩规范选择行（标题 +
  * 「仅自定义配色时生效」+ 当前值 + 上下箭头，官方
- * DropdownMenu 选择，动态色开时禁用；默认保真 + SPEC_2021；
+ * 官方分组菜单选择，动态色开时禁用；默认保真 + SPEC_2021；
  * 风格菜单按所选规范过滤，没有的选项不显示）
  * + 对比度连接按钮组（标准/中/高，动态色开时禁用变灰 +
  * 「仅自定义配色时生效」副标题，与配色风格/色彩规范两行
@@ -294,7 +298,7 @@ private val SpecVersionOptions: List<Pair<Int, String>> = listOf(
 
 /**
  * 分组卡选择行（用户截图形态）：标题 + 副标题，右侧当前值
- * + 上下箭头，点开官方 DropdownMenu，选中项带勾。
+ * + 上下箭头，点开官方 Expressive 分组菜单，选中项带勾。
  * 动态取色开时禁用（与种子色板同口径，整行降透明）。
  */
 @Composable
@@ -308,11 +312,15 @@ private fun <T> ChoiceRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selectedLabel = options.firstOrNull { it.first == selected }?.second.orEmpty()
-    Box {
-        ListItem(
-            headlineContent = { Text(title) },
-            supportingContent = { Text(subtitle) },
-            trailingContent = {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        trailingContent = {
+            // 锚点只包右侧当前值 + 箭头：官方菜单按
+            // 父 Box 锚定，包整行会贴屏幕左缘展开（规范是锚定
+            // 触发元素）；锚在值区，菜单在值下方靠右展开，
+            // 整行点击仍打开。
+            Box {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = selectedLabel,
@@ -326,38 +334,32 @@ private fun <T> ChoiceRow(
                         modifier = Modifier.size(24.dp),
                     )
                 }
-            },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier
-                .alpha(if (enabled) 1f else 0.38f)
-                .clickable(enabled = enabled) { expanded = true },
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            options.forEach { (value, label) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    leadingIcon = if (value == selected) {
-                        {
-                            Icon(
-                                imageVector = Md3Icons.Symbol.Check.toImageVector(),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
+                OfficialMenuPopup(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    OfficialMenuGroup {
+                        options.forEachIndexed { index, (value, label) ->
+                            OfficialSelectableMenuItem(
+                                text = label,
+                                selected = value == selected,
+                                index = index,
+                                count = options.size,
+                                onClick = {
+                                    onSelect(value)
+                                    expanded = false
+                                },
                             )
                         }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        onSelect(value)
-                        expanded = false
-                    },
-                )
+                    }
+                }
             }
-        }
-    }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(enabled = enabled) { expanded = true },
+    )
 }
 
 /**
@@ -419,13 +421,24 @@ private fun ConnectedToggleGroup(
             val label = labels[index]
             customItem(
                 buttonGroupContent = {
+                    // 等宽连接组选中变宽 flex 1.35（同
+                    // ConnectedSegmentGroup 口径）。
+                    val flex by animateFloatAsState(
+                        targetValue = if (selected == option.value) {
+                            1.35f
+                        } else {
+                            1f
+                        },
+                        animationSpec = Md3Motion.defaultSpatial(),
+                        label = "connectedFlex",
+                    )
                     ToggleButton(
                         checked = selected == option.value,
                         onCheckedChange = { checked ->
                             if (checked) onSelect(option.value)
                         },
                         enabled = enabled,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(flex),
                         shapes = when (index) {
                             0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                             options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

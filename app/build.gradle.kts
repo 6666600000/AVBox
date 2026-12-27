@@ -199,9 +199,6 @@ dependencies {
     implementation(libs.commons.io)
     implementation(libs.juniversalchardet)
     implementation(libs.zxing.core)
-    implementation(libs.sardine) {
-        exclude(group = "xpp3", module = "xpp3")
-    }
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -239,11 +236,15 @@ android.sourceSets.getByName("main").apply {
     jniLibs.srcDir(File(logVarDir, "jniLibs"))
 }
 
+// 内嵌 LogVar 上游钉版 commit（1.23.0）；升级改此处 + LogVarRuntime.VERSION。
+val logVarCommit = "81c7bb17c7fb27c6f58a8236e7b0a8bd771fc719"
+
 val prepareLogVar = tasks.register("prepareLogVar") {
     notCompatibleWithConfigurationCache("downloads and packages LogVar at build time")
     val marker = File(logVarDir, ".done")
     outputs.file(marker)
-    onlyIf { !marker.exists() }
+    // marker 记录已打包 commit，钉版变更自动重打包，不吃旧缓存。
+    onlyIf { !marker.exists() || marker.readText().trim() != logVarCommit }
     doLast {
         fun run(vararg command: String, dir: File? = null) {
             val process = ProcessBuilder(*command)
@@ -293,14 +294,14 @@ val prepareLogVar = tasks.register("prepareLogVar") {
             "-o",
             File(logVarJniDir, "liboneboxnode.so").absolutePath,
         )
-        val danmuTar = File(logVarDir, "danmu_api.tar.gz")
+        val danmuTar = File(logVarDir, "danmu_api-$logVarCommit.tar.gz")
         if (!danmuTar.exists()) {
             download(
-                "https://codeload.github.com/huangxd-/danmu_api/tar.gz/74bb105bdefd9a36693ee5e6776dbefdae59d5ed",
+                "https://codeload.github.com/huangxd-/danmu_api/tar.gz/$logVarCommit",
                 danmuTar,
             )
         }
-        val danmuRoot = File(logVarDir, "danmu")
+        val danmuRoot = File(logVarDir, "danmu-$logVarCommit")
         if (!File(danmuRoot, "danmu_api/server.js").exists()) {
             danmuRoot.mkdirs()
             run("tar", "-xzf", danmuTar.absolutePath, "--strip-components=1", "-C", danmuRoot.absolutePath)
@@ -308,7 +309,6 @@ val prepareLogVar = tasks.register("prepareLogVar") {
         if (!File(danmuRoot, "node_modules").exists()) {
             run("npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", dir = danmuRoot)
             run("npm", "install", "esbuild-wasm@0.25.10", "--ignore-scripts", "--no-audit", "--no-fund", dir = danmuRoot)
-            run("node", "scripts/patch-ass.js", dir = danmuRoot)
             listOf(
                 "node_modules/esbuild",
                 "node_modules/@esbuild",
@@ -339,7 +339,7 @@ val prepareLogVar = tasks.register("prepareLogVar") {
             "-x", "*/.cache/*",
             dir = danmuRoot,
         )
-        marker.writeText("ok")
+        marker.writeText(logVarCommit)
     }
 }
 

@@ -2,8 +2,6 @@ package com.github.avbox.osc.ui
 
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,7 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,6 +43,7 @@ import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.LinearProgressIndicator
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private var splashShownInProcess = false
@@ -73,7 +72,11 @@ fun SplashOverlay() {
             1f,
         ) == 0f
     }
-    val elapsed = remember { Animatable(0f) }
+    // 淡出 alpha 走 MotionScheme fastEffects（退场档），
+    // 停留用 delay 计时；旧 elapsed tween 逐帧读数在
+    // 组合层算 fadeOut，整屏每帧重组——alpha 改
+    // graphicsLayer 延迟读，只重绘不重组。
+    val fadeAlpha = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         splashShownInProcess = true
@@ -81,22 +84,21 @@ fun SplashOverlay() {
             visible = false
             return@LaunchedEffect
         }
-        elapsed.animateTo(
-            SPLASH_DURATION_MS,
-            tween(durationMillis = SPLASH_DURATION_MS.toInt(), easing = LinearEasing),
+        delay((SPLASH_DURATION_MS - 200f).toLong())
+        fadeAlpha.animateTo(
+            0f,
+            com.github.avbox.osc.ui.md3host.Md3Motion.fastEffects(),
         )
         visible = false
     }
     if (reducedMotion) return
 
     val colors = MaterialTheme.colorScheme
-    val ms = elapsed.value
-    val fadeOut = 1f - ((ms - (SPLASH_DURATION_MS - 180f)) / 180f).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .alpha(fadeOut)
+            .graphicsLayer { alpha = fadeAlpha.value }
             .background(colors.surface)
             .semantics {
                 role = Role.Button
@@ -107,12 +109,10 @@ fun SplashOverlay() {
                 indication = null,
             ) {
                 scope.launch {
-                    elapsed.animateTo(
-                        SPLASH_DURATION_MS,
-                        tween(
-                            durationMillis = 200,
-                            easing = com.github.avbox.osc.ui.md3host.Md3Motion.standardEasing,
-                        ),
+                    fadeAlpha.animateTo(
+                        0f,
+                        com.github.avbox.osc.ui.md3host.Md3Motion
+                            .fastEffects(),
                     )
                     visible = false
                 }

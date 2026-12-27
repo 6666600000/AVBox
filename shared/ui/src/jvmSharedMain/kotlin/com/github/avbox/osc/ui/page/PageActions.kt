@@ -36,7 +36,7 @@ fun ManageActionIcon(
 ) {
     // 顶栏管理钮与全站玻璃顶栏钮同一入口（官方 TonalIconButton
     // 一体 44dp、面色 surfaceContainerHigh），不再 IconButton
-    // 40dp + tonalTopBarSurface 自组拼装。
+    // 40dp + tonalBar 自组拼装。
     TopBarActionBox(
         icon = icon,
         contentDescription = contentDescription,

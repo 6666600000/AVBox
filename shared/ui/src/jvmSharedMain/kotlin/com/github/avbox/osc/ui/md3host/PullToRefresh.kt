@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,11 +27,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -118,9 +119,6 @@ object PullToRefreshDefaults {
         fontWeight = FontWeight.Medium,
     )
 }
-
-/** overscroll 协调标记：下拉刷新祖先存在时，overscroll 不做下拉方向回弹。 */
-internal val LocalPullToRefreshActive = staticCompositionLocalOf { false }
 
 /**
  * 下拉刷新垫片：签名对位 rc06 `PullToRefresh`，自研
@@ -284,11 +282,7 @@ fun PullToRefresh(
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection),
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            LocalPullToRefreshActive provides true,
-        ) {
-            content()
-        }
+        content()
         if (headerHeight > 0.dp) {
             Box(
                 modifier = Modifier
@@ -304,19 +298,23 @@ fun PullToRefresh(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                // 常规环形小指示：下拉中定态进度、刷新中
-                // 不定态，无 contained 蓝蛋、无常驻文字。
+                // 官方 ContainedLoadingIndicator（五处
+                // OfficialPullToRefresh 调用点共用本垫片，
+                // 一处换全覆盖）：下拉中定态进度、刷新中
+                // 不定态 shape morph，无常驻文字。容器
+                // 48dp 官方档，header base 64dp 容得下。
                 PullRefreshIndicator(
                     refreshing = state.refreshState == RefreshState.Refreshing,
                     progress = state.visualProgress,
                     color = color,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(48.dp),
                 )
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PullRefreshIndicator(
     refreshing: Boolean,
@@ -324,21 +322,29 @@ private fun PullRefreshIndicator(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    // 容器色对官方 PullToRefresh indicator 口径
+    // surfaceContainer、指示色 primary（调用方 color）。
+    // 下拉中随进度缩放/淡入，刷新中恒全显。
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
+    val shownProgress = if (refreshing) 1f else progress.coerceIn(0f, 1f)
+    val layerModifier = modifier.graphicsLayer {
+        val p = shownProgress
+        scaleX = 0.6f + 0.4f * p
+        scaleY = 0.6f + 0.4f * p
+        alpha = p
+    }
     if (refreshing) {
-        CircularProgressIndicator(
-            modifier = modifier,
-            color = color,
-            trackColor = trackColor,
-            strokeWidth = 3.dp,
+        ContainedLoadingIndicator(
+            modifier = layerModifier,
+            containerColor = containerColor,
+            indicatorColor = color,
         )
     } else {
-        CircularProgressIndicator(
+        ContainedLoadingIndicator(
             progress = { progress.coerceIn(0f, 1f) },
-            modifier = modifier,
-            color = color,
-            trackColor = trackColor,
-            strokeWidth = 3.dp,
+            modifier = layerModifier,
+            containerColor = containerColor,
+            indicatorColor = color,
         )
     }
 }

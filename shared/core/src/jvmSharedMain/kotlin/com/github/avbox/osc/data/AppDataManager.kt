@@ -26,8 +26,6 @@ import kotlinx.coroutines.runBlocking
  * - 打开/校验失败时把坏库（含 -wal/-shm/-journal 边车文件）改名隔离保留
  *   （`<db>.corrupt-<时间戳>`），再建新库，并通过 [setRecoveryListener] 提示用户，
  *   不再崩溃循环；
- * - [restore] 不再先删后拷：先校验来源、暂存拷贝、替换后实际打开验证，
- *   验证不过就回滚到恢复前的库，任何一步失败都不丢现有数据。
  */
 object AppDataManager {
     private const val DB_FILE_VERSION = 4
@@ -206,9 +204,6 @@ object AppDataManager {
             (header[63].toInt() and 0xFF)
     }
 
-    private fun isSqliteFile(file: File): Boolean =
-        file.isFile && file.length() > 0 && readUserVersion(file) != null
-
     /**
      * 把坏库改名隔离保留（含边车文件），返回隔离后的主文件；主文件不存在返回 null。
      * 改名失败时退化为拷贝后删除；再失败则抛错——此时连新库也无从建起，
@@ -249,73 +244,6 @@ object AppDataManager {
     private fun deleteSidecars(file: File) {
         for (sidecar in sidecarsOf(file)) {
             if (sidecar.exists()) sidecar.delete()
-        }
-    }
-
-    @JvmStatic
-    @Throws(IOException::class)
-    fun backup(path: File): Boolean {
-        synchronized(AppDataManager::class.java) {
-            dbInstance?.close()
-            dbInstance = null
-            val db = dbFile()
-            if (!db.isFile) return false
-            path.parentFile?.mkdirs()
-            copyFileAtomically(db, path)
-            return true
-        }
-    }
-
-    /**
-     * 安全恢复：来源不是有效 SQLite 文件直接拒绝、现有库原样不动；
-     * 来源先完整暂存到同目录临时文件，再与现有库交换（现有库改名为
-     * `<db>.pre-restore` 保留），最后实际打开验证；验证失败则隔离恢复进来的
-     * 文件并回滚到恢复前的库，返回 false。
-     */
-    @JvmStatic
-    @Throws(IOException::class)
-    fun restore(path: File): Boolean {
-        synchronized(AppDataManager::class.java) {
-            if (!isSqliteFile(path)) {
-                AppLog.e("AppDataManager restore rejected, not a sqlite file: ${path.absolutePath}")
-                return false
-            }
-            dbInstance?.close()
-            dbInstance = null
-            val db = dbFile()
-            val parent = requireNotNull(db.parentFile) { "database parent directory missing" }
-            if (!parent.exists()) {
-                parent.mkdirs()
-            }
-            val staged = File(parent, db.name + ".restore-tmp")
-            copyFile(path, staged)
-            val previous = File(parent, db.name + ".pre-restore")
-            deleteSidecars(db)
-            if (previous.exists()) previous.delete()
-            val hadPrevious = db.isFile && db.renameTo(previous)
-            if (db.exists() && !hadPrevious) {
-                staged.delete()
-                throw IOException("cannot set current database aside for restore: ${db.absolutePath}")
-            }
-            if (!staged.renameTo(db)) {
-                // 暂存与目标同目录，改名失败基本只剩权限问题；把原库挪回来再抛。
-                if (hadPrevious) previous.renameTo(db)
-                staged.delete()
-                throw IOException("cannot move restored database into place: ${db.absolutePath}")
-            }
-            return try {
-                dbInstance = buildAndValidate(db)
-                true
-            } catch (e: Exception) {
-                AppLog.e("AppDataManager", "restored database failed validation, rolling back", e)
-                quarantine(db)
-                if (hadPrevious && previous.renameTo(db)) {
-                    // 回滚后的库下次 get() 时再打开（含其自身的兜底流程）
-                } else if (hadPrevious) {
-                    AppLog.e("AppDataManager rollback rename failed, previous database kept at ${previous.name}")
-                }
-                false
-            }
         }
     }
 

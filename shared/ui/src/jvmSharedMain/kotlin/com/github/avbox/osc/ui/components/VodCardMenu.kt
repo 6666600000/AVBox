@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.components
 
+import com.github.avbox.osc.ui.md3host.OfficialMenuActionItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -62,10 +63,10 @@ fun VodCardMenu(state: VodCardMenuState, onSearchSimilar: (String) -> Unit) {
                 listOf(collectLabel, searchSimilarLabel)
             }
             options.forEachIndexed { index, option ->
-                com.github.avbox.osc.ui.md3host.Md3MenuItem(
+                OfficialMenuActionItem(
                     text = option,
-                    position = com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-                        .itemPosition(index, options.size),
+                    index = index,
+                    count = options.size,
                     onClick = {
                         dismissThen {
                             when (option) {

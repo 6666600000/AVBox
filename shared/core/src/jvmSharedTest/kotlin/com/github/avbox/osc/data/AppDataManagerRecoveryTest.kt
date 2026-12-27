@@ -7,8 +7,6 @@ import kotlinx.coroutines.runBlocking
 
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -78,41 +76,4 @@ class AppDataManagerRecoveryTest {
         assertTrue(bytes.contentEquals(backup.readBytes()))
     }
 
-    @Test
-    fun restoreRejectsInvalidSourceAndKeepsCurrentData() {
-        saveCache("k", "current")
-        val badSource = File(dir, "bad.bin").apply { writeBytes(ByteArray(256) { 0x33 }) }
-
-        assertFalse(AppDataManager.restore(badSource))
-        assertEquals("current", readCache("k"))
-    }
-
-    @Test
-    fun restoreValidBackupRoundTripsAndKeepsPrevious() {
-        saveCache("k", "before")
-        val backupFile = File(dir, "backup.db")
-        assertTrue(AppDataManager.backup(backupFile))
-
-        saveCache("k2", "after")
-        assertTrue(AppDataManager.restore(backupFile))
-
-        assertEquals("before", readCache("k"))
-        assertEquals(null, readCache("k2"))
-        // 恢复前的库改名保留，可人工找回
-        assertTrue(File(dir, dbFile().name + ".pre-restore").isFile)
-    }
-
-    @Test
-    fun restoreIncompatibleDatabaseRollsBack() {
-        saveCache("k", "current")
-        // 文件头合法但内容损坏的“备份”：替换后打开验证失败，应回滚到当前库
-        val bytes = ByteArray(512)
-        "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII).copyInto(bytes)
-        bytes[63] = 2
-        val badBackup = File(dir, "incompatible.db").apply { writeBytes(bytes) }
-
-        assertFalse(AppDataManager.restore(badBackup))
-        assertNotNull(readCache("k"))
-        assertEquals("current", readCache("k"))
-    }
 }

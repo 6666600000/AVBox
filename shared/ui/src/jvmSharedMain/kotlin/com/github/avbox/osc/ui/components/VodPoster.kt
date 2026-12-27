@@ -134,11 +134,19 @@ fun VodPoster(
     fade: Boolean = true,
 ) {
     val preferLarge = size != PosterSize.THUMB
-    val tmdbUrl = if (resolveTmdb && !name.isNullOrBlank() && sourceKey != TMDB_SOURCE_KEY) {
-        val path = tmdbPath ?: if (tmdbCacheOnly) LocalTmdbPosterLookup.current(name, year, altName) else null
-        path?.takeIf { it.isNotEmpty() }?.let { tmdbUrlOf(it, size) }
-    } else {
-        null
+    // 流畅度代码批 1：TMDB 缓存查询含 KV 解码+MD5+Gson 解析，
+    // 按输入 remember，滚动重组不再逐帧重查；解码结果另在
+    // TmdbPoster 内缓存，首查后同名卡只剩内存命中。
+    val tmdbLookup = LocalTmdbPosterLookup.current
+    val tmdbUrl = remember(
+        name, year, altName, sourceKey, resolveTmdb, tmdbCacheOnly, tmdbPath, size, tmdbLookup,
+    ) {
+        if (resolveTmdb && !name.isNullOrBlank() && sourceKey != TMDB_SOURCE_KEY) {
+            val path = tmdbPath ?: if (tmdbCacheOnly) tmdbLookup(name, year, altName) else null
+            path?.takeIf { it.isNotEmpty() }?.let { tmdbUrlOf(it, size) }
+        } else {
+            null
+        }
     }
     val siteUrl = if (preferLarge) doubanLargePosterUrl(pic) else pic
     var showFallback by remember(pic) { mutableStateOf(false) }
@@ -150,6 +158,9 @@ fun VodPoster(
         ImageRequest.Builder(context)
             .data(posterUrl)
             .apply {
+                // 滚动路径（THUMB）不淡入防 fling 闪烁；
+                // 大图（Hero/详情）统一 160ms 淡入档
+                // （fadeTransition，≈defaultEffects）。
                 if (preferLarge && fade) fadeTransition() else noTransition()
             }
             .build()

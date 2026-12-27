@@ -125,3 +125,7 @@ logs/
 .deepseek/
 .iso_forensics/
 
+
+# 配置期由 shared/ui/build.gradle.kts 从 .icon/onebox_icon.png.b64
+# 解码生成的 composeResources 图标（活源是 .b64，png 不入仓防双份冲突）
+shared/ui/src/commonMain/composeResources/drawable/onebox_icon.png

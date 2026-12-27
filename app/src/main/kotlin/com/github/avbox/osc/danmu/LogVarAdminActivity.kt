@@ -24,7 +24,7 @@ import org.jetbrains.compose.resources.stringResource
 import com.github.avbox.osc.ui.md3.Md3Icons
 
 /**
- * LogVar 管理页（Miuix 全统一）：官方顶栏脚手架（同日志页
+ * LogVar 管理页（MD3ex 纯规范统一）：官方顶栏脚手架（同日志页
  * AppTopBarScaffold，不再手写 DanmuTopBar），WebView 本体与
  * 错误页内联 HTML 逻辑原样保留。
  */

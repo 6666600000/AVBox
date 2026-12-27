@@ -1,5 +1,10 @@
 package com.github.avbox.osc.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +28,7 @@ import com.github.avbox.osc.ui.md3.SearchBar
 import com.github.avbox.osc.ui.md3.SearchClearButton
 import com.github.avbox.osc.ui.md3.SearchBarDefaults
 import com.github.avbox.osc.ui.md3.Md3Theme
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 
 /**
@@ -149,14 +155,32 @@ private fun SearchInputField(
                     end = 8.dp,
                 ),
             ) {
-                if (query.isNotEmpty()) {
-                    SearchClearButton(
-                        onClick = { onQueryChange("") },
-                        contentDescription = stringResource(Res.string.common_clear),
-                    )
+                // 清除钮进出：横向展开/收缩（spatial 入
+                // default / 出 fast）+ fade（effects），
+                // 输入区宽度平滑让位不跳变；与 trailing
+                // 的 4dp 间隔随钮同进同出。
+                AnimatedVisibility(
+                    visible = query.isNotEmpty(),
+                    enter = expandHorizontally(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                        expandFrom = Alignment.End,
+                    ) + fadeIn(animationSpec = Md3Motion.defaultEffects()),
+                    exit = shrinkHorizontally(
+                        animationSpec = Md3Motion.fastSpatial(),
+                        shrinkTowards = Alignment.End,
+                    ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SearchClearButton(
+                            onClick = { onQueryChange("") },
+                            contentDescription = stringResource(Res.string.common_clear),
+                        )
+                        if (trailing != null) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+                    }
                 }
                 if (trailing != null) {
-                    if (query.isNotEmpty()) Spacer(modifier = Modifier.width(4.dp))
                     trailing()
                 }
             }

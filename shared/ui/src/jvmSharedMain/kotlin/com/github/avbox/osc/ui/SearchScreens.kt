@@ -1,11 +1,14 @@
 package com.github.avbox.osc.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
@@ -33,7 +36,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.github.avbox.osc.ui.components.AnchoredMenu
+import com.github.avbox.osc.ui.md3host.OfficialMenuGroup
+import com.github.avbox.osc.ui.md3host.OfficialMenuPopup
+import com.github.avbox.osc.ui.md3host.OfficialSelectableMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +61,9 @@ import com.github.avbox.osc.ui.components.ClearFocusOnImeDismiss
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.PressableCard
+import com.github.avbox.osc.ui.components.motionEffectsSpec
+import com.github.avbox.osc.ui.components.motionFastEffectsSpec
+import com.github.avbox.osc.ui.components.motionSpatialSpec
 import com.github.avbox.osc.ui.components.VodPoster
 import com.github.avbox.osc.ui.components.clearFocusOnDrag
 import com.github.avbox.osc.ui.page.SearchSourceResult
@@ -73,9 +81,6 @@ import com.github.avbox.osc.ui.md3host.NavigationRail
 import com.github.avbox.osc.ui.md3.SearchClearButton
 import com.github.avbox.osc.ui.md3.Surface
 import com.github.avbox.osc.ui.md3.Text
-import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuItem
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.toImageVector
 import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
@@ -99,44 +104,47 @@ fun LayoutSwitchAction(
                 modifier = Modifier.size(24.dp),
             )
         }
-        // 布局菜单并入官方 Md3MenuPopup 形态（同 OptionMenu）：
-        // sizing 全官方（宽 200-288dp、SafeMargin 12dp、morph），
-        // 行用官方 Md3MenuItem（图标 + 选中勾/primary），
-        // 不再自绘 Card 行/156dp 窄面板。
+        // 布局菜单走官方 Expressive 分组菜单
+        // （同 OptionMenu），不再自绘 Card 行。
         // 锚点对齐 ⋮ 钮底末角（搜索框 trailing 右侧）：
         // 面板右缘对钮右缘、钮下 4dp，不再从钮左缘向右
         // 展开越屏被夹紧压钮。
         Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-        AnchoredMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            sizing = Md3MenuSizing(),
-            anchorOffset = 0.dp,
-            horizontalAlignment = Alignment.End,
-        ) {
-            Column {
-                Md3MenuItem(
-                    text = stringResource(Res.string.search_result_layout_horizontal),
-                    icon = Md3Icons.Symbol.HorizontalSplit.toImageVector(),
-                    selected = selected == SearchLayout.Horizontal,
-                    position = Md3MenuDefaults.itemPosition(0, 2),
-                    onClick = {
-                        expanded = false
-                        onSelect(SearchLayout.Horizontal)
-                    },
-                )
-                Md3MenuItem(
-                    text = stringResource(Res.string.search_result_layout_vertical),
-                    icon = Md3Icons.Symbol.VerticalSplit.toImageVector(),
-                    selected = selected == SearchLayout.Vertical,
-                    position = Md3MenuDefaults.itemPosition(1, 2),
-                    onClick = {
-                        expanded = false
-                        onSelect(SearchLayout.Vertical)
-                    },
-                )
+            OfficialMenuPopup(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                OfficialMenuGroup {
+                    OfficialSelectableMenuItem(
+                        text = stringResource(
+                            Res.string.search_result_layout_horizontal,
+                        ),
+                        icon = Md3Icons.Symbol.HorizontalSplit
+                            .toImageVector(),
+                        selected = selected == SearchLayout.Horizontal,
+                        index = 0,
+                        count = 2,
+                        onClick = {
+                            expanded = false
+                            onSelect(SearchLayout.Horizontal)
+                        },
+                    )
+                    OfficialSelectableMenuItem(
+                        text = stringResource(
+                            Res.string.search_result_layout_vertical,
+                        ),
+                        icon = Md3Icons.Symbol.VerticalSplit
+                            .toImageVector(),
+                        selected = selected == SearchLayout.Vertical,
+                        index = 1,
+                        count = 2,
+                        onClick = {
+                            expanded = false
+                            onSelect(SearchLayout.Vertical)
+                        },
+                    )
+                }
             }
-        }
         }
     }
 }
@@ -248,7 +256,6 @@ fun RailResults(
                         .clearFocusOnDrag(focusManager),
                     expanded = false,
                     color = Md3Theme.colorScheme.surfaceContainer,
-                    showDivider = false,
                     defaultWindowInsetsPadding = false,
                     minWidth = SearchRailWidth,
                     expandedWidth = SearchRailWidth,
@@ -280,13 +287,16 @@ fun RailResults(
                     ) {
                         Surface(
                             modifier = Modifier
+                                .animateContentSize(
+                                    animationSpec = motionSpatialSpec(),
+                                )
                                 .heightIn(min = 40.dp)
                                 .clip(RoundedCornerShape(999.dp))
                                 .clickable(
                                     interactionSource = remember {
                                         MutableInteractionSource()
                                     },
-                                    indication = null,
+                                    indication = LocalIndication.current,
                                     onClick = { drawerOpen = true },
                                 ),
                             color = Md3Theme.colorScheme.secondaryContainer,
@@ -496,7 +506,14 @@ private fun SearchResultsGrid(
                 pageRows,
                 key = { index, _ -> pageRowKeys.getOrElse(index) { "__idx_$index" } },
             ) { _, chunk ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.animateItem(
+                        fadeInSpec = motionEffectsSpec(),
+                        placementSpec = null,
+                        fadeOutSpec = motionFastEffectsSpec(),
+                    ),
+                ) {
                     chunk.forEach { (siteName, video) ->
                         SearchResultRow(
                             video = video,
@@ -520,7 +537,12 @@ private fun SearchResultsGrid(
                         retryText = "",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 32.dp),
+                            .padding(vertical = 32.dp)
+                            .animateItem(
+                                fadeInSpec = motionEffectsSpec(),
+                                placementSpec = null,
+                                fadeOutSpec = motionFastEffectsSpec(),
+                            ),
                     )
                 }
             }
@@ -535,27 +557,34 @@ private fun SearchDrawerItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (selected) {
-        Md3Theme.colorScheme.onSecondaryContainer
-    } else {
-        Md3Theme.colorScheme.onSurfaceVariantSummary
-    }
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            Md3Theme.colorScheme.onSecondaryContainer
+        } else {
+            Md3Theme.colorScheme.onSurfaceVariantSummary
+        },
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "drawerItemContent",
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            Md3Theme.colorScheme.secondaryContainer
+        } else {
+            androidx.compose.ui.graphics.Color.Transparent
+        },
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "drawerItemContainer",
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(999.dp))
-            .then(
-                if (selected) {
-                    Modifier.background(Md3Theme.colorScheme.secondaryContainer)
-                } else {
-                    Modifier
-                },
-            )
+            .background(containerColor)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = LocalIndication.current,
                 onClick = onClick,
             )
             .padding(horizontal = 16.dp),
@@ -618,18 +647,31 @@ fun SearchRailItem(
 ) {
     // 80 rail 行：指示器 64x32 压图标、labelMedium 标签、
     // 计数小字；选中 secondaryContainer。
-    val contentColor = if (selected) {
-        Md3Theme.colorScheme.onSecondaryContainer
-    } else {
-        Md3Theme.colorScheme.onSurfaceVariantSummary
-    }
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            Md3Theme.colorScheme.onSecondaryContainer
+        } else {
+            Md3Theme.colorScheme.onSurfaceVariantSummary
+        },
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "railItemContent",
+    )
+    val indicatorColor by animateColorAsState(
+        targetValue = if (selected) {
+            Md3Theme.colorScheme.secondaryContainer
+        } else {
+            androidx.compose.ui.graphics.Color.Transparent
+        },
+        animationSpec = Md3Motion.defaultEffects(),
+        label = "railItemIndicator",
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = LocalIndication.current,
                 onClick = onClick,
             )
             .padding(vertical = 4.dp),
@@ -641,13 +683,7 @@ fun SearchRailItem(
                 .width(64.dp)
                 .height(32.dp)
                 .clip(RoundedCornerShape(999.dp))
-                .then(
-                    if (selected) {
-                        Modifier.background(Md3Theme.colorScheme.secondaryContainer)
-                    } else {
-                        Modifier
-                    },
-                ),
+                .background(indicatorColor),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

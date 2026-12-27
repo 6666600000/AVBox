@@ -13,7 +13,8 @@
      且为 `internal`，跨模块不可见，无需由本门禁拦截。
   S2 单一写入口：判定域内除 `osc/data/settings/**`、`util/KVKeys.kt`（常量定义）、
      `util/kv/KVKeySpec.kt`（类型登记）外，出现 `KVKeys.<设置键>` 即命中（按行计数）。
-     设置键名单从 `osc/data/settings/SettingsKeys.kt` 解析，逐个回查 `util/KVKeys.kt`
+     设置键名单从 `.tools/settings_keys.txt` 解析（原生产代码 SettingsKeys.ALL
+     生产零消费者已删、名单迁门禁持有，判定面不变），逐个回查 `util/KVKeys.kt`
      是否真有该常量：拼错会让判定口径静默缩小，按 FAIL 处理。反向校验：`data/settings`
      内 store 的 `KV.put/delete(KVKeys.<键>)` 写点必须都在名单里，防止新增 store 键
      未登记导致判定面静默缩小（只查写点，不查 `get`/`contains`，避免读非设置键被误判）。
@@ -22,7 +23,7 @@
      `register(KVKeys.<键>`；无基线，直接 FAIL。
 - S1/S2 基线 `.tools/settings_baseline.json` 只允许下调（`--update` 拒绝上调，
   新增命中文件即 FAIL），首冻加 `--accept-new`。
-- 口径扩容只能整体重冻：往 `SettingsKeys.ALL` 加键会扩大 S2 判定面，而 `--update` 拒绝上调，
+- 口径扩容只能整体重冻：往 `.tools/settings_keys.txt` 加键会扩大 S2 判定面，而 `--update` 拒绝上调，
   故扩容需删 `settings_baseline.json` 后 `--update --accept-new` 重冻，并由人工记录前后数字
   （2026-11-23 P0.5 补入 6 个原字面量键：s1 102→148、s2 188→200）。
 
@@ -55,7 +56,7 @@ CORE = (
     / "avbox"
     / "osc"
 )
-SETTINGS_KEYS_FILE = CORE / "data" / "settings" / "SettingsKeys.kt"
+SETTINGS_KEYS_FILE = Path(__file__).resolve().parent / "settings_keys.txt"
 KV_KEYS_FILE = CORE / "util" / "KVKeys.kt"
 KV_KEY_SPEC_FILE = CORE / "util" / "kv" / "KVKeySpec.kt"
 EXEMPT_MARKER = "/data/settings/"
@@ -99,8 +100,6 @@ def read_projection(path):
 def store_written_keys():
     refs = set()
     for path in (CORE / "data" / "settings").rglob("*.kt"):
-        if path.name == "SettingsKeys.kt":
-            continue
         for op, key in KV_CALL_KEY_RE.findall(read_projection(path)):
             if op in ("put", "delete"):
                 refs.add(key)
@@ -112,16 +111,20 @@ def load_setting_keys():
         return None, "缺少键名单 " + SETTINGS_KEYS_FILE.relative_to(_source.REPO_ROOT).as_posix()
     if not KV_KEYS_FILE.is_file():
         return None, "缺少 " + KV_KEYS_FILE.relative_to(_source.REPO_ROOT).as_posix()
-    names = set(KEY_REF_RE.findall(read_projection(SETTINGS_KEYS_FILE)))
+    names = {
+        line.strip()
+        for line in SETTINGS_KEYS_FILE.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
     if not names:
-        return None, "SettingsKeys.ALL 解析为空"
+        return None, "settings_keys.txt 解析为空"
     declared = set(CONST_VAL_RE.findall(read_projection(KV_KEYS_FILE)))
     unknown = sorted(names - declared)
     if unknown:
-        return None, "SettingsKeys 引用了 KVKeys 中不存在的常量: " + ", ".join(unknown)
+        return None, "settings_keys.txt 引用了 KVKeys 中不存在的常量: " + ", ".join(unknown)
     missing = sorted(store_written_keys() - names)
     if missing:
-        return None, "设置 store 写点未登记进 SettingsKeys.ALL: " + ", ".join(missing)
+        return None, "设置 store 写点未登记进 settings_keys.txt: " + ", ".join(missing)
     return sorted(names), None
 
 

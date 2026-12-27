@@ -1,6 +1,7 @@
 package com.github.avbox.osc.ui.md3host
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -261,8 +262,31 @@ private fun SnackbarEntryHost(
             entry.dismiss()
         }
     }
+    // 摘除由退场动画完成驱动，不再 delay(200) 猜时长
+    // （fast 弹簧实际时长随行程变，200ms 会截断/拖尾）。
+    val visibleState = remember(entry) {
+        MutableTransitionState(false)
+    }
+    visibleState.targetState = entry.visible
+    var hasShown by remember(entry) { mutableStateOf(false) }
+    // 入场中途被 dismiss 时 currentState 尚未翻 true，
+    // hasShown 须按 target 记，否则退场完永不摘除。
+    LaunchedEffect(entry.visible) {
+        if (entry.visible) hasShown = true
+    }
+    LaunchedEffect(
+        visibleState.currentState,
+        visibleState.isIdle,
+    ) {
+        if (hasShown && !visibleState.currentState &&
+            visibleState.isIdle &&
+            !entry.visible
+        ) {
+            onRemove()
+        }
+    }
     AnimatedVisibility(
-        visible = entry.visible,
+        visibleState = visibleState,
         enter = fadeIn(animationSpec = Md3Motion.defaultEffects()) +
             slideInVertically(
                 initialOffsetY = { it / 2 },
@@ -317,12 +341,6 @@ private fun SnackbarEntryHost(
                 .semantics { liveRegion = LiveRegionMode.Polite },
         ) {
             snackbar(entry)
-        }
-    }
-    LaunchedEffect(entry.visible) {
-        if (!entry.visible) {
-            delay(200)
-            onRemove()
         }
     }
 }

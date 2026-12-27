@@ -71,8 +71,6 @@ import com.github.avbox.osc.ui.md3.SliderPreference
 import com.github.avbox.osc.ui.md3.SwitchPreference
 import com.github.avbox.osc.ui.md3host.verticalScrollBar
 import com.github.avbox.osc.ui.md3host.ExperimentalScrollBarApi
-import com.github.avbox.osc.ui.md3host.overScrollVertical
-import com.github.avbox.osc.ui.md3host.scrollEndHaptic
 
 private val RowLeadingIconSize = 24.dp
 
@@ -121,13 +119,11 @@ object SettingsIconPalette {
 private val TextFieldIconSize = 20.dp
 
 /**
- * 设置页滚动规格（官方 example SettingsPage/ThemeSettingsPage）：
- * LazyColumn overscrollEffect=null + pageScrollModifiers
- * （scrollEndHaptic + overScrollVertical）+ VerticalScrollBar。
- * 本站设置页为 Column（保弹窗/行内状态不随懒列表回收），
- * 等价接法：滚动条修饰符须在 verticalScroll 之前（官方
- * verticalScrollBar 文档），overscroll 关闭系统辉光只留
- * Miuix overScrollVertical 回弹。trackPadding 跳过顶栏区。
+ * 设置页滚动规格：VerticalScrollBar +
+ * 官方拉伸 overscroll（verticalScroll 默认，全站统一）。
+ * 本站设置页为 Column（保弹窗/行内状态不随懒列表回收）；
+ * 滚动条修饰符须在 verticalScroll 之前（官方
+ * verticalScrollBar 文档）。trackPadding 跳过顶栏区。
  */
 @OptIn(ExperimentalScrollBarApi::class)
 @Composable
@@ -135,10 +131,8 @@ fun Modifier.settingsPageScroll(
     state: ScrollState,
     trackPadding: PaddingValues = PaddingValues(0.dp),
 ): Modifier = this
-    .scrollEndHaptic()
-    .overScrollVertical()
     .verticalScrollBar(state = state, trackPadding = trackPadding)
-    .verticalScroll(state, overscrollEffect = null)
+    .verticalScroll(state)
 
 enum class SettingsCardPosition {
     SINGLE,
@@ -189,11 +183,6 @@ fun SettingsCard(
     modifier: Modifier = Modifier,
     color: Color? = null,
     shape: Shape? = null,
-    // 旧 inset divider 起点参数：段落形态无分隔线，保留
-    // 签名兼容存量调用，不再消费。
-    dividerInset: Dp = 16.dp,
-    // 旧玻璃抽屉档参数：段面口径全站一套，不再分档。
-    glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 段落圆角分段面（屏 20/21）：每段 surfaceContainerLow
@@ -226,8 +215,6 @@ fun SettingsGroup(
     // insideMargin 已给边距时传 0 避免叠加。
     cardHorizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
     titleInsideMargin: PaddingValues? = null,
-    // 旧玻璃抽屉档参数：段面口径全站一套，不再分档。
-    glass: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {

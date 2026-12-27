@@ -1,5 +1,8 @@
 package com.github.avbox.osc.ui.components
 
+import com.github.avbox.osc.ui.md3host.OfficialMenuGroup
+import com.github.avbox.osc.ui.md3host.OfficialMenuPopup
+import com.github.avbox.osc.ui.md3host.OfficialSelectableMenuItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -9,17 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import com.github.avbox.shared.ui.resources.*
 import com.github.avbox.osc.ui.md3.VariableSymbol
 import com.github.avbox.osc.ui.md3.Icon
 import com.github.avbox.osc.ui.md3.IconButton
-import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuItem
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -42,35 +41,21 @@ fun AVBoxOptionMenu(
     onSelect: (Int) -> Unit,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    // 锚点对齐/纵偏移透传（设置27条⑯）：设置下拉回退路径
-    // 传 End/0 与 Md3DropdownPreference 同锚（行右缘对齐、
-    // 面板顶=行底+4）；默认 Start/8 保详情等存量调用不变。
-    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    anchorOffset: Dp = 8.dp,
 ) {
-    // Md3MenuPopup（经 AnchoredMenu 根宿主）：tonal 实色容器、
-    // 无 mask、sizing Md3MenuDefaults（宽 160-280dp 按内容、
-    // maxHeight 416dp 超出滚动、SafeMargin 12、圆角 16）。
-    // 行用 Md3MenuItem（项高 48dp、横内距 12/纵 8、按压
-    // 内缩 4dp/圆角 12dp、选中勾 18dp 常驻槽+勾后距 8、
-    // 选中底 secondaryContainer），无分隔线，
-    // 同 Md3DropdownPreference 弹窗。
-    AnchoredMenu(
+    // 官方 Expressive 分组菜单：锚点为调用点父 Box
+    // （调用方置于触发钮/行右端锚点 Box 内）。
+    OfficialMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        sizing = Md3MenuSizing(),
-        anchorOffset = anchorOffset,
-        horizontalAlignment = horizontalAlignment,
+        modifier = modifier,
     ) {
-        // 不再内层 widthIn(224,280)：项 fillMaxWidth 会把
-        // 面板恒撑满 280。宽度全交 Md3MenuPopup 真源按
-        // 最长选项固有宽收拢（160-280）。
-        Column(modifier = modifier) {
+        OfficialMenuGroup {
             options.forEachIndexed { index, option ->
-                Md3MenuItem(
+                OfficialSelectableMenuItem(
                     text = option,
                     selected = index == selectedIndex,
-                    position = Md3MenuDefaults.itemPosition(index, options.size),
+                    index = index,
+                    count = options.size,
                     onClick = { onSelect(index) },
                 )
             }
@@ -120,8 +105,6 @@ fun AVBoxOptionMenuAction(
                     onSelect(index)
                 },
                 onDismissRequest = { expanded = false },
-                horizontalAlignment = Alignment.End,
-                anchorOffset = 0.dp,
             )
         }
     }
@@ -178,7 +161,7 @@ fun SettingsOptionMenuRow(
     // value bodyMedium 右距箭头 8dp + DropdownArrowEndAction
     // UnfoldMore 20dp、Role.DropdownList、holdDownState、
     // 禁用/空选项置灰、打开 ContextClick 触觉），弹窗走
-    // AnchoredMenu Md3MenuPopup/Md3MenuItem 管线且同锚（⑯）。
+    // 官方分组菜单且同锚（⑯）。
     var expanded by remember { mutableStateOf(false) }
     val hapticFeedback = LocalHapticFeedback.current
     // 未知值显原值（⑭）：valueText 原样显示不回落选项；
@@ -208,7 +191,10 @@ fun SettingsOptionMenuRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    DropdownArrowEndAction(actionColor = actionColor)
+                    DropdownArrowEndAction(
+                        actionColor = actionColor,
+                        expanded = expanded,
+                    )
                 }
             },
             onClick = {
@@ -235,10 +221,6 @@ fun SettingsOptionMenuRow(
                     onSelect(index)
                 },
                 onDismissRequest = { expanded = false },
-                // 两路径同锚（⑯）：面板右缘对行右缘、顶=行底+4，
-                // 同 Md3DropdownPreference（anchor=整行、End）。
-                horizontalAlignment = Alignment.End,
-                anchorOffset = 0.dp,
             )
         }
     }

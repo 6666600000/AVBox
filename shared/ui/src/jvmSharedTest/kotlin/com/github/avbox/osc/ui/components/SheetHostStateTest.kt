@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.components
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -242,41 +241,4 @@ class SheetHostStateTest {
         assertEquals(2, acted)
     }
 
-    private fun menu(id: Any) = MenuRequest(
-        id = id,
-        show = true,
-        onDismissRequest = {},
-        anchorBounds = Rect.Zero,
-        sizing = Md3MenuSizing(),
-        content = {},
-    )
-
-    @Test
-    fun menuStack_stacksAndClearsIndependently() {
-        val state = SheetHostState()
-        val first = Any()
-        val second = Any()
-        val parent = menu(first)
-        state.submitMenu(parent)
-        val nested = menu(second)
-        state.submitMenu(nested)
-
-        // 菜单内再开菜单叠在父层之上，不顶替（旧单槽互斥退役）。
-        assertEquals(2, state.menuHost.requests.size)
-        assertSame(parent, state.menuHost.requests[0])
-        assertSame(nested, state.menuHost.request)
-
-        // 底层重组更新原地替换、不翻到栈顶。
-        val updatedParent = menu(first)
-        state.submitMenu(updatedParent)
-        assertSame(updatedParent, state.menuHost.requests[0])
-        assertSame(nested, state.menuHost.request)
-
-        // 关上层后下层仍在；迟到 clear 不影响栈内其他层。
-        state.clearMenu(second)
-        assertEquals(1, state.menuHost.requests.size)
-        assertSame(updatedParent, state.menuHost.request)
-        state.clearMenu(second)
-        assertEquals(1, state.menuHost.requests.size)
-    }
 }

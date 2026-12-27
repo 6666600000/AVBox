@@ -1,5 +1,14 @@
 package com.github.avbox.osc.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +40,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,18 +64,19 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.LiveChannelGroup
 import com.github.avbox.osc.player.core.PlayState
-import com.github.avbox.osc.ui.components.AnchoredMenu
+import com.github.avbox.osc.ui.md3host.OfficialMenuActionItem
+import com.github.avbox.osc.ui.md3host.OfficialMenuGroup
+import com.github.avbox.osc.ui.md3host.OfficialMenuPopup
+import com.github.avbox.osc.ui.md3host.OfficialSelectableMenuItem
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.LoadStateBox
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.RowListSkeleton
-import com.github.avbox.osc.ui.md3.CircularProgressIndicator
-import com.github.avbox.osc.ui.md3.ProgressIndicatorDefaults
+import com.github.avbox.osc.ui.md3.LoadingIndicator
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.rememberHoistedTextFieldState
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
-import com.github.avbox.osc.ui.components.RegisterOverlayBlurSuppression
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -77,7 +89,9 @@ import com.github.avbox.osc.ui.GroupRowIconContainer
 import com.github.avbox.osc.ui.GroupRowPlayCircle
 import com.github.avbox.osc.ui.SegmentedGroupRow
 import com.github.avbox.osc.ui.components.Md3Chip
+import com.github.avbox.osc.ui.md3.LocalWavyAnimationEnabled
 import com.github.avbox.osc.ui.md3.WavyProgressIndicator
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import com.github.avbox.shared.ui.resources.*
 import java.util.ArrayList
 import java.util.Date
@@ -98,12 +112,42 @@ import com.github.avbox.osc.ui.player.PlayerDarkTheme
 import com.github.avbox.osc.ui.player.rememberPlayerDarkColors
 import com.github.avbox.osc.ui.md3.Md3Icons
 import com.github.avbox.osc.ui.md3.toImageVector
-import com.github.avbox.osc.ui.md3host.Md3MenuDefaults
-import com.github.avbox.osc.ui.md3host.Md3MenuDivider
-import com.github.avbox.osc.ui.md3host.Md3MenuItem
-import com.github.avbox.osc.ui.md3host.Md3MenuSizing
 import com.github.avbox.osc.ui.md3.rememberSymbolPainter
 import com.github.avbox.osc.ui.md3host.TonalIconButton
+
+/**
+ * 直播动效口径（动画批 A）：官方 MotionScheme 六档，
+ * 位移 spatial、alpha/颜色 effects，入 default 出 fast。
+ * 视频面本身不交叉淡化（切台快照/视频层不动），只动
+ * overlay 控件与文字反馈；频道列表不 animateItem。
+ */
+private fun liveTextTransition(): ContentTransform =
+    fadeIn(animationSpec = Md3Motion.defaultEffects())
+        .togetherWith(fadeOut(animationSpec = Md3Motion.fastEffects()))
+
+/** 全屏控件/浮层进出：自贴边方向滑入/滑出 + fade。 */
+@Composable
+private fun LiveChromeVisibility(
+    visible: Boolean,
+    fromTop: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInVertically(
+            animationSpec = Md3Motion.defaultSpatial(),
+            initialOffsetY = { if (fromTop) -it else it },
+        ) + fadeIn(animationSpec = Md3Motion.defaultEffects()),
+        exit = slideOutVertically(
+            animationSpec = Md3Motion.fastSpatial(),
+            targetOffsetY = { if (fromTop) -it else it },
+        ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+    ) {
+        content()
+    }
+}
 
 @Composable
 internal fun LiveScreen(state: LivePlayUiState, actions: LivePlayActions) {
@@ -224,7 +268,7 @@ private fun LiveHeader(
     // WmBox 适配版：标题 28 与全站统一（headlineMedium），
     // 计数右置同行，不再 Display 大标题+副标题占高。
     // 第 22 条：计数后加 swap_horiz 换源钮（40dp），点开
-    // 锚定弹窗列直播配置（复用首页配置 AnchoredMenu
+    // 锚定弹窗列直播配置（复用首页配置官方分组菜单
     // 形态），点选页内切换+重载频道；不做频道搜索。
     // 加载/空态同顶栏（空态正需换源），全屏不显顶栏。
     var showConfigMenu by remember { mutableStateOf(false) }
@@ -268,43 +312,46 @@ private fun LiveHeader(
         // 配置小弹窗锚点：贴顶栏右下（同首页配置弹窗）。
         Box(modifier = Modifier.fillMaxWidth()) {
             Box(modifier = Modifier.align(Alignment.BottomEnd)) {
-                AnchoredMenu(
+                OfficialMenuPopup(
                     expanded = showConfigMenu,
                     onDismissRequest = { showConfigMenu = false },
-                    sizing = Md3MenuSizing(),
-                    horizontalAlignment = Alignment.End,
                 ) {
-                    Column(modifier = Modifier.widthIn(max = 260.dp)) {
-                        val configs = state.liveConfigs
+                    val configs = state.liveConfigs
+                    OfficialMenuGroup(index = 0, count = 2) {
                         configs.forEachIndexed { index, item ->
-                            Md3MenuItem(
+                            OfficialSelectableMenuItem(
                                 text = item.name,
-                                summary = item.url.takeIf { it.isNotEmpty() },
-                                icon = Md3Icons.Symbol.Wlan.toImageVector(),
+                                summary = item.url.takeIf {
+                                    it.isNotEmpty()
+                                },
+                                icon = Md3Icons.Symbol.Wlan
+                                    .toImageVector(),
                                 selected = item.selected,
                                 trailingCheck = true,
-                                position = Md3MenuDefaults.itemPosition(
-                                    index,
-                                    configs.size + 1,
-                                ),
+                                index = index,
+                                count = configs.size,
                                 onClick = {
                                     showConfigMenu = false
                                     if (!item.selected) {
-                                        actions.page.onSwitchLiveConfig(item.position)
+                                        actions.page
+                                            .onSwitchLiveConfig(
+                                                item.position,
+                                            )
                                     }
                                 },
                             )
                         }
-                        Md3MenuDivider()
-                        Md3MenuItem(
-                            text = stringResource(Res.string.settings_config_manage),
-                            icon = Md3Icons.Symbol.Settings.toImageVector(),
-                            showArrow = true,
-                            selected = false,
-                            position = Md3MenuDefaults.itemPosition(
-                                configs.size,
-                                configs.size + 1,
+                    }
+                    OfficialMenuGroup(index = 1, count = 2) {
+                        OfficialMenuActionItem(
+                            text = stringResource(
+                                Res.string.settings_config_manage,
                             ),
+                            icon = Md3Icons.Symbol.Settings
+                                .toImageVector(),
+                            showArrow = true,
+                            index = 0,
+                            count = 1,
                             onClick = {
                                 showConfigMenu = false
                                 actions.page.onOpenConfigManage()
@@ -389,7 +436,6 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
     val videoView = actions.player.videoView()
     Box(modifier = modifier.background(Color.Black)) {
         if (videoView != null) {
-            RegisterOverlayBlurSuppression()
             AndroidView(
                 factory = { videoView },
                 modifier = Modifier.fillMaxSize(),
@@ -413,84 +459,128 @@ private fun PlayerArea(state: LivePlayUiState, actions: LivePlayActions, modifie
         ) {
             LiveLoading(state.channelInfo.name, Modifier.align(Alignment.Center))
         }
-        if (state.player.resolutionVisible && state.player.resolutionText.isNotEmpty()) {
+        // 分辨率/手势浮层 slide+fade 进出；退场期文案已清，
+        // 用快照兜底避免退场中途变空。手势文案在显现期
+        // 原地更新（音量百分比），不做逐值交叉淡化。
+        var lastResolutionText by remember { mutableStateOf("") }
+        var lastGestureHint by remember { mutableStateOf("") }
+        SideEffect {
+            if (state.player.resolutionText.isNotEmpty()) {
+                lastResolutionText = state.player.resolutionText
+            }
+            state.player.gestureHintText?.let { lastGestureHint = it }
+        }
+        LiveChromeVisibility(
+            visible = state.player.resolutionVisible &&
+                state.player.resolutionText.isNotEmpty(),
+            fromTop = true,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp),
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(16.dp)
                     .tonalBar(999.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true),
             ) {
                 Text(
-                    text = state.player.resolutionText,
+                    text = state.player.resolutionText.ifEmpty { lastResolutionText },
                     color = Color.White,
                     style = Md3Theme.textStyles.labelSmall,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         }
-        state.player.gestureHintText?.let { hint ->
+        LiveChromeVisibility(
+            visible = state.player.gestureHintText != null,
+            fromTop = true,
+            modifier = Modifier.align(Alignment.Center),
+        ) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.Center)
                     .tonalBar(16.dp, rememberPlayerDarkColors().surfaceContainer, shadow = true),
             ) {
                 Text(
-                    text = hint,
+                    text = state.player.gestureHintText ?: lastGestureHint,
                     color = Color.White,
                     style = Md3Theme.textStyles.bodyMedium,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
         }
-        if (state.timeshift.isBackState && state.overlay.visible) {
+        LiveChromeVisibility(
+            visible = state.timeshift.isBackState && state.overlay.visible,
+            fromTop = false,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
             TimeshiftBar(
                 timeshift = state.timeshift,
                 paused = state.player.playState == PlayState.PAUSED,
                 onSeek = actions.player.onTimeshiftSeek,
                 onTogglePlay = actions.player.onTimeshiftTogglePlay,
-                modifier = Modifier.align(Alignment.BottomCenter),
+                modifier = Modifier,
             )
         }
         if (!state.frame.isFullBox) {
             PlayerCornerButtons(actions.player, Modifier.align(Alignment.TopEnd))
-        } else if (state.overlay.visible) {
-            IconButton(
-                onClick = actions.player.onExitFullscreen,
+        } else {
+            // 全屏控件显隐：返回钮/角钮自顶滑入滑出 + fade。
+            LiveChromeVisibility(
+                visible = state.overlay.visible,
+                fromTop = true,
                 modifier = Modifier.align(Alignment.TopStart),
-                minWidth = 48.dp,
-                minHeight = 48.dp,
-                cornerRadius = 24.dp,
             ) {
-                Icon(
-                    painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
-                    contentDescription = stringResource(Res.string.live_exit_fullscreen),
-                    tint = Color.White,
-                )
+                IconButton(
+                    onClick = actions.player.onExitFullscreen,
+                    minWidth = 48.dp,
+                    minHeight = 48.dp,
+                    cornerRadius = 24.dp,
+                ) {
+                    Icon(
+                        painter = rememberSymbolPainter(Md3Icons.Symbol.Back),
+                        contentDescription = stringResource(Res.string.live_exit_fullscreen),
+                        tint = Color.White,
+                    )
+                }
             }
-            PlayerCornerButtons(actions.player, Modifier.align(Alignment.TopEnd))
+            LiveChromeVisibility(
+                visible = state.overlay.visible,
+                fromTop = true,
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                PlayerCornerButtons(actions.player, Modifier)
+            }
         }
     }
 }
 
 @Composable
 private fun LiveLoading(channelName: String, modifier: Modifier) {
-    // 常规环形指示+频道名，替 contained 蓝蛋变形加载。
+    // 官方 contained 形变 loader+频道名，与下拉刷新同口径。
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        CircularProgressIndicator(
-            colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                foregroundColor = Color.White,
-                backgroundColor = Color.White.copy(alpha = 0.25f),
-            ),
+        LoadingIndicator(
+            color = Color.White,
+            contained = true,
+            containerColor = Color.White.copy(alpha = 0.16f),
         )
-        if (channelName.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = channelName,
-                style = Md3Theme.textStyles.bodyMedium,
-                color = Color.White.copy(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        // 切台时频道名 fade 切换（effects 入 default 出
+        // fast），加载环本身不动。
+        AnimatedContent(
+            targetState = channelName,
+            transitionSpec = { liveTextTransition() },
+            label = "liveLoadingChannelName",
+        ) { name ->
+            if (name.isNotEmpty()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = name,
+                        style = Md3Theme.textStyles.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -623,13 +713,20 @@ private fun PreviewInfoOverlay(
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = info.num.toString() + "  " + info.name,
-                    style = Md3Theme.textStyles.titleMediumEmphasized,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // 切台频道名 fade 切换。
+                AnimatedContent(
+                    targetState = info.num.toString() + "  " + info.name,
+                    transitionSpec = { liveTextTransition() },
+                    label = "livePreviewChannelName",
+                ) { channelLabel ->
+                    Text(
+                        text = channelLabel,
+                        style = Md3Theme.textStyles.titleMediumEmphasized,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             val sub = listOf(
                 listOf(info.currentEpgTime, info.currentEpgTitle)
@@ -637,26 +734,46 @@ private fun PreviewInfoOverlay(
                 listOf(info.nextEpgTime, info.nextEpgTitle)
                     .filter { it.isNotEmpty() }.joinToString(" "),
             ).filter { it.isNotEmpty() }.joinToString(" · ")
-            if (sub.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = sub,
-                    style = Md3Theme.textStyles.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            // 当前/下一节目 EPG 行 fade 切换，空/有之间
+            // 高度随 AnimatedContent 尺寸过渡。
+            AnimatedContent(
+                targetState = sub,
+                transitionSpec = { liveTextTransition() },
+                label = "livePreviewEpg",
+            ) { epgLine ->
+                if (epgLine.isNotEmpty()) {
+                    Column {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = epgLine,
+                            style = Md3Theme.textStyles.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
             // 正在播节目波浪进度（屏 09）：由当前节目时段
             // 与当前时刻推算，时段不可解析时不显（不假造）。
             epgTimeFraction(info.currentEpgTime)?.let { fraction ->
                 Spacer(modifier = Modifier.height(10.dp))
-                WavyProgressIndicator(
-                    progress = fraction,
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.35f),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // 双 wavy 门控（减法）：预览卡 wavy 为主视觉
+                // 保持相位动画，但 EPG/设置抽屉打开（非活跃
+                // 前景）时静态；与宿主 pager 门控取与。
+                val wavyEnabled = LocalWavyAnimationEnabled.current
+                CompositionLocalProvider(
+                    LocalWavyAnimationEnabled provides
+                        (wavyEnabled && !state.epg.sheetVisible &&
+                            !state.settings.sheetVisible),
+                ) {
+                    WavyProgressIndicator(
+                        progress = fraction,
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.35f),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             if (state.timeshift.isBackState) {
                 val playingRow = state.channelList.rows.firstOrNull { row ->
@@ -726,22 +843,30 @@ private fun ChannelInfoSection(
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         if (hasProgram) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = info.currentEpgTitle,
-                        style = Md3Theme.textStyles.bodyLargeEmphasized,
-                        color = Md3Theme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (info.sourceText.isNotEmpty()) {
+                // 切台/换线路时节目名+线路摘要 fade 切换。
+                AnimatedContent(
+                    targetState = info.currentEpgTitle to info.sourceText,
+                    transitionSpec = { liveTextTransition() },
+                    label = "liveChannelInfoEpg",
+                    modifier = Modifier.weight(1f),
+                ) { (epgTitle, sourceText) ->
+                    Column {
                         Text(
-                            text = info.sourceText,
-                            style = Md3Theme.textStyles.bodySmall,
-                            color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                            text = epgTitle,
+                            style = Md3Theme.textStyles.bodyLargeEmphasized,
+                            color = Md3Theme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (sourceText.isNotEmpty()) {
+                            Text(
+                                text = sourceText,
+                                style = Md3Theme.textStyles.bodySmall,
+                                color = Md3Theme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -880,6 +1005,7 @@ private fun ChannelWallSection(
                 headline = channel.channelNum.toString() + "  " +
                     (channel.channelName ?: ""),
                 selected = selected,
+                animateSelectionColor = true,
                 leading = {
                     GroupRowIconContainer(
                         index = index,
@@ -890,15 +1016,26 @@ private fun ChannelWallSection(
                 supporting = {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (subtitle.isNotEmpty()) {
-                            Text(
-                                text = subtitle,
-                                style = Md3Theme.textStyles.bodySmall,
-                                color = if (selected) {
+                            // 摘要色随选中态 effects 过渡，与行
+                            // 容器色同档（入选中 default、出 fast）。
+                            val subtitleColor by animateColorAsState(
+                                targetValue = if (selected) {
                                     Md3Theme.colorScheme.onPrimaryContainer
                                         .copy(alpha = 0.85f)
                                 } else {
                                     Md3Theme.colorScheme.onSurfaceVariantSummary
                                 },
+                                animationSpec = if (selected) {
+                                    Md3Motion.defaultEffects<Color>()
+                                } else {
+                                    Md3Motion.fastEffects<Color>()
+                                },
+                                label = "liveChannelSubtitleColor",
+                            )
+                            Text(
+                                text = subtitle,
+                                style = Md3Theme.textStyles.bodySmall,
+                                color = subtitleColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -906,10 +1043,19 @@ private fun ChannelWallSection(
                         if (selected) {
                             epgTimeFraction(state.channelInfo.currentEpgTime)
                                 ?.let { fraction ->
-                                    WavyProgressIndicator(
-                                        progress = fraction,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
+                                    // 双 wavy 门控（减法）：选中行
+                                    // wavy 与预览卡同节目进度重复，
+                                    // 静态波形不跑相位，列表滚动
+                                    // 不逐帧重绘；相位动画只留
+                                    // 预览卡一条。
+                                    CompositionLocalProvider(
+                                        LocalWavyAnimationEnabled provides false,
+                                    ) {
+                                        WavyProgressIndicator(
+                                            progress = fraction,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
                                 }
                             if (state.timeshift.isBackState) {
                                 Text(
@@ -1000,6 +1146,7 @@ private fun EpgSheet(
                     headline = listOf(item.start.orEmpty(), item.title.orEmpty())
                         .filter { it.isNotEmpty() }.joinToString(" "),
                     selected = isNow || selected,
+                    animateSelectionColor = true,
                     dimmed = finished && !selected,
                     enabled = clickable,
                     supporting = {
@@ -1019,15 +1166,24 @@ private fun EpgSheet(
                                 else -> item.end?.let { "- " + it }.orEmpty()
                             }
                             if (support.isNotEmpty()) {
-                                Text(
-                                    text = support,
-                                    style = Md3Theme.textStyles.bodySmall,
-                                    color = if (isNow || selected) {
+                                val supportColor by animateColorAsState(
+                                    targetValue = if (isNow || selected) {
                                         Md3Theme.colorScheme.onPrimaryContainer
                                             .copy(alpha = 0.85f)
                                     } else {
                                         Md3Theme.colorScheme.onSurfaceVariantSummary
                                     },
+                                    animationSpec = if (isNow || selected) {
+                                        Md3Motion.defaultEffects<Color>()
+                                    } else {
+                                        Md3Motion.fastEffects<Color>()
+                                    },
+                                    label = "liveEpgSupportColor",
+                                )
+                                Text(
+                                    text = support,
+                                    style = Md3Theme.textStyles.bodySmall,
+                                    color = supportColor,
                                     maxLines = 1,
                                 )
                             }

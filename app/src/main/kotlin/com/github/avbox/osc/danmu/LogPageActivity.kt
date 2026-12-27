@@ -58,7 +58,7 @@ import com.github.avbox.osc.ui.md3.Md3Theme
 import com.github.avbox.osc.ui.md3.Md3Icons
 
 /**
- * LogVar 日志页（Miuix 全统一）：原纯原生 View 页 Compose 化，
+ * LogVar 日志页（MD3ex 纯规范统一）：原纯原生 View 页 Compose 化，
  * 读日志/导出/复制/清除/记录开关逻辑原样保留（导出与复制仍用
  * 进入页面时读到的日志快照，清除只删文件并清空展示）。
  * 主题与主 App 联动：直读 ThemeSettingsStore 快照组 ThemeConfig

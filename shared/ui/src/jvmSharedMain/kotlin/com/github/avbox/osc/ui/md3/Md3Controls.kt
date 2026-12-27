@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.md3
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.github.avbox.osc.ui.md3host.Md3Motion
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -58,18 +60,30 @@ fun Switch(
         modifier = modifier,
         // MD3 thumb icon：开 check / 关 close，16dp。
         thumbContent = {
-            Icon(
-                painter = rememberSymbolPainter(
-                    if (checked) Md3Icons.Symbol.Ok else Md3Icons.Symbol.Close1,
-                ),
-                contentDescription = null,
-                tint = if (checked) {
-                    colors.checkedTrackColor
-                } else {
-                    colors.uncheckedTrackColor
-                },
-                modifier = Modifier.size(M3SwitchDefaults.IconSize),
-            )
+            // thumb 图标 check/close 交叉淡入（effects，
+            // 与官方 thumb 位移 spatial 分工），不硬切。
+            Crossfade(
+                targetState = checked,
+                animationSpec = Md3Motion.defaultEffects(),
+                label = "switchThumbIcon",
+            ) { isChecked ->
+                Icon(
+                    painter = rememberSymbolPainter(
+                        if (isChecked) {
+                            Md3Icons.Symbol.Ok
+                        } else {
+                            Md3Icons.Symbol.Close1
+                        },
+                    ),
+                    contentDescription = null,
+                    tint = if (isChecked) {
+                        colors.checkedTrackColor
+                    } else {
+                        colors.uncheckedTrackColor
+                    },
+                    modifier = Modifier.size(M3SwitchDefaults.IconSize),
+                )
+            }
         },
         enabled = enabled,
         colors = M3SwitchDefaults.colors(

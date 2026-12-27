@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +54,6 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.TextStyle
 import com.github.avbox.osc.ui.md3.Text
 import com.github.avbox.osc.ui.md3.Md3Theme
-import com.github.avbox.osc.ui.md3host.Md3NavigationBarDefaults
 import com.github.avbox.osc.ui.md3host.tonalPanel
 import com.github.avbox.osc.ui.md3host.TonalDefaults
 import com.github.avbox.osc.ui.md3host.EdgeStrokes
@@ -102,7 +102,11 @@ fun PlayerOverlay(
             ),
     ) {
         val iconBox = playerIconBox(maxWidth - playerEdgePadding() * 2)
-        PlayerTipLayer(state, actions)
+        // tip 全屏层 fade 进出（effects 入 default 出
+        // fast）：黑底淡出露出视频，不再硬切。
+        PlayerFadeVisibility(visible = state.tipVisible) {
+            PlayerTipLayer(state, actions)
+        }
         PlayerSlideVisibility(
             visible = state.topLeftVisible || (state.topRightVisible && !state.previewMode),
             fromTop = true,
@@ -125,18 +129,49 @@ fun PlayerOverlay(
         // 屏幕中央完全空出。双击/单击手势走 videoGestureLayer
         // 不变，中央无控件遮挡后手势区反而完整。
         var dismissedSkipKey by remember { mutableStateOf<String?>(null) }
-        state.introSkip.activeKind?.let { kind ->
-            val segment = state.introSkip.segments.firstOrNull { it.kind == kind }
+        // 跳过胶囊 slide+fade 进出（动画批 A）：visible 转
+        // false 后 AnimatedVisibility 仍组合内容播退场，
+        // kind/dismissKey 须快照兜底（activeKind 已清时用
+        // 上一帧）；倒计时 effect 以 (dismissKey, visible)
+        // 为 key，退场期旧 effect 取消——点 × 关闭后不会在
+        // 退场动画中途误触发自动跳过。
+        val activeSkipKind = state.introSkip.activeKind
+        val activeSegment = activeSkipKind?.let { kind ->
+            state.introSkip.segments.firstOrNull { it.kind == kind }
+        }
+        val activeDismissKey = activeSkipKind?.let { kind ->
             val contentIdentity = state.introSkip.contentKey.ifEmpty {
                 state.title + "|" + state.episodeLabel
             }
-            val dismissKey = contentIdentity + "|" + kind.name +
-                ":" + (segment?.startMs ?: 0L) + ":" + (segment?.endMs ?: 0L)
-            if (state.introSkip.enabled && !state.previewMode && !state.inlineMode && !state.locked &&
-                dismissedSkipKey != dismissKey
+            contentIdentity + "|" + kind.name +
+                ":" + (activeSegment?.startMs ?: 0L) +
+                ":" + (activeSegment?.endMs ?: 0L)
+        }
+        val skipVisible = activeSkipKind != null && state.introSkip.enabled &&
+            !state.previewMode && !state.inlineMode && !state.locked &&
+            dismissedSkipKey != activeDismissKey
+        var lastSkip by remember {
+            mutableStateOf<Pair<SkipSegmentKind, String>?>(null)
+        }
+        SideEffect {
+            if (activeSkipKind != null && activeDismissKey != null) {
+                lastSkip = activeSkipKind to activeDismissKey
+            }
+        }
+        val skipKind = activeSkipKind ?: lastSkip?.first
+        val skipDismissKey = activeDismissKey ?: lastSkip?.second
+        if (skipKind != null && skipDismissKey != null) {
+            val kind = skipKind
+            val dismissKey = skipDismissKey
+            PlayerSkipVisibility(
+                visible = skipVisible,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = playerEdgePadding(), bottom = maxHeight * 0.30f),
             ) {
                 var countdown by remember(dismissKey) { mutableStateOf(0f) }
-                PlatformStartedEffect(dismissKey) {
+                PlatformStartedEffect(dismissKey to skipVisible) {
+                    if (!skipVisible) return@PlatformStartedEffect
                     var accumulatedMs = 0L
                     countdown = 0f
                     var lastTickAt = System.currentTimeMillis()
@@ -155,9 +190,6 @@ fun PlayerOverlay(
                     actions.onSkipSegmentClicked()
                 }
                 Row(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = playerEdgePadding(), bottom = maxHeight * 0.30f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {

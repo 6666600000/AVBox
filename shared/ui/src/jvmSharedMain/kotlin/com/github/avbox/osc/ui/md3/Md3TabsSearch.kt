@@ -1,6 +1,10 @@
 package com.github.avbox.osc.ui.md3
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,6 +43,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider as M3HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material3.OutlinedTextField as M3OutlinedTextField
 import androidx.compose.material3.TextField as M3TextField
 import androidx.compose.material3.TextFieldDefaults as M3TextFieldDefaults
@@ -66,6 +71,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.avbox.osc.ui.md3host.Md3Motion
 
 /**
  * SegmentedButton / SearchBar / InputField / TextField 垫片
@@ -103,6 +109,11 @@ private fun SegmentedRow(
     } else {
         colors.backgroundColor
     }
+    // 每项独立 interactionSource：存量单源全项共用会让
+    // ripple/按压态全项同亮；调用方传源时仍尊重其源。
+    val itemSources = remember(tabs.size) {
+        List(tabs.size) { MutableInteractionSource() }
+    }
     Row(
         modifier = modifier
             .height(height)
@@ -114,6 +125,27 @@ private fun SegmentedRow(
     ) {
         tabs.forEachIndexed { index, tab ->
             val selected = index == selectedTabIndex
+            // 选中 pill/字色走 effects 过渡（颜色无过冲），
+            // 勾出现/消失走 expand/shrink + fade，项宽
+            // animateContentSize spatial 防跳宽。
+            val pillColor by animateColorAsState(
+                targetValue = if (selected) {
+                    colors.selectedBackgroundColor
+                } else {
+                    Color.Transparent
+                },
+                animationSpec = Md3Motion.defaultEffects(),
+                label = "segmentedPill",
+            )
+            val labelColor by animateColorAsState(
+                targetValue = if (selected) {
+                    colors.selectedContentColor
+                } else {
+                    colors.contentColor
+                },
+                animationSpec = Md3Motion.defaultEffects(),
+                label = "segmentedLabel",
+            )
             Row(
                 modifier = Modifier
                     .then(
@@ -124,39 +156,45 @@ private fun SegmentedRow(
                         },
                     )
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape((height - 8.dp) / 2))
-                    .background(
-                        if (selected) {
-                            colors.selectedBackgroundColor
-                        } else {
-                            Color.Transparent
-                        },
+                    .animateContentSize(
+                        animationSpec = Md3Motion.defaultSpatial(),
                     )
+                    .clip(RoundedCornerShape((height - 8.dp) / 2))
+                    .background(pillColor)
                     .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
+                        interactionSource = interactionSource
+                            ?: itemSources[index],
+                        indication = ripple(),
                     ) { onTabSelected(index) }
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (selected) {
-                    Icon(
-                        painter = rememberSymbolPainter(Md3Icons.Symbol.Check),
-                        contentDescription = null,
-                        tint = colors.selectedContentColor,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = expandHorizontally(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                    ) + fadeIn(animationSpec = Md3Motion.defaultEffects()),
+                    exit = shrinkHorizontally(
+                        animationSpec = Md3Motion.fastSpatial(),
+                    ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            painter = rememberSymbolPainter(
+                                Md3Icons.Symbol.Check,
+                            ),
+                            contentDescription = null,
+                            tint = labelColor,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
                 }
                 Text(
                     text = tab,
                     style = Md3Theme.textStyles.labelLarge,
-                    color = if (selected) {
-                        colors.selectedContentColor
-                    } else {
-                        colors.contentColor
-                    },
+                    color = labelColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -304,16 +342,32 @@ fun SearchBar(
             Box(modifier = Modifier.weight(1f)) {
                 inputField()
             }
-            if (expanded && outsideEndAction != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                outsideEndAction()
+            // 取消钮进出横向展开/收缩（spatial 入 default
+            // / 出 fast）+ fade，搜索框宽度平滑让位不跳变。
+            if (outsideEndAction != null) {
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandHorizontally(
+                        animationSpec = motion.defaultSpatialSpec(),
+                        expandFrom = Alignment.End,
+                    ) + fadeIn(animationSpec = motion.defaultEffectsSpec()),
+                    exit = shrinkHorizontally(
+                        animationSpec = motion.fastSpatialSpec(),
+                        shrinkTowards = Alignment.End,
+                    ) + fadeOut(animationSpec = motion.fastEffectsSpec()),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        outsideEndAction()
+                    }
+                }
             }
         }
         AnimatedVisibility(
             visible = expanded && showExpandedContent,
             enter = expandVertically(animationSpec = motion.defaultSpatialSpec()) +
                 fadeIn(animationSpec = motion.defaultEffectsSpec()),
-            exit = shrinkVertically(animationSpec = motion.defaultSpatialSpec()) +
+            exit = shrinkVertically(animationSpec = motion.fastSpatialSpec()) +
                 fadeOut(animationSpec = motion.fastEffectsSpec()),
         ) {
             Column {
@@ -431,17 +485,45 @@ fun InputField(
         }
         when {
             trailingIcon != null -> trailingIcon()
-            query.isNotEmpty() -> {
-                SearchClearButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier.padding(
-                        end = SearchBarDefaults.TrailingIconEndPadding - 8.dp,
+            else -> {
+                // 默认清除钮与尾距占位反向展开/收缩，
+                // 输入区宽度平滑过渡不跳变。
+                AnimatedVisibility(
+                    visible = query.isNotEmpty(),
+                    enter = expandHorizontally(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                        expandFrom = Alignment.End,
+                    ) + fadeIn(animationSpec = Md3Motion.defaultEffects()),
+                    exit = shrinkHorizontally(
+                        animationSpec = Md3Motion.fastSpatial(),
+                        shrinkTowards = Alignment.End,
+                    ) + fadeOut(animationSpec = Md3Motion.fastEffects()),
+                ) {
+                    SearchClearButton(
+                        onClick = { onQueryChange("") },
+                        modifier = Modifier.padding(
+                            end = SearchBarDefaults.TrailingIconEndPadding - 8.dp,
+                        ),
+                    )
+                }
+                AnimatedVisibility(
+                    visible = query.isEmpty(),
+                    enter = expandHorizontally(
+                        animationSpec = Md3Motion.defaultSpatial(),
+                        expandFrom = Alignment.End,
                     ),
-                )
+                    exit = shrinkHorizontally(
+                        animationSpec = Md3Motion.fastSpatial(),
+                        shrinkTowards = Alignment.End,
+                    ),
+                ) {
+                    Spacer(
+                        modifier = Modifier.width(
+                            SearchBarDefaults.TrailingIconEndPadding,
+                        ),
+                    )
+                }
             }
-            else -> Spacer(
-                modifier = Modifier.width(SearchBarDefaults.TrailingIconEndPadding),
-            )
         }
     }
 }

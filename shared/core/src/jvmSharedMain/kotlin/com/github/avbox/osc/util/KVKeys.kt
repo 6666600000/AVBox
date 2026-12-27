@@ -72,7 +72,6 @@ object KVKeys {
     const val NAV_LIVE_HIDDEN = "nav_live_hidden"
     const val NAV_RECORDS_HIDDEN = "nav_records_hidden"
     const val NAV_FOLLOWING_HIDDEN = "nav_following_hidden"
-    const val HOME_LAYOUT = "home_layout"
     const val DETAIL_PLAY_MODE = "detail_play_mode"
     const val SEARCH_THREADS = "search_threads"
     const val SEARCH_THREADS_DEFAULT = 32
@@ -111,7 +110,7 @@ object KVKeys {
     const val SOURCE_NAME_CACHE = "source_name_cache"
     const val SUBSCRIBE_LIST = "subscribe_list"
     // 配置同步元数据（第9/32条）：url -> "站点数|同步时间戳ms"，
-    // 非设置域（同 SOURCE_NAME_CACHE），不进 SettingsKeys。
+    // 非设置域（同 SOURCE_NAME_CACHE），不进 .tools/settings_keys.txt 名单。
     const val CONFIG_SYNC_META = "config_sync_meta"
     const val LIVE_SUBSCRIBE_LIST = "live_subscribe_list"
     const val THEME_SOURCE = "theme_source"
@@ -148,7 +147,7 @@ object KVKeys {
     const val TMDB_API_BASE_DEFAULT = "https://api.tmdb.org"
     const val TMDB_IMAGE_BASE_DEFAULT = "https://images.tmdb.org/t/p"
 
-    // Trakt token 与同步状态（只登记 KVKeys，不进 SettingsKeys 设置域名单/备份）。
+    // Trakt token 与同步状态（登记 .tools/settings_keys.txt 门禁名单供 store 写点校验，不进备份）。
     // TRAKT_CLIENT_ID/SECRET 与临时授权键仅保留常量供 TraktSettingsStore 清理旧残留。
     const val TRAKT_LEGACY_AUTH_VERIFIER = "trakt_pkce_verifier"
     const val TRAKT_LEGACY_AUTH_STATE = "trakt_pkce_state"
